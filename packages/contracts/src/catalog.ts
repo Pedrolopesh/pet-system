@@ -17,6 +17,74 @@ export const CATEGORIES = [
 export const categorySchema = z.enum(CATEGORIES);
 export type Category = z.infer<typeof categorySchema>;
 
+/**
+ * Forma de cobrança de um serviço da creche. O transporte é cobrado por dia de uso (ida e volta num
+ * preço só).
+ */
+export const BILLING_TYPES = ['diaria', 'pacote', 'mensal', 'pernoite', 'transporte'] as const;
+export const billingTypeSchema = z.enum(BILLING_TYPES);
+export type BillingType = z.infer<typeof billingTypeSchema>;
+
+/** Linha do serviço: o financeiro agrupa por ela. */
+export const SERVICE_LINES = ['creche', 'hospedagem', 'transporte'] as const;
+export const serviceLineSchema = z.enum(SERVICE_LINES);
+export type ServiceLine = z.infer<typeof serviceLineSchema>;
+
+/** Diárias no pacote (só pacote, obrigatório). */
+const packageDaysSchema = z.number().int().min(1).max(365);
+/** Validade do pacote em dias (só pacote, opcional: vazio = sem prazo). */
+const validityDaysSchema = z.number().int().min(1).max(3650);
+/** Dias por semana do mensal (só mensal, opcional: vazio = uso livre). */
+const daysPerWeekSchema = z.number().int().min(1).max(7);
+
+/** Campos de cobrança de um produto, já no estado final (criação ou edição mesclada). */
+export type ServiceBilling = {
+  category: Category;
+  billingType?: BillingType | null | undefined;
+  serviceLine?: ServiceLine | null | undefined;
+  packageDays?: number | null | undefined;
+  validityDays?: number | null | undefined;
+  daysPerWeek?: number | null | undefined;
+};
+export type BillingIssue = { path: Exclude<keyof ServiceBilling, 'category'>; message: string };
+
+const BILLING_FIELDS = [
+  'billingType',
+  'serviceLine',
+  'packageDays',
+  'validityDays',
+  'daysPerWeek',
+] as const;
+
+/**
+ * Regras cruzadas da forma de cobrança. Usada pelo schema de criação e pela API na edição, sobre o
+ * produto já mesclado com a mudança. Serviço sem forma de cobrança conta como diária.
+ */
+export function serviceBillingIssues(p: ServiceBilling): BillingIssue[] {
+  const has = (v: unknown) => v !== null && v !== undefined;
+  if (p.category !== 'servico') {
+    return BILLING_FIELDS.filter((path) => has(p[path])).map((path) => ({
+      path,
+      message: 'só serviços têm forma de cobrança',
+    }));
+  }
+  const issues: BillingIssue[] = [];
+  const billing = p.billingType ?? 'diaria';
+  if (billing === 'pacote' && !has(p.packageDays)) {
+    issues.push({ path: 'packageDays', message: 'informe as diárias do pacote' });
+  }
+  if (billing !== 'pacote' && has(p.packageDays)) {
+    issues.push({ path: 'packageDays', message: 'só o pacote tem diárias no pacote' });
+  }
+  if (billing !== 'pacote' && has(p.validityDays)) {
+    issues.push({ path: 'validityDays', message: 'só o pacote tem validade' });
+  }
+  if (billing !== 'mensal' && has(p.daysPerWeek)) {
+    issues.push({ path: 'daysPerWeek', message: 'só o mensal tem dias por semana' });
+  }
+  return issues;
+}
+
 export const productInputSchema = z
   .object({
     name: requiredText(80),
@@ -37,6 +105,17 @@ export const productInputSchema = z
     /** Aparece no agendamento online e quem executa (só serviços). */
     onlineBooking: z.boolean().default(false),
     performerRole: z.enum(PERFORMER_ROLES).nullable().default(null),
+    /** Forma de cobrança e linha (só serviços). Serviço sem elas fica diária na linha creche. */
+    billingType: billingTypeSchema.optional(),
+    serviceLine: serviceLineSchema.optional(),
+    packageDays: packageDaysSchema.nullable().default(null),
+    validityDays: validityDaysSchema.nullable().default(null),
+    daysPerWeek: daysPerWeekSchema.nullable().default(null),
+  })
+  .superRefine((p, ctx) => {
+    for (const issue of serviceBillingIssues(p)) {
+      ctx.addIssue({ code: 'custom', path: [issue.path], message: issue.message });
+    }
   })
   .refine((p) => p.category !== 'servico' || p.stock === null, {
     path: ['stock'],
@@ -63,6 +142,12 @@ export const productUpdateSchema = z.object({
     .optional(),
   onlineBooking: z.boolean().optional(),
   performerRole: z.enum(PERFORMER_ROLES).nullable().optional(),
+  /** A combinação final é conferida pela API com serviceBillingIssues. */
+  billingType: billingTypeSchema.optional(),
+  serviceLine: serviceLineSchema.optional(),
+  packageDays: packageDaysSchema.nullable().optional(),
+  validityDays: validityDaysSchema.nullable().optional(),
+  daysPerWeek: daysPerWeekSchema.nullable().optional(),
   active: z.boolean().optional(),
 });
 export type ProductUpdate = z.infer<typeof productUpdateSchema>;
@@ -82,6 +167,8 @@ export type StockAdjust = z.infer<typeof stockAdjustSchema>;
 export const productQuerySchema = z.object({
   q: z.string().trim().max(80).optional(),
   category: categorySchema.optional(),
+  /** Só serviços: filtra pela linha (creche, hospedagem, transporte). */
+  serviceLine: serviceLineSchema.optional(),
   lowStock: z
     .enum(['true', 'false'])
     .optional()
@@ -104,5 +191,11 @@ export type Product = {
   onlineBooking: boolean;
   /** Validado na entrada como um dos PERFORMER_ROLES. */
   performerRole: (typeof ROLES)[number] | null;
+  /** Só serviços; null nos produtos de prateleira. */
+  billingType: BillingType | null;
+  serviceLine: ServiceLine | null;
+  packageDays: number | null;
+  validityDays: number | null;
+  daysPerWeek: number | null;
   active: boolean;
 };

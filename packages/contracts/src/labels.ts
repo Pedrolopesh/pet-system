@@ -1,5 +1,5 @@
 import type { AppointmentStatus } from './agenda.js';
-import type { Category } from './catalog.js';
+import type { BillingType, Category, ServiceLine } from './catalog.js';
 import type { PET_SEX, RecordKind } from './clinic.js';
 import type { ROLES, SPECIES } from './people.js';
 import type { BusinessType, UserRole } from './saas.js';
@@ -44,6 +44,18 @@ export const LABELS = {
     farmacia: 'Farmácia',
     servico: 'Serviços',
   } satisfies Record<Category, string>,
+  billingType: {
+    diaria: 'Diária',
+    pacote: 'Pacote de diárias',
+    mensal: 'Mensal',
+    pernoite: 'Pernoite',
+    transporte: 'Transporte (por dia)',
+  } satisfies Record<BillingType, string>,
+  serviceLine: {
+    creche: 'Creche',
+    hospedagem: 'Hospedagem',
+    transporte: 'Transporte',
+  } satisfies Record<ServiceLine, string>,
   payment: {
     pix: 'Pix',
     credito: 'Crédito',

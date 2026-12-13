@@ -92,6 +92,22 @@ enum NotePriority {
   normal
 }
 
+/// Forma de cobrança de um serviço. Transporte é cobrado por dia de uso (ida e volta num preço só)
+enum BillingType {
+  diaria
+  pacote
+  mensal
+  pernoite
+  transporte
+}
+
+/// Linha do serviço; o financeiro agrupa por ela
+enum ServiceLine {
+  creche
+  hospedagem
+  transporte
+}
+
 enum StockReason {
   entrada
   perda
@@ -180,24 +196,33 @@ model RefreshToken {
 }
 
 model Product {
-  id              String   @id @default(uuid()) @db.Uuid
-  shopId          String   @map("shop_id") @db.Uuid
-  name            String   @db.VarChar(80)
+  id              String      @id @default(uuid()) @db.Uuid
+  shopId          String      @map("shop_id") @db.Uuid
+  name            String      @db.VarChar(80)
   category        Category
   price           Int
   cost            Int
   /// null = serviço, sem controle de estoque
   stock           Int?
-  minStock        Int      @default(0) @map("min_stock")
+  minStock        Int         @default(0) @map("min_stock")
   /// Duração padrão do serviço na agenda (só para category = servico)
-  durationMinutes Int?     @map("duration_minutes")
+  durationMinutes Int?        @map("duration_minutes")
   /// Aparece no agendamento online (só serviços)
-  onlineBooking   Boolean  @default(false) @map("online_booking")
+  onlineBooking   Boolean     @default(false) @map("online_booking")
   /// Quem executa o serviço; null = sem profissional (ex.: diária de creche)
-  performerRole   Role?    @map("performer_role")
-  active          Boolean  @default(true)
-  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  performerRole   Role?       @map("performer_role")
+  /// Forma de cobrança e linha (só valem para category = servico; nos outros ficam no padrão)
+  billingType     BillingType @default(diaria) @map("billing_type")
+  serviceLine     ServiceLine @default(creche) @map("service_line")
+  /// Diárias no pacote (obrigatório só em billing_type = pacote)
+  packageDays     Int?        @map("package_days")
+  /// Validade do pacote em dias; null = sem prazo (o vencimento é gravado na compra, PET-5)
+  validityDays    Int?        @map("validity_days")
+  /// Dias por semana do mensal; null = uso livre
+  daysPerWeek     Int?        @map("days_per_week")
+  active          Boolean     @default(true)
+  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
   shop         Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
   movements    StockMovement[]
