@@ -13,6 +13,7 @@ SaaS de gestão para **pet shops, creches e clínicas veterinárias**: agenda se
 - **Clientes e pets**, **produtos e estoque** com alerta de mínimo, **relatórios** com exportação CSV.
 - **SaaS:** cada conta é uma loja isolada; teste grátis de 14 dias; planos Básico e Pro com limites (usuários, profissionais, relatórios); papéis dono, gerente e atendente; convite por link de uso único.
 - **Páginas de venda** por segmento (`/pet-shop`, `/creche`, `/clinica`) e de preços, geradas estaticamente.
+- **Marca da loja:** o dono envia logo e foto de capa e escolhe a cor principal (10 cores prontas ou o seletor em círculo). O app da equipe e o portal do tutor passam a usar essa marca; sem marca, fica o roxo e o logo do Pet System.
 - **Primeiros passos** no painel para lojas novas e avisos da equipe com prioridade (inspirados no tutorial e no painel da versão antiga).
 
 A cobrança das assinaturas ainda não está ligada: escolher um plano libera os limites sem pagamento.
@@ -80,5 +81,6 @@ pnpm verify    # lint + tipos + testes + build + e2e da API + varredura de segur
 
 - **Web:** Netlify (`netlify.toml`), publica `apps/web/out`. Links da versão antiga redirecionam para a nova.
 - **API:** container (`apps/api/Dockerfile`, build a partir da raiz) atrás de proxy reverso com HTTPS.
+- **Imagens da marca:** bucket do Cloudflare R2, com chave que só acessa esse bucket. A API lê `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` e `R2_PUBLIC_URL` (todas ou nenhuma; os valores ficam no cofre de segredos, nunca no repositório). Sem elas, o envio de logo e capa responde 503. O proxy precisa aceitar envios de 30 MB.
 
 Feito por [Pedro Lopes](https://www.pedrolopes.tech).

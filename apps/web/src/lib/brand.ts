@@ -1,0 +1,79 @@
+"use client";
+
+import { BRAND_IMAGE_TYPES, BRAND_MAX_UPLOAD_BYTES, brandTones } from "@petsystem/contracts";
+import { useEffect } from "react";
+
+/** Variáveis de CSS da marca (as de styles/base.css e as do menu lateral em app.css). */
+export const BRAND_VARS = [
+  "--brand",
+  "--brand-deep",
+  "--brand-ink",
+  "--brand-soft",
+  "--brand-mist",
+  "--side-top",
+  "--side-bottom",
+  "--side-glow",
+] as const;
+
+/** Cor principal e os 4 tons como variáveis de CSS. Sem cor, nada muda (vale o roxo do base.css). */
+export function brandVars(color: string | null | undefined): Record<(typeof BRAND_VARS)[number], string> | null {
+  if (!color) return null;
+  const t = brandTones(color);
+  return {
+    "--brand": t.brand,
+    "--brand-deep": t.deep,
+    "--brand-ink": t.ink,
+    "--brand-soft": t.soft,
+    "--brand-mist": t.mist,
+    "--side-top": t.ink,
+    "--side-bottom": `color-mix(in srgb, ${t.ink}, #000 33%)`,
+    "--side-glow": `${t.brand}73`,
+  };
+}
+
+/** Aplica a cor da loja na página inteira (inclusive modais e avisos) e desfaz ao sair. */
+export function useBrandTheme(color: string | null | undefined): void {
+  useEffect(() => {
+    const vars = brandVars(color);
+    if (!vars) return;
+    const root = document.documentElement.style;
+    for (const [name, value] of Object.entries(vars)) root.setProperty(name, value);
+    return () => {
+      for (const name of BRAND_VARS) root.removeProperty(name);
+    };
+  }, [color]);
+}
+
+/** Confere o arquivo antes de enviar, com as mesmas regras da API (que confere de novo). */
+export function checkBrandFile(file: File): string | null {
+  if (!(BRAND_IMAGE_TYPES as readonly string[]).includes(file.type)) return "Use uma imagem JPG, PNG ou WebP.";
+  if (file.size > BRAND_MAX_UPLOAD_BYTES) return "A imagem pode ter no máximo 30 MB.";
+  return null;
+}
+
+/* Seletor em círculo: matiz pelo ângulo, saturação pela distância do centro, brilho na barra. */
+
+export type Hsv = { h: number; s: number; v: number };
+
+export function hsvToHex({ h, s, v }: Hsv): string {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+  };
+  return `#${[f(5), f(3), f(1)].map((c) => Math.round(c * 255).toString(16).padStart(2, "0")).join("")}`;
+}
+
+export function hexToHsv(hex: string): Hsv {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  let h = 0;
+  if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: (h * 60 + 360) % 360, s: max ? d / max : 0, v: max };
+}
+
+/** Ponto clicado no círculo (relativo ao centro, raio 1) para matiz e saturação. */
+export function wheelPoint(x: number, y: number): { h: number; s: number } {
+  const h = ((Math.atan2(y, x) * 180) / Math.PI + 450) % 360; // 0° no topo, sentido horário
+  return { h, s: Math.min(1, Math.hypot(x, y)) };
+}

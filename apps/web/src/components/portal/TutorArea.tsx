@@ -71,10 +71,10 @@ export function TutorArea() {
 
   if (!slug) return <PortalFrame slug=""><EmptyState icon="search" title="Loja não informada" text="Use o link que a loja enviou." /></PortalFrame>;
   if (failure) return <PortalFrame slug={slug}><EmptyState icon="calendar" title="Portal indisponível" text={failure} /></PortalFrame>;
-  if (!shop || state === "loading") return <PortalFrame slug={slug} shopName={shop?.name}><Skeletons count={3} height={120} /></PortalFrame>;
+  if (!shop || state === "loading") return <PortalFrame slug={slug} shop={shop ?? undefined}><Skeletons count={3} height={120} /></PortalFrame>;
   if (state === "login" || !me)
     return (
-      <PortalFrame slug={slug} shopName={shop.name}>
+      <PortalFrame slug={slug} shop={shop}>
         <div className="tutor-entry">
           <h1>Sua área em {shop.name}</h1>
           <p className="muted">Veja e cancele agendamentos, acompanhe as vacinas e cadastre seus pets.</p>
@@ -99,7 +99,7 @@ export function TutorArea() {
   );
 
   return (
-    <PortalFrame slug={slug} shopName={shop.name}>
+    <PortalFrame slug={slug} shop={shop}>
       <section className="tutor-home">
         <header className="tutor-hello rise">
           <div>

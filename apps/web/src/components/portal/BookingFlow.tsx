@@ -97,7 +97,7 @@ export function BookingFlow() {
 
   if (done && service)
     return (
-      <PortalFrame slug={slug} shopName={shop.name}>
+      <PortalFrame slug={slug} shop={shop}>
         <section className="booking-done card rise">
           <span className="ok-ic"><Icon name="check" size={34} /></span>
           <h1>Agendado!</h1>
@@ -117,7 +117,7 @@ export function BookingFlow() {
 
   const stepLabel = ["Serviço", "Dia e horário", "Identificação", "Confirmar"];
   return (
-    <PortalFrame slug={slug} shopName={shop.name}>
+    <PortalFrame slug={slug} shop={shop}>
       <section className="booking">
         <header className="booking-head rise">
           <h1>Agende online em {shop.name}</h1>

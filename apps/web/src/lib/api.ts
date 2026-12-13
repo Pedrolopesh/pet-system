@@ -11,6 +11,7 @@ import type {
   VaccinationInput,
   Appointment,
   BookingSettings,
+  BrandImageKind,
   AppointmentInput,
   AppointmentStatus,
   AppointmentUpdate,
@@ -68,6 +69,18 @@ export const accountApi = {
   changeRole: (id: string, role: "gerente" | "atendente") =>
     request<void>(`/account/members/${id}`, json("PATCH", { role })),
   removeMember: (id: string) => request<void>(`/account/members/${id}`, json("DELETE")),
+};
+
+export const brandApi = {
+  /** Envia o logo ou a capa. A API compacta para WebP e devolve a loja com a URL nova. */
+  upload: (kind: BrandImageKind, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<Shop>(`/account/brand/${kind}`, { method: "POST", body });
+  },
+  remove: (kind: BrandImageKind) => request<Shop>(`/account/brand/${kind}`, json("DELETE")),
+  /** `null` volta para a cor padrão do Pet System. */
+  color: (brandColor: string | null) => request<Shop>("/account/brand/color", json("PATCH", { brandColor })),
 };
 
 export const agendaApi = {
