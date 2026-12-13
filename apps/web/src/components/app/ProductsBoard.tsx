@@ -1,7 +1,7 @@
 "use client";
 
-import type { Category, Product, StockAdjust } from "@petsystem/contracts";
-import { CATEGORIES, LABELS, parseMoney, PERFORMER_ROLES, toMoneyInput } from "@petsystem/contracts";
+import type { BillingType, Category, Product, ServiceLine, StockAdjust } from "@petsystem/contracts";
+import { BILLING_TYPES, CATEGORIES, LABELS, parseMoney, PERFORMER_ROLES, SERVICE_LINES, toMoneyInput } from "@petsystem/contracts";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
@@ -10,6 +10,7 @@ import { EmptyState, Skeletons } from "@/components/ui";
 import { productsApi } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { friendly } from "@/lib/messages";
+import { type BillingForm, billingForm, billingPayload, billingSummary, EMPTY_BILLING, LINE_FOR } from "@/lib/services";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
@@ -23,6 +24,8 @@ export function ProductsBoard() {
   const [list, setList] = useState<Product[] | null>(null);
   const [q, setQ] = useState("");
   const [category, setCategory] = useState<Category | "all">("all");
+  const [line, setLine] = useState<ServiceLine | "all">("all");
+  const [bill, setBill] = useState<BillingForm>(EMPTY_BILLING);
   const [onlyLow, setOnlyLow] = useState(params.get("baixo") === "1");
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -42,9 +45,14 @@ export function ProductsBoard() {
   const visible = useMemo(() => {
     const term = q.trim().toLowerCase();
     return (list ?? []).filter(
-      (p) => (showInactive || p.active) && (category === "all" || p.category === category) && (!onlyLow || isLow(p)) && (!term || p.name.toLowerCase().includes(term)),
+      (p) =>
+        (showInactive || p.active) &&
+        (category === "all" || p.category === category) &&
+        (category !== "servico" || line === "all" || p.serviceLine === line) &&
+        (!onlyLow || isLow(p)) &&
+        (!term || p.name.toLowerCase().includes(term)),
     );
-  }, [list, q, category, onlyLow, showInactive]);
+  }, [list, q, category, line, onlyLow, showInactive]);
   const margin = (p: Product) => (p.price ? Math.round(((p.price - p.cost) / p.price) * 100) : 0);
   const replace = (p: Product) => setList((all) => all?.map((x) => (x.id === p.id ? p : x)) ?? null);
 
@@ -55,6 +63,7 @@ export function ProductsBoard() {
         ? { name: p.name, category: p.category, price: toMoneyInput(p.price), cost: toMoneyInput(p.cost), stock: String(p.stock ?? 0), minStock: String(p.minStock), duration: String(p.durationMinutes ?? 60), online: p.onlineBooking, performer: p.performerRole ?? "" }
         : EMPTY,
     );
+    setBill(p ? billingForm(p) : EMPTY_BILLING);
     setFormError("");
     setFormOpen(true);
   }
@@ -69,11 +78,13 @@ export function ProductsBoard() {
     const durationMinutes = service ? Math.max(10, Math.trunc(Number(form.duration) || 60)) : null;
     const onlineBooking = service && form.online;
     const performerRole = service && form.performer ? (form.performer as (typeof PERFORMER_ROLES)[number]) : null;
+    // Forma de cobrança e linha só existem nos serviços.
+    const billing = service ? billingPayload(bill) : {};
     setSaving(true);
     setFormError("");
     try {
       if (editing) {
-        replace(await productsApi.update(editing.id, { name: form.name, category: form.category, price, cost, minStock, durationMinutes, onlineBooking, performerRole }));
+        replace(await productsApi.update(editing.id, { name: form.name, category: form.category, price, cost, minStock, durationMinutes, onlineBooking, performerRole, ...billing }));
         toast("Produto atualizado.");
       } else {
         const created = await productsApi.create({
@@ -86,6 +97,7 @@ export function ProductsBoard() {
           durationMinutes,
           onlineBooking,
           performerRole,
+          ...billing,
         });
         setList((all) => [...(all ?? []), created].sort((a, b) => a.name.localeCompare(b.name)));
         toast(service ? "Serviço cadastrado. Ele já aparece na agenda." : "Produto cadastrado.");
@@ -141,6 +153,12 @@ export function ProductsBoard() {
           <button className="chip" aria-pressed={category === "all"} onClick={() => setCategory("all")}>Tudo</button>
           {CATEGORIES.map((c) => <button key={c} className="chip" aria-pressed={category === c} onClick={() => setCategory(c)}>{LABELS.category[c]}</button>)}
         </div>
+        {category === "servico" && (
+          <div className="chips scroll-x" role="group" aria-label="Linha do serviço">
+            <button className="chip" aria-pressed={line === "all"} onClick={() => setLine("all")}>Todas as linhas</button>
+            {SERVICE_LINES.map((l) => <button key={l} className="chip" aria-pressed={line === l} onClick={() => setLine(l)}>{LABELS.serviceLine[l]}</button>)}
+          </div>
+        )}
         <div className="chips scroll-x">
           <button className="chip" aria-pressed={onlyLow} onClick={() => setOnlyLow(!onlyLow)}><Icon name="alert" size={14} /> Estoque baixo</button>
           <button className="chip" aria-pressed={showInactive} onClick={() => setShowInactive(!showInactive)}>Mostrar desativados</button>
@@ -157,8 +175,13 @@ export function ProductsBoard() {
             <tbody>
               {visible.map((p, i) => (
                 <tr key={p.id} className={`rise${p.active ? "" : " off"}`} style={{ "--i": Math.min(i, 14) } as CSSProperties}>
-                  <td><strong>{p.name}</strong> {!p.active && <span className="badge gray">desativado</span>}</td>
-                  <td data-hide-mobile><span className="badge gray">{LABELS.category[p.category]}</span></td>
+                  <td>
+                    <strong>{p.name}</strong> {!p.active && <span className="badge gray">desativado</span>}
+                    {p.billingType && <><br /><span className="muted small">{billingSummary(p)}</span></>}
+                  </td>
+                  <td data-hide-mobile>
+                    <span className="badge gray">{p.serviceLine ? `${LABELS.category[p.category]} · ${LABELS.serviceLine[p.serviceLine]}` : LABELS.category[p.category]}</span>
+                  </td>
                   <td className="right num">{brl(p.price)}</td>
                   <td className="right num" data-hide-mobile>{margin(p)}%</td>
                   <td className="right">
@@ -209,6 +232,33 @@ export function ProductsBoard() {
           <label className="field"><span>Custo (R$)</span><input className="input" inputMode="decimal" placeholder="0,00" required value={form.cost} onChange={(e) => set("cost", e.target.value)} /></label>
           {form.category === "servico" ? (
             <>
+              <label className="field"><span>Forma de cobrança</span>
+                <select
+                  className="select"
+                  value={bill.billingType}
+                  onChange={(e) => {
+                    const billingType = e.target.value as BillingType;
+                    setBill((b) => ({ ...b, billingType, serviceLine: LINE_FOR[billingType] }));
+                  }}
+                >
+                  {BILLING_TYPES.map((b) => <option key={b} value={b}>{LABELS.billingType[b]}</option>)}
+                </select>
+              </label>
+              <label className="field"><span>Linha</span>
+                <select className="select" value={bill.serviceLine} onChange={(e) => setBill((b) => ({ ...b, serviceLine: e.target.value as ServiceLine }))}>
+                  {SERVICE_LINES.map((l) => <option key={l} value={l}>{LABELS.serviceLine[l]}</option>)}
+                </select>
+              </label>
+              {bill.billingType === "pacote" && (
+                <>
+                  <label className="field"><span>Diárias no pacote</span><input className="input" type="number" min={1} max={365} step={1} required value={bill.packageDays} onChange={(e) => setBill((b) => ({ ...b, packageDays: e.target.value }))} /></label>
+                  <label className="field"><span>Validade em dias</span><input className="input" type="number" min={1} max={3650} step={1} placeholder="Sem prazo" value={bill.validityDays} onChange={(e) => setBill((b) => ({ ...b, validityDays: e.target.value }))} /></label>
+                </>
+              )}
+              {bill.billingType === "mensal" && (
+                <label className="field"><span>Dias por semana</span><input className="input" type="number" min={1} max={7} step={1} placeholder="Uso livre" value={bill.daysPerWeek} onChange={(e) => setBill((b) => ({ ...b, daysPerWeek: e.target.value }))} /></label>
+              )}
+              {bill.billingType === "transporte" && <p className="muted small full">O preço é por dia de uso, ida e volta.</p>}
               <label className="field"><span>Duração na agenda (min)</span><input className="input" type="number" min={10} max={720} step={5} value={form.duration} onChange={(e) => set("duration", e.target.value)} /></label>
               <label className="field"><span>Quem faz</span>
                 <select className="select" value={form.performer} onChange={(e) => set("performer", e.target.value)}>
