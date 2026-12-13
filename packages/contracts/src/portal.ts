@@ -86,6 +86,10 @@ export const tutorBookingSchema = z.object({
   serviceId: z.uuid(),
   startsAt: z.iso.datetime({ offset: true }),
   notes: z.string().trim().max(300).default(''),
+  /** Ocupa 1 lugar de transporte no dia. */
+  withTransport: z.boolean().default(false),
+  /** O tutor não encaixa acima do limite: true é recusado com 403. */
+  confirmOverCapacity: z.boolean().default(false),
 });
 export type TutorBookingInput = z.input<typeof tutorBookingSchema>;
 

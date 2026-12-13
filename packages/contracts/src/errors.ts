@@ -20,6 +20,12 @@ export const ERROR_CODES = {
   DEMO_READ_ONLY: 'DEMO_READ_ONLY',
   /** O profissional já tem atendimento nesse horário. */
   SLOT_TAKEN: 'SLOT_TAKEN',
+  /** Sem vaga de creche ou hospedagem no dia (details.conflicts traz o aviso, ex.: "21/20"). */
+  CAPACITY_FULL: 'CAPACITY_FULL',
+  /** Sem lugar no transporte do dia. */
+  TRANSPORT_FULL: 'TRANSPORT_FULL',
+  /** Já existe exceção de vagas para esse dia. */
+  EXCEPTION_EXISTS: 'EXCEPTION_EXISTS',
   /** Mudança de status fora do fluxo (ex.: concluído → agendado). */
   INVALID_STATUS: 'INVALID_STATUS',
   /** O plano atual não permite (limite de usuários, profissionais ou recurso do Pro). */

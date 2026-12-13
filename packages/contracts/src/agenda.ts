@@ -36,34 +36,56 @@ export const NEXT_STATUS: Record<AppointmentStatus, AppointmentStatus[]> = {
 export const canMove = (from: AppointmentStatus, to: AppointmentStatus): boolean =>
   NEXT_STATUS[from].includes(to);
 
-export const appointmentInputSchema = z.object({
-  clientId: z.uuid(),
-  petId: z.uuid(),
-  serviceId: z.uuid(),
-  employeeId: z.uuid().nullable().default(null),
-  startsAt: z.iso.datetime({ offset: true }),
-  /** Sem duração, usa a padrão do serviço. */
-  durationMinutes: z
-    .number()
-    .int()
-    .min(10)
-    .max(12 * 60)
-    .optional(),
-  notes: z.string().trim().max(500).default(''),
-});
+/** Estadia mais longa aceita num atendimento com saída informada (hospedagem). */
+export const MAX_STAY_DAYS = 90;
+
+const endsAtOrDuration = {
+  check: (a: { endsAt?: string | undefined; durationMinutes?: number | undefined }) =>
+    !(a.endsAt && a.durationMinutes),
+  issue: { path: ['endsAt'], message: 'informe a saída ou a duração, não as duas' },
+};
+
+export const appointmentInputSchema = z
+  .object({
+    clientId: z.uuid(),
+    petId: z.uuid(),
+    serviceId: z.uuid(),
+    employeeId: z.uuid().nullable().default(null),
+    startsAt: z.iso.datetime({ offset: true }),
+    /** Sem duração, usa a padrão do serviço. */
+    durationMinutes: z
+      .number()
+      .int()
+      .min(10)
+      .max(12 * 60)
+      .optional(),
+    /** Saída (hospedagem de vários dias). Não combina com a duração. */
+    endsAt: z.iso.datetime({ offset: true }).optional(),
+    notes: z.string().trim().max(500).default(''),
+    /** Ocupa 1 lugar de transporte no dia (na hospedagem, na entrada e na saída). */
+    withTransport: z.boolean().default(false),
+    /** Confirmação do aviso de lotação: só dono e gerente encaixam acima do limite. */
+    confirmOverCapacity: z.boolean().default(false),
+  })
+  .refine(endsAtOrDuration.check, endsAtOrDuration.issue);
 export type AppointmentInput = z.input<typeof appointmentInputSchema>;
 
-export const appointmentUpdateSchema = z.object({
-  employeeId: z.uuid().nullable().optional(),
-  startsAt: z.iso.datetime({ offset: true }).optional(),
-  durationMinutes: z
-    .number()
-    .int()
-    .min(10)
-    .max(12 * 60)
-    .optional(),
-  notes: z.string().trim().max(500).optional(),
-});
+export const appointmentUpdateSchema = z
+  .object({
+    employeeId: z.uuid().nullable().optional(),
+    startsAt: z.iso.datetime({ offset: true }).optional(),
+    durationMinutes: z
+      .number()
+      .int()
+      .min(10)
+      .max(12 * 60)
+      .optional(),
+    endsAt: z.iso.datetime({ offset: true }).optional(),
+    notes: z.string().trim().max(500).optional(),
+    withTransport: z.boolean().optional(),
+    confirmOverCapacity: z.boolean().default(false),
+  })
+  .refine(endsAtOrDuration.check, endsAtOrDuration.issue);
 export type AppointmentUpdate = z.infer<typeof appointmentUpdateSchema>;
 
 export const appointmentStatusInputSchema = z.object({ status: appointmentStatusSchema });
@@ -89,4 +111,11 @@ export type Appointment = {
   saleId: string | null;
   /** Feito pelo tutor no agendamento online. */
   source: 'balcao' | 'online';
+  /** Ocupa lugar de transporte; o preço (centavos) vem do serviço de transporte na reserva. */
+  withTransport: boolean;
+  transportPrice: number | null;
+  /** Encaixe acima do limite de vagas ou lugares: quem confirmou (usuário) e quando. */
+  overCapacity: boolean;
+  overCapacityBy: string | null;
+  overCapacityAt: string | null;
 };
