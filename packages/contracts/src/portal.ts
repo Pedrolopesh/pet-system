@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { AppointmentStatus } from './agenda.js';
+import type { ShopBrand } from './brand.js';
 import { BUSINESS_TYPES } from './saas.js';
 
 /** Endereço público da loja: letras minúsculas, números e hífen. */
@@ -48,7 +49,7 @@ export type PublicShop = {
   bookingWindowDays: number;
   isDemo: boolean;
   services: PublicService[];
-};
+} & ShopBrand;
 
 export const slotsQuerySchema = z.object({
   serviceId: z.uuid(),

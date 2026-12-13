@@ -35,6 +35,10 @@ export const ERROR_CODES = {
   /** Fora do prazo da loja (antecedência para agendar ou cancelar). */
   TOO_LATE: 'TOO_LATE',
   SLUG_TAKEN: 'SLUG_TAKEN',
+  /** Imagem da marca recusada: maior que 30 MB ou fora de JPG, PNG e WebP. */
+  INVALID_IMAGE: 'INVALID_IMAGE',
+  /** O armazenamento de imagens (R2) não respondeu ou não está configurado. */
+  STORAGE_UNAVAILABLE: 'STORAGE_UNAVAILABLE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
