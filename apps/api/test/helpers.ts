@@ -8,8 +8,10 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { Clock } from '../src/common/clock.js';
 import { type Mail, Mailer } from '../src/common/mailer.js';
+import { BrandStorage } from '../src/modules/brand/brand-storage.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
+import { FakeBrandStorage } from './fake-brand-storage.js';
 
 export class TestClock extends Clock {
   constructor(private current: Date) {
@@ -43,6 +45,8 @@ export type Ctx = {
   prisma: PrismaService;
   clock: TestClock;
   mailer: FakeMailer;
+  /** Bucket da marca em memória (nada vai para o R2). */
+  storage: FakeBrandStorage;
   http: () => ReturnType<typeof request>;
 };
 
@@ -52,11 +56,14 @@ export const NOW = '2026-11-10T15:00:00Z';
 export async function createTestApp(): Promise<Ctx> {
   const clock = new TestClock(new Date(NOW));
   const mailer = new FakeMailer();
+  const storage = new FakeBrandStorage();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Clock)
     .useValue(clock)
     .overrideProvider(Mailer)
     .useValue(mailer)
+    .overrideProvider(BrandStorage)
+    .useValue(storage)
     .compile();
   const app = moduleRef.createNestApplication({ bufferLogs: true });
   setupApp(app);
@@ -65,6 +72,7 @@ export async function createTestApp(): Promise<Ctx> {
     app,
     clock,
     mailer,
+    storage,
     prisma: app.get(PrismaService),
     http: () => request(app.getHttpServer()),
   };

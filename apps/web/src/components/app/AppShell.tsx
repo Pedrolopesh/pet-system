@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
+import { useBrandTheme } from "@/lib/brand";
 import { useSession } from "@/lib/session";
 
 type NavItem = { href: string; label: string; icon: IconName; needs?: keyof typeof PERMISSIONS; clinic?: true };
@@ -36,6 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [now] = useState(() => Date.now());
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
+  useBrandTheme(me?.shop.brandColor);
 
   useEffect(() => {
     if (!me) void restore();
@@ -62,7 +64,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={`shell${open ? " open" : ""}`}>
       <aside className="side" aria-label="Menu do sistema">
-        <Link href="/app/" className="brand"><Logo light /></Link>
+        <Link href="/app/" className="brand">
+          {me.shop.logoUrl ? <img className="shop-logo" src={me.shop.logoUrl} alt={me.shop.name} /> : <Logo light />}
+        </Link>
         <nav>
           {NAV.filter((n) => (!n.needs || can(n.needs)) && (!n.clinic || me.shop.businessTypes.includes("clinica"))).map((item) => (
             <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={`item${path === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>

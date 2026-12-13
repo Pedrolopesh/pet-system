@@ -5,8 +5,8 @@ export default defineConfig(
   node,
   { ignores: ['src/generated/**'] },
   {
-    // In e2e, supertest's `response.body` is `any` by nature
-    files: ['test/**/*.ts'],
+    // In e2e and route specs, supertest's `response.body` is `any` by nature
+    files: ['test/**/*.ts', 'src/**/*.spec.ts'],
     rules: {
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',

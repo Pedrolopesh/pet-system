@@ -58,6 +58,9 @@ export class AvailabilityService {
       cancelNoticeHours: shop.cancelNoticeHours,
       bookingWindowDays: shop.bookingWindowDays,
       isDemo: shop.isDemo,
+      logoUrl: shop.logoUrl,
+      coverUrl: shop.coverUrl,
+      brandColor: shop.brandColor,
       services: services.map((s): PublicService => ({
         id: s.id,
         name: s.name,

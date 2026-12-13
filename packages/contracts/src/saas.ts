@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { ShopBrand } from './brand.js';
+
 export const BUSINESS_TYPES = ['petshop', 'creche', 'clinica'] as const;
 export const businessTypeSchema = z.enum(BUSINESS_TYPES);
 export type BusinessType = z.infer<typeof businessTypeSchema>;
@@ -57,6 +59,8 @@ export const PERMISSIONS = {
   manageAccount: ['dono'],
   /** Cadastrar produtos, preços, equipe e ver relatórios. */
   manageShop: ['dono', 'gerente'],
+  /** Trocar logo, capa e cor da loja. A liberação por pessoa vem no card de Permissões. */
+  editBrand: ['dono'],
 } as const satisfies Record<string, readonly UserRole[]>;
 
 export const can = (role: UserRole, action: keyof typeof PERMISSIONS): boolean =>
@@ -103,7 +107,7 @@ export type Shop = {
   bookingNoticeHours: number;
   cancelNoticeHours: number;
   bookingWindowDays: number;
-};
+} & ShopBrand;
 
 export type Member = {
   id: string;

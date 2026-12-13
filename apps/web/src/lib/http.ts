@@ -78,7 +78,8 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers);
   const token = tokens.access();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (init.body) headers.set("Content-Type", "application/json");
+  // Envio de arquivo (FormData): o navegador põe o multipart com o boundary.
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   try {
     return await fetch(`${API_URL}/v1${path}`, { ...init, headers });
   } catch {

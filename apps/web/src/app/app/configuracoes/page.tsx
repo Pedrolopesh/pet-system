@@ -3,6 +3,7 @@
 import type { Account, BusinessType, InviteLink } from "@petsystem/contracts";
 import { BUSINESS_TYPES, brl, LABELS, PLAN_INFO, PLAN_LIMITS } from "@petsystem/contracts";
 import { BookingSettingsCard } from "@/components/app/BookingSettingsCard";
+import { BrandSettingsCard } from "@/components/app/BrandSettingsCard";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Avatar, Skeletons } from "@/components/ui";
@@ -110,6 +111,8 @@ export default function SettingsPage() {
           {manager && <div className="full form-actions"><button className="btn" disabled={saving}>{saving ? "Salvando..." : "Salvar"}</button></div>}
         </form>
       </section>
+
+      {can("editBrand") && <BrandSettingsCard shop={account.shop} canEdit={!me.shop.isDemo} onSaved={async () => (await reload(), load())} />}
 
       <BookingSettingsCard shop={account.shop} canEdit={manager && !me.shop.isDemo} onSaved={async () => (await reload(), load())} />
 

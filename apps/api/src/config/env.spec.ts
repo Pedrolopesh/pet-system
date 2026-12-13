@@ -16,4 +16,25 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...base, JWT_ACCESS_SECRET: SHORT })).toThrow(/JWT_ACCESS_SECRET/);
     expect(() => loadEnv({ ...base, JWT_ACCESS_SECRET: SHORT })).not.toThrow(/curto-demais/);
   });
+
+  describe('R2', () => {
+    const r2 = {
+      R2_ENDPOINT: 'https://conta.r2.cloudflarestorage.com',
+      R2_BUCKET: 'marcas',
+      R2_ACCESS_KEY_ID: 'id-falso', // scan-allow: fake
+      R2_SECRET_ACCESS_KEY: 'chave-falsa', // scan-allow: fake
+      R2_PUBLIC_URL: 'https://img.exemplo.com/',
+    };
+    it('é opcional', () => {
+      expect(loadEnv(base).R2_BUCKET).toBeUndefined();
+    });
+    it('com tudo preenchido, tira a barra do fim do endereço público', () => {
+      expect(loadEnv({ ...base, ...r2 }).R2_PUBLIC_URL).toBe('https://img.exemplo.com');
+    });
+    it('recusa metade configurada, citando só os nomes', () => {
+      const partial = { ...base, ...r2, R2_SECRET_ACCESS_KEY: '' };
+      expect(() => loadEnv(partial)).toThrow(/R2_SECRET_ACCESS_KEY/);
+      expect(() => loadEnv(partial)).not.toThrow(/id-falso/);
+    });
+  });
 });
