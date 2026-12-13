@@ -33,7 +33,31 @@ const envSchema = z.object({
   MAIL_FROM: z.string().default('Pet System <no-reply@example.com>'),
   /** Fuso usado para agrupar vendas por dia nos relatórios. */
   SHOP_TIMEZONE: z.preprocess(emptyToUndefined, z.string().default('America/Sao_Paulo')),
+  /**
+   * Bucket do Cloudflare R2 com as imagens da marca das lojas. A chave só acessa esse bucket e vem
+   * do OpenBao. Sem estas variáveis, o envio de logo e capa responde 503.
+   */
+  R2_ENDPOINT: z.preprocess(emptyToUndefined, z.url().optional()),
+  R2_BUCKET: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  R2_ACCESS_KEY_ID: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  R2_SECRET_ACCESS_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /** Endereço público de leitura do bucket (domínio próprio ou r2.dev), sem barra no fim. */
+  R2_PUBLIC_URL: z.preprocess(
+    emptyToUndefined,
+    z
+      .url()
+      .transform((url) => url.replace(/\/+$/, ''))
+      .optional(),
+  ),
 });
+
+const R2_KEYS = [
+  'R2_ENDPOINT',
+  'R2_BUCKET',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
+  'R2_PUBLIC_URL',
+] as const;
 
 export type Env = z.infer<typeof envSchema>;
 
@@ -47,6 +71,11 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
       .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
       .join('; ');
     throw new Error(`Ambiente inválido: ${problems}`);
+  }
+  // O R2 vale com todas as variáveis ou com nenhuma: metade configurada é erro de deploy.
+  const missing = R2_KEYS.filter((key) => !result.data[key]);
+  if (missing.length > 0 && missing.length < R2_KEYS.length) {
+    throw new Error(`Ambiente inválido: faltam ${missing.join(', ')} para o R2`);
   }
   return result.data;
 }

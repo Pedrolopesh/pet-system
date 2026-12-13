@@ -16,6 +16,9 @@ export const SHOP_SELECT = {
   bookingNoticeHours: true,
   cancelNoticeHours: true,
   bookingWindowDays: true,
+  logoUrl: true,
+  coverUrl: true,
+  brandColor: true,
 } satisfies Prisma.ShopSelect;
 
 export const toShop = (s: Prisma.ShopGetPayload<{ select: typeof SHOP_SELECT }>): Shop => ({
