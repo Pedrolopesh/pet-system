@@ -177,7 +177,8 @@ export class SampleDataService {
       }
       // Creche: vários pets no mesmo dia, sem bloquear profissional.
       if (types.includes('creche')) {
-        const offer = servicesOf('creche');
+        // Só a diária ocupa a agenda; pacote, mensal, pernoite e transporte entram pelo PET-4/PET-5.
+        const offer = servicesOf('creche').filter((p) => (p.billingType ?? 'diaria') === 'diaria');
         for (let k = int(rand, 4, 8); k > 0; k--) {
           const service = offer[int(rand, 0, offer.length - 1)]!;
           const start = at(day, int(rand, 7, 9), int(rand, 0, 3) * 15);
@@ -329,8 +330,13 @@ export class SampleDataService {
           cost: p.cost,
           minStock: p.minStock,
           durationMinutes: p.durationMinutes ?? null,
-          // Serviços já entram no agendamento online, com quem executa cada um.
-          onlineBooking: p.category === 'servico',
+          // Serviços de diária já entram no agendamento online, com quem executa cada um.
+          onlineBooking: p.category === 'servico' && (p.billingType ?? 'diaria') === 'diaria',
+          billingType: p.billingType ?? 'diaria',
+          serviceLine: p.serviceLine ?? 'creche',
+          packageDays: p.packageDays ?? null,
+          validityDays: p.validityDays ?? null,
+          daysPerWeek: p.daysPerWeek ?? null,
           performerRole:
             p.business === 'petshop' ? 'banho' : p.business === 'clinica' ? 'veterinario' : null,
           stock:

@@ -6,7 +6,7 @@ import type {
   ProductUpdate,
   StockAdjust,
 } from '@petsystem/contracts';
-import { ERROR_CODES } from '@petsystem/contracts';
+import { ERROR_CODES, serviceBillingIssues } from '@petsystem/contracts';
 import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
@@ -26,8 +26,31 @@ const SELECT = {
   durationMinutes: true,
   onlineBooking: true,
   performerRole: true,
+  billingType: true,
+  serviceLine: true,
+  packageDays: true,
+  validityDays: true,
+  daysPerWeek: true,
   active: true,
 } satisfies Prisma.ProductSelect;
+
+type ProductRow = Prisma.ProductGetPayload<{ select: typeof SELECT }>;
+
+/** Forma de cobrança e linha só existem nos serviços: nos outros produtos saem null. */
+const toProduct = (row: ProductRow): Product =>
+  row.category === 'servico' ? row : { ...row, billingType: null, serviceLine: null };
+
+/** Campos de cobrança de quem deixa de ser serviço: voltam ao padrão do banco. */
+const BILLING_RESET = {
+  billingType: 'diaria',
+  serviceLine: 'creche',
+  packageDays: null,
+  validityDays: null,
+  daysPerWeek: null,
+} as const;
+
+const billingError = (issues: { path: string; message: string }[]) =>
+  new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'Dados inválidos', { issues });
 
 @Injectable()
 export class ProductsService {
@@ -39,15 +62,19 @@ export class ProductsService {
         shopId,
         ...(query.includeInactive ? {} : { active: true }),
         ...(query.category ? { category: query.category } : {}),
+        // A linha só existe nos serviços (os outros produtos guardam o padrão do banco).
+        ...(query.serviceLine
+          ? { serviceLine: query.serviceLine, AND: [{ category: 'servico' as const }] }
+          : {}),
         ...(query.q ? { name: { contains: query.q, mode: 'insensitive' } } : {}),
       },
       select: SELECT,
       orderBy: { name: 'asc' },
     });
     // "Estoque baixo" compara duas colunas: filtra aqui (a lista por loja é pequena).
-    return query.lowStock
-      ? products.filter((p) => p.stock !== null && p.stock <= p.minStock)
-      : products;
+    return (
+      query.lowStock ? products.filter((p) => p.stock !== null && p.stock <= p.minStock) : products
+    ).map(toProduct);
   }
 
   async create(shopId: string, input: z.infer<typeof productInputSchema>): Promise<Product> {
@@ -58,6 +85,9 @@ export class ProductsService {
           ...input,
           onlineBooking: service && input.onlineBooking,
           performerRole: service ? input.performerRole : null,
+          // O schema já recusa cobrança em produto de prateleira; serviço sem ela é diária na creche.
+          billingType: input.billingType ?? 'diaria',
+          serviceLine: input.serviceLine ?? 'creche',
           shopId,
         },
         select: SELECT,
@@ -67,16 +97,37 @@ export class ProductsService {
           data: { shopId, productId: product.id, delta: input.stock, reason: 'entrada' },
         });
       }
-      return product;
+      return toProduct(product);
     });
   }
 
   async update(shopId: string, id: string, input: ProductUpdate): Promise<Product> {
     const current = await this.prisma.product.findFirst({
       where: { id, shopId },
-      select: { category: true, stock: true },
+      select: {
+        category: true,
+        stock: true,
+        billingType: true,
+        serviceLine: true,
+        packageDays: true,
+        validityDays: true,
+        daysPerWeek: true,
+      },
     });
     if (!current) throw notFound('Produto');
+    // As regras da cobrança valem para o produto como fica depois da mudança.
+    const category = input.category ?? current.category;
+    const pick = <K extends keyof typeof BILLING_RESET>(k: K) =>
+      input[k] !== undefined ? input[k] : category === 'servico' ? current[k] : undefined;
+    const issues = serviceBillingIssues({
+      category,
+      billingType: pick('billingType'),
+      serviceLine: pick('serviceLine'),
+      packageDays: pick('packageDays'),
+      validityDays: pick('validityDays'),
+      daysPerWeek: pick('daysPerWeek'),
+    });
+    if (issues.length) throw billingError(issues);
     // Produto vira serviço só se não tiver estoque, e vice-versa: a categoria muda o controle de estoque.
     const toService = input.category === 'servico' && current.category !== 'servico';
     const fromService =
@@ -88,15 +139,16 @@ export class ProductsService {
         'Zere o estoque antes de transformar em serviço',
       );
     }
-    return this.prisma.product.update({
+    const product = await this.prisma.product.update({
       where: { id },
       data: {
         ...defined(input),
         ...(toService ? { stock: null } : {}),
-        ...(fromService ? { stock: 0 } : {}),
+        ...(fromService ? { stock: 0, ...BILLING_RESET } : {}),
       },
       select: SELECT,
     });
+    return toProduct(product);
   }
 
   /** Entrada, perda ou correção. Nunca deixa o estoque negativo (UPDATE condicional). */
@@ -120,7 +172,7 @@ export class ProductsService {
       await tx.stockMovement.create({
         data: { shopId, productId: id, delta: input.delta, reason: input.reason },
       });
-      return tx.product.findUniqueOrThrow({ where: { id }, select: SELECT });
+      return toProduct(await tx.product.findUniqueOrThrow({ where: { id }, select: SELECT }));
     });
   }
 }

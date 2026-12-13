@@ -1,4 +1,10 @@
-import type { BusinessType, Category, Payment } from '@petsystem/contracts';
+import type {
+  BillingType,
+  BusinessType,
+  Category,
+  Payment,
+  ServiceLine,
+} from '@petsystem/contracts';
 
 /** Produtos de exemplo: nome, categoria, preço e custo em centavos, estoque inicial e mínimo. */
 export const SAMPLE_PRODUCTS: {
@@ -14,6 +20,12 @@ export const SAMPLE_PRODUCTS: {
   durationMinutes?: number;
   /** Tipo de negócio que oferece o serviço (produtos de prateleira valem para todos). */
   business?: BusinessType;
+  /** Forma de cobrança e linha (serviços). Sem elas: diária na linha creche. */
+  billingType?: BillingType;
+  serviceLine?: ServiceLine;
+  packageDays?: number;
+  validityDays?: number;
+  daysPerWeek?: number;
 }[] = [
   {
     name: 'Ração Premium Cães Adultos 15 kg',
@@ -258,6 +270,67 @@ export const SAMPLE_PRODUCTS: {
     weight: 2,
     durationMinutes: 300,
     business: 'creche',
+  },
+  {
+    name: 'Pacote 10 Diárias de Creche',
+    category: 'servico',
+    price: 70000,
+    cost: 25000,
+    stock: null,
+    minStock: 0,
+    weight: 1,
+    business: 'creche',
+    billingType: 'pacote',
+    packageDays: 10,
+    validityDays: 60,
+  },
+  {
+    name: 'Mensal Creche 3x por Semana',
+    category: 'servico',
+    price: 90000,
+    cost: 30000,
+    stock: null,
+    minStock: 0,
+    weight: 1,
+    business: 'creche',
+    billingType: 'mensal',
+    daysPerWeek: 3,
+  },
+  {
+    name: 'Mensal Creche 5x por Semana',
+    category: 'servico',
+    price: 140000,
+    cost: 50000,
+    stock: null,
+    minStock: 0,
+    weight: 1,
+    business: 'creche',
+    billingType: 'mensal',
+    daysPerWeek: 5,
+  },
+  {
+    name: 'Pernoite no Hotel',
+    category: 'servico',
+    price: 12000,
+    cost: 4000,
+    stock: null,
+    minStock: 0,
+    weight: 1,
+    business: 'creche',
+    billingType: 'pernoite',
+    serviceLine: 'hospedagem',
+  },
+  {
+    name: 'Transporte Ida e Volta (por dia)',
+    category: 'servico',
+    price: 2500,
+    cost: 1000,
+    stock: null,
+    minStock: 0,
+    weight: 2,
+    business: 'creche',
+    billingType: 'transporte',
+    serviceLine: 'transporte',
   },
   {
     name: 'Consulta Clínica',
