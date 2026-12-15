@@ -38,24 +38,15 @@ const createService = async (name: string, serviceLine: string, price: number, c
       .expect(201)
   ).body as Product;
 
-const sell = async (
-  items: { productId: string; qty: number }[],
-  discount = 0,
-): Promise<unknown> => {
-  // employeeId vem da equipe da loja (o usuário atendente não é um profissional).
-  const employees: { id: string }[] = await ctx
-    .http()
-    .get('/v1/employees')
-    .set(...bearer(owner))
-    .expect(200)
-    .then((r) => r.body);
-  return ctx
+let employeeId: string;
+
+const sell = async (items: { productId: string; qty: number }[], discount = 0) =>
+  ctx
     .http()
     .post('/v1/sales')
     .set(...bearer(attendant))
-    .send({ items, discount, employeeId: employees[0]!.id, payment: 'pix', appointmentIds: [] })
+    .send({ items, discount, employeeId, payment: 'pix', appointmentIds: [] })
     .expect(201);
-};
 
 const financial = (session: AuthResponse, period: string) =>
   ctx.http().get(`/v1/financial?period=${period}`).set(...bearer(session));
@@ -67,6 +58,14 @@ beforeAll(async () => {
   owner = await signup(ctx);
   manager = await member('gerente');
   attendant = await member('atendente');
+  employeeId = (
+    await ctx
+      .http()
+      .post('/v1/employees')
+      .set(...bearer(owner))
+      .send({ name: 'Leo', role: 'atendente' })
+      .expect(201)
+  ).body.id;
   const creche = await createService('Diária creche', 'creche', 8_000, 2_000);
   const hosp = await createService('Pernoite', 'hospedagem', 5_000, 1_000);
   const transp = await createService('Transporte', 'transporte', 3_000, 500);
