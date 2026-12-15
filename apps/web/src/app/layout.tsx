@@ -17,7 +17,8 @@ export const metadata: Metadata = {
   title: { default: "Pet System · Gestão para pet shops, creches e clínicas", template: "%s · Pet System" },
   description:
     "Agenda, caixa, estoque, clientes e pets num lugar só. Feito para pet shops, creches e clínicas veterinárias. Teste grátis por 14 dias.",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/favicon.svg", apple: "/icons/icon-192.png" },
+  manifest: "/manifest.webmanifest",
   openGraph: { images: ["/img/hero-poster.webp"], locale: "pt_BR", siteName: "Pet System" },
 };
 
@@ -30,6 +31,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <SessionProvider>
           <ToastProvider>{children}</ToastProvider>
         </SessionProvider>
+        {/* Service worker do PWA (PET-9): shell mínimo, só tela de sem conexão. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));",
+          }}
+        />
       </body>
     </html>
   );
