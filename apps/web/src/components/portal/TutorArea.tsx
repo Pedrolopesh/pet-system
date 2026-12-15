@@ -24,7 +24,7 @@ export function TutorArea() {
   const [me, setMe] = useState<TutorMe | null>(null);
   const [state, setState] = useState<"loading" | "login" | "ready">(() => (tutorToken.get(slug) ? "loading" : "login"));
   const [failure, setFailure] = useState("");
-  const [tab, setTab] = useState<"proximos" | "pets" | "historico">("proximos");
+  const [tab, setTab] = useState<"proximos" | "avisos" | "pets" | "historico">("proximos");
   const [newPet, setNewPet] = useState<{ name: string; species: "cao" | "gato" | "outro"; breed: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -112,7 +112,7 @@ export function TutorArea() {
           </div>
         </header>
         <div className="segmented" role="tablist" aria-label="Seções">
-          {([["proximos", `Próximos (${me.upcoming.length})`], ["pets", "Pets e vacinas"], ["historico", "Histórico"]] as const).map(([k, l]) => (
+          {([["proximos", `Próximos (${me.upcoming.length})`], ["avisos", `Avisos (${me.notices.length})`], ["pets", "Pets e vacinas"], ["historico", "Histórico"]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
