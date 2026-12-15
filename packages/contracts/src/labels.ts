@@ -2,6 +2,7 @@ import type { AppointmentStatus } from './agenda.js';
 import type { BillingType, Category, ServiceLine } from './catalog.js';
 import type { PET_SEX, RecordKind } from './clinic.js';
 import type { ROLES, SPECIES } from './people.js';
+import type { FinancialLine } from './reports.js';
 import type { BusinessType, UserRole } from './saas.js';
 import type { NOTE_PRIORITIES, Payment } from './sales.js';
 
@@ -56,6 +57,13 @@ export const LABELS = {
     hospedagem: 'Hospedagem',
     transporte: 'Transporte',
   } satisfies Record<ServiceLine, string>,
+  /** Linhas do financeiro (PET-11): as três de serviço mais venda avulsa. */
+  financialLine: {
+    creche: 'Creche',
+    hospedagem: 'Hospedagem',
+    transporte: 'Transporte',
+    venda: 'Vendas',
+  } satisfies Record<FinancialLine, string>,
   payment: {
     pix: 'Pix',
     credito: 'Crédito',
