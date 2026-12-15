@@ -11,6 +11,7 @@ import { brDate } from "@/lib/clinic";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { publicApi, tutorApi, tutorToken } from "@/lib/tutor";
+import { InstallApp } from "./InstallApp";
 import { PortalFrame } from "./PortalFrame";
 import { TutorLogin } from "./TutorLogin";
 
@@ -172,6 +173,9 @@ export function TutorArea() {
             {me.past.length ? <ul className="tutor-list">{me.past.map((a) => row(a, false))}</ul> : <EmptyState icon="receipt" title="Sem histórico ainda" />}
           </section>
         )}
+
+        {/* PET-9: convite de instalação do app, visível só para quem já entrou. */}
+        <InstallApp />
       </section>
     </PortalFrame>
   );
