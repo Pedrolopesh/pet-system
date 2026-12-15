@@ -38,7 +38,9 @@ import type {
   ShopSettings,
   SignupInput,
   StockAdjust,
+  TutorNotice,
 } from "@petsystem/contracts";
+import type { NoticeInput } from "@petsystem/contracts";
 import { json, request } from "./http";
 
 const qs = (params: Record<string, string | number | boolean | undefined>) => {
@@ -127,6 +129,11 @@ export const notesApi = {
   update: (id: string, body: Partial<Pick<Note, "text" | "done" | "priority">>) =>
     request<Note>(`/notes/${id}`, json("PATCH", body)),
   remove: (id: string) => request<void>(`/notes/${id}`, json("DELETE")),
+};
+
+export const noticesApi = {
+  list: () => request<TutorNotice[]>("/notices"),
+  send: (body: NoticeInput) => request<TutorNotice>("/notices", json("POST", body)),
 };
 
 export const reportsApi = {

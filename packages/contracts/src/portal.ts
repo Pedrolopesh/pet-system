@@ -96,6 +96,20 @@ export type TutorSession = {
   registered: boolean;
 };
 
+/** Aviso que a loja mandou aos tutores. `day` (opcional) aponta para um dia da agenda. */
+export const noticeInputSchema = z.object({
+  text: z.string().trim().min(1).max(300),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+export type NoticeInput = z.infer<typeof noticeInputSchema>;
+export type TutorNotice = {
+  id: string;
+  text: string;
+  day: string | null;
+  author: string;
+  sentAt: string;
+};
+
 export type TutorAppointment = {
   id: string;
   startsAt: string;
@@ -121,4 +135,5 @@ export type TutorMe = {
   }[];
   upcoming: TutorAppointment[];
   past: TutorAppointment[];
+  notices: TutorNotice[];
 };

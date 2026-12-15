@@ -156,6 +156,7 @@ model Shop {
   records      MedicalRecord[]
   vaccinations Vaccination[]
   tutorCodes   TutorLoginCode[]
+  notices      ShopNotice[]
 
   @@map("shops")
 }
@@ -174,6 +175,7 @@ model User {
   shop          Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
   refreshTokens RefreshToken[]
   records       MedicalRecord[]
+  notices       ShopNotice[]
 
   @@map("users")
 }
@@ -483,6 +485,24 @@ model Vaccination {
   @@index([shopId, nextDoseAt])
   @@index([petId, appliedAt])
   @@map("vaccinations")
+}
+
+/// Aviso que a loja manda aos tutores (ex.: "amanhã não tem transporte"). Fica registrado e visível no portal.
+model ShopNotice {
+  id         String    @id @default(uuid()) @db.Uuid
+  shopId     String    @map("shop_id") @db.Uuid
+  text       String    @db.VarChar(300)
+  /// Dia da agenda que o aviso aponta (opcional), no formato AAAA-MM-DD
+  day        String?   @db.VarChar(10)
+  authorId   String    @map("author_id") @db.Uuid
+  sentAt     DateTime  @map("sent_at") @db.Timestamptz
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  shop   Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([shopId, sentAt])
+  @@map("shop_notices")
 }
 
 /// Código de 6 dígitos para o tutor entrar no portal. Só o hash fica salvo; vale 10 minutos e 5 tentativas.
