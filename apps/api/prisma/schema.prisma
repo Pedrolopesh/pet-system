@@ -157,6 +157,9 @@ model Shop {
   vaccinations Vaccination[]
   tutorCodes   TutorLoginCode[]
   notices      ShopNotice[]
+  notificationItems   NotificationItem[]
+  notificationEvents   NotificationEvent[]
+  notificationOutbox   NotificationOutbox[]
 
   @@map("shops")
 }
@@ -264,6 +267,7 @@ model Client {
   pets         Pet[]
   sales        Sale[]
   appointments Appointment[]
+  notificationItems NotificationItem[]
 
   @@index([shopId, name])
   @@map("clients")
@@ -503,6 +507,84 @@ model ShopNotice {
 
   @@index([shopId, sentAt])
   @@map("shop_notices")
+}
+
+/// Canal (aba) da central de notificações da creche (PET-15)
+enum NotificationChannel {
+  portal
+  email
+  instagram
+}
+
+enum NotificationItemStatus {
+  pendente
+  respondida
+}
+
+/// Estado de um e-mail no outbox de reenvio (falhas de envio nunca viram item da central)
+enum OutboxStatus {
+  pendente
+  enviado
+  falhou
+}
+
+/// Item da pendência da central: o que espera resposta do dono ou do gerente.
+/// Nunca guarda corpo de e-mail, em hipótese alguma.
+model NotificationItem {
+  id         String                 @id @default(uuid()) @db.Uuid
+  shopId     String                 @map("shop_id") @db.Uuid
+  channel    NotificationChannel
+  status     NotificationItemStatus @default(pendente)
+  /// Cliente da creche ligado ao item (null quando o remetente não é cliente cadastrado)
+  clientId   String?                @map("client_id") @db.Uuid
+  fromEmail  String?                @map("from_email") @db.VarChar(254)
+  subject    String                 @db.VarChar(120)
+  createdAt  DateTime               @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt  DateTime               @updatedAt @map("updated_at") @db.Timestamptz
+  resolvedAt DateTime?              @map("resolved_at") @db.Timestamptz
+
+  shop   Shop                @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client Client?             @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  events NotificationEvent[]
+
+  @@index([shopId, status])
+  @@index([createdAt])
+  @@map("notification_items")
+}
+
+/// Evento do catálogo de eventos nomeados da central (contrato entre cards).
+model NotificationEvent {
+  id        String    @id @default(uuid()) @db.Uuid
+  shopId    String    @map("shop_id") @db.Uuid
+  name      String    @db.VarChar(60)
+  itemId    String?   @map("item_id") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  shop Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  item NotificationItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
+
+  @@index([shopId, createdAt])
+  @@map("notification_events")
+}
+
+/// Outbox de reenvio de e-mail que a creche mandou e falhou (até 3 tentativas).
+/// Guarda a mensagem só para reenviar; o log nunca leva dado pessoal.
+model NotificationOutbox {
+  id        String       @id @default(uuid()) @db.Uuid
+  shopId    String       @map("shop_id") @db.Uuid
+  to        String       @db.VarChar(254)
+  subject   String       @db.VarChar(150)
+  text      String       @db.VarChar(4000)
+  attempts  Int          @default(0)
+  status    OutboxStatus @default(pendente)
+  sentAt    DateTime?    @map("sent_at") @db.Timestamptz
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([status, attempts])
+  @@map("notification_outbox")
 }
 
 /// Código de 6 dígitos para o tutor entrar no portal. Só o hash fica salvo; vale 10 minutos e 5 tentativas.

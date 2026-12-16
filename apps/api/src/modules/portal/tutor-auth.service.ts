@@ -6,9 +6,9 @@ import { ERROR_CODES, type TutorSession } from '@petsystem/contracts';
 
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
-import { Mailer } from '../../common/mailer.js';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { NotificationOutboxService } from '../notifications/outbox.service.js';
 import { AvailabilityService } from './availability.service.js';
 
 const CODE_TTL_MS = 10 * 60_000;
@@ -33,7 +33,7 @@ export class TutorAuthService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(AvailabilityService) private readonly availability: AvailabilityService,
     @Inject(JwtService) private readonly jwt: JwtService,
-    @Inject(Mailer) private readonly mailer: Mailer,
+    @Inject(NotificationOutboxService) private readonly outbox: NotificationOutboxService,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -56,11 +56,15 @@ export class TutorAuthService {
         createdAt: now,
       },
     });
-    this.mailer.sendInBackground({
-      to: email,
-      subject: `Seu código de acesso: ${code}`,
-      text: `Seu código para entrar no portal de ${shop.name} é ${code}. Ele vale por 10 minutos.\n\nSe não foi você, ignore este e-mail.`,
-    });
+    // Sai pelo outbox: se o envio falhar, o e-mail (com o código) fica lá para reenvio,
+    // e nunca entra na central de notificações.
+    void this.outbox
+      .send(shop.id, {
+        to: email,
+        subject: `Seu código de acesso: ${code}`,
+        text: `Seu código para entrar no portal de ${shop.name} é ${code}. Ele vale por 10 minutos.\n\nSe não foi você, ignore este e-mail.`,
+      })
+      .catch(() => undefined);
   }
 
   async verify(slug: string, email: string, code: string): Promise<TutorSession> {
