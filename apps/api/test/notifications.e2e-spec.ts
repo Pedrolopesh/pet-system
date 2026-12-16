@@ -141,7 +141,8 @@ describe('Central de notificações da creche', () => {
   it('respondendo no portal (evento "resposta enviada") o item some da pendência sem marcação manual', async () => {
     const clientId = await newClient(owner);
     const item = await svc().recordTutorEmail(emailPayload(owner.shop.id, clientId, 'Quer remarcar'));
-    expect((await list(owner).expect(200)).body.items).toHaveLength(1);
+    const before = (await list(owner).expect(200)).body as NotificationList;
+    expect(before.items.some((i) => i.id === item.id)).toBe(true);
     const resolved = await svc().emitResponseSent({
       shopId: owner.shop.id,
       channel: 'email',
