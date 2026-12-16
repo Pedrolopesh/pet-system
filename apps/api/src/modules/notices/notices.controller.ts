@@ -3,11 +3,12 @@ import { noticeInputSchema,type TutorNotice } from '@petsystem/contracts';
 import type { z } from 'zod';
 
 import type { Principal } from '../../common/jwt-auth.guard.js';
-import { Mailer } from '../../common/mailer.js';
 import { RequiresPermission } from '../../common/permission.decorator.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { NotificationsModule } from '../notifications/notifications.controller.js';
+import { NotificationOutboxService } from '../notifications/outbox.service.js';
 
 const toNotice = (n: {
   id: string;
@@ -31,7 +32,7 @@ const toNotice = (n: {
 export class NoticesService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
-    @Inject(Mailer) private readonly mailer: Mailer,
+    @Inject(NotificationOutboxService) private readonly outbox: NotificationOutboxService,
   ) {}
 
   async list(shopId: string): Promise<TutorNotice[]> {
@@ -62,15 +63,18 @@ export class NoticesService {
       select: { name: true, email: true },
       distinct: ['email'],
     });
+    // Sai pelo outbox: e-mail que falhar fica lá para reenvio (até 3 tentativas), nunca na central.
     for (const c of clients) {
-      this.mailer.sendInBackground({
-        to: c.email,
-        subject: `Aviso de ${shop.name}`,
-        text:
-          `Olá, ${c.name}!\n\n${input.text}\n\n` +
-          (day ? `Este aviso vale para o dia ${day}.\n\n` : '') +
-          `Veja os avisos no portal da ${shop.name}.`,
-      });
+      void this.outbox
+        .send(p.shopId, {
+          to: c.email,
+          subject: `Aviso de ${shop.name}`,
+          text:
+            `Olá, ${c.name}!\n\n${input.text}\n\n` +
+            (day ? `Este aviso vale para o dia ${day}.\n\n` : '') +
+            `Veja os avisos no portal da ${shop.name}.`,
+        })
+        .catch(() => undefined);
     }
     return toNotice(notice);
   }
@@ -95,5 +99,9 @@ export class NoticesController {
   }
 }
 
-@Module({ controllers: [NoticesController], providers: [NoticesService] })
+@Module({
+  imports: [NotificationsModule],
+  controllers: [NoticesController],
+  providers: [NoticesService],
+})
 export class NoticesModule {}

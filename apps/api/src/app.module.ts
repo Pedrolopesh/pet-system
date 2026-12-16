@@ -20,6 +20,7 @@ import { HealthModule } from './modules/health/health.controller.js';
 import { MaintenanceModule } from './modules/maintenance.module.js';
 import { NotesModule } from './modules/notes/notes.controller.js';
 import { NoticesModule } from './modules/notices/notices.controller.js';
+import { NotificationsModule } from './modules/notifications/notifications.controller.js';
 import { PeopleModule } from './modules/people/people.module.js';
 import { PortalModule } from './modules/portal/portal.module.js';
 import { ReportsModule } from './modules/reports/reports.controller.js';
@@ -96,6 +97,7 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     PortalModule,
     SalesModule,
     NotesModule,
+    NotificationsModule,
     NoticesModule,
     ReportsModule,
     HealthModule,

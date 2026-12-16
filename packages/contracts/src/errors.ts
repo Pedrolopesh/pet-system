@@ -39,6 +39,8 @@ export const ERROR_CODES = {
   INVALID_IMAGE: 'INVALID_IMAGE',
   /** O armazenamento de imagens (R2) não respondeu ou não está configurado. */
   STORAGE_UNAVAILABLE: 'STORAGE_UNAVAILABLE',
+  /** Push do app do tutor desligado: sem chave VAPID configurada. */
+  PUSH_UNAVAILABLE: 'PUSH_UNAVAILABLE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
