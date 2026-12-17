@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { AppError } from '../../common/app-error.js';
 import {
   assertCapacity,
+  type Booking,
   bookingDays,
-  dbDay,
+  bookingLockDays,
   dayOf,
+  dbDay,
   limitOn,
   overCapacityStamp,
   periodDays,
-  type Booking,
-  bookingLockDays,
 } from './capacity.rules.js';
 
 // Uma diária de creche que ocupa vaga, das 9h às 18h de um dia (horário de Brasília).
@@ -78,8 +78,16 @@ describe('limite do dia', () => {
   it('campo vazio na exceção usa o número fixo; 0 fecha o dia', () => {
     const fixed = { daycareCapacity: 20, boardingCapacity: 8, transportSeats: 6 };
     expect(limitOn(fixed, null)).toEqual(fixed);
-    expect(limitOn(fixed, { daycareCapacity: 12, boardingCapacity: null, transportSeats: null }).daycareCapacity).toBe(12);
-    expect(limitOn(fixed, { daycareCapacity: 0, boardingCapacity: null, transportSeats: null }).daycareCapacity).toBe(0);
+    const ex = (daycareCapacity: number | null) => ({
+      id: 'ex-1',
+      day: '2026-12-25',
+      daycareCapacity,
+      boardingCapacity: null,
+      transportSeats: null,
+      note: '',
+    });
+    expect(limitOn(fixed, ex(12)).daycareCapacity).toBe(12);
+    expect(limitOn(fixed, ex(0)).daycareCapacity).toBe(0);
     expect(limitOn(null, null)).toEqual({ daycareCapacity: null, boardingCapacity: null, transportSeats: null });
   });
 });

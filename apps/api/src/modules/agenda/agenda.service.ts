@@ -145,7 +145,7 @@ export class AgendaService {
           notes: input.notes,
           withTransport: input.withTransport,
           transportPrice,
-          ...overCapacityStamp(conflicts, actor.allow ? actor.id : null, this.clock()),
+          ...overCapacityStamp(conflicts, actor.allow ? actor.id : null, new Date()),
         },
         select: APPOINTMENT_SELECT,
       });
@@ -199,7 +199,7 @@ export class AgendaService {
         confirmed: input.confirmOverCapacity,
         ignoreId: id,
       });
-      const stamp = overCapacityStamp(conflicts, actor.allow ? actor.id : null, this.clock());
+      const stamp = overCapacityStamp(conflicts, actor.allow ? actor.id : null, new Date());
       return tx.appointment.update({
         where: { id },
         data: {
@@ -310,7 +310,4 @@ export class AgendaService {
       .then((s) => s?.price ?? null);
   }
 
-  private clock(): Date {
-    return new Date();
-  }
 }
