@@ -84,11 +84,14 @@ export const appointmentUpdateSchema = z
     endsAt: z.iso.datetime({ offset: true }).optional(),
     notes: z.string().trim().max(500).optional(),
     withTransport: z.boolean().optional(),
-    /** Confirmação do aviso de lotação: só dono e gerente encaixam acima do limite. */
-    confirmOverCapacity: z.boolean().default(false),
+    /**
+     * Confirmação do aviso de lotação: só dono e gerente encaixam acima do limite.
+     * Ausente é como false (a rota aplica o padrão).
+     */
+    confirmOverCapacity: z.boolean().optional(),
   })
   .refine(endsAtOrDuration.check, endsAtOrDuration.issue);
-export type AppointmentUpdate = z.infer<typeof appointmentUpdateSchema>;
+export type AppointmentUpdate = z.input<typeof appointmentUpdateSchema>;
 
 export const appointmentStatusInputSchema = z.object({ status: appointmentStatusSchema });
 

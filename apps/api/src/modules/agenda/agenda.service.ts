@@ -196,7 +196,7 @@ export class AgendaService {
       };
       const conflicts = await this.capacity.reserve(tx, shopId, booking, {
         allow: actor.allow,
-        confirmed: input.confirmOverCapacity,
+        confirmed: input.confirmOverCapacity ?? false,
         ignoreId: id,
       });
       const stamp = overCapacityStamp(conflicts, actor.allow ? actor.id : null, new Date());
