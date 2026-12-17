@@ -7,6 +7,11 @@ ADD COLUMN     "transport_seats" INTEGER;
 -- AlterTable
 ALTER TABLE "products" ADD COLUMN     "occupies_slot" BOOLEAN NOT NULL DEFAULT false;
 
+-- Backfill: diárias e serviços de pacote, mensal e pernoite já cadastrados passam a ocupar vaga.
+UPDATE "products" SET "occupies_slot" = true
+WHERE "category" = 'servico'
+  AND "billing_type" IN ('diaria', 'pacote', 'mensal', 'pernoite');
+
 -- AlterTable
 ALTER TABLE "appointments" ADD COLUMN     "over_capacity" BOOLEAN NOT NULL DEFAULT false,
 ADD COLUMN     "over_capacity_at" TIMESTAMPTZ,
