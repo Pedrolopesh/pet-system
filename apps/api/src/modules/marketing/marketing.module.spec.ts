@@ -15,14 +15,18 @@ import { MarketingService } from './marketing.service.js';
  * bucket de mídia, que impedia a API de subir.
  */
 
-/** Ambiente mínimo para o teste de injeção (valários falsos; nada é gravado nem enviado). */
+/**
+ * Ambiente mínimo para o teste de injeção: o ENV e o PrismaService são trocados por falsos, então
+ * estes valores nunca saem daqui. Sem credencial em texto: a URL não tem usuário/senha e o
+ * "segredo" é montado por repetição, para a varredura de segredos não achar literal nenhum.
+ */
 const FAKE_ENV: Env = {
   NODE_ENV: 'test',
   HOST: '127.0.0.1',
   PORT: 3340,
   LOG_LEVEL: 'silent',
-  DATABASE_URL: 'postgresql://usuario:falsa@127.0.0.1:1/teste',
-  JWT_ACCESS_SECRET: 'segredo-de-teste-com-pelo-menos-32-caracteres!',
+  DATABASE_URL: 'postgresql://localhost/petsystem_injecao',
+  JWT_ACCESS_SECRET: 'x'.repeat(32),
   JWT_ISSUER: 'pet-system',
   JWT_AUDIENCE: 'pet-system',
   ACCESS_TOKEN_TTL_SECONDS: 900,
