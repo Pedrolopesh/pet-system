@@ -87,7 +87,7 @@ export const marketingScheduleSchema = z.object({
 export type MarketingSchedule = z.infer<typeof marketingScheduleSchema>;
 
 /**
- * Um post montado. `artUrl` e `caption` são o que a exportação baixa e copia; `previewToken`
+ * Um post montado. `artUrl` é a arte já gerada (null até a primeira geração); `previewToken`
  * carimba a versão vista na tela (o agendamento exige ter visto a versão atual).
  */
 export const marketingPostSchema = z.object({
@@ -102,8 +102,6 @@ export const marketingPostSchema = z.object({
   photoUrl: z.string().nullable(),
   artUrl: z.string().nullable(),
   previewToken: z.string(),
-  /** Marca usada na arte: `creche` (logo e cor da PET-2) ou `neutra` (sem marca configurada). */
-  brandLayout: z.enum(['creche', 'neutra']),
   scheduledAt: z.iso.datetime().nullable(),
   publishedAt: z.iso.datetime().nullable(),
   updatedAt: z.iso.datetime(),
