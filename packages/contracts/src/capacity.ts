@@ -73,6 +73,15 @@ export const capacityPeriodQuerySchema = z.object({
   days: z.coerce.number().int().min(1).max(366).default(1),
 });
 
+/** Edição de uma exceção já cadastrada: ausente mantém, null volta a usar o número fixo. */
+export const capacityExceptionEditSchema = z.object({
+  daycareCapacity: capacityLimitSchema.nullable().optional(),
+  boardingCapacity: capacityLimitSchema.nullable().optional(),
+  transportSeats: capacityLimitSchema.nullable().optional(),
+  note: z.string().trim().max(200).optional(),
+});
+export type CapacityExceptionEdit = z.infer<typeof capacityExceptionEditSchema>;
+
 /** Uso e limite de um recurso no dia. `limit` null = sem limite. */
 export type Usage = { used: number; limit: number | null };
 

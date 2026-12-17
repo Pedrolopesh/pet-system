@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 
 import { ENV, type Env } from '../../config/env.js';
+import { CapacityModule } from '../capacity/capacity.module.js';
 import { AvailabilityService } from './availability.service.js';
 import { PublicShopController, TutorController } from './portal.controller.js';
 import { TutorGuard } from './tutor.guard.js';
@@ -10,6 +11,7 @@ import { TutorAuthService } from './tutor-auth.service.js';
 
 @Module({
   imports: [
+    CapacityModule,
     JwtModule.registerAsync({
       inject: [ENV],
       useFactory: (env: Env) => ({

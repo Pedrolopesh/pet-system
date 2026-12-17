@@ -84,6 +84,7 @@ export const appointmentUpdateSchema = z
     endsAt: z.iso.datetime({ offset: true }).optional(),
     notes: z.string().trim().max(500).optional(),
     withTransport: z.boolean().optional(),
+    /** Confirmação do aviso de lotação: só dono e gerente encaixam acima do limite. */
     confirmOverCapacity: z.boolean().default(false),
   })
   .refine(endsAtOrDuration.check, endsAtOrDuration.issue);

@@ -18,6 +18,11 @@ import { startOfLocalDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import {
+  type Booking,
+  overCapacityStamp,
+} from '../capacity/capacity.rules.js';
+import { CapacityService } from '../capacity/capacity.service.js';
 
 export const APPOINTMENT_SELECT = {
   id: true,
@@ -28,9 +33,14 @@ export const APPOINTMENT_SELECT = {
   notes: true,
   saleId: true,
   source: true,
+  withTransport: true,
+  transportPrice: true,
+  overCapacity: true,
+  overCapacityBy: true,
+  overCapacityAt: true,
   client: { select: { id: true, name: true, phone: true } },
   pet: { select: { id: true, name: true, species: true, breed: true } },
-  service: { select: { id: true, name: true } },
+  service: { select: { id: true, name: true, serviceLine: true, occupiesSlot: true } },
   employee: { select: { id: true, name: true } },
 } satisfies Prisma.AppointmentSelect;
 
@@ -39,16 +49,21 @@ export const toAppointment = (a: Row): Appointment => ({
   ...a,
   startsAt: a.startsAt.toISOString(),
   endsAt: a.endsAt.toISOString(),
+  overCapacityAt: a.overCapacityAt?.toISOString() ?? null,
 });
 
 const invalid = (message: string): AppError =>
   new AppError(400, ERROR_CODES.VALIDATION_ERROR, message);
+
+/** Quem fez a reserva no balcão: `allow` é se pode encaixar acima do limite (dono e gerente). */
+export type Actor = { id: string; allow: boolean };
 
 @Injectable()
 export class AgendaService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(ENV) private readonly env: Env,
+    @Inject(CapacityService) private readonly capacity: CapacityService,
   ) {}
 
   /** Atendimentos de `days` dias locais a partir de `from` (YYYY-MM-DD). */
@@ -84,6 +99,7 @@ export class AgendaService {
   async create(
     shopId: string,
     input: z.infer<typeof appointmentInputSchema>,
+    actor: Actor,
   ): Promise<Appointment> {
     const pet = await this.prisma.pet.findFirst({
       where: { id: input.petId, clientId: input.clientId, client: { shopId } },
@@ -98,10 +114,24 @@ export class AgendaService {
 
     const startsAt = new Date(input.startsAt);
     const minutes = input.durationMinutes ?? service.durationMinutes ?? 60;
-    const endsAt = new Date(startsAt.getTime() + minutes * 60_000);
+    const endsAt = input.endsAt ? new Date(input.endsAt) : new Date(startsAt.getTime() + minutes * 60_000);
+    if (endsAt.getTime() <= startsAt.getTime()) throw invalid('A saída precisa ser depois da entrada');
+    const transportPrice = await this.transportPrice(shopId, input.withTransport);
 
     const row = await this.prisma.$transaction(async (tx) => {
       await this.assertFree(tx, shopId, input.employeeId, startsAt, endsAt);
+      const booking: Booking = {
+        serviceId: service.id,
+        serviceLine: service.serviceLine,
+        occupiesSlot: service.occupiesSlot,
+        withTransport: input.withTransport,
+        startsAt,
+        endsAt,
+      };
+      const conflicts = await this.capacity.reserve(tx, shopId, booking, {
+        allow: actor.allow,
+        confirmed: input.confirmOverCapacity,
+      });
       return tx.appointment.create({
         data: {
           shopId,
@@ -113,6 +143,9 @@ export class AgendaService {
           endsAt,
           price: service.price,
           notes: input.notes,
+          withTransport: input.withTransport,
+          transportPrice,
+          ...overCapacityStamp(conflicts, actor.allow ? actor.id : null, this.clock()),
         },
         select: APPOINTMENT_SELECT,
       });
@@ -121,7 +154,7 @@ export class AgendaService {
   }
 
   /** Remarca, troca o profissional ou edita a observação. Atendimento encerrado não muda. */
-  async update(shopId: string, id: string, input: AppointmentUpdate): Promise<Appointment> {
+  async update(shopId: string, id: string, input: AppointmentUpdate, actor: Actor): Promise<Appointment> {
     const current = await this.prisma.appointment.findFirst({ where: { id, shopId } });
     if (!current) throw notFound('Atendimento');
     if (FINAL_STATUSES.includes(current.status)) {
@@ -136,16 +169,46 @@ export class AgendaService {
     const startsAt = input.startsAt ? new Date(input.startsAt) : current.startsAt;
     const minutes =
       input.durationMinutes ?? (current.endsAt.getTime() - current.startsAt.getTime()) / 60_000;
-    const endsAt = new Date(startsAt.getTime() + minutes * 60_000);
+    const endsAt = input.endsAt
+      ? new Date(input.endsAt)
+      : new Date(startsAt.getTime() + minutes * 60_000);
+    if (endsAt.getTime() <= startsAt.getTime()) throw invalid('A saída precisa ser depois da entrada');
+    const service = await this.prisma.product.findFirst({
+      where: { id: current.serviceId, shopId },
+      select: { serviceLine: true, occupiesSlot: true },
+    });
+    if (!service) throw notFound('Serviço');
+    const withTransport = input.withTransport ?? current.withTransport;
+    const transportPrice =
+      withTransport && !current.withTransport
+        ? await this.transportPrice(shopId, true)
+        : current.transportPrice;
 
     const row = await this.prisma.$transaction(async (tx) => {
       await this.assertFree(tx, shopId, employeeId, startsAt, endsAt, id);
+      const booking: Booking = {
+        serviceId: current.serviceId,
+        serviceLine: service.serviceLine,
+        occupiesSlot: service.occupiesSlot,
+        withTransport,
+        startsAt,
+        endsAt,
+      };
+      const conflicts = await this.capacity.reserve(tx, shopId, booking, {
+        allow: actor.allow,
+        confirmed: input.confirmOverCapacity,
+        ignoreId: id,
+      });
+      const stamp = overCapacityStamp(conflicts, actor.allow ? actor.id : null, this.clock());
       return tx.appointment.update({
         where: { id },
         data: {
           employeeId,
           startsAt,
           endsAt,
+          withTransport,
+          transportPrice,
+          ...stamp,
           ...(input.notes === undefined ? {} : { notes: input.notes }),
         },
         select: APPOINTMENT_SELECT,
@@ -230,5 +293,24 @@ export class AgendaService {
         },
       );
     }
+  }
+
+  /**
+   * Preço do transporte (centavos) do serviço de transporte da loja, gravado na reserva. null se
+   * a loja não tem serviço de transporte.
+   */
+  private transportPrice(shopId: string, withTransport: boolean): Promise<number | null> {
+    if (!withTransport) return Promise.resolve(null);
+    return this.prisma.product
+      .findFirst({
+        where: { shopId, category: 'servico', active: true, serviceLine: 'transporte' },
+        orderBy: { name: 'asc' },
+        select: { price: true },
+      })
+      .then((s) => s?.price ?? null);
+  }
+
+  private clock(): Date {
+    return new Date();
   }
 }
