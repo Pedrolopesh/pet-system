@@ -96,5 +96,6 @@ export class CapacityController {
   }
 }
 
-@Module({ controllers: [CapacityController], providers: [CapacityService] })
+// Exporta o serviço: a agenda e o portal usam a checagem de vagas na transação da reserva.
+@Module({ controllers: [CapacityController], providers: [CapacityService], exports: [CapacityService] })
 export class CapacityModule {}
