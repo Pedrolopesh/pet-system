@@ -80,6 +80,7 @@ export const appointmentUpdateSchema = z
       .min(10)
       .max(12 * 60)
       .optional(),
+    /** Saída (hospedagem de vários dias). Não combina com a duração. */
     endsAt: z.iso.datetime({ offset: true }).optional(),
     notes: z.string().trim().max(500).optional(),
     withTransport: z.boolean().optional(),

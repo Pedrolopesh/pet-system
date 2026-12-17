@@ -170,10 +170,13 @@ export function capacityConflicts(
 ): CapacityConflict[] {
   const out: CapacityConflict[] = [];
   const check = (kind: keyof SlotUsage, label: CapacityConflict['kind'], field: keyof Limits) => {
+    const counted = new Set<string>();
     for (const day of usage[kind]) {
       const limit = limitsOf(day)[field];
       if (limit === null) continue;
-      const next = used(kind, day) + 1;
+      // O dia que a reserva usa duas vezes (entrada e saída no mesmo dia) conta uma vaga só.
+      const next = used(kind, day) + (counted.has(day) ? 0 : 1);
+      counted.add(day);
       if (next > limit) out.push({ kind: label, day, used: next, limit, label: `${next}/${limit}` });
     }
   };

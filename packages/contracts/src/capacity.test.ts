@@ -167,6 +167,16 @@ describe('limites', () => {
     ).toEqual([]);
   });
 
+  it('o dia usado duas vezes (entrada e saída no mesmo dia) conta uma vaga só', () => {
+    const sameDay: SlotUsage = { daycare: [], boarding: ['d', 'd'], transport: [] };
+    const conflicts = capacityConflicts(
+      sameDay,
+      () => 7,
+      () => ({ ...noLimits, boardingCapacity: 8 }),
+    );
+    expect(conflicts).toEqual([]);
+  });
+
   it('soma o uso de vários atendimentos por dia', () => {
     const t = tallyUsage([
       { daycare: ['a'], boarding: [], transport: ['a'] },
