@@ -50,6 +50,15 @@ export const marketingPostCreateSchema = z.object({
 });
 export type MarketingPostCreate = z.infer<typeof marketingPostCreateSchema>;
 
+/** O que a tela envia ao montar: só o tipo é obrigatório; o resto sai do modelo. */
+export type MarketingPostCreateInput = {
+  type: PostType;
+  headline?: string;
+  text?: string;
+  caption?: string;
+  consentNote?: string;
+};
+
 /**
  * Editar um post já montado. O tipo não muda: a arte é do modelo do post. O lembrete de
  * consentimento é da creche e entra aqui pelo nome `consentNote`.
