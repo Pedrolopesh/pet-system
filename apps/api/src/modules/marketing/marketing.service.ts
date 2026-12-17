@@ -19,7 +19,6 @@ import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
 import type { Principal } from '../../common/jwt-auth.guard.js';
 import { notFound } from '../../common/not-found.js';
-import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PlansService } from '../account/plans.service.js';
 import { type UploadedImage } from '../brand/brand.service.js';
@@ -29,25 +28,11 @@ import { MarketingArtService } from './marketing-art.service.js';
 import { MarketingPhotoError, processMarketingPhoto } from './marketing-photo.js';
 import { marketingTemplate } from './marketing-templates.js';
 
-/** Pasta da foto e da arte do post no bucket de mídia: shops/{shopId}/marketing/. */
-export const marketingFolder = (shopId: string): string => `shops/${shopId}/marketing/`;
-
-const SELECT = {
-  id: true,
-  type: true,
-  status: true,
-  headline: true,
-  text: true,
-  caption: true,
-  consentNote: true,
-  photoUrl: true,
-  artUrl: true,
-  scheduledAt: true,
-  publishedAt: true,
-  updatedAt: true,
-} satisfies Prisma.MarketingPostSelect;
-
-export type MarketingPostRow = Prisma.MarketingPostGetPayload<{ select: typeof SELECT }>;
+import {
+  MARKETING_POST_SELECT as SELECT,
+  marketingFolder,
+  type MarketingPostRow,
+} from './marketing-post-row.js';
 
 const invalidImage = (message: string): AppError =>
   new AppError(400, ERROR_CODES.INVALID_IMAGE, message);

@@ -27,6 +27,7 @@ import type { z } from 'zod';
 
 import type { Principal } from '../../common/jwt-auth.guard.js';
 import { RequiresPermission } from '../../common/permission.decorator.js';
+import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { type UploadedImage } from '../brand/brand.service.js';
 import { MarketingService } from './marketing.service.js';
@@ -45,19 +46,19 @@ export class MarketingController {
   constructor(@Inject(MarketingService) private readonly marketing: MarketingService) {}
 
   @Get()
-  list(p: Principal): Promise<MarketingList> {
+  list(@CurrentPrincipal() p: Principal): Promise<MarketingList> {
     return this.marketing.list(p);
   }
 
   /** Se o upload de foto está ligado (bucket de mídia do PET-12) e qual a pasta permitida. */
   @Get('photo-policy')
-  photoPolicy(p: Principal): MarketingPhotoPolicy {
+  photoPolicy(@CurrentPrincipal() p: Principal): MarketingPhotoPolicy {
     return this.marketing.photoPolicy(p.shopId);
   }
 
   @Post()
   create(
-    p: Principal,
+    @CurrentPrincipal() p: Principal,
     @Body(new ZodValidationPipe(marketingPostCreateSchema))
     body: z.infer<typeof marketingPostCreateSchema>,
   ): Promise<MarketingPost> {
@@ -66,7 +67,7 @@ export class MarketingController {
 
   @Patch(':id')
   update(
-    p: Principal,
+    @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(marketingPostUpdateSchema))
     body: z.infer<typeof marketingPostUpdateSchema>,
@@ -77,7 +78,10 @@ export class MarketingController {
   /** Gera (ou refaz) a arte do post com a marca da creche. */
   @Post(':id/render')
   @HttpCode(200)
-  render(p: Principal, @Param('id', ParseUUIDPipe) id: string): Promise<MarketingPost> {
+  render(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<MarketingPost> {
     return this.marketing.render(p, id);
   }
 
@@ -86,7 +90,7 @@ export class MarketingController {
   @HttpCode(200)
   @UseInterceptors(MarketingUploadInterceptor)
   photo(
-    p: Principal,
+    @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: UploadedImage | undefined,
   ): Promise<MarketingPost> {
@@ -96,7 +100,7 @@ export class MarketingController {
   /** A foto sai do post (o arquivo fica no bucket até a limpeza; o post segue sem foto). */
   @Delete(':id/photo')
   removePhoto(
-    p: Principal,
+    @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<MarketingPost> {
     return this.marketing.removePhoto(p, id);
@@ -108,7 +112,7 @@ export class MarketingController {
    */
   @Get(':id/export')
   async exportPost(
-    p: Principal,
+    @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Res() res: Response,
   ): Promise<void> {
@@ -126,7 +130,10 @@ export class MarketingController {
   @Post(':id/published')
   @HttpCode(200)
   @RequiresPermission('publishMarketing')
-  markPublished(p: Principal, @Param('id', ParseUUIDPipe) id: string): Promise<MarketingPost> {
+  markPublished(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<MarketingPost> {
     return this.marketing.markPublished(p, id);
   }
 
@@ -135,7 +142,7 @@ export class MarketingController {
   @HttpCode(200)
   @RequiresPermission('publishMarketing')
   schedule(
-    p: Principal,
+    @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(marketingScheduleSchema)) body: MarketingSchedule,
   ): Promise<MarketingPost> {

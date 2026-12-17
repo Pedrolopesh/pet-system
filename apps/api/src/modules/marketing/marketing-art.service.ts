@@ -4,7 +4,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { BrandStorage } from '../brand/brand-storage.js';
-import { marketingFolder, type MarketingPostRow } from './marketing.service.js';
+import { marketingFolder, type MarketingPostRow } from './marketing-post-row.js';
 import { renderMarketingArt } from './marketing-art.js';
 
 /**
