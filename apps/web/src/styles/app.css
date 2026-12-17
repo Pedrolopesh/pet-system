@@ -3156,3 +3156,33 @@ tr.off td {
     flex-wrap: wrap;
   }
 }
+
+/* PET-9: app instalável */
+.install-card {
+  margin-top: 16px;
+}
+.install-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.ios-hint {
+  margin: 8px 0 0;
+}
+.offline-shell {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 24px;
+  background: linear-gradient(160deg, var(--brand-deep), #4a0f5c);
+  color: #fff;
+}
+.offline-shell .muted {
+  color: rgb(255 255 255 / 0.75);
+}
+.offline-mark {
+  font-size: 40px;
+}

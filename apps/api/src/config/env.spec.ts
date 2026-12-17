@@ -37,4 +37,15 @@ describe('loadEnv', () => {
       expect(() => loadEnv(partial)).not.toThrow(/id-falso/);
     });
   });
+
+  describe('VAPID (push do app do tutor)', () => {
+    it('é opcional: sem chave, o push desliga', () => {
+      expect(loadEnv(base).VAPID_PUBLIC_KEY).toBeUndefined();
+      expect(loadEnv(base).VAPID_PRIVATE_KEY).toBeUndefined();
+    });
+    it('vazio conta como ausente', () => {
+      const env = loadEnv({ ...base, VAPID_PUBLIC_KEY: '' });
+      expect(env.VAPID_PUBLIC_KEY).toBeUndefined();
+    });
+  });
 });

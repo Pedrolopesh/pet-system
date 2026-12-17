@@ -4,6 +4,7 @@ import {
   type TutorAppointment,
   type tutorBookingSchema,
   type TutorMe,
+  type TutorNotice,
   type tutorPetSchema,
   type tutorProfileSchema,
   type TutorSession,
@@ -58,6 +59,26 @@ export class TutorService {
   }
 
   async me(t: TutorClaims): Promise<TutorMe> {
+    return { ...(await this.meData(t)), notices: await this.notices(t.shopId) };
+  }
+
+  private async notices(shopId: string): Promise<TutorNotice[]> {
+    const rows = await this.prisma.shopNotice.findMany({
+      where: { shopId },
+      orderBy: { sentAt: 'desc' },
+      take: 20,
+      select: { id: true, text: true, day: true, sentAt: true, author: { select: { name: true } } },
+    });
+    return rows.map((n) => ({
+      id: n.id,
+      text: n.text,
+      day: n.day,
+      author: n.author.name,
+      sentAt: n.sentAt.toISOString(),
+    }));
+  }
+
+  private async meData(t: TutorClaims): Promise<Omit<TutorMe, 'notices'>> {
     const clientId = this.clientId(t);
     const shop = await this.shop(t);
     const now = this.clock.now();

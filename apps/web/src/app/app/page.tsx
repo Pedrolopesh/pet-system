@@ -1,6 +1,6 @@
 "use client";
 
-import type { Appointment, Dashboard, Note } from "@petsystem/contracts";
+import type { Appointment, Dashboard, Note, TutorNotice } from "@petsystem/contracts";
 import { LABELS, NOTE_PRIORITIES } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
@@ -8,7 +8,8 @@ import { GettingStarted } from "@/components/app/GettingStarted";
 import { BarChart } from "@/components/BarChart";
 import { Icon } from "@/components/Icon";
 import { Avatar, EmptyState, Skeletons, StatCard } from "@/components/ui";
-import { agendaApi, notesApi, reportsApi } from "@/lib/api";
+import { agendaApi, noticesApi, notesApi, reportsApi } from "@/lib/api";
+import { brDate } from "@/lib/clinic";
 import { toDay } from "@/lib/dates";
 import { brl, when } from "@/lib/format";
 import { friendly } from "@/lib/messages";
@@ -16,6 +17,65 @@ import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+function TutorNoticeCard() {
+  const toast = useToast();
+  const [notices, setNotices] = useState<TutorNotice[]>([]);
+  const [text, setText] = useState("");
+  const [day, setDay] = useState("");
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    noticesApi.list().then(setNotices, () => undefined);
+  }, []);
+
+  async function send(e: FormEvent) {
+    e.preventDefault();
+    const value = text.trim();
+    if (!value || sending) return;
+    setSending(true);
+    try {
+      const created = await noticesApi.send({ text: value, day: day || undefined });
+      setNotices((all) => [created, ...all]);
+      setText("");
+      setDay("");
+      toast("Aviso enviado aos tutores por e-mail.", "ok");
+    } catch (err) {
+      toast(friendly(err), "error");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <section className="card panel rise" style={{ ["--i" as string]: 4 }}>
+      <header><h3>Aviso aos tutores</h3></header>
+      <form className="form" onSubmit={send}>
+        <label className="field">
+          <span>Mensagem</span>
+          <input className="input" maxLength={300} required placeholder="Ex.: amanhã não tem transporte" aria-label="Mensagem do aviso" value={text} onChange={(e) => setText(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Data (opcional)</span>
+          <input className="input" type="date" aria-label="Data do aviso" value={day} onChange={(e) => setDay(e.target.value)} />
+        </label>
+        <div className="form-actions"><button className="btn" disabled={sending}>Enviar por e-mail</button></div>
+      </form>
+      {notices.length ? (
+        <ul className="notes">
+          {notices.slice(0, 5).map((n) => (
+            <li key={n.id}>
+              <span>{n.text}</span>
+              {n.day && <span className="badge gray">{brDate(n.day)}</span>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted small">Nenhum aviso enviado ainda.</p>
+      )}
+    </section>
+  );
+}
 
 export default function DashboardPage() {
   const { me } = useSession();
@@ -155,6 +215,8 @@ export default function DashboardPage() {
           <header><h3>Receita dos últimos 14 dias</h3></header>
           {data ? <BarChart points={data.last14Days} height={180} /> : <div className="skeleton" style={{ height: 230 }} />}
         </section>
+
+        {(me?.user.role === "dono" || me?.user.role === "gerente") && <TutorNoticeCard />}
 
         <section className="card panel rise" style={{ ["--i" as string]: 5 }}>
           <header>
