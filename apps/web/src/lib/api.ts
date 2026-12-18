@@ -20,6 +20,7 @@ import type {
   ClientDetail,
   ClientInput,
   Dashboard,
+  Financial,
   Employee,
   EmployeeInput,
   InviteAccept,
@@ -139,6 +140,7 @@ export const noticesApi = {
 export const reportsApi = {
   dashboard: () => request<Dashboard>("/dashboard"),
   report: (days: number) => request<Report>(`/reports?days=${days}`),
+  financial: (period: Financial["period"]) => request<Financial>(`/financial?period=${period}`),
 };
 
 export const clinicApi = {

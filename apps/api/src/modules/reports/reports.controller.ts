@@ -1,5 +1,11 @@
 import { Controller, Get, Inject, Injectable, Module, Query } from '@nestjs/common';
-import { type Dashboard, type Report, reportQuerySchema } from '@petsystem/contracts';
+import {
+  type Dashboard,
+  type Financial,
+  financialQuerySchema,
+  type Report,
+  reportQuerySchema,
+} from '@petsystem/contracts';
 import type { z } from 'zod';
 
 import { Clock } from '../../common/clock.js';
@@ -12,6 +18,7 @@ import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PlansService } from '../account/plans.service.js';
 import { SALE_SELECT, toSale } from '../sales/sales.service.js';
+import { buildFinancial } from './build-financial.js';
 import { buildReport, revenueByDay } from './build-report.js';
 
 @Injectable()
@@ -57,6 +64,43 @@ export class ReportsService {
       end,
       days,
       timeZone: this.env.SHOP_TIMEZONE,
+    });
+  }
+
+  /**
+   * Financeiro por linha de serviço (PET-11): receita rateada entre os itens e custo da venda.
+   * 'mes' vai do dia 1 local até agora; os outros são dias corridos, igual ao relatório.
+   */
+  async financial(shopId: string, period: Financial['period']): Promise<Financial> {
+    const tz = this.env.SHOP_TIMEZONE;
+    const end = this.clock.now();
+    const from =
+      period === 'mes'
+        ? startOfLocalMonth(end, tz)
+        : startOfLocalDay(new Date(end.getTime() - (Number(period) - 1) * 86_400_000), tz);
+    const [sales, products] = await Promise.all([
+      this.prisma.sale.findMany({
+        where: { shopId, at: { gte: from, lte: end } },
+        select: {
+          at: true,
+          total: true,
+          cost: true,
+          items: { select: { productId: true, category: true, qty: true, unitPrice: true } },
+        },
+      }),
+      // A linha do serviço não fica gravada no item da venda: busca nos produtos atuais.
+      this.prisma.product.findMany({
+        where: { shopId, category: 'servico' },
+        select: { id: true, serviceLine: true },
+      }),
+    ]);
+    return buildFinancial({
+      sales,
+      lineByProduct: new Map(products.map((p) => [p.id, p.serviceLine])),
+      from,
+      end,
+      period,
+      timeZone: tz,
     });
   }
 
@@ -137,6 +181,16 @@ export class ReportsController {
   ): Promise<Report> {
     await this.plans.assertReports(p.shopId);
     return this.reports.report(p.shopId, query.days);
+  }
+
+  @Get('financial')
+  @RequiresPermission('manageShop')
+  async financial(
+    @CurrentPrincipal() p: Principal,
+    @Query(new ZodValidationPipe(financialQuerySchema)) query: z.infer<typeof financialQuerySchema>,
+  ): Promise<Financial> {
+    // Sem trava de plano: a creche usa no plano gratuito (decisão do PET-11).
+    return this.reports.financial(p.shopId, query.period);
   }
 
   @Get('dashboard')
