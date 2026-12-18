@@ -1,9 +1,11 @@
 import { PERMISSIONS } from "@petsystem/contracts";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { PortalFrame } from "@/components/portal/PortalFrame";
 import { useBrandTheme } from "@/lib/brand";
-import { CRECHE_MENU, menuFor, NAV } from "@/lib/menu";
+import { CRECHE_MAX_VISIBLE, menuFor, NAV } from "@/lib/menu";
 import { contrast, CTD_THEME, MIN_BUTTON_CONTRAST, onPrimary, themeVars } from "@/lib/theme";
 
 afterEach(cleanup);
@@ -69,10 +71,32 @@ describe("tokens do tema", () => {
 });
 
 describe("menu por tipo de negócio", () => {
-  it("menu aprovado da creche tem 10 itens, na ordem do desenho", () => {
-    expect(CRECHE_MENU.flatMap((g) => g.items.map((i) => i.label))).toEqual([
-      "Painel", "Calendário", "Avisos", "Serviços e preços", "Pacotes e transporte", "Vagas por dia", "Vacinas", "Financeiro", "Marca da creche", "Permissões",
-    ]);
+  it("creche: no topo só o que funciona e o resto em grupos que abrem e fecham", () => {
+    const m = menuFor(["creche"], everything);
+    expect(m.creche).toBe(true);
+    if (!m.creche) return;
+    expect(m.top.map((i) => i.label)).toEqual(["Painel", "Agenda", "Clientes e pets"]);
+    const grupos = Object.fromEntries(m.groups.map((g) => [g.title, g.items.map((i) => i.label)]));
+    expect(grupos["Creche"]).toEqual(["Diário", "Vendas", "Produtos e serviços", "Relatórios"]);
+    expect(grupos["Gestão"]).toEqual(["Equipe", "Configurações"]);
+  });
+
+  it("no máximo 7 itens visíveis: o topo mais o maior grupo aberto", () => {
+    const m = menuFor(["creche"], everything);
+    if (!m.creche) throw new Error("esperava o menu da creche");
+    const maior = Math.max(...m.groups.map((g) => g.items.length));
+    expect(m.top.length + maior).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
+  });
+
+  it("Vender e Clínica saem do menu da creche, mas as rotas continuam existindo", () => {
+    const m = menuFor(["creche", "petshop", "clinica"], everything);
+    if (!m.creche) throw new Error("esperava o menu da creche");
+    const hrefs = [...m.top, ...m.groups.flatMap((g) => g.items)].map((i) => i.href);
+    expect(hrefs).not.toContain("/app/vender/");
+    expect(hrefs).not.toContain("/app/clinica/");
+    for (const p of ["vender", "clinica", "relatorios"]) {
+      expect(existsSync(join(process.cwd(), "src/app/app", p, "page.tsx"))).toBe(true);
+    }
   });
 
   it("só pet shop: o menu atual de 10 itens, igual ao de hoje", () => {
@@ -90,34 +114,19 @@ describe("menu por tipo de negócio", () => {
     if (!m.creche) expect(m.items).toHaveLength(11);
   });
 
-  it("creche: Financeiro, Vacinas e os demais sem tela aparecem como em breve (sem href)", () => {
-    const m = menuFor(["creche"], everything);
-    expect(m.creche).toBe(true);
-    if (!m.creche) return;
-    const soon = m.groups.flatMap((g) => g.items).filter((i) => !i.href).map((i) => i.label);
-    expect(soon).toContain("Financeiro");
-    expect(soon).toContain("Vacinas");
-    expect(soon).toHaveLength(9);
-  });
-
-  it("loja mista: Vender, Clínica, Clientes e pets, Equipe e Configurações seguem acessíveis em Outras áreas", () => {
-    const m = menuFor(["creche", "petshop", "clinica"], everything);
-    if (!m.creche) throw new Error("esperava o menu da creche");
-    const labels = m.others.map((i) => i.label);
-    for (const l of ["Vender", "Clínica", "Clientes e pets", "Equipe", "Configurações"]) expect(labels).toContain(l);
-    // nada some: toda página de hoje está no aprovado ou em Outras áreas
-    const achadas = new Set([...m.others.map((i) => i.href), "/app/"]);
-    for (const n of NAV) expect(achadas.has(n.href)).toBe(true);
-  });
-
-  it("Outras áreas respeita as permissões e o tipo de negócio de hoje", () => {
+  it("o menu da creche respeita as permissões de hoje: sem gerenciar a loja, sai Relatórios", () => {
     const m = menuFor(["creche"], nothing);
     if (!m.creche) throw new Error("esperava o menu da creche");
-    const labels = m.others.map((i) => i.label);
+    const labels = m.groups.flatMap((g) => g.items.map((i) => i.label));
     expect(labels).not.toContain("Relatórios");
-    expect(labels).not.toContain("Clínica");
-    expect(labels).toContain("Vender");
     expect(Object.keys(PERMISSIONS)).toContain("manageShop");
+  });
+
+  it("toda página de hoje continua no menu de quem não tem creche", () => {
+    const m = menuFor(["petshop", "clinica"], everything);
+    if (m.creche) throw new Error("esperava o menu padrão");
+    const achadas = new Set(m.items.map((i) => i.href));
+    for (const n of NAV) expect(achadas.has(n.href)).toBe(true);
   });
 });
 

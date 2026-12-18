@@ -1,9 +1,12 @@
 import type { Shop } from "@petsystem/contracts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 let types: Shop["businessTypes"] = ["creche"];
-vi.mock("next/navigation", () => ({ usePathname: () => "/app/", useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
+let path = "/app/";
+vi.mock("next/navigation", () => ({ usePathname: () => path, useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/lib/session", () => ({
   useSession: () => ({
     me: {
@@ -19,24 +22,62 @@ vi.mock("@/lib/session", () => ({
 
 import { AppShell } from "@/components/app/AppShell";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  path = "/app/";
+});
 
 describe("menu lateral", () => {
-  it("creche: abre no tema da CTD com o menu aprovado e 'em breve' sem função", () => {
+  it("creche: só itens que funcionam, no topo e em grupos que abrem e fecham", () => {
     types = ["creche", "petshop"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     expect(container.querySelector(".shell.creche")).not.toBeNull();
     const nav = within(container.querySelector("nav")!);
-    for (const l of ["Painel", "Calendário", "Avisos", "Serviços e preços", "Pacotes e transporte", "Vagas por dia", "Vacinas", "Financeiro", "Marca da creche", "Permissões"]) {
-      expect(nav.getByText(l)).toBeTruthy();
+    // topo: no máximo 7 itens visíveis com todos os grupos fechados
+    expect(nav.getByRole("link", { name: "Painel" })).toBeTruthy();
+    expect(nav.getByRole("link", { name: "Agenda" })).toBeTruthy();
+    expect(nav.getByRole("link", { name: "Clientes e pets" })).toBeTruthy();
+    // Vender, Clínica e as pílulas "em breve" saíram do menu
+    for (const l of ["Vender", "Clínica", "em breve", "Serviços e preços", "Pacotes", "Vagas", "Vacinas", "Marca", "Permissões"]) {
+      expect(nav.queryByText(new RegExp(l))).toBeNull();
     }
-    expect(nav.getAllByText("em breve")).toHaveLength(9);
-    const financeiro = nav.getByText("Financeiro").closest("button")!;
-    fireEvent.click(financeiro); // clicável e sem função: nada quebra
-    expect(financeiro.getAttribute("type")).toBe("button");
-    const outras = within(nav.getByRole("group", { name: "Outras áreas" }));
-    for (const l of ["Vender", "Clientes e pets", "Equipe", "Configurações"]) expect(outras.getByText(l)).toBeTruthy();
+    // grupos presentes e fechados por padrão
+    const creche = nav.getByRole("group", { name: "Creche" });
+    const gestao = nav.getByRole("group", { name: "Gestão" });
+    expect(within(creche).queryByText("Diário")).toBeNull();
+    expect(within(gestao).queryByText("Equipe")).toBeNull();
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("#c9a227");
+  });
+
+  it("creche: o grupo abre pelo título e fecha de novo, um por vez", () => {
+    types = ["creche"];
+    const { container } = render(<AppShell>conteúdo</AppShell>);
+    const nav = within(container.querySelector("nav")!);
+    const toggle = within(nav.getByRole("group", { name: "Creche" })).getByRole("button", { name: /Creche/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(nav.getByRole("link", { name: /Diário/ })).toBeTruthy();
+    expect(nav.getByRole("link", { name: /Vendas/ })).toBeTruthy();
+    expect(nav.getByRole("link", { name: /Produtos e serviços/ })).toBeTruthy();
+    expect(nav.getByRole("link", { name: /Relatórios/ })).toBeTruthy();
+    // abrir Gestão fecha o Creche: no máximo 7 itens visíveis (3 do topo + 2)
+    const outro = within(nav.getByRole("group", { name: "Gestão" })).getByRole("button", { name: /Gestão/ });
+    fireEvent.click(outro);
+    expect(nav.queryByRole("link", { name: /Diário/ })).toBeNull();
+    expect(nav.getByRole("link", { name: /Equipe/ })).toBeTruthy();
+    fireEvent.click(outro);
+    expect(nav.queryByRole("link", { name: /Equipe/ })).toBeNull();
+  });
+
+  it("creche: o grupo da área atual fica aberto", () => {
+    types = ["creche"];
+    path = "/app/equipe/";
+    const { container } = render(<AppShell>conteúdo</AppShell>);
+    const nav = within(container.querySelector("nav")!);
+    expect(nav.getByRole("link", { name: /Equipe/ })).toBeTruthy();
+    expect(nav.getByRole("link", { name: /Agenda/ })).toBeTruthy(); // o topo continua visível
+    expect(nav.queryByRole("link", { name: /Diário/ })).toBeNull(); // o outro grupo fica fechado
   });
 
   it("pet shop: menu e visual de sempre", () => {
@@ -44,8 +85,15 @@ describe("menu lateral", () => {
     const { container } = render(<AppShell>conteúdo</AppShell>);
     expect(container.querySelector(".shell.creche")).toBeNull();
     expect(container.querySelectorAll("nav a.item")).toHaveLength(10);
-    expect(container.querySelector("nav .soon")).toBeNull();
+    expect(container.querySelector("nav button.nav-title")).toBeNull();
     expect(screen.queryByText("Outras áreas")).toBeNull();
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("");
+  });
+
+  it("no drawer do celular, todo item do menu tem área de toque de pelo menos 40 px", () => {
+    // no jsdom o import.meta.url não é file://, então lemos do cwd do projeto (apps/web)
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    // regra dentro da media do drawer (960 px) com min-height de 40 px para os itens e os grupos
+    expect(css).toMatch(/@media \(max-width: 960px\) \{\s*\.shell nav \.item,\s*\.shell button\.nav-title \{\s*min-height: 40px;\s*\}/);
   });
 });

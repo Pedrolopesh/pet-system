@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { ServiceLine } from './catalog.js';
+
 export const APPOINTMENT_STATUSES = [
   'agendado',
   'confirmado',
@@ -111,7 +113,8 @@ export type Appointment = {
   notes: string;
   client: { id: string; name: string; phone: string };
   pet: { id: string; name: string; species: 'cao' | 'gato' | 'outro'; breed: string };
-  service: { id: string; name: string };
+  /** A linha do serviço (PET-3) já vem da API; o painel da creche usa para contar diárias. */
+  service: { id: string; name: string; serviceLine: ServiceLine; occupiesSlot: boolean };
   employee: { id: string; name: string } | null;
   saleId: string | null;
   /** Feito pelo tutor no agendamento online. */

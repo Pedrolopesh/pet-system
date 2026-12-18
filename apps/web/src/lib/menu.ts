@@ -4,7 +4,7 @@ import { hasCreche } from "@/lib/theme";
 
 export type NavItem = { href: string; label: string; icon: IconName; needs?: keyof typeof PERMISSIONS; clinic?: true };
 
-/** Páginas que existem hoje. Para pet shop e clínica é o menu inteiro; na creche vão para "Outras áreas". */
+/** Páginas que existem hoje. Para pet shop e clínica é o menu inteiro; na creche só uma parte. */
 export const NAV: NavItem[] = [
   { href: "/app/", label: "Painel", icon: "home" },
   { href: "/app/agenda/", label: "Agenda", icon: "calendar" },
@@ -19,52 +19,42 @@ export const NAV: NavItem[] = [
   { href: "/app/configuracoes/", label: "Configurações", icon: "settings" },
 ];
 
-/** Item do menu aprovado da creche (PET-24). Sem `href`: ainda não tem tela e aparece como "em breve". */
-export type CrecheItem = { label: string; icon: IconName; href?: string };
-export type CrecheGroup = { title: string; items: CrecheItem[] };
-
-export const CRECHE_MENU: CrecheGroup[] = [
-  {
-    title: "Dia a dia",
-    items: [
-      { label: "Painel", icon: "home", href: "/app/" },
-      { label: "Calendário", icon: "calendar" },
-      { label: "Avisos", icon: "bell" },
-    ],
-  },
-  {
-    title: "Cadastro",
-    items: [
-      { label: "Serviços e preços", icon: "box" },
-      { label: "Pacotes e transporte", icon: "cart" },
-      { label: "Vagas por dia", icon: "paw" },
-      { label: "Vacinas", icon: "stethoscope" },
-    ],
-  },
-  {
-    title: "Gestão",
-    items: [
-      { label: "Financeiro", icon: "chart" },
-      { label: "Marca da creche", icon: "sparkle" },
-      { label: "Permissões", icon: "badge" },
-    ],
-  },
+/**
+ * Menu da creche (PET-55, critério 7): no topo, no máximo 7 itens visíveis; o resto em grupos que
+ * abrem e fecham. Vender, Clínica e as áreas sem tela (Serviços e preços, Pacotes, Vagas, Vacinas,
+ * Marca, Permissões) ficam fora do menu — as rotas continuam existindo e cada item volta ao menu no
+ * card que entregar a tela correspondente.
+ */
+const CRECHE_TOP_HREFS = ["/app/", "/app/agenda/", "/app/clientes/"];
+const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
+  { title: "Creche", hrefs: ["/app/diario/", "/app/vendas/", "/app/produtos/", "/app/relatorios/"] },
+  { title: "Gestão", hrefs: ["/app/equipe/", "/app/configuracoes/"] },
 ];
+/** Limite do critério 7: itens do topo mais o maior grupo aberto. */
+export const CRECHE_MAX_VISIBLE = 7;
+
+export type CrecheGroup = { title: string; items: NavItem[] };
+export type Menu =
+  | { creche: false; items: NavItem[] }
+  | { creche: true; top: NavItem[]; groups: CrecheGroup[] };
 
 /** Páginas atuais visíveis para este usuário, com as permissões e os tipos de negócio de hoje. */
 export function visibleNav(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): NavItem[] {
   return NAV.filter((n) => (!n.needs || can(n.needs)) && (!n.clinic || businessTypes.includes("clinica")));
 }
 
-export type Menu = { creche: false; items: NavItem[] } | { creche: true; groups: CrecheGroup[]; others: NavItem[] };
-
 /**
- * Menu por tipo de negócio. Com creche: o menu aprovado e, abaixo, "Outras áreas" com as páginas atuais
- * (menos o Painel, que já está no aprovado). Sem creche: o menu de sempre.
+ * Menu por tipo de negócio. Com creche: itens do topo e grupos, só com páginas que funcionam e com
+ * permissão. Sem creche: o menu de sempre, igual ao de hoje.
  */
 export function menuFor(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): Menu {
   const items = visibleNav(businessTypes, can);
   if (!hasCreche(businessTypes)) return { creche: false, items };
-  const approved = new Set(CRECHE_MENU.flatMap((g) => g.items.map((i) => i.href).filter(Boolean)));
-  return { creche: true, groups: CRECHE_MENU, others: items.filter((i) => !approved.has(i.href)) };
+  const byHref = new Map(items.map((i) => [i.href, i]));
+  const pick = (hrefs: readonly string[]) => hrefs.map((h) => byHref.get(h)).filter((i): i is NavItem => !!i);
+  return {
+    creche: true,
+    top: pick(CRECHE_TOP_HREFS),
+    groups: CRECHE_GROUP_HREFS.map((g) => ({ title: g.title, items: pick(g.hrefs) })),
+  };
 }
