@@ -15,6 +15,7 @@ const TITLES: Record<string, string> = {
   ...Object.fromEntries(NAV.map((n) => [n.href, n.label])),
   "/app/clinica/pet/": "Ficha clínica",
   "/app/diario/": "Diário de fotos e vídeos",
+  "/app/instagram/": "Instagram",
   "/app/clinica/receita/": "Receita",
   "/app/relatorios/financeiro/": "Financeiro",
 };

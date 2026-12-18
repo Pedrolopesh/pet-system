@@ -8,6 +8,7 @@ import { MediaStorage, R2MediaStorage } from './media-storage.js';
 @Module({
   controllers: [DiaryController],
   providers: [DiaryService, DiaryUploadInterceptor, { provide: MediaStorage, useClass: R2MediaStorage }],
-  exports: [DiaryService],
+  // O Instagram (PET-13) guarda a mídia importada no mesmo bucket do diário.
+  exports: [DiaryService, MediaStorage],
 })
 export class DiaryModule {}

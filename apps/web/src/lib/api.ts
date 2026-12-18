@@ -42,6 +42,10 @@ import type {
   TutorNotice,
   DiaryPost,
   DiarySettings,
+  InstagramActionResult,
+  InstagramConnectResult,
+  InstagramSettings,
+  InstagramStatus,
 } from "@petsystem/contracts";
 import type { NoticeInput } from "@petsystem/contracts";
 import { json, request } from "./http";
@@ -104,6 +108,24 @@ export const diaryApi = {
   /** Tira um pet do post; com o último pet, o post e os arquivos saem. */
   removePet: (id: string, petId: string) =>
     request<{ postDeleted: boolean }>(`/diary/${id}/pets/${petId}`, json("DELETE")),
+};
+
+/**
+ * Instagram da creche (PET-13). A API nunca devolve o token da conexão; a tela só vê o estado,
+ * a fila "para marcar" e o alerta de itens parados há mais de 2h.
+ */
+export const instagramApi = {
+  status: () => request<InstagramStatus>("/instagram/status"),
+  settings: () => request<InstagramSettings>("/instagram/settings"),
+  setSettings: (intervalMinutes: number) =>
+    request<InstagramSettings>("/instagram/settings", json("PATCH", { intervalMinutes })),
+  connect: () => request<InstagramConnectResult>("/instagram/connect", json("POST", {})),
+  disconnect: () => request<InstagramActionResult>("/instagram/connection", json("DELETE")),
+  /** Marca um pet no item: o post nasce no diário e o tutor do pet vê. */
+  mark: (id: string, petId: string) =>
+    request<InstagramActionResult>(`/instagram/queue/${id}/mark`, json("POST", { petId })),
+  /** Descarta sem marcar (só a dona): o item nunca chega ao tutor. */
+  dismiss: (id: string) => request<InstagramActionResult>(`/instagram/queue/${id}`, json("DELETE")),
 };
 
 export const agendaApi = {

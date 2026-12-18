@@ -63,6 +63,8 @@ export const PERMISSIONS = {
   overbook: ['dono', 'gerente'],
   /** Trocar logo, capa e cor da loja. A liberação por pessoa vem no card de Permissões. */
   editBrand: ['dono'],
+  /** Conectar e desconectar a conta do Instagram da creche. Liberação por pessoa vem no PET-22. */
+  connectInstagram: ['dono'],
 } as const satisfies Record<string, readonly UserRole[]>;
 
 export const can = (role: UserRole, action: keyof typeof PERMISSIONS): boolean =>

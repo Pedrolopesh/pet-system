@@ -49,6 +49,7 @@ const POST_SELECT = {
   day: true,
   caption: true,
   createdAt: true,
+  origin: true,
   author: { select: { name: true } },
   pets: { select: { pet: { select: { id: true, name: true } } }, orderBy: { pet: { name: 'asc' } } },
   media: {
@@ -75,6 +76,7 @@ const toPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT }>): 
   caption: r.caption,
   createdAt: r.createdAt.toISOString(),
   author: r.author.name,
+  origin: r.origin,
   pets: r.pets.map((l) => l.pet),
   media: r.media.map(toMedia),
 });
@@ -84,6 +86,7 @@ const toTutorPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT 
   day: r.day,
   caption: r.caption,
   createdAt: r.createdAt.toISOString(),
+  origin: r.origin,
   pets: r.pets.map((l) => l.pet),
   media: r.media.map(toMedia),
 });

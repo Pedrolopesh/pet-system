@@ -3745,3 +3745,110 @@ span.creche-mark {
   background: var(--bg);
   color: var(--muted);
 }
+
+/* ---------- Instagram da creche (PET-13): cores e medidas só pelos tokens do tema ---------- */
+.instagram,
+.instagram-settings {
+  display: grid;
+  gap: 16px;
+}
+.instagram-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.instagram-head p {
+  margin: 4px 0 0;
+  max-width: 60ch;
+}
+.instagram-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.instagram .notice-inline.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.instagram-sync {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.instagram-sync .field {
+  min-width: 160px;
+}
+.instagram-queue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.instagram-item {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.instagram-item.stale {
+  border-color: var(--danger);
+}
+.instagram-item .media-grid,
+.instagram-mark .media-grid {
+  grid-template-columns: 96px;
+}
+.instagram-thumb {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.instagram-item-text {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.instagram-caption {
+  margin: 0;
+  font-size: 14px;
+}
+.instagram-mark {
+  display: grid;
+  gap: 12px;
+}
+.instagram-pets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 260px;
+  overflow: auto;
+}
+@media (max-width: 720px) {
+  .instagram-item {
+    grid-template-columns: 72px 1fr;
+  }
+  .instagram-item .media-grid {
+    grid-template-columns: 72px;
+  }
+  .instagram-thumb {
+    width: 72px;
+    height: 72px;
+  }
+  .instagram-item .row-actions {
+    grid-column: 1 / -1;
+  }
+}

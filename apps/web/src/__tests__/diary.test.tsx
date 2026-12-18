@@ -9,6 +9,7 @@ const post: DiaryPost = {
   caption: "Dia de piscina",
   createdAt: "2026-11-10T15:00:00.000Z",
   author: "Cuidadora",
+  origin: "manual",
   pets: [
     { id: "a", name: "Bidu" },
     { id: "b", name: "Mel" },
@@ -110,7 +111,7 @@ describe("diário da creche", () => {
 describe("portal do tutor", () => {
   it("mostra só leitura: mídias e data, sem botão de apagar nem de comentar", async () => {
     tutorDiary.mockResolvedValueOnce([
-      { id: "p1", day: "2026-11-10", caption: "", createdAt: post.createdAt, pets: [{ id: "a", name: "Bidu" }], media: post.media },
+      { id: "p1", day: "2026-11-10", caption: "", createdAt: post.createdAt, origin: "manual", pets: [{ id: "a", name: "Bidu" }], media: post.media },
     ]);
     render(<TutorDiary slug="creche" />);
     expect(await screen.findByText(/10 de novembro de 2026/)).toBeTruthy();

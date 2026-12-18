@@ -8,6 +8,7 @@ export * from './clinic.js';
 export * from './common.js';
 export * from './diary.js';
 export * from './errors.js';
+export * from './instagram.js';
 export * from './labels.js';
 export * from './money.js';
 export * from './notifications.js';

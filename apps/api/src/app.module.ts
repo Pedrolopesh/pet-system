@@ -20,6 +20,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ClinicModule } from './modules/clinic/clinic.controller.js';
 import { DiaryModule } from './modules/diary/diary.module.js';
 import { HealthModule } from './modules/health/health.controller.js';
+import { InstagramModule } from './modules/instagram/instagram.module.js';
 import { MaintenanceModule } from './modules/maintenance.module.js';
 import { NotesModule } from './modules/notes/notes.controller.js';
 import { NoticesModule } from './modules/notices/notices.controller.js';
@@ -107,6 +108,7 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     NoticesModule,
     ReportsModule,
     HealthModule,
+    InstagramModule,
     MaintenanceModule,
   ],
   providers: [

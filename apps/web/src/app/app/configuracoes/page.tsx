@@ -1,14 +1,16 @@
 "use client";
 
-import type { Account, BusinessType, InviteLink } from "@petsystem/contracts";
+import type { Account, BusinessType, InstagramSettings, InviteLink } from "@petsystem/contracts";
 import { BUSINESS_TYPES, brl, LABELS, PLAN_INFO, PLAN_LIMITS } from "@petsystem/contracts";
 import { BookingSettingsCard } from "@/components/app/BookingSettingsCard";
 import { BrandSettingsCard } from "@/components/app/BrandSettingsCard";
+import { InstagramSettingsCard } from "@/components/app/InstagramSettingsCard";
 import { PageHeader } from "@/components/app/PageHeader";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Avatar, Skeletons } from "@/components/ui";
-import { accountApi } from "@/lib/api";
+import { accountApi, instagramApi } from "@/lib/api";
+import { hasCreche } from "@/lib/theme";
 import { when } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
@@ -25,6 +27,9 @@ export default function SettingsPage() {
   const [link, setLink] = useState<InviteLink | null>(null);
   const [inviteRole, setInviteRole] = useState<"gerente" | "atendente">("atendente");
   const [now] = useState(() => Date.now());
+  // A seção Instagram só existe em loja com creche (PET-13).
+  const [instagram, setInstagram] = useState<InstagramSettings | null>(null);
+  const creche = hasCreche(me?.shop.businessTypes);
 
   const load = useCallback(() => {
     accountApi.get().then((a) => {
@@ -33,6 +38,10 @@ export default function SettingsPage() {
     }, (e) => toast(friendly(e), "error"));
   }, [toast]);
   useEffect(load, [load]);
+  useEffect(() => {
+    if (!creche) return;
+    instagramApi.settings().then(setInstagram, () => undefined);
+  }, [creche]);
 
   async function saveShop(e: FormEvent) {
     e.preventDefault();
@@ -53,6 +62,7 @@ export default function SettingsPage() {
       await accountApi.changePlan(plan);
       await reload();
       load();
+      instagramApi.settings().then(setInstagram, () => undefined);
       toast(`Plano ${PLAN_INFO[plan].name} ativado.`);
     } catch (err) {
       toast(friendly(err), "error");
@@ -63,6 +73,7 @@ export default function SettingsPage() {
     try {
       setLink(await accountApi.invite(inviteRole));
       load();
+      instagramApi.settings().then(setInstagram, () => undefined);
     } catch (err) {
       toast(friendly(err), "error");
     }
@@ -78,6 +89,7 @@ export default function SettingsPage() {
     try {
       await fn();
       load();
+      instagramApi.settings().then(setInstagram, () => undefined);
       toast(done);
     } catch (err) {
       toast(friendly(err), "error");
@@ -117,6 +129,14 @@ export default function SettingsPage() {
       {can("editBrand") && <BrandSettingsCard shop={account.shop} canEdit={!me.shop.isDemo} onSaved={async () => (await reload(), load())} />}
 
       <BookingSettingsCard shop={account.shop} canEdit={manager && !me.shop.isDemo} onSaved={async () => (await reload(), load())} />
+
+      {creche && instagram && (
+        <InstagramSettingsCard
+          connection={instagram.connection}
+          canEdit={instagram.connection.canEdit}
+          onSaved={() => instagramApi.settings().then(setInstagram, () => undefined)}
+        />
+      )}
 
       <section className="card panel rise" id="plano">
         <header>
