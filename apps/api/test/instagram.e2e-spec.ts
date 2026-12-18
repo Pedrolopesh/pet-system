@@ -271,14 +271,14 @@ describe('job de busca', () => {
     // A creche publica um post entre dois ciclos.
     ctx.instagram.setItems([await metaItem({ kind: 'post', externalId: 'feed-1', caption: 'Piscina nova' })]);
 
-    // Menos de 120 minutos depois: nada roda.
-    ctx.clock.set('2026-11-11T13:50:00Z');
+    // 13:50 de Brasília (110 minutos depois): nada roda.
+    ctx.clock.set('2026-11-10T16:50:00Z');
     expect(await service.runSyncs(owner.shop.id)).toBe(0);
     expect(ctx.instagram.calls).toBe(1);
     expect(await status(owner)).toMatchObject({ queue: [] });
 
-    // Já passou de 120 minutos: o post entra agora.
-    ctx.clock.set('2026-11-11T14:05:00Z');
+    // 14:05 de Brasília (125 minutos depois): o post entra agora.
+    ctx.clock.set('2026-11-10T17:05:00Z');
     expect(await service.runSyncs(owner.shop.id)).toBe(1);
     const now = await status(owner);
     expect(now.queue).toHaveLength(1);
@@ -345,7 +345,8 @@ describe('job de busca', () => {
     const service = ctx.app.get(InstagramService);
     ctx.instagram.setItems([await metaItem({ kind: 'story', externalId: 'story-9', size: 2000 })]);
     expect(await service.runSyncs(owner.shop.id)).toBe(1);
-    ctx.clock.set('2026-11-11T14:05:00Z');
+    // No ciclo seguinte (14:05 de Brasília), a busca volta com o mesmo id externo.
+    ctx.clock.set('2026-11-10T17:05:00Z');
     ctx.instagram.setItems([await metaItem({ kind: 'story', externalId: 'story-9', size: 2000 })]);
     expect(await service.runSyncs(owner.shop.id)).toBe(1);
     expect((await status(owner)).queue).toHaveLength(1);
@@ -380,9 +381,11 @@ describe('job de busca', () => {
 describe('fila "para marcar"', () => {
   it('item parado na fila há mais de 2h dispara o alerta; com menos tempo, não', async () => {
     const [old] = await connected([{ kind: 'post', externalId: 'antigo' }]);
-    ctx.clock.set('2026-11-10T14:59:00Z');
+    // Entrou na fila às 12h de Brasília (15:00Z): 1h59m59s depois ainda não é velho.
+    ctx.clock.set('2026-11-10T16:59:59Z');
     expect((await status(owner)).queue[0]).toMatchObject({ id: old!.id, stale: false });
-    ctx.clock.set('2026-11-10T15:00:01Z');
+    // Exatamente 2 horas depois, o alerta aparece.
+    ctx.clock.set('2026-11-10T17:00:00Z');
     expect((await status(owner)).queue[0]).toMatchObject({ id: old!.id, stale: true });
   });
 
