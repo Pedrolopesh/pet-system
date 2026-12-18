@@ -80,9 +80,10 @@ beforeAll(async () => {
   await sell([{ productId: creche.id, qty: 1 }, { productId: racao.id, qty: 1 }]);
   await sell([{ productId: hosp.id, qty: 1 }, { productId: transp.id, qty: 1 }], 1_000);
 
-  // Venda fora do período (90 dias atrás): não pode entrar em nenhum resultado.
+  // Venda fora do período (95 dias atrás): não pode entrar em nenhum resultado.
+  const oldSale = await sell([{ productId: creche.id, qty: 3 }]);
   const old = new Date(ctx.clock.now().getTime() - 95 * 86_400_000);
-  await ctx.prisma.sale.updateMany({ where: { shopId: owner.shop.id, number: 1 }, data: { at: old } });
+  await ctx.prisma.sale.update({ where: { id: oldSale.body.id }, data: { at: old } });
 });
 afterAll(async () => ctx.app.close());
 
@@ -98,10 +99,10 @@ describe('financeiro por linha de serviço', () => {
     const r = res.body as Financial;
     const lines = byLine(r);
     // Venda 1: creche 8_000 + ração 2_000 (venda avulsa). Venda 2 com desconto 1_000:
-    // subtotal 8_000 → hospedagem 5_000 leva 4_687, transporte 3_000 leva 2_813 (rateio).
+    // total 7_000 rateado: hospedagem 4_375, transporte 2_625.
     expect(lines.creche).toBe(8_000);
     expect(lines.venda).toBe(2_000);
-    expect(lines.hospedagem! + lines.transporte!).toBe(7_500);
+    expect(lines.hospedagem! + lines.transporte!).toBe(7_000);
     expect(r.revenue).toBe(17_000);
     expect(r.lines.reduce((s, l) => s + l.revenue, 0)).toBe(r.revenue);
     expect(r.cost).toBe(4_300);
@@ -120,7 +121,7 @@ describe('financeiro por linha de serviço', () => {
     const res = await financial(owner, 'mes').expect(200);
     const r = res.body as Financial;
     expect(r.revenue).toBe(17_000);
-    expect(r.byDay.filter((d) => d.revenue === 0).length).toBe(r.byDay.length - 2);
+    expect(r.byDay.filter((d) => d.revenue === 0).length).toBe(r.byDay.length - 1);
     expect(r.byDay.reduce((s, d) => s + d.revenue, 0)).toBe(r.revenue);
   });
 });
