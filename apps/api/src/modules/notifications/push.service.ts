@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 
 import { ENV, type Env } from '../../config/env.js';
 
