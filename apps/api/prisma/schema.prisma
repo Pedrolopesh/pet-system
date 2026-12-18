@@ -165,6 +165,9 @@ model Shop {
   notificationItems  NotificationItem[]
   notificationEvents NotificationEvent[]
   notificationOutbox NotificationOutbox[]
+  diaryPosts         DiaryPost[]
+  diaryPostPets      DiaryPostPet[]
+  mediaSettings      ShopMediaSettings?
 
   @@map("shops")
 }
@@ -184,6 +187,8 @@ model User {
   refreshTokens RefreshToken[]
   records       MedicalRecord[]
   notices       ShopNotice[]
+  diaryPosts    DiaryPost[]     @relation("DiaryAuthor")
+  diaryDeleted  DiaryPost[]     @relation("DiaryDeletedBy")
 
   @@map("users")
 }
@@ -297,6 +302,7 @@ model Pet {
   appointments Appointment[]
   records      MedicalRecord[]
   vaccinations Vaccination[]
+  diaryLinks   DiaryPostPet[]
 
   @@map("pets")
 }
@@ -636,4 +642,78 @@ model TutorLoginCode {
 
   @@index([shopId, email, createdAt])
   @@map("tutor_login_codes")
+}
+
+/// Limites de mídia do diário por creche (PET-12). Sem linha, valem os padrões (10 MB foto, 100 MB vídeo, 5 por post). Quem ajusta é a We Tech, direto no banco
+model ShopMediaSettings {
+  shopId        String   @id @map("shop_id") @db.Uuid
+  maxPhotoBytes Int      @default(10485760) @map("max_photo_bytes")
+  maxVideoBytes Int      @default(104857600) @map("max_video_bytes")
+  maxPerPost    Int      @default(5) @map("max_per_post")
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@map("shop_media_settings")
+}
+
+/// Post do diário: fotos e vídeos do dia com os pets marcados (PET-12). Apagar é lógico: o post some do diário, guarda quem apagou e quando, e os arquivos saem do R2 em seguida (purged_at marca o fim)
+model DiaryPost {
+  id          String    @id @default(uuid()) @db.Uuid
+  shopId      String    @map("shop_id") @db.Uuid
+  authorId    String    @map("author_id") @db.Uuid
+  /// Dia do diário (AAAA-MM-DD, fuso da loja)
+  day         String    @db.VarChar(10)
+  caption     String    @default("") @db.VarChar(300)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  deletedById String?   @map("deleted_by_id") @db.Uuid
+  /// Quando os arquivos do R2 foram apagados (null enquanto falta apagar)
+  purgedAt    DateTime? @map("purged_at") @db.Timestamptz
+
+  shop      Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  author    User           @relation("DiaryAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  deletedBy User?          @relation("DiaryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  media     DiaryMedia[]
+  pets      DiaryPostPet[]
+
+  @@index([shopId, createdAt])
+  @@index([deletedAt, purgedAt])
+  @@map("diary_posts")
+}
+
+/// Uma foto ou vídeo do post. O banco guarda só a URL e a chave do objeto no R2
+model DiaryMedia {
+  id          String   @id @default(uuid()) @db.Uuid
+  postId      String   @map("post_id") @db.Uuid
+  /// foto ou video
+  kind        String   @db.VarChar(5)
+  /// Chave do objeto no bucket: shops/{shopId}/diary/...
+  objectKey   String   @map("object_key") @db.VarChar(300)
+  url         String   @db.VarChar(500)
+  contentType String   @map("content_type") @db.VarChar(40)
+  sizeBytes   Int      @map("size_bytes")
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  post DiaryPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, position])
+  @@map("diary_media")
+}
+
+/// Vínculo post x pet (um post pode marcar vários pets sem duplicar a mídia)
+model DiaryPostPet {
+  postId String @map("post_id") @db.Uuid
+  petId  String @map("pet_id") @db.Uuid
+  shopId String @map("shop_id") @db.Uuid
+
+  post DiaryPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  pet  Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
+  shop Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@id([postId, petId])
+  @@index([petId])
+  @@index([shopId])
+  @@map("diary_post_pets")
 }

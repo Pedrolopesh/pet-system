@@ -9,9 +9,11 @@ import { AppModule } from '../src/app.module.js';
 import { Clock } from '../src/common/clock.js';
 import { type Mail, Mailer } from '../src/common/mailer.js';
 import { BrandStorage } from '../src/modules/brand/brand-storage.js';
+import { MediaStorage } from '../src/modules/diary/media-storage.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
 import { FakeBrandStorage } from './fake-brand-storage.js';
+import { FakeMediaStorage } from './fake-media-storage.js';
 
 export class TestClock extends Clock {
   constructor(private current: Date) {
@@ -47,6 +49,8 @@ export type Ctx = {
   mailer: FakeMailer;
   /** Bucket da marca em memória (nada vai para o R2). */
   storage: FakeBrandStorage;
+  /** Bucket de mídia do diário em memória. */
+  media: FakeMediaStorage;
   http: () => ReturnType<typeof request>;
 };
 
@@ -57,6 +61,7 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
   const clock = new TestClock(new Date(NOW));
   const mailer = overrides.mailer ?? new FakeMailer();
   const storage = new FakeBrandStorage();
+  const media = new FakeMediaStorage();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Clock)
     .useValue(clock)
@@ -64,6 +69,8 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
     .useValue(mailer)
     .overrideProvider(BrandStorage)
     .useValue(storage)
+    .overrideProvider(MediaStorage)
+    .useValue(media)
     .compile();
   const app = moduleRef.createNestApplication({ bufferLogs: true });
   setupApp(app);
@@ -73,6 +80,7 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
     clock,
     mailer: mailer as FakeMailer,
     storage,
+    media,
     prisma: app.get(PrismaService),
     http: () => request(app.getHttpServer()),
   };
