@@ -9,6 +9,7 @@ import type {
 } from '@petsystem/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { diaryFolder } from '../src/modules/diary/diary.service.js';
 import { instagramMediaFolder } from '../src/modules/instagram/instagram.js';
 import { InstagramService } from '../src/modules/instagram/instagram.service.js';
 import { downloaded } from './fake-instagram.js';
@@ -266,7 +267,7 @@ describe('job de busca', () => {
     // Às 12h de Brasília rodou a primeira busca (nada publicado ainda).
     ctx.instagram.setItems([]);
     expect(await service.runSyncs(owner.shop.id)).toBe(1);
-    expect(await status(owner)).toMatchObject({ queue: [], lastSyncAt: NOW });
+    expect(await status(owner)).toMatchObject({ queue: [], lastSyncAt: new Date(NOW).toISOString() });
 
     // A creche publica um post entre dois ciclos.
     ctx.instagram.setItems([await metaItem({ kind: 'post', externalId: 'feed-1', caption: 'Piscina nova' })]);
@@ -291,7 +292,10 @@ describe('job de busca', () => {
   }, SLOW);
 
   it('10 lojas conectadas: cada uma busca ~12 vezes no dia (padrão de 120 minutos) e nenhuma fica em erro', async () => {
-    const shops = [owner, ...(await Promise.all(Array.from({ length: 9 }, () => signup(ctx))))];
+    // Um por vez: cadastros paralelos com o mesmo nome disputam o mesmo slug e um deles cai em 409.
+    const extra = [];
+    for (let i = 0; i < 9; i++) extra.push(await signup(ctx));
+    const shops = [owner, ...extra];
     const service = ctx.app.get(InstagramService);
     // A rotina roda a cada minuto e passa por todas as conexões ativas: um dia são 1440 passadas.
     const start = new Date(NOW).getTime();
@@ -490,7 +494,8 @@ describe('migration aditiva', () => {
         .expect(201)
     ).body as { id: string; origin: string };
     expect(post.origin).toBe('manual');
-    expect(ctx.media.list(`${folder()}${post.id}/`)).toHaveLength(1);
+    // A mídia de um post manual fica na pasta do próprio post no diário (não na pasta do Instagram).
+    expect(ctx.media.list(`${diaryFolder(owner.shop.id)}${post.id}/`)).toHaveLength(1);
   });
 
   it('a fila só lista itens ainda sem post', async () => {

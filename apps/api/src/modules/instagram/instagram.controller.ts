@@ -87,6 +87,7 @@ export class InstagramController {
 
   /** Marcar um pet no item da fila: nasce o post no diário (origin instagram). */
   @Post('queue/:id/mark')
+  @HttpCode(200)
   mark(
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,

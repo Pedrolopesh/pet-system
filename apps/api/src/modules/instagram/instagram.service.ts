@@ -240,7 +240,8 @@ export class InstagramService {
     if (p.role !== 'dono') throw ownerOnly();
     if (p.isDemo) throw demoReadOnly();
     const done = await this.prisma.instagramConnection.updateMany({
-      where: { shopId: p.shopId },
+      // Só conta se ainda havia conexão: desconectar duas vezes dá 404 na segunda.
+      where: { shopId: p.shopId, state: { not: 'desconectada' } },
       data: { state: 'desconectada', accessToken: '', lastSyncError: null },
     });
     if (done.count === 0) throw notFound('Conexão com o Instagram');
@@ -464,6 +465,8 @@ export class InstagramService {
         data: {
           shopId,
           connectionId: connection.id,
+          // A hora de entrada na fila vem do relógio do app: é ela que conta as 2h do alerta.
+          importedAt: this.clock.now(),
           kind: item.kind,
           externalId: item.externalId.slice(0, 64),
           permalink: item.permalink?.slice(0, 500) ?? null,
