@@ -76,7 +76,9 @@ export class PackageBalanceService {
     shopId: string,
     a: { id: string; petId: string; startsAt: Date },
   ): Promise<BalanceUse> {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${shopId}))`;
+    // Trava por pet, uma vez só: o mesmo atendimento em duas transações (dois cliques, agenda e
+    // caixa ao mesmo tempo) espera a outra terminar antes de conferir o saldo.
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${shopId}), hashtext(${a.petId}))`;
     const purchases = await tx.packagePurchase.findMany({
       where: { shopId, petId: a.petId },
       orderBy: { purchasedAt: 'asc' },

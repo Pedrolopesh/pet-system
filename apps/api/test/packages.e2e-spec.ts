@@ -194,6 +194,8 @@ describe('compra do pacote com vencimento e saldo', () => {
       appointmentIds: [e.id],
     }).expect(201);
     expect(sale.body.finished).toEqual([{ appointmentId: e.id, purchaseId: expect.any(String) }]);
+    // Concluído de novo não baixa outra diária.
+    await ctx.http().post(`/v1/appointments/${e.id}/status`).set(...bearer(owner)).send({ status: 'pronto' }).expect(409);
     expect(await balanceOf(luna.pet)).toMatchObject({ available: 7 });
   });
 
