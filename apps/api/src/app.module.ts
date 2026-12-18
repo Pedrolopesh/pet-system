@@ -14,6 +14,7 @@ import { AgendaModule } from './modules/agenda/agenda.controller.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BrandModule } from './modules/brand/brand.module.js';
+import { CalendarModule } from './modules/calendar/calendar.module.js';
 import { CapacityModule } from './modules/capacity/capacity.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ClinicModule } from './modules/clinic/clinic.controller.js';
@@ -92,6 +93,7 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     AccountModule,
     AuthModule,
     BrandModule,
+    CalendarModule,
     CapacityModule,
     AgendaModule,
     CatalogModule,

@@ -167,6 +167,7 @@ model Shop {
   notificationOutbox NotificationOutbox[]
   diaryPosts         DiaryPost[]
   diaryPostPets      DiaryPostPet[]
+  calendarItems      CalendarItem[]
   mediaSettings      ShopMediaSettings?
 
   @@map("shops")
@@ -716,4 +717,31 @@ model DiaryPostPet {
   @@index([petId])
   @@index([shopId])
   @@map("diary_post_pets")
+}
+
+/// Tipo do item do calendário da creche (PET-43)
+enum CalendarKind {
+  sem_creche
+  sem_transporte
+  evento
+}
+
+/// Item do calendário compartilhado da creche. Datas são dias da loja (AAAA-MM-DD); end_day vazio = um dia só. Remover é lógico: preenche removed_at
+model CalendarItem {
+  id          String       @id @default(uuid()) @db.Uuid
+  shopId      String       @map("shop_id") @db.Uuid
+  kind        CalendarKind
+  startDay    String       @map("start_day") @db.VarChar(10)
+  endDay      String?      @map("end_day") @db.VarChar(10)
+  /// Só o evento tem título e descrição
+  title       String?      @db.VarChar(80)
+  description String?      @db.VarChar(500)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  removedAt   DateTime?    @map("removed_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, startDay])
+  @@map("calendar_items")
 }

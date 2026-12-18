@@ -1,6 +1,7 @@
 export * from './agenda.js';
 export * from './auth.js';
 export * from './brand.js';
+export * from './calendar.js';
 export * from './capacity.js';
 export * from './catalog.js';
 export * from './clinic.js';

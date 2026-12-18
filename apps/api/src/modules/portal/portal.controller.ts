@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
+  type CalendarItem,
   type PublicShop,
   type Slots,
   slotsQuerySchema,
@@ -28,6 +29,7 @@ import { z } from 'zod';
 
 import { Public } from '../../common/public.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
+import { CalendarService } from '../calendar/calendar.service.js';
 import { DiaryService } from '../diary/diary.service.js';
 import { AvailabilityService } from './availability.service.js';
 import { CurrentTutor, TutorGuard } from './tutor.guard.js';
@@ -102,6 +104,7 @@ export class TutorController {
   constructor(
     @Inject(TutorService) private readonly tutor: TutorService,
     @Inject(DiaryService) private readonly diaryService: DiaryService,
+    @Inject(CalendarService) private readonly calendar: CalendarService,
   ) {}
 
   @Get('me')
@@ -116,6 +119,12 @@ export class TutorController {
     @Query(new ZodValidationPipe(diaryQuerySchema)) q: z.infer<typeof diaryQuerySchema>,
   ): Promise<TutorDiaryPost[]> {
     return this.diaryService.listForTutor(t, q.petId);
+  }
+
+  /** Calendário da creche do tutor (só leitura): dias sem creche, sem transporte e eventos. */
+  @Get('calendar')
+  calendarItems(@CurrentTutor() t: TutorClaims): Promise<CalendarItem[]> {
+    return this.calendar.list(t.shopId);
   }
 
   @Post('profile')
