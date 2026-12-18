@@ -59,6 +59,8 @@ export const PERMISSIONS = {
   manageAccount: ['dono'],
   /** Cadastrar produtos, preços, equipe e ver relatórios. */
   manageShop: ['dono', 'gerente'],
+  /** Encaixar atendimento acima do limite de vagas ou de transporte (com confirmação do aviso). */
+  overbook: ['dono', 'gerente'],
   /** Trocar logo, capa e cor da loja. A liberação por pessoa vem no card de Permissões. */
   editBrand: ['dono'],
 } as const satisfies Record<string, readonly UserRole[]>;

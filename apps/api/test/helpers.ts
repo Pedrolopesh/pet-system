@@ -53,9 +53,9 @@ export type Ctx = {
 // Meio-dia de uma terça em Brasília
 export const NOW = '2026-11-10T15:00:00Z';
 
-export async function createTestApp(): Promise<Ctx> {
+export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promise<Ctx> {
   const clock = new TestClock(new Date(NOW));
-  const mailer = new FakeMailer();
+  const mailer = overrides.mailer ?? new FakeMailer();
   const storage = new FakeBrandStorage();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(Clock)
@@ -71,7 +71,7 @@ export async function createTestApp(): Promise<Ctx> {
   return {
     app,
     clock,
-    mailer,
+    mailer: mailer as FakeMailer,
     storage,
     prisma: app.get(PrismaService),
     http: () => request(app.getHttpServer()),

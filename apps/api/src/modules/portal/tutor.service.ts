@@ -32,6 +32,10 @@ const APPT_SELECT = {
   employee: { select: { name: true } },
 } satisfies Prisma.AppointmentSelect;
 
+/** O tutor (portal) não encaixa acima do limite de vagas ou de lugares. */
+export const tutorCannotOverbook = (): AppError =>
+  new AppError(403, ERROR_CODES.FORBIDDEN, 'Encaixe acima do limite só pelo balcão, com o dono ou gerente.');
+
 const needsProfile = (): AppError =>
   new AppError(409, ERROR_CODES.VALIDATION_ERROR, 'Complete o cadastro antes de continuar');
 
@@ -196,11 +200,19 @@ export class TutorService {
     });
     if (!pet) throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'Pet inválido');
     const service = await this.availability.onlineService(shop.id, input.serviceId);
+    if (input.confirmOverCapacity) throw tutorCannotOverbook();
+    const endsAt = new Date(
+      new Date(input.startsAt).getTime() + (service.durationMinutes ?? 60) * 60_000,
+    );
     await this.availability.book(shop, service, {
       clientId,
       petId: pet.id,
       startsAt: new Date(input.startsAt),
+      endsAt,
       notes: input.notes,
+      withTransport: input.withTransport,
+      // O tutor nunca encaixa acima do limite: sem vaga ou sem lugar, é 409.
+      allowOverbook: false,
     });
     return this.me(t);
   }

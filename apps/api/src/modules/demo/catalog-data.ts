@@ -23,6 +23,8 @@ export const SAMPLE_PRODUCTS: {
   /** Forma de cobrança e linha (serviços). Sem elas: diária na linha creche. */
   billingType?: BillingType;
   serviceLine?: ServiceLine;
+  /** Conta vaga de creche ou hospedagem (diária, meia diária, pacote, mensal e pernoite). */
+  occupiesSlot?: boolean;
   packageDays?: number;
   validityDays?: number;
   daysPerWeek?: number;
@@ -259,6 +261,7 @@ export const SAMPLE_PRODUCTS: {
     weight: 4,
     durationMinutes: 540,
     business: 'creche',
+    occupiesSlot: true,
   },
   {
     name: 'Meia Diária de Creche',
@@ -270,6 +273,7 @@ export const SAMPLE_PRODUCTS: {
     weight: 2,
     durationMinutes: 300,
     business: 'creche',
+    occupiesSlot: true,
   },
   {
     name: 'Pacote 10 Diárias de Creche',
@@ -283,6 +287,7 @@ export const SAMPLE_PRODUCTS: {
     billingType: 'pacote',
     packageDays: 10,
     validityDays: 60,
+    occupiesSlot: true,
   },
   {
     name: 'Mensal Creche 3x por Semana',
@@ -295,6 +300,7 @@ export const SAMPLE_PRODUCTS: {
     business: 'creche',
     billingType: 'mensal',
     daysPerWeek: 3,
+    occupiesSlot: true,
   },
   {
     name: 'Mensal Creche 5x por Semana',
@@ -307,6 +313,7 @@ export const SAMPLE_PRODUCTS: {
     business: 'creche',
     billingType: 'mensal',
     daysPerWeek: 5,
+    occupiesSlot: true,
   },
   {
     name: 'Pernoite no Hotel',
@@ -319,6 +326,7 @@ export const SAMPLE_PRODUCTS: {
     business: 'creche',
     billingType: 'pernoite',
     serviceLine: 'hospedagem',
+    occupiesSlot: true,
   },
   {
     name: 'Transporte Ida e Volta (por dia)',

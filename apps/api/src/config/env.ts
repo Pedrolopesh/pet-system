@@ -49,6 +49,13 @@ const envSchema = z.object({
       .transform((url) => url.replace(/\/+$/, ''))
       .optional(),
   ),
+  /**
+   * Push do app do tutor (web-push). A chave pública vai no env; a chave privada vem do cofre
+   * de segredos (OpenBao), nunca do repositório. Sem as duas, o push fica desligado com um
+   * aviso no log: a central segue por e-mail.
+   */
+  VAPID_PUBLIC_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  VAPID_PRIVATE_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
 });
 
 const R2_KEYS = [
