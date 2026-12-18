@@ -10,9 +10,11 @@ import { Clock } from '../src/common/clock.js';
 import { type Mail, Mailer } from '../src/common/mailer.js';
 import { BrandStorage } from '../src/modules/brand/brand-storage.js';
 import { MediaStorage } from '../src/modules/diary/media-storage.js';
+import { InstagramClient } from '../src/modules/instagram/instagram.service.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
 import { FakeBrandStorage } from './fake-brand-storage.js';
+import { FakeInstagramClient } from './fake-instagram.js';
 import { FakeMediaStorage } from './fake-media-storage.js';
 
 export class TestClock extends Clock {
@@ -51,6 +53,8 @@ export type Ctx = {
   storage: FakeBrandStorage;
   /** Bucket de mídia do diário em memória. */
   media: FakeMediaStorage;
+  /** Fonte dos itens do Instagram (PET-13): nada é buscado de fora. */
+  instagram: FakeInstagramClient;
   http: () => ReturnType<typeof request>;
 };
 
@@ -62,7 +66,10 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
   const mailer = overrides.mailer ?? new FakeMailer();
   const storage = new FakeBrandStorage();
   const media = new FakeMediaStorage();
+  const instagram = new FakeInstagramClient();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(InstagramClient)
+    .useValue(instagram)
     .overrideProvider(Clock)
     .useValue(clock)
     .overrideProvider(Mailer)
@@ -81,6 +88,7 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
     mailer: mailer as FakeMailer,
     storage,
     media,
+    instagram,
     prisma: app.get(PrismaService),
     http: () => request(app.getHttpServer()),
   };

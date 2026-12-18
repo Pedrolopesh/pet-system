@@ -148,27 +148,29 @@ model Shop {
   transportSeats     Int?           @map("transport_seats")
   createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
 
-  users              User[]
-  products           Product[]
-  clients            Client[]
-  employees          Employee[]
-  sales              Sale[]
-  notes              Note[]
-  movements          StockMovement[]
-  appointments       Appointment[]
-  invites            Invite[]
-  records            MedicalRecord[]
-  vaccinations       Vaccination[]
-  tutorCodes         TutorLoginCode[]
-  capacityExceptions CapacityException[]
-  notices            ShopNotice[]
-  notificationItems  NotificationItem[]
-  notificationEvents NotificationEvent[]
-  notificationOutbox NotificationOutbox[]
-  diaryPosts         DiaryPost[]
-  diaryPostPets      DiaryPostPet[]
-  calendarItems      CalendarItem[]
-  mediaSettings      ShopMediaSettings?
+  users               User[]
+  products            Product[]
+  clients             Client[]
+  employees           Employee[]
+  sales               Sale[]
+  notes               Note[]
+  movements           StockMovement[]
+  appointments        Appointment[]
+  invites             Invite[]
+  records             MedicalRecord[]
+  vaccinations        Vaccination[]
+  tutorCodes          TutorLoginCode[]
+  capacityExceptions  CapacityException[]
+  notices             ShopNotice[]
+  notificationItems   NotificationItem[]
+  notificationEvents  NotificationEvent[]
+  notificationOutbox  NotificationOutbox[]
+  diaryPosts          DiaryPost[]
+  diaryPostPets       DiaryPostPet[]
+  calendarItems       CalendarItem[]
+  mediaSettings       ShopMediaSettings?
+  instagramConnection InstagramConnection?
+  instagramImports    InstagramImport[]
 
   @@map("shops")
 }
@@ -184,12 +186,14 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
   lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
 
-  shop          Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  refreshTokens RefreshToken[]
-  records       MedicalRecord[]
-  notices       ShopNotice[]
-  diaryPosts    DiaryPost[]     @relation("DiaryAuthor")
-  diaryDeleted  DiaryPost[]     @relation("DiaryDeletedBy")
+  shop               Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  refreshTokens      RefreshToken[]
+  records            MedicalRecord[]
+  notices            ShopNotice[]
+  diaryPosts         DiaryPost[]       @relation("DiaryAuthor")
+  diaryDeleted       DiaryPost[]       @relation("DiaryDeletedBy")
+  instagramMarked    InstagramImport[] @relation("InstagramMarkedBy")
+  instagramDismissed InstagramImport[] @relation("InstagramDismissedBy")
 
   @@map("users")
 }
@@ -658,25 +662,34 @@ model ShopMediaSettings {
   @@map("shop_media_settings")
 }
 
+/// Origem do post do diário (PET-13): a creche subiu (manual) ou veio da fila do Instagram
+enum DiaryOrigin {
+  manual
+  instagram
+}
+
 /// Post do diário: fotos e vídeos do dia com os pets marcados (PET-12). Apagar é lógico: o post some do diário, guarda quem apagou e quando, e os arquivos saem do R2 em seguida (purged_at marca o fim)
 model DiaryPost {
-  id          String    @id @default(uuid()) @db.Uuid
-  shopId      String    @map("shop_id") @db.Uuid
-  authorId    String    @map("author_id") @db.Uuid
+  id          String      @id @default(uuid()) @db.Uuid
+  shopId      String      @map("shop_id") @db.Uuid
+  authorId    String      @map("author_id") @db.Uuid
   /// Dia do diário (AAAA-MM-DD, fuso da loja)
-  day         String    @db.VarChar(10)
-  caption     String    @default("") @db.VarChar(300)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
-  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
-  deletedById String?   @map("deleted_by_id") @db.Uuid
+  day         String      @db.VarChar(10)
+  caption     String      @default("") @db.VarChar(300)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz
+  deletedById String?     @map("deleted_by_id") @db.Uuid
   /// Quando os arquivos do R2 foram apagados (null enquanto falta apagar)
-  purgedAt    DateTime? @map("purged_at") @db.Timestamptz
+  purgedAt    DateTime?   @map("purged_at") @db.Timestamptz
+  /// Origem do post (PET-13); posts antigos são manuais
+  origin      DiaryOrigin @default(manual) @map("origin")
 
-  shop      Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  author    User           @relation("DiaryAuthor", fields: [authorId], references: [id], onDelete: Restrict)
-  deletedBy User?          @relation("DiaryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  shop      Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  author    User              @relation("DiaryAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  deletedBy User?             @relation("DiaryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   media     DiaryMedia[]
   pets      DiaryPostPet[]
+  imports   InstagramImport[]
 
   @@index([shopId, createdAt])
   @@index([deletedAt, purgedAt])
@@ -744,4 +757,99 @@ model CalendarItem {
 
   @@index([shopId, startDay])
   @@map("calendar_items")
+}
+
+/// Estado da conexão da creche com a conta Business do Instagram (PET-13). Uma linha por loja.
+/// O access token fica só aqui (no banco da API) e nunca sai por rota nem aparece na tela
+model InstagramConnection {
+  id              String         @id @default(uuid()) @db.Uuid
+  shopId          String         @unique @map("shop_id") @db.Uuid
+  /// Id da conta Business na Meta
+  igUserId        String         @map("ig_user_id") @db.VarChar(64)
+  /// Username da conta na Meta
+  username        String         @db.VarChar(64)
+  /// Token de acesso da conexão; só o banco guarda
+  accessToken     String         @map("access_token") @db.Text
+  state           InstagramState @default(aguardando_aprovacao)
+  /// Intervalo de busca desta creche, em minutos (configuração por loja; padrão 120)
+  intervalMinutes Int            @default(120) @map("interval_minutes")
+  /// Quando a busca rodou por último (null = nunca)
+  lastSyncAt      DateTime?      @map("last_sync_at") @db.Timestamptz
+  /// Última falha de busca, se houve (texto curto, sem token)
+  lastSyncError   String?        @map("last_sync_error") @db.VarChar(300)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop    Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  imports InstagramImport[]
+
+  @@map("instagram_connections")
+}
+
+/// Estados possíveis da conexão do Instagram
+enum InstagramState {
+  desconectada
+  aguardando_aprovacao
+  ativa
+  /// A busca falhou (token expirado ou erro da Meta); a busca para até a dona reconectar
+  erro
+}
+
+/// Item importado do Instagram, ainda sem post no diário: a fila "para marcar" (PET-13).
+/// Um único registro por id externo (external_id) por loja; a mídia já está no R2 da loja
+model InstagramImport {
+  id            String            @id @default(uuid()) @db.Uuid
+  shopId        String            @map("shop_id") @db.Uuid
+  connectionId  String            @map("connection_id") @db.Uuid
+  /// post (feed) ou story
+  kind          InstagramItemKind
+  /// Id do item na Meta; único por loja
+  externalId    String            @map("external_id") @db.VarChar(64)
+  permalink     String?           @db.VarChar(500)
+  caption       String            @default("") @db.VarChar(2200)
+  /// Quando foi publicado na Meta (null se a Meta não informou)
+  publishedAt   DateTime?         @map("published_at") @db.Timestamptz
+  importedAt    DateTime          @default(now()) @map("imported_at") @db.Timestamptz
+  /// Pet marcado quando a creche marcou o item; o post nasce no diário com origin = instagram
+  postId        String?           @map("post_id") @db.Uuid
+  markedById    String?           @map("marked_by_id") @db.Uuid
+  markedAt      DateTime?         @map("marked_at") @db.Timestamptz
+  /// Descartado pela creche (não marcado): some da fila e do diário
+  dismissedAt   DateTime?         @map("dismissed_at") @db.Timestamptz
+  dismissedById String?           @map("dismissed_by_id") @db.Uuid
+
+  shop        Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  connection  InstagramConnection   @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  post        DiaryPost?            @relation(fields: [postId], references: [id], onDelete: SetNull)
+  markedBy    User?                 @relation("InstagramMarkedBy", fields: [markedById], references: [id], onDelete: SetNull)
+  dismissedBy User?                 @relation("InstagramDismissedBy", fields: [dismissedById], references: [id], onDelete: SetNull)
+  media       InstagramImportMedia?
+
+  @@unique([shopId, externalId])
+  @@index([shopId, importedAt])
+  @@map("instagram_imports")
+}
+
+/// Tipo do item importado do Instagram
+enum InstagramItemKind {
+  post
+  story
+}
+
+/// A mídia do item importado: já baixada para o bucket do R2 da loja (a URL do CDN da Meta expira)
+model InstagramImportMedia {
+  id          String   @id @default(uuid()) @db.Uuid
+  importId    String   @unique @map("import_id") @db.Uuid
+  /// foto ou video
+  kind        String   @db.VarChar(5)
+  /// Chave do objeto no bucket: shops/{shopId}/diary/instagram/...
+  objectKey   String   @map("object_key") @db.VarChar(300)
+  url         String   @db.VarChar(500)
+  contentType String   @map("content_type") @db.VarChar(40)
+  sizeBytes   Int      @map("size_bytes")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  import InstagramImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@map("instagram_import_media")
 }

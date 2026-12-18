@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { DiaryOrigin } from './instagram.js';
+
 /**
  * Fotos e vídeos do pet (PET-12): a creche sobe as mídias do dia, marca os pets e o tutor vê no portal.
  * Os limites abaixo são os padrões; cada creche pode ter os seus (tabela de configuração por loja).
@@ -41,7 +43,10 @@ export type DiaryMedia = {
 
 export type DiaryPostPet = { id: string; name: string };
 
-/** Post como a creche vê: com todos os pets marcados e quem subiu. */
+/**
+ * Post como a creche vê: com todos os pets marcados e quem subiu. `origin` é a origem do post
+ * (PET-13): "manual" quando a creche subiu, "instagram" quando veio da fila do Instagram.
+ */
 export type DiaryPost = {
   id: string;
   /** Dia do diário (AAAA-MM-DD, fuso da loja). */
@@ -49,6 +54,8 @@ export type DiaryPost = {
   caption: string;
   createdAt: string;
   author: string;
+  /** Origem do post: subido pela creche ou importado do Instagram. */
+  origin: DiaryOrigin;
   pets: DiaryPostPet[];
   media: DiaryMedia[];
 };
@@ -59,6 +66,8 @@ export type TutorDiaryPost = {
   day: string;
   caption: string;
   createdAt: string;
+  /** Origem do post (PET-13): manual ou instagram. */
+  origin: DiaryOrigin;
   pets: DiaryPostPet[];
   media: DiaryMedia[];
 };
