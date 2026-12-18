@@ -73,7 +73,7 @@ const connect = (session: AuthResponse) =>
   ctx.http().post('/v1/instagram/connect').set(...bearer(session)).send({});
 
 const demoSession = async (): Promise<AuthResponse> =>
-  (await ctx.http().post('/v1/auth/demo').expect(201)).body as AuthResponse;
+  (await ctx.http().post('/v1/auth/demo').expect(200)).body as AuthResponse;
 
 async function newClient(session: AuthResponse, name: string, pets: string[]) {
   const email = uniqueEmail(name.toLowerCase());

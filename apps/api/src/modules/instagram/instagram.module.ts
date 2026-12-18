@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 
 import { DiaryModule } from '../diary/diary.module.js';
+import { InstagramController } from './instagram.controller.js';
 import { InstagramClient, InstagramService } from './instagram.service.js';
 import { MetaInstagramClient } from './instagram-client.js';
 
@@ -13,6 +14,7 @@ import { MetaInstagramClient } from './instagram-client.js';
 @Module({
   // forRoot: o módulo funciona sozinho (inclusive nos testes que carregam só ele).
   imports: [DiaryModule, ScheduleModule.forRoot()],
+  controllers: [InstagramController],
   providers: [InstagramService, { provide: InstagramClient, useClass: MetaInstagramClient }],
   exports: [InstagramService],
 })
