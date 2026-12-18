@@ -24,6 +24,7 @@ import type { Principal } from '../../common/jwt-auth.guard.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CapacityModule } from '../capacity/capacity.module.js';
+import { PackageBalanceModule } from '../packages/package-balance.module.js';
 import { type Actor,AgendaService } from './agenda.service.js';
 
 @Controller('appointments')
@@ -76,7 +77,7 @@ export class AgendaController {
   }
 }
 
-@Module({ imports: [CapacityModule], controllers: [AgendaController], providers: [AgendaService] })
+@Module({ imports: [CapacityModule, PackageBalanceModule], controllers: [AgendaController], providers: [AgendaService] })
 export class AgendaModule {}
 
 /** Quem pode encaixar acima do limite: dono e gerente (permissão overbook). */

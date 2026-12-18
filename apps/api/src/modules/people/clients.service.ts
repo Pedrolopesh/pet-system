@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import { notFound } from '../../common/not-found.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { PackageBalanceService } from '../packages/package-balance.service.js';
 
 const SELECT = {
   id: true,
@@ -17,11 +18,18 @@ const SELECT = {
 } satisfies Prisma.ClientSelect;
 
 type Row = Prisma.ClientGetPayload<{ select: typeof SELECT }>;
-const toClient = (c: Row): Client => ({ ...c, createdAt: c.createdAt.toISOString() });
+const toClient = (c: Row, balance: number): Client => ({
+  ...c,
+  createdAt: c.createdAt.toISOString(),
+  balance,
+});
 
 @Injectable()
 export class ClientsService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
+  ) {}
 
   async list(shopId: string, q?: string): Promise<Client[]> {
     const term = q?.trim();
@@ -42,7 +50,9 @@ export class ClientsService {
       orderBy: { name: 'asc' },
       take: 200,
     });
-    return rows.map(toClient);
+    // Saldo de pacote ou mensal dos pets de cada tutor (soma, PET-44).
+    const balances = await Promise.all(rows.map((r) => this.packages.clientBalance(shopId, r.id)));
+    return rows.map((r, i) => toClient(r, balances[i]?.available ?? 0));
   }
 
   async get(shopId: string, id: string): Promise<ClientDetail> {
@@ -55,7 +65,7 @@ export class ClientsService {
       _max: { at: true },
     });
     return {
-      ...toClient(row),
+      ...toClient(row, (await this.packages.clientBalance(shopId, row.id)).available),
       stats: {
         purchases: agg._count,
         spent: agg._sum.total ?? 0,
@@ -74,7 +84,8 @@ export class ClientsService {
       },
       select: SELECT,
     });
-    return toClient(row);
+    // Cliente novo ainda não tem compras: saldo zero.
+    return toClient(row, 0);
   }
 
   /** Atualiza o cliente e sincroniza os pets: mantém os com id, cria os novos e remove os que saíram. */
@@ -104,7 +115,7 @@ export class ClientsService {
       }
       return tx.client.update({ where: { id }, data, select: SELECT });
     });
-    return toClient(row);
+    return toClient(row, (await this.packages.clientBalance(shopId, row.id)).available);
   }
 
   async remove(shopId: string, id: string): Promise<void> {
