@@ -79,7 +79,20 @@ async function enablePortal(session: AuthResponse): Promise<string> {
   return s;
 }
 
+/**
+ * Entra no portal por código. O relógio do teste fica parado e a API só manda poucos códigos por
+ * e-mail a cada 15 minutos, então cada tutor entra uma vez só e o token é reaproveitado.
+ */
+const tutorTokens = new Map<string, string>();
 async function tutorToken(shopSlug: string, email: string): Promise<string> {
+  const cached = tutorTokens.get(`${shopSlug}:${email}`);
+  if (cached) return cached;
+  const token = await loginTutor(shopSlug, email);
+  tutorTokens.set(`${shopSlug}:${email}`, token);
+  return token;
+}
+
+async function loginTutor(shopSlug: string, email: string): Promise<string> {
   await ctx.http().post(`/v1/public/shops/${shopSlug}/code`).send({ email }).expect(202);
   const code = ctx.mailer.lastCode(email)!;
   const session = (
