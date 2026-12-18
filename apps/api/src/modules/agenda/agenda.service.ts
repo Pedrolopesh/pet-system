@@ -23,6 +23,7 @@ import {
   overCapacityStamp,
 } from '../capacity/capacity.rules.js';
 import { CapacityService } from '../capacity/capacity.service.js';
+import { PackageBalanceService } from '../packages/package-balance.service.js';
 
 export const APPOINTMENT_SELECT = {
   id: true,
@@ -68,6 +69,7 @@ export class AgendaService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(ENV) private readonly env: Env,
     @Inject(CapacityService) private readonly capacity: CapacityService,
+    @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
   ) {}
 
   /** Atendimentos de `days` dias locais a partir de `from` (YYYY-MM-DD). */
@@ -237,17 +239,26 @@ export class AgendaService {
         `Não dá para passar de "${LABELS.status[current.status]}" para "${LABELS.status[status]}"`,
       );
     }
-    // Condicional no status de origem: duas mudanças ao mesmo tempo não pulam etapas.
-    const { count } = await this.prisma.appointment.updateMany({
-      where: { id, shopId, status: current.status },
-      data: { status },
+    // Condicional no status de origem: duas mudanças ao mesmo tempo não pulam etapas. A baixa do
+    // pacote (se houver) acontece na mesma transação, uma vez só por atendimento (PET-44).
+    await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.appointment.updateMany({
+        where: { id, shopId, status: current.status },
+        data: { status },
+      });
+      if (count !== 1)
+        throw new AppError(409, ERROR_CODES.INVALID_STATUS, 'O atendimento mudou. Atualize a agenda.');
+      if (status !== 'concluido') return;
+      const appointment = await tx.appointment.findUniqueOrThrow({
+        where: { id },
+        select: { petId: true, startsAt: true },
+      });
+      await this.packages.useForAppointment(tx, shopId, {
+        id,
+        petId: appointment.petId,
+        startsAt: appointment.startsAt,
+      });
     });
-    if (count !== 1)
-      throw new AppError(
-        409,
-        ERROR_CODES.INVALID_STATUS,
-        'O atendimento mudou. Atualize a agenda.',
-      );
     return toAppointment(
       await this.prisma.appointment.findUniqueOrThrow({
         where: { id },

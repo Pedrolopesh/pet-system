@@ -45,6 +45,9 @@ export type EmployeeInput = z.input<typeof employeeInputSchema>;
 
 export type Pet = { id: string; name: string; species: (typeof SPECIES)[number]; breed: string };
 
+/** Saldo de pacote ou mensal do pet; null se não tem nenhum. */
+export type PetBalanceSummary = { available: number } | null;
+
 export type Client = {
   id: string;
   name: string;
@@ -53,6 +56,8 @@ export type Client = {
   notes: string;
   pets: Pet[];
   createdAt: string;
+  /** Soma dos saldos dos pets do tutor (compras válidas). */
+  balance: number;
 };
 
 export type ClientDetail = Client & {

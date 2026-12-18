@@ -161,6 +161,7 @@ export class ReportsService {
         14,
         tz,
       ),
+      // O painel lista as vendas; pacote e mensal aparecem na tela de vendas (PET-44).
       recentSales: recent.map(toSale),
     };
   }
