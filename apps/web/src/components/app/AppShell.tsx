@@ -1,29 +1,15 @@
 "use client";
 
-import { PERMISSIONS } from "@petsystem/contracts";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Icon, type IconName } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
+import { menuFor, NAV, type NavItem } from "@/lib/menu";
+import { CTD_THEME } from "@/lib/theme";
 import { useSession } from "@/lib/session";
-
-type NavItem = { href: string; label: string; icon: IconName; needs?: keyof typeof PERMISSIONS; clinic?: true };
-const NAV: NavItem[] = [
-  { href: "/app/", label: "Painel", icon: "home" },
-  { href: "/app/agenda/", label: "Agenda", icon: "calendar" },
-  { href: "/app/diario/", label: "Diário", icon: "camera" },
-  { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },
-  { href: "/app/vender/", label: "Vender", icon: "cart" },
-  { href: "/app/vendas/", label: "Vendas", icon: "receipt" },
-  { href: "/app/clientes/", label: "Clientes e pets", icon: "paw" },
-  { href: "/app/produtos/", label: "Produtos e serviços", icon: "box" },
-  { href: "/app/equipe/", label: "Equipe", icon: "badge" },
-  { href: "/app/relatorios/", label: "Relatórios", icon: "chart", needs: "manageShop" },
-  { href: "/app/configuracoes/", label: "Configurações", icon: "settings" },
-];
 
 const TITLES: Record<string, string> = {
   ...Object.fromEntries(NAV.map((n) => [n.href, n.label])),
@@ -33,6 +19,18 @@ const TITLES: Record<string, string> = {
   "/app/relatorios/financeiro/": "Financeiro",
 };
 
+/** Logo da creche: o da loja, o do tema ou, se o arquivo não carregar, as iniciais do nome. */
+function CrecheMark({ name, src }: { name: string; src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return (
+      <span className="creche-mark" aria-hidden="true">
+        {name.split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase()}
+      </span>
+    );
+  return <img className="creche-mark" src={src} alt="" onError={() => setFailed(true)} />;
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { me, ready, restore, logout, can } = useSession();
   const pathname = usePathname();
@@ -40,7 +38,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [now] = useState(() => Date.now());
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
-  useBrandTheme(me?.shop.brandColor);
+  useBrandTheme(me?.shop.brandColor, me?.shop.businessTypes);
 
   useEffect(() => {
     if (!me) void restore();
@@ -64,19 +62,59 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? Math.ceil((new Date(me.shop.trialEndsAt).getTime() - now) / 86_400_000)
       : null;
 
+  const menu = menuFor(me.shop.businessTypes, can);
+  const link = (item: NavItem) => (
+    <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={`item${path === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>
+      <Icon name={item.icon} size={20} />
+      <span>{item.label}</span>
+    </Link>
+  );
+
   return (
-    <div className={`shell${open ? " open" : ""}`}>
+    <div className={`shell${open ? " open" : ""}${menu.creche ? " creche" : ""}`}>
       <aside className="side" aria-label="Menu do sistema">
-        <Link href="/app/" className="brand">
-          {me.shop.logoUrl ? <img className="shop-logo" src={me.shop.logoUrl} alt={me.shop.name} /> : <Logo light />}
-        </Link>
+        {menu.creche ? (
+          <Link href="/app/" className="brand creche-brand">
+            <CrecheMark name={me.shop.name} src={me.shop.logoUrl ?? CTD_THEME.logo} />
+            <span>
+              <strong>{me.shop.name}</strong>
+              <small>Painel da creche</small>
+            </span>
+          </Link>
+        ) : (
+          <Link href="/app/" className="brand">
+            {me.shop.logoUrl ? <img className="shop-logo" src={me.shop.logoUrl} alt={me.shop.name} /> : <Logo light />}
+          </Link>
+        )}
         <nav>
-          {NAV.filter((n) => (!n.needs || can(n.needs)) && (!n.clinic || me.shop.businessTypes.includes("clinica"))).map((item) => (
-            <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={`item${path === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>
-              <Icon name={item.icon} size={20} />
-              <span>{item.label}</span>
-            </Link>
-          ))}
+          {menu.creche ? (
+            <>
+              {menu.groups.map((g) => (
+                <div key={g.title} className="nav-group" role="group" aria-label={g.title}>
+                  <p className="nav-title">{g.title}</p>
+                  {g.items.map((item) =>
+                    item.href ? (
+                      link({ href: item.href, label: item.label, icon: item.icon })
+                    ) : (
+                      <button key={item.label} type="button" className="item soon" title="Em breve">
+                        <Icon name={item.icon} size={20} />
+                        <span>{item.label}</span>
+                        <em>em breve</em>
+                      </button>
+                    ),
+                  )}
+                </div>
+              ))}
+              {menu.others.length > 0 && (
+                <div className="nav-group" role="group" aria-label="Outras áreas">
+                  <p className="nav-title">Outras áreas</p>
+                  {menu.others.map(link)}
+                </div>
+              )}
+            </>
+          ) : (
+            menu.items.map(link)
+          )}
         </nav>
         <div className="who">
           <Avatar name={me.user.name} size={36} />

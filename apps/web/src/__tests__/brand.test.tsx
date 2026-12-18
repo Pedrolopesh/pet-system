@@ -16,11 +16,11 @@ import { ToastProvider } from "@/lib/toast";
 const root = () => document.documentElement.style;
 afterEach(cleanup);
 
-const shop = (brand: Partial<Pick<Shop, "logoUrl" | "coverUrl" | "brandColor">> = {}): Shop => ({
+const shop = (brand: Partial<Pick<Shop, "logoUrl" | "coverUrl" | "brandColor" | "businessTypes">> = {}): Shop => ({
   id: "s1",
   name: "Creche Patinhas",
   isDemo: false,
-  businessTypes: ["creche"],
+  businessTypes: ["petshop"],
   plan: "teste",
   trialEndsAt: null,
   opensAt: "08:00",

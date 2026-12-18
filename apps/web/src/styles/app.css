@@ -578,7 +578,7 @@ h1 {
   padding: 0 6px;
   border-radius: 99px;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
   font-weight: 800;
   font-size: 13px;
   box-shadow: 0 4px 10px -2px rgba(186, 43, 210, 0.6);
@@ -772,7 +772,7 @@ h1 {
     padding: 0 20px;
     border: 0;
     background: var(--brand);
-    color: #fff;
+    color: var(--on-brand, #fff);
     font-weight: 800;
     cursor: pointer;
   }
@@ -2423,7 +2423,7 @@ tr.off td {
   height: 30px;
   border-radius: 50%;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
   box-shadow: 0 0 0 4px var(--bg);
 }
 .tl-dot.vac,
@@ -2714,7 +2714,7 @@ tr.off td {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(70% 40% at 100% 0%, #f3d6f9 0%, transparent 70%),
+    radial-gradient(70% 40% at 100% 0%, var(--portal-glow, #f3d6f9) 0%, transparent 70%),
     var(--bg);
 }
 .portal-top {
@@ -2757,7 +2757,7 @@ tr.off td {
   height: 36px;
   border-radius: 12px;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
 }
 .portal-logo {
   flex: none;
@@ -2843,7 +2843,7 @@ tr.off td {
 }
 .steps-bar li.on {
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
 }
 .steps-bar li.on span {
   color: var(--brand);
@@ -2932,7 +2932,7 @@ tr.off td {
 .day-chip[aria-pressed="true"] {
   background: var(--brand);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
 }
 .day-chip[aria-pressed="true"] small {
   color: #f5c6ff;
@@ -2966,7 +2966,7 @@ tr.off td {
 .slot-btn[aria-pressed="true"] {
   background: var(--brand);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
 }
 .booking .form-actions {
   margin-top: 16px;
@@ -3345,4 +3345,167 @@ tr.off td {
   margin: 0;
   font-size: 14px;
   color: var(--muted);
+}
+
+/* ---------- tema da creche (CTD): só vale com a classe .creche; as cores vêm dos tokens ---------- */
+.shell.creche .side {
+  background: var(--theme-dark);
+  gap: 18px;
+  overflow-y: auto;
+}
+.creche-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.creche-brand span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.creche-brand strong {
+  color: var(--theme-dark-ink);
+  font-family: var(--display);
+  font-size: 18px;
+}
+.creche-brand small {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+}
+.creche-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--theme-dark-soft);
+  color: var(--on-brand);
+  object-fit: cover;
+  font-weight: 800;
+}
+span.creche-mark {
+  background: var(--brand);
+}
+.shell.creche nav {
+  gap: 14px;
+}
+.nav-group {
+  display: grid;
+  gap: 2px;
+}
+.nav-title {
+  margin: 0 0 4px;
+  padding: 0 12px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.shell.creche .item {
+  padding: 9px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+.shell.creche .item.active {
+  background: var(--theme-dark-soft);
+  color: var(--theme-dark-ink);
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+.shell.creche .item.active svg {
+  color: var(--brand);
+}
+.item.soon {
+  color: rgba(255, 255, 255, 0.5);
+}
+.item.soon em {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 11px;
+  font-style: normal;
+}
+.shell.creche .who {
+  background: var(--theme-dark-soft);
+}
+.shell.creche .who strong {
+  color: var(--theme-dark-ink);
+}
+.shell.creche .btn:not(.ghost):not(.quiet):not(.danger):hover,
+.portal.creche .btn:not(.ghost):not(.quiet):not(.danger):hover {
+  background: var(--brand);
+  filter: brightness(0.93);
+}
+.shell.creche .btn,
+.portal.creche .btn {
+  box-shadow: none;
+}
+.portal.creche {
+  background: var(--bg);
+}
+.portal.creche .portal-top {
+  background: var(--theme-dark);
+  border-bottom: 0;
+  color: var(--theme-dark-ink);
+}
+.portal-name {
+  display: grid;
+  min-width: 0;
+}
+.portal-name small {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+}
+.portal.creche .portal-mark {
+  border-radius: 50%;
+  color: var(--on-brand);
+}
+.portal.creche .portal-logo {
+  border-radius: 50%;
+  height: 40px;
+  width: 40px;
+  object-fit: cover;
+}
+.portal.creche .portal-bar nav {
+  align-items: center;
+}
+.portal.creche .btn.quiet {
+  color: rgba(255, 255, 255, 0.8);
+}
+.portal.creche .btn.quiet:hover {
+  background: var(--theme-dark-soft);
+  color: var(--theme-dark-ink);
+}
+.portal.creche .btn.ghost {
+  background: transparent;
+  color: var(--theme-dark-ink);
+  border-color: var(--theme-dark-soft);
+  box-shadow: none;
+}
+.portal.creche .btn.ghost:hover {
+  background: var(--theme-dark-soft);
+  color: var(--theme-dark-ink);
+  border-color: var(--brand);
+}
+.portal-tutor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 8px;
+  font-size: 14px;
+}
+.portal-tutor .avatar {
+  background: var(--brand) !important;
+  color: var(--on-brand);
+}
+@media (max-width: 720px) {
+  .portal-tutor > span:first-child {
+    display: none;
+  }
 }
