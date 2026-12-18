@@ -5,6 +5,7 @@ import { LABELS, NOTE_PRIORITIES } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { GettingStarted } from "@/components/app/GettingStarted";
+import { PageHeader, useLayout } from "@/components/app/PageHeader";
 import { BarChart } from "@/components/BarChart";
 import { Icon } from "@/components/Icon";
 import { Avatar, EmptyState, Skeletons, StatCard } from "@/components/ui";
@@ -17,6 +18,7 @@ import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const LONG_DATE = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 function TutorNoticeCard() {
   const toast = useToast();
@@ -79,6 +81,7 @@ function TutorNoticeCard() {
 
 export default function DashboardPage() {
   const { me } = useSession();
+  const layout = useLayout();
   const toast = useToast();
   const [data, setData] = useState<Dashboard | null>(null);
   const [today, setToday] = useState<Appointment[] | null>(null);
@@ -136,10 +139,14 @@ export default function DashboardPage() {
 
   return (
     <div className="dash">
-      <section className="hello rise">
-        <h2>{greeting}, {me?.user.name.split(" ")[0]}!</h2>
-        <p className="muted">Este é o resumo de {me?.shop.name}.</p>
-      </section>
+      {layout === "creche" ? (
+        <PageHeader title={`${greeting}, ${me?.user.name.split(" ")[0]}`} subtitle={LONG_DATE.format(new Date(now))} />
+      ) : (
+        <section className="hello rise">
+          <h2>{greeting}, {me?.user.name.split(" ")[0]}!</h2>
+          <p className="muted">Este é o resumo de {me?.shop.name}.</p>
+        </section>
+      )}
       {error && <p className="error">{error}</p>}
       <GettingStarted />
 

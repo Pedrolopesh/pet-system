@@ -65,6 +65,10 @@ export function onPrimary(color: string): string {
 
 export const hasCreche = (types: readonly string[] | undefined): boolean => !!types?.includes("creche");
 
+/** Layout das telas do painel: o novo só para loja com creche; pet shop e clínica ficam como sempre. */
+export type Layout = "creche" | "padrao";
+export const layoutFor = (types: readonly string[] | undefined): Layout => (hasCreche(types) ? "creche" : "padrao");
+
 export const THEME_VARS = [
   "--brand",
   "--brand-deep",

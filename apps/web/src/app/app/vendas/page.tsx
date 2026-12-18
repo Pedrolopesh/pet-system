@@ -4,6 +4,7 @@ import type { Page, Sale } from "@petsystem/contracts";
 import { LABELS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
+import { PageHeader } from "@/components/app/PageHeader";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { EmptyState, Skeletons } from "@/components/ui";
@@ -45,6 +46,7 @@ export default function SalesPage() {
 
   return (
     <div className="stack-page">
+      <PageHeader title="Vendas" subtitle="Vendas fechadas no período, com pagamento e atendente." />
       <div className="toolbar">
         <div className="chips" role="group" aria-label="Período">
           {[1, 7, 30, 90].map((d) => (

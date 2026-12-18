@@ -3509,3 +3509,112 @@ span.creche-mark {
     display: none;
   }
 }
+
+/* ---------- conteúdo das telas no layout novo da creche (PET-47): só com .shell.creche, cores pelos tokens ---------- */
+.shell.creche .topbar {
+  background: var(--bg);
+  border-bottom: 0;
+}
+@media (min-width: 961px) {
+  .shell.creche .topbar h1 {
+    visibility: hidden; /* o título vai para o cabeçalho da página */
+  }
+}
+.shell.creche .content {
+  padding-top: 8px;
+}
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.page-head h2 {
+  font-size: 28px;
+  color: var(--ink);
+}
+.page-head p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.page-actions {
+  display: flex;
+  gap: 10px;
+}
+.shell.creche .card {
+  box-shadow: none;
+  border-color: var(--line);
+  border-radius: 12px;
+}
+.shell.creche .panel h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.shell.creche .stat:hover {
+  transform: none;
+  box-shadow: none;
+}
+.shell.creche .stat-ic {
+  display: none;
+}
+.shell.creche .stat-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.shell.creche .stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.shell.creche .stat.ok .stat-value {
+  color: var(--ok);
+}
+.shell.creche .stat.sun .stat-value {
+  color: var(--danger);
+}
+.shell.creche .table {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+.shell.creche .table th {
+  background: var(--bg);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.shell.creche .table tbody tr:hover {
+  background: var(--bg);
+}
+.shell.creche .badge {
+  font-weight: 600;
+}
+.shell.creche .badge.gray {
+  background: var(--bg);
+  color: var(--muted);
+}
+.shell.creche .chip {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.shell.creche .chip[aria-pressed="true"] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand-ink);
+}
+.shell.creche .btn.ghost {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+@media (max-width: 960px) {
+  .page-head h2 {
+    font-size: 22px;
+  }
+}
