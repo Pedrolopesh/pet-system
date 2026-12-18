@@ -1,5 +1,6 @@
 import type {
   PublicShop,
+  TutorDiaryPost,
   Slots,
   TutorBookingInput,
   TutorMe,
@@ -53,6 +54,9 @@ export const publicApi = {
 
 export const tutorApi = {
   me: (slug: string) => call<TutorMe>("/tutor/me", { slug }),
+  /** Diário de fotos e vídeos dos pets do tutor (só leitura). */
+  diary: (slug: string, petId?: string) =>
+    call<TutorDiaryPost[]>(`/tutor/diary${petId ? `?petId=${encodeURIComponent(petId)}` : ""}`, { slug }),
   profile: (slug: string, body: TutorProfileInput) => call<TutorSession>("/tutor/profile", { ...post(body), slug }),
   addPet: (slug: string, body: { name: string; species: "cao" | "gato" | "outro"; breed: string }) =>
     call<TutorMe>("/tutor/pets", { ...post(body), slug }),
