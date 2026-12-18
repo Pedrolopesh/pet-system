@@ -3618,3 +3618,130 @@ span.creche-mark {
     font-size: 22px;
   }
 }
+
+/* ---------- entrada e portal do tutor no layout novo da creche (PET-48): só cores e medidas pelos tokens ---------- */
+.auth.creche {
+  background: var(--bg);
+}
+.auth.creche .auth-side {
+  background: var(--theme-dark);
+  color: var(--theme-dark-ink);
+}
+.auth.creche .quote p {
+  color: var(--theme-dark-ink);
+}
+.auth.creche .quote img {
+  border-color: var(--theme-dark-soft);
+}
+.auth.creche .tabs {
+  background: var(--line);
+}
+.auth.creche .tabs button[aria-selected="true"] {
+  color: var(--ink);
+}
+.auth.creche .tabs .pill {
+  box-shadow: none;
+}
+.auth.creche .auth-box h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.auth.creche .btn:not(.ghost):not(.quiet):not(.danger):hover {
+  background: var(--brand);
+  filter: brightness(0.93);
+}
+.auth.creche .btn {
+  box-shadow: none;
+}
+.auth.creche .btn.ghost {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.auth.creche .input {
+  background: var(--surface);
+  border-color: var(--line);
+}
+@media (max-width: 860px) {
+  .auth.creche .mobile-logo {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--theme-dark);
+  }
+}
+
+.portal.creche .portal-main {
+  width: min(1100px, 100% - 32px);
+}
+.portal.creche .booking-head h1,
+.portal.creche .tutor-hello h1,
+.portal.creche .tutor-entry h1 {
+  font-family: inherit;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 700;
+  color: var(--ink);
+}
+.portal.creche .card {
+  box-shadow: none;
+  border-color: var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.portal.creche .panel h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.portal.creche .steps-bar li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.portal.creche .steps-bar li span {
+  background: var(--bg);
+}
+.portal.creche .steps-bar li.on {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.portal.creche .steps-bar li.on span {
+  color: var(--ink);
+}
+.portal.creche .service-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+.portal.creche .service-card .price {
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--ink);
+}
+.portal.creche .day-chip,
+.portal.creche .slot-btn,
+.portal.creche .chip {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.portal.creche .day-chip[aria-pressed="true"],
+.portal.creche .slot-btn[aria-pressed="true"] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+.portal.creche .day-chip[aria-pressed="true"] small {
+  color: inherit;
+}
+.portal.creche .slot-btn:hover {
+  color: var(--ink);
+}
+.portal.creche .chip[aria-pressed="true"] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand-ink);
+}
+.portal.creche .segmented {
+  background: var(--line);
+}
+.portal.creche .badge.gray {
+  background: var(--bg);
+  color: var(--muted);
+}
