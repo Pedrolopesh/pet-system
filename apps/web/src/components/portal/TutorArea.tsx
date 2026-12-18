@@ -13,6 +13,7 @@ import { useToast } from "@/lib/toast";
 import { publicApi, tutorApi, tutorToken } from "@/lib/tutor";
 import { InstallApp } from "./InstallApp";
 import { PortalFrame } from "./PortalFrame";
+import { TutorDiary } from "./TutorDiary";
 import { TutorLogin } from "./TutorLogin";
 
 const WHEN = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -25,7 +26,7 @@ export function TutorArea() {
   const [me, setMe] = useState<TutorMe | null>(null);
   const [state, setState] = useState<"loading" | "login" | "ready">(() => (tutorToken.get(slug) ? "loading" : "login"));
   const [failure, setFailure] = useState("");
-  const [tab, setTab] = useState<"proximos" | "avisos" | "pets" | "historico">("proximos");
+  const [tab, setTab] = useState<"proximos" | "diario" | "avisos" | "pets" | "historico">("proximos");
   const [newPet, setNewPet] = useState<{ name: string; species: "cao" | "gato" | "outro"; breed: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -113,7 +114,7 @@ export function TutorArea() {
           </div>
         </header>
         <div className="segmented" role="tablist" aria-label="Seções">
-          {([["proximos", `Próximos (${me.upcoming.length})`], ["avisos", `Avisos (${me.notices.length})`], ["pets", "Pets e vacinas"], ["historico", "Histórico"]] as const).map(([k, l]) => (
+          {([["proximos", `Próximos (${me.upcoming.length})`], ["diario", "Fotos e vídeos"], ["avisos", `Avisos (${me.notices.length})`], ["pets", "Pets e vacinas"], ["historico", "Histórico"]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -128,6 +129,8 @@ export function TutorArea() {
             <p className="muted small">Cancelamentos pelo portal até {shop.cancelNoticeHours} horas antes do horário.</p>
           </section>
         )}
+
+        {tab === "diario" && <TutorDiary slug={slug} />}
 
         {tab === "pets" && (
           <div className="tutor-pets">

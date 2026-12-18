@@ -40,6 +40,8 @@ import type {
   SignupInput,
   StockAdjust,
   TutorNotice,
+  DiaryPost,
+  DiarySettings,
 } from "@petsystem/contracts";
 import type { NoticeInput } from "@petsystem/contracts";
 import { json, request } from "./http";
@@ -84,6 +86,24 @@ export const brandApi = {
   remove: (kind: BrandImageKind) => request<Shop>(`/account/brand/${kind}`, json("DELETE")),
   /** `null` volta para a cor padrão do Pet System. */
   color: (brandColor: string | null) => request<Shop>("/account/brand/color", json("PATCH", { brandColor })),
+};
+
+export const diaryApi = {
+  /** Limites de mídia da creche e se o armazenamento está ligado. */
+  settings: () => request<DiarySettings>("/diary/settings"),
+  list: (petId?: string) => request<DiaryPost[]>(`/diary${qs({ petId })}`),
+  /** Sobe o post: fotos e vídeos no campo "files", pets em "petIds" (lista JSON) e legenda. */
+  create: (files: File[], petIds: string[], caption: string) => {
+    const body = new FormData();
+    body.append("petIds", JSON.stringify(petIds));
+    body.append("caption", caption);
+    for (const file of files) body.append("files", file);
+    return request<DiaryPost>("/diary", { method: "POST", body });
+  },
+  remove: (id: string) => request<void>(`/diary/${id}`, json("DELETE")),
+  /** Tira um pet do post; com o último pet, o post e os arquivos saem. */
+  removePet: (id: string, petId: string) =>
+    request<{ postDeleted: boolean }>(`/diary/${id}/pets/${petId}`, json("DELETE")),
 };
 
 export const agendaApi = {

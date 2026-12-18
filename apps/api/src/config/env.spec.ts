@@ -38,6 +38,33 @@ describe('loadEnv', () => {
     });
   });
 
+  describe('R2 de mídia (diário)', () => {
+    const account = {
+      R2_ENDPOINT: 'https://conta.r2.cloudflarestorage.com',
+      R2_BUCKET: 'marcas',
+      R2_ACCESS_KEY_ID: 'id-falso', // scan-allow: fake
+      R2_SECRET_ACCESS_KEY: 'chave-falsa', // scan-allow: fake
+      R2_PUBLIC_URL: 'https://img.exemplo.com',
+    };
+    const media = { R2_MEDIA_BUCKET: 'diario', R2_MEDIA_PUBLIC_URL: 'https://midia.exemplo.com/' };
+    it('é opcional', () => {
+      expect(loadEnv(base).R2_MEDIA_BUCKET).toBeUndefined();
+    });
+    it('reusa a conta do R2 e tira a barra do fim do endereço público', () => {
+      const env = loadEnv({ ...base, ...account, ...media });
+      expect(env.R2_MEDIA_BUCKET).toBe('diario');
+      expect(env.R2_MEDIA_PUBLIC_URL).toBe('https://midia.exemplo.com');
+    });
+    it('recusa só uma das duas variáveis', () => {
+      expect(() => loadEnv({ ...base, ...account, R2_MEDIA_BUCKET: 'diario' })).toThrow(
+        /R2_MEDIA_PUBLIC_URL/,
+      );
+    });
+    it('recusa bucket de mídia sem as chaves da conta', () => {
+      expect(() => loadEnv({ ...base, ...media })).toThrow(/R2_ENDPOINT/);
+    });
+  });
+
   describe('VAPID (push do app do tutor)', () => {
     it('é opcional: sem chave, o push desliga', () => {
       expect(loadEnv(base).VAPID_PUBLIC_KEY).toBeUndefined();

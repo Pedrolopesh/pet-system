@@ -14,6 +14,7 @@ type NavItem = { href: string; label: string; icon: IconName; needs?: keyof type
 const NAV: NavItem[] = [
   { href: "/app/", label: "Painel", icon: "home" },
   { href: "/app/agenda/", label: "Agenda", icon: "calendar" },
+  { href: "/app/diario/", label: "Diário", icon: "camera" },
   { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },
   { href: "/app/vender/", label: "Vender", icon: "cart" },
   { href: "/app/vendas/", label: "Vendas", icon: "receipt" },
@@ -27,6 +28,7 @@ const NAV: NavItem[] = [
 const TITLES: Record<string, string> = {
   ...Object.fromEntries(NAV.map((n) => [n.href, n.label])),
   "/app/clinica/pet/": "Ficha clínica",
+  "/app/diario/": "Diário de fotos e vídeos",
   "/app/clinica/receita/": "Receita",
   "/app/relatorios/financeiro/": "Financeiro",
 };

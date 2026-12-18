@@ -5,6 +5,7 @@ export * from './capacity.js';
 export * from './catalog.js';
 export * from './clinic.js';
 export * from './common.js';
+export * from './diary.js';
 export * from './errors.js';
 export * from './labels.js';
 export * from './money.js';

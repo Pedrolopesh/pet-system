@@ -18,15 +18,17 @@ import {
   tutorBookingSchema,
   tutorCodeRequestSchema,
   tutorCodeVerifySchema,
+  type TutorDiaryPost,
   type TutorMe,
   tutorPetSchema,
   tutorProfileSchema,
   type TutorSession,
 } from '@petsystem/contracts';
-import type { z } from 'zod';
+import { z } from 'zod';
 
 import { Public } from '../../common/public.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
+import { DiaryService } from '../diary/diary.service.js';
 import { AvailabilityService } from './availability.service.js';
 import { CurrentTutor, TutorGuard } from './tutor.guard.js';
 import { TutorService } from './tutor.service.js';
@@ -36,6 +38,8 @@ import { TutorAuthService,type TutorClaims } from './tutor-auth.service.js';
 const codeLimit = {
   default: { limit: () => Number(process.env.THROTTLE_AUTH_LIMIT ?? 10), ttl: 60_000 },
 };
+
+const diaryQuerySchema = z.object({ petId: z.uuid().optional() });
 
 const slugParam = (slug: string): string => slug.slice(0, 40).toLowerCase();
 
@@ -95,11 +99,23 @@ export class PublicShopController {
 @UseGuards(TutorGuard)
 @Controller('tutor')
 export class TutorController {
-  constructor(@Inject(TutorService) private readonly tutor: TutorService) {}
+  constructor(
+    @Inject(TutorService) private readonly tutor: TutorService,
+    @Inject(DiaryService) private readonly diaryService: DiaryService,
+  ) {}
 
   @Get('me')
   me(@CurrentTutor() t: TutorClaims): Promise<TutorMe> {
     return this.tutor.me(t);
+  }
+
+  /** Diário de fotos e vídeos dos pets do tutor (só leitura). `petId` filtra por um pet. */
+  @Get('diary')
+  diary(
+    @CurrentTutor() t: TutorClaims,
+    @Query(new ZodValidationPipe(diaryQuerySchema)) q: z.infer<typeof diaryQuerySchema>,
+  ): Promise<TutorDiaryPost[]> {
+    return this.diaryService.listForTutor(t, q.petId);
   }
 
   @Post('profile')

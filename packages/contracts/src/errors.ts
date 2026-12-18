@@ -47,6 +47,8 @@ export const ERROR_CODES = {
   STORAGE_UNAVAILABLE: 'STORAGE_UNAVAILABLE',
   /** Push do app do tutor desligado: sem chave VAPID configurada. */
   PUSH_UNAVAILABLE: 'PUSH_UNAVAILABLE',
+  /** Mídia do diário recusada: tipo, tamanho ou quantidade fora do limite da creche. */
+  INVALID_MEDIA: 'INVALID_MEDIA',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
