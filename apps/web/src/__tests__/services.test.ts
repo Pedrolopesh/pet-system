@@ -19,6 +19,7 @@ const product = (extra: Partial<Product>): Product => ({
   packageDays: null,
   validityDays: null,
   daysPerWeek: null,
+  occupiesSlot: false,
   active: true,
   ...extra,
 });

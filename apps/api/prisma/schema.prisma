@@ -142,24 +142,29 @@ model Shop {
   logoUrl            String?        @map("logo_url") @db.VarChar(500)
   coverUrl           String?        @map("cover_url") @db.VarChar(500)
   brandColor         String?        @map("brand_color") @db.VarChar(7)
-  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  /// Vagas de creche por dia, de hospedagem por noite e lugares de transporte por dia (null = sem limite)
+  daycareCapacity    Int?           @map("daycare_capacity")
+  boardingCapacity   Int?           @map("boarding_capacity")
+  transportSeats     Int?           @map("transport_seats")
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
 
-  users        User[]
-  products     Product[]
-  clients      Client[]
-  employees    Employee[]
-  sales        Sale[]
-  notes        Note[]
-  movements    StockMovement[]
-  appointments Appointment[]
-  invites      Invite[]
-  records      MedicalRecord[]
-  vaccinations Vaccination[]
-  tutorCodes   TutorLoginCode[]
-  notices      ShopNotice[]
-  notificationItems   NotificationItem[]
-  notificationEvents   NotificationEvent[]
-  notificationOutbox   NotificationOutbox[]
+  users              User[]
+  products           Product[]
+  clients            Client[]
+  employees          Employee[]
+  sales              Sale[]
+  notes              Note[]
+  movements          StockMovement[]
+  appointments       Appointment[]
+  invites            Invite[]
+  records            MedicalRecord[]
+  vaccinations       Vaccination[]
+  tutorCodes         TutorLoginCode[]
+  capacityExceptions CapacityException[]
+  notices            ShopNotice[]
+  notificationItems  NotificationItem[]
+  notificationEvents NotificationEvent[]
+  notificationOutbox NotificationOutbox[]
 
   @@map("shops")
 }
@@ -225,6 +230,8 @@ model Product {
   validityDays    Int?        @map("validity_days")
   /// Dias por semana do mensal; null = uso livre
   daysPerWeek     Int?        @map("days_per_week")
+  /// Conta vaga de creche (por dia) ou de hospedagem (por noite) na linha do serviço
+  occupiesSlot    Boolean     @default(false) @map("occupies_slot")
   active          Boolean     @default(true)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz
@@ -263,10 +270,10 @@ model Client {
   notes     String   @default("") @db.VarChar(500)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  shop         Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  pets         Pet[]
-  sales        Sale[]
-  appointments Appointment[]
+  shop              Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  pets              Pet[]
+  sales             Sale[]
+  appointments      Appointment[]
   notificationItems NotificationItem[]
 
   @@index([shopId, name])
@@ -368,25 +375,32 @@ model Note {
 
 /// Atendimento agendado (banho, tosa, consulta, vacina, diária de creche...).
 model Appointment {
-  id         String            @id @default(uuid()) @db.Uuid
-  shopId     String            @map("shop_id") @db.Uuid
-  clientId   String            @map("client_id") @db.Uuid
-  petId      String            @map("pet_id") @db.Uuid
+  id             String            @id @default(uuid()) @db.Uuid
+  shopId         String            @map("shop_id") @db.Uuid
+  clientId       String            @map("client_id") @db.Uuid
+  petId          String            @map("pet_id") @db.Uuid
   /// Serviço (produto da categoria "servico"); define preço e duração padrão
-  serviceId  String            @map("service_id") @db.Uuid
+  serviceId      String            @map("service_id") @db.Uuid
   /// Profissional; sem profissional, o horário não bloqueia ninguém
-  employeeId String?           @map("employee_id") @db.Uuid
-  startsAt   DateTime          @map("starts_at") @db.Timestamptz
-  endsAt     DateTime          @map("ends_at") @db.Timestamptz
-  status     AppointmentStatus @default(agendado)
-  source     AppointmentSource @default(balcao)
+  employeeId     String?           @map("employee_id") @db.Uuid
+  startsAt       DateTime          @map("starts_at") @db.Timestamptz
+  endsAt         DateTime          @map("ends_at") @db.Timestamptz
+  status         AppointmentStatus @default(agendado)
+  source         AppointmentSource @default(balcao)
   /// Preço combinado (centavos), copiado do serviço na criação
-  price      Int
-  notes      String            @default("") @db.VarChar(500)
+  price          Int
+  notes          String            @default("") @db.VarChar(500)
   /// Venda que cobrou este atendimento
-  saleId     String?           @map("sale_id") @db.Uuid
-  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  saleId         String?           @map("sale_id") @db.Uuid
+  /// Ocupa lugar no transporte do dia; preço (centavos) do serviço de transporte da loja, gravado na reserva
+  withTransport  Boolean           @default(false) @map("with_transport")
+  transportPrice Int?              @map("transport_price")
+  /// Encaixe acima do limite: quem confirmou (usuário) e quando
+  overCapacity   Boolean           @default(false) @map("over_capacity")
+  overCapacityBy String?           @map("over_capacity_by") @db.Uuid
+  overCapacityAt DateTime?         @map("over_capacity_at") @db.Timestamptz
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
   records MedicalRecord[]
 
@@ -400,6 +414,26 @@ model Appointment {
   @@index([shopId, startsAt])
   @@index([employeeId, startsAt])
   @@map("appointments")
+}
+
+/// Exceção de vagas de um dia (feriado, equipe reduzida, dia sem transporte). Uma por loja e dia.
+/// Campo vazio usa o número fixo da loja; 0 em creche = dia sem creche; 0 em transporte = dia sem transporte.
+model CapacityException {
+  id               String   @id @default(uuid()) @db.Uuid
+  shopId           String   @map("shop_id") @db.Uuid
+  /// Dia local da loja (meia-noite UTC do dia AAAA-MM-DD)
+  day              DateTime @db.Date
+  daycareCapacity  Int?     @map("daycare_capacity")
+  boardingCapacity Int?     @map("boarding_capacity")
+  transportSeats   Int?     @map("transport_seats")
+  note             String   @default("") @db.VarChar(200)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, day])
+  @@map("capacity_exceptions")
 }
 
 /// Convite para entrar na equipe da loja. Só o hash do token fica salvo; vale uma vez.
@@ -493,14 +527,14 @@ model Vaccination {
 
 /// Aviso que a loja manda aos tutores (ex.: "amanhã não tem transporte"). Fica registrado e visível no portal.
 model ShopNotice {
-  id         String    @id @default(uuid()) @db.Uuid
-  shopId     String    @map("shop_id") @db.Uuid
-  text       String    @db.VarChar(300)
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @map("shop_id") @db.Uuid
+  text      String   @db.VarChar(300)
   /// Dia da agenda que o aviso aponta (opcional), no formato AAAA-MM-DD
-  day        String?   @db.VarChar(10)
-  authorId   String    @map("author_id") @db.Uuid
-  sentAt     DateTime  @map("sent_at") @db.Timestamptz
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  day       String?  @db.VarChar(10)
+  authorId  String   @map("author_id") @db.Uuid
+  sentAt    DateTime @map("sent_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   shop   Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
   author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
@@ -554,11 +588,11 @@ model NotificationItem {
 
 /// Evento do catálogo de eventos nomeados da central (contrato entre cards).
 model NotificationEvent {
-  id        String    @id @default(uuid()) @db.Uuid
-  shopId    String    @map("shop_id") @db.Uuid
-  name      String    @db.VarChar(60)
-  itemId    String?   @map("item_id") @db.Uuid
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @map("shop_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  itemId    String?  @map("item_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   shop Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
   item NotificationItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)

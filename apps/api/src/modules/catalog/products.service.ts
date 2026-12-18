@@ -31,14 +31,17 @@ const SELECT = {
   packageDays: true,
   validityDays: true,
   daysPerWeek: true,
+  occupiesSlot: true,
   active: true,
 } satisfies Prisma.ProductSelect;
 
 type ProductRow = Prisma.ProductGetPayload<{ select: typeof SELECT }>;
 
-/** Forma de cobrança e linha só existem nos serviços: nos outros produtos saem null. */
+/** Forma de cobrança, linha e "ocupa vaga" só existem nos serviços: nos outros produtos saem no padrão. */
 const toProduct = (row: ProductRow): Product =>
-  row.category === 'servico' ? row : { ...row, billingType: null, serviceLine: null };
+  row.category === 'servico'
+    ? row
+    : { ...row, billingType: null, serviceLine: null, occupiesSlot: false };
 
 /** Campos de cobrança de quem deixa de ser serviço: voltam ao padrão do banco. */
 const BILLING_RESET = {
@@ -47,6 +50,7 @@ const BILLING_RESET = {
   packageDays: null,
   validityDays: null,
   daysPerWeek: null,
+  occupiesSlot: false,
 } as const;
 
 const billingError = (issues: { path: string; message: string }[]) =>
@@ -88,6 +92,7 @@ export class ProductsService {
           // O schema já recusa cobrança em produto de prateleira; serviço sem ela é diária na creche.
           billingType: input.billingType ?? 'diaria',
           serviceLine: input.serviceLine ?? 'creche',
+          occupiesSlot: service && input.occupiesSlot === true,
           shopId,
         },
         select: SELECT,
@@ -112,6 +117,7 @@ export class ProductsService {
         packageDays: true,
         validityDays: true,
         daysPerWeek: true,
+        occupiesSlot: true,
       },
     });
     if (!current) throw notFound('Produto');
@@ -126,6 +132,7 @@ export class ProductsService {
       packageDays: pick('packageDays'),
       validityDays: pick('validityDays'),
       daysPerWeek: pick('daysPerWeek'),
+      occupiesSlot: pick('occupiesSlot'),
     });
     if (issues.length) throw billingError(issues);
     // Produto vira serviço só se não tiver estoque, e vice-versa: a categoria muda o controle de estoque.

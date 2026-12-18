@@ -16,13 +16,15 @@ import {
   appointmentInputSchema,
   appointmentStatusInputSchema,
   appointmentUpdateSchema,
+  can,
 } from '@petsystem/contracts';
 import type { z } from 'zod';
 
 import type { Principal } from '../../common/jwt-auth.guard.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
-import { AgendaService } from './agenda.service.js';
+import { CapacityModule } from '../capacity/capacity.module.js';
+import { type Actor,AgendaService } from './agenda.service.js';
 
 @Controller('appointments')
 export class AgendaController {
@@ -50,7 +52,7 @@ export class AgendaController {
     @Body(new ZodValidationPipe(appointmentInputSchema))
     body: z.infer<typeof appointmentInputSchema>,
   ): Promise<Appointment> {
-    return this.agenda.create(p.shopId, body);
+    return this.agenda.create(p.shopId, body, actor(p));
   }
 
   @Patch(':id')
@@ -60,7 +62,7 @@ export class AgendaController {
     @Body(new ZodValidationPipe(appointmentUpdateSchema))
     body: z.infer<typeof appointmentUpdateSchema>,
   ): Promise<Appointment> {
-    return this.agenda.update(p.shopId, id, body);
+    return this.agenda.update(p.shopId, id, body, actor(p));
   }
 
   @Post(':id/status')
@@ -74,5 +76,11 @@ export class AgendaController {
   }
 }
 
-@Module({ controllers: [AgendaController], providers: [AgendaService] })
+@Module({ imports: [CapacityModule], controllers: [AgendaController], providers: [AgendaService] })
 export class AgendaModule {}
+
+/** Quem pode encaixar acima do limite: dono e gerente (permissão overbook). */
+const actor = (p: Principal): Actor => ({
+  id: p.userId,
+  allow: can(p.role, 'overbook'),
+});

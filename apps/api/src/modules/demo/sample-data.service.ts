@@ -334,6 +334,7 @@ export class SampleDataService {
           onlineBooking: p.category === 'servico' && (p.billingType ?? 'diaria') === 'diaria',
           billingType: p.billingType ?? 'diaria',
           serviceLine: p.serviceLine ?? 'creche',
+          occupiesSlot: p.occupiesSlot ?? false,
           packageDays: p.packageDays ?? null,
           validityDays: p.validityDays ?? null,
           daysPerWeek: p.daysPerWeek ?? null,
