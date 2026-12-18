@@ -10,6 +10,7 @@ import {
 } from '@petsystem/contracts';
 
 import { AppError } from '../../common/app-error.js';
+import { localDay } from '../../common/time.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 
 /**
@@ -30,16 +31,15 @@ export type Booking = {
 export type BookingDays = { startDay: string; endDay: string } & SlotUsage;
 
 /**
- * Os dias que o atendimento ocupa:
+ * Os dias que o atendimento ocupa, contados no fuso da loja (`tz`), como o horário de funcionamento:
  * - creche (serviço que ocupa vaga): 1 vaga no dia em que começa;
  * - hospedagem (serviço que ocupa vaga): 1 vaga em cada noite entre a entrada e a saída;
  * - com transporte: 1 lugar no dia; na hospedagem de vários dias, na entrada e na saída.
  * A entrada e a saída no mesmo dia contam uma vaga só (o dia pode aparecer duas vezes na hospedagem).
- * Na remarcação, `ignoreId` é o atendimento que está sendo remarcado: ele não conta na ocupação.
  */
-export function bookingDays(b: Booking): BookingDays {
-  const startDay = dayOf(b.startsAt);
-  const endDay = dayOf(b.endsAt);
+export function bookingDays(b: Booking, tz: string): BookingDays {
+  const startDay = localDay(b.startsAt, tz);
+  const endDay = localDay(b.endsAt, tz);
   const { occupiesSlot, serviceLine, withTransport } = b;
   return {
     startDay,
@@ -59,6 +59,7 @@ export async function lockBooking(
   tx: Txs,
   shopId: string,
   days: BookingDays,
+  tz: string,
   ignoreId?: string,
 ): Promise<void> {
   await lockDays(tx, shopId, bookingLockDays(days.startDay, days.endDay));
@@ -71,7 +72,7 @@ export async function lockBooking(
       await lockDays(
         tx,
         shopId,
-        bookingLockDays(dayOf(current.startsAt), dayOf(current.endsAt)),
+        bookingLockDays(localDay(current.startsAt, tz), localDay(current.endsAt, tz)),
       );
     }
   }

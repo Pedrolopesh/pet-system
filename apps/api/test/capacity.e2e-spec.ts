@@ -15,9 +15,16 @@ let gerente: AuthResponse;
 let atendente: AuthResponse;
 let slug: string;
 
-// 25/12/2026 é uma quinta; o relógio de teste está em 10/11/2026 às 12h de Brasília.
+// O relógio de teste está em 10/11/2026 às 12h de Brasília. Cada cenário usa o seu dia, para um
+// não depender da ocupação do outro. 25/12/2026 é uma sexta (feriado).
 const DAY = '2026-12-25';
+const FULL_DAY = '2026-12-21';
+const CANCEL_DAY = '2026-12-22';
+const VAN_DAY = '2026-12-23';
+const NO_VAN_DAY = '2026-12-29';
+const RACE_DAY = '2026-12-30';
 const at = (day: string, hhmm: string) => `${day}T${hhmm}:00-03:00`;
+// 13/11/2026 é uma sexta e 15/11 um domingo.
 const FRIDAY = '2026-11-13';
 const SUNDAY = '2026-11-15';
 
@@ -31,11 +38,12 @@ beforeAll(async () => {
   ctx = await createTestApp();
   owner = await signup(ctx);
   slug = `creche-${owner.shop.id.slice(0, 8)}`;
+  // Janela de 90 dias: o portal só aceita datas dentro dela.
   await ctx
     .http()
     .patch('/v1/account/booking')
     .set(...bearer(owner))
-    .send({ slug, bookingEnabled: true })
+    .send({ slug, bookingEnabled: true, bookingWindowDays: 90 })
     .expect(200);
   const c = await ctx
     .http()
@@ -55,8 +63,18 @@ beforeAll(async () => {
       .expect(201)
       .then((r) => r.body.id as string);
   // Diária e pernoite ligam "ocupa vaga"; transporte é o serviço de transporte da loja.
-  diaria = await service('Diária', { billingType: 'diaria', serviceLine: 'creche', occupiesSlot: true, durationMinutes: 540 });
-  pernoite = await service('Pernoite', { billingType: 'pernoite', serviceLine: 'hospedagem', occupiesSlot: true });
+  diaria = await service('Diária', {
+    billingType: 'diaria',
+    serviceLine: 'creche',
+    occupiesSlot: true,
+    durationMinutes: 540,
+    onlineBooking: true,
+  });
+  pernoite = await service('Pernoite', {
+    billingType: 'pernoite',
+    serviceLine: 'hospedagem',
+    occupiesSlot: true,
+  });
   // Serviço de transporte da loja (PET-3): o preço do atendimento "com transporte" vem dele.
   await service('Transporte', { billingType: 'transporte', serviceLine: 'transporte', price: 2500 });
   banho = await service('Banho', { durationMinutes: 60, onlineBooking: true, performerRole: 'banho' });
@@ -102,7 +120,7 @@ const setLimits = (body: Record<string, unknown>, session: AuthResponse = owner)
 const exception = (body: Record<string, unknown>, session: AuthResponse = owner) =>
   ctx.http().post('/v1/capacity/exceptions').set(...bearer(session)).send(body);
 
-const occupancy = async (session: AuthResponse, from = DAY, days = 1): Promise<DayOccupancy[]> =>
+const occupancy = async (session: AuthResponse, from: string, days = 1): Promise<DayOccupancy[]> =>
   (
     await ctx
       .http()
@@ -134,12 +152,27 @@ const tutorLogin = async (email = uniqueEmail('tutor')): Promise<{ token: string
   return { token: session.token, petId: me.pets[0]!.id };
 };
 
-const tutorBook = (token: string, petId: string, body: Record<string, unknown>) =>
+const tutorBook = (token: string, petId: string, day: string, body: Record<string, unknown> = {}) =>
   ctx
     .http()
     .post('/v1/tutor/appointments')
     .set('Authorization', `Bearer ${token}`)
-    .send({ petId, serviceId: diaria, startsAt: at(DAY, '09:00'), ...body });
+    .send({ petId, serviceId: diaria, startsAt: at(day, '09:00'), ...body });
+
+/** Atendimentos do dia, como a agenda os lista. */
+const dayList = async (day: string) =>
+  (
+    await ctx
+      .http()
+      .get(`/v1/appointments?from=${day}`)
+      .set(...bearer(owner))
+      .expect(200)
+  ).body as {
+    id: string;
+    withTransport: boolean;
+    transportPrice: number | null;
+    service: { id: string };
+  }[];
 
 describe('vagas e transporte por dia', () => {
   it('limites: dono edita, atendente recebe 403, todos veem', async () => {
@@ -162,34 +195,36 @@ describe('vagas e transporte por dia', () => {
 
   it('21ª diária com 20 vagas: 409 no balcão e no portal, nada gravado', async () => {
     for (let i = 0; i < 20; i++) {
-      await book(owner, { startsAt: at(DAY, '09:00') }).expect(201);
+      await book(atendente, { startsAt: at(FULL_DAY, '09:00') }).expect(201);
     }
-    const balcao = await book(owner, { startsAt: at(DAY, '09:00') }).expect(409);
+    const balcao = await book(atendente, { startsAt: at(FULL_DAY, '09:00') }).expect(409);
     expect(balcao.body.code).toBe('CAPACITY_FULL');
     expect(JSON.stringify(balcao.body.details)).toContain('21/20');
 
     const { token, petId } = await tutorLogin();
-    const portal = await tutorBook(token, petId, {}).expect(409);
+    const portal = await tutorBook(token, petId, FULL_DAY).expect(409);
     expect(portal.body.code).toBe('CAPACITY_FULL');
 
-    const [day] = await occupancy(owner);
+    const [day] = await occupancy(owner, FULL_DAY);
     expect(day!.daycare).toEqual({ used: 20, limit: 20 });
     expect(
-      await ctx.prisma.appointment.count({ where: { shopId: owner.shop.id, serviceId: diaria } }),
+      await ctx.prisma.appointment.count({
+        where: { shopId: owner.shop.id, serviceId: diaria, startsAt: { gte: new Date(at(FULL_DAY, '00:00')), lt: new Date(at('2026-12-22', '00:00')) } },
+      }),
     ).toBe(20);
   });
 
-  it('gerente encaixa a 21ª com a confirmação; sem confirmação, 409', async () => {
-    const semConfirmacao = await book(gerente, { startsAt: at(DAY, '09:00') }).expect(409);
+  it('gerente encaixa a 21ª com a confirmação; sem confirmação, 409; atendente não encaixa', async () => {
+    const semConfirmacao = await book(gerente, { startsAt: at(FULL_DAY, '09:00') }).expect(409);
     expect(semConfirmacao.body.code).toBe('CAPACITY_FULL');
     const atendenteConfirmou = await book(atendente, {
-      startsAt: at(DAY, '09:00'),
+      startsAt: at(FULL_DAY, '09:00'),
       confirmOverCapacity: true,
     }).expect(403);
     expect(atendenteConfirmou.body.code).toBe('FORBIDDEN');
 
     const encaixada = await book(gerente, {
-      startsAt: at(DAY, '09:00'),
+      startsAt: at(FULL_DAY, '09:00'),
       confirmOverCapacity: true,
     }).expect(201);
     expect(encaixada.body).toMatchObject({
@@ -198,7 +233,7 @@ describe('vagas e transporte por dia', () => {
       withTransport: false,
     });
     expect(encaixada.body.overCapacityAt).toBeTruthy();
-    const [day] = await occupancy(owner);
+    const [day] = await occupancy(owner, FULL_DAY);
     expect(day!.daycare).toEqual({ used: 21, limit: 20 });
   });
 
@@ -208,59 +243,76 @@ describe('vagas e transporte por dia', () => {
         .http()
         .post('/v1/appointments')
         .set(...bearer(owner))
-        .send({ clientId: cliente, petId: pet, serviceId: banho, employeeId: null, startsAt: at(DAY, hour) })
+        .send({
+          clientId: cliente,
+          petId: pet,
+          serviceId: banho,
+          employeeId: null,
+          startsAt: at(FULL_DAY, hour),
+        })
         .expect(201);
     }
-    const [day] = await occupancy(owner);
+    const [day] = await occupancy(owner, FULL_DAY);
     expect(day!.daycare).toEqual({ used: 21, limit: 20 });
   });
 
   it('cancelar devolve a vaga e o lugar na hora', async () => {
-    const extra = await book(owner, { startsAt: at(DAY, '09:00'), withTransport: true }).expect(409);
-    expect(extra.body.code).toBe('TRANSPORT_FULL');
-    // Cancela uma das diárias e o lugar some na hora.
-    const list = await ctx
-      .http()
-      .get(`/v1/appointments?from=${DAY}`)
-      .set(...bearer(owner))
-      .expect(200);
-    const diariaDoDia = (list.body as { id: string; service: { id: string }[] }[]).find(
-      (a) => a.service[0]?.id === diaria,
-    )!;
-    await setStatus(diariaDoDia.id, 'cancelado').expect(201);
-    const [day] = await occupancy(owner);
-    expect(day!.daycare).toEqual({ used: 20, limit: 20 });
-    // Com a vaga devolvida, a 21ª passa sem encaixe.
-    await book(owner, { startsAt: at(DAY, '09:00') }).expect(201);
+    await setLimits({ daycareCapacity: 20, transportSeats: 2 }).expect(200);
+    await book(owner, { startsAt: at(CANCEL_DAY, '09:00'), withTransport: true }).expect(201);
+    const segunda = await book(owner, { startsAt: at(CANCEL_DAY, '09:00'), withTransport: true }).expect(201);
+    // Van cheia: a terceira com transporte é recusada.
+    const cheia = await book(owner, { startsAt: at(CANCEL_DAY, '09:00'), withTransport: true }).expect(409);
+    expect(cheia.body.code).toBe('TRANSPORT_FULL');
+    const [antes] = await occupancy(owner, CANCEL_DAY);
+    expect(antes!.daycare.used).toBe(2);
+    expect(antes!.transport).toEqual({ used: 2, limit: 2 });
+
+    await setStatus(segunda.body.id, 'cancelado').expect(201);
+    const [depois] = await occupancy(owner, CANCEL_DAY);
+    expect(depois!.daycare.used).toBe(1);
+    expect(depois!.transport).toEqual({ used: 1, limit: 2 });
+    // Com o lugar devolvido, a reserva com transporte passa.
+    await book(owner, { startsAt: at(CANCEL_DAY, '09:00'), withTransport: true }).expect(201);
   });
 
   it('exceção em 25/12 com creche 0 recusa qualquer diária; com 12 limita o dia', async () => {
+    await setLimits({ daycareCapacity: 20, transportSeats: 6 }).expect(200);
     const fechada = await exception({ day: DAY, daycareCapacity: 0, note: 'Feriado' }).expect(201);
     const recusada = await book(owner, { startsAt: at(DAY, '09:00') }).expect(409);
     expect(recusada.body.code).toBe('CAPACITY_FULL');
     const { token, petId } = await tutorLogin();
-    await tutorBook(token, petId, {}).expect(409);
+    const portal = await tutorBook(token, petId, DAY).expect(409);
+    expect(portal.body.code).toBe('CAPACITY_FULL');
 
+    const id = (fechada.body as CapacityException).id;
     const editada = await ctx
       .http()
-      .patch(`/v1/capacity/exceptions/${(fechada.body as CapacityException).id}`)
+      .patch(`/v1/capacity/exceptions/${id}`)
       .set(...bearer(owner))
       .send({ daycareCapacity: 12 })
       .expect(200);
     expect(editada.body).toMatchObject({ day: DAY, daycareCapacity: 12 });
-    const [day] = await occupancy(owner);
+    const [day] = await occupancy(owner, DAY);
     expect(day!.daycare.limit).toBe(12);
+    for (let i = 0; i < 12; i++) await book(owner, { startsAt: at(DAY, '09:00') }).expect(201);
+    await book(owner, { startsAt: at(DAY, '09:00') }).expect(409);
 
-    // Exceção só no transporte: a creche continua aberta.
-    await ctx.http().patch(`/v1/capacity/exceptions/${(fechada.body as CapacityException).id}`).set(...bearer(owner)).send({ daycareCapacity: 20, transportSeats: 0 }).expect(200);
+    // Exceção só no transporte: a creche volta ao número fixo e a van fica fechada.
+    await ctx
+      .http()
+      .patch(`/v1/capacity/exceptions/${id}`)
+      .set(...bearer(owner))
+      .send({ daycareCapacity: null, transportSeats: 0 })
+      .expect(200);
     const semTransporte = await book(owner, { startsAt: at(DAY, '09:00'), withTransport: true }).expect(409);
     expect(semTransporte.body.code).toBe('TRANSPORT_FULL');
     await book(owner, { startsAt: at(DAY, '09:00') }).expect(201);
 
     // Remover a exceção volta ao número fixo.
-    await ctx.http().delete(`/v1/capacity/exceptions/${(fechada.body as CapacityException).id}`).set(...bearer(owner)).expect(200);
-    const [depois] = await occupancy(owner);
+    await ctx.http().delete(`/v1/capacity/exceptions/${id}`).set(...bearer(owner)).expect(200);
+    const [depois] = await occupancy(owner, DAY);
     expect(depois!.exception).toBeNull();
+    expect(depois!.daycare.limit).toBe(20);
     expect(depois!.transport.limit).toBe(6);
   });
 
@@ -276,76 +328,36 @@ describe('vagas e transporte por dia', () => {
   });
 
   it('van de 6 lugares: o 7º com transporte recebe 409; sem limite não recusa', async () => {
+    await setLimits({ daycareCapacity: null, transportSeats: 6 }).expect(200);
     for (let i = 0; i < 6; i++) {
-      await book(owner, { startsAt: at(DAY, '09:00'), withTransport: true }).expect(201);
+      await book(owner, { startsAt: at(VAN_DAY, '09:00'), withTransport: true }).expect(201);
     }
-    const set = await setLimits({ transportSeats: 6 }).expect(200);
-    expect(set.body.transportSeats).toBe(6);
-    const seventh = await book(owner, { startsAt: at(DAY, '09:00'), withTransport: true }).expect(409);
+    const seventh = await book(owner, { startsAt: at(VAN_DAY, '09:00'), withTransport: true }).expect(409);
     expect(seventh.body.code).toBe('TRANSPORT_FULL');
-    // Sem limite de creche (vazio), a diária passa mesmo com a van cheia.
-    await book(owner, { startsAt: at(DAY, '09:00') }).expect(201);
+    // A van cheia não fecha a creche: a diária sem transporte passa.
+    await book(owner, { startsAt: at(VAN_DAY, '09:00') }).expect(201);
     // Preço do transporte gravado na reserva, em centavos.
-    const list = await ctx.http().get(`/v1/appointments?from=${DAY}`).set(...bearer(owner)).expect(200);
-    const comTransporte = (list.body as { withTransport: boolean; transportPrice: number | null }[]).filter(
-      (a) => a.withTransport,
-    );
+    const comTransporte = (await dayList(VAN_DAY)).filter((a) => a.withTransport);
     expect(comTransporte).toHaveLength(6);
-    expect(comTransporte[0]!.transportPrice).toBe(2500);
+    expect(comTransporte.every((a) => a.transportPrice === 2500)).toBe(true);
+    // Sem limite de lugares (vazio), não há recusa.
+    await setLimits({ transportSeats: null }).expect(200);
+    await book(owner, { startsAt: at(VAN_DAY, '09:00'), withTransport: true }).expect(201);
   });
 
   it('exceção com transporte 0 recusa toda reserva com transporte', async () => {
-    await exception({ day: DAY, transportSeats: 0 }).expect(201);
-    const recusada = await book(owner, { startsAt: at(DAY, '09:00'), withTransport: true }).expect(409);
+    await setLimits({ daycareCapacity: null, transportSeats: 6 }).expect(200);
+    await exception({ day: NO_VAN_DAY, transportSeats: 0 }).expect(201);
+    const recusada = await book(owner, { startsAt: at(NO_VAN_DAY, '09:00'), withTransport: true }).expect(409);
     expect(recusada.body.code).toBe('TRANSPORT_FULL');
     // Sem transporte, a creche continua aberta.
-    await book(owner, { startsAt: at(DAY, '09:00') }).expect(201);
+    await book(owner, { startsAt: at(NO_VAN_DAY, '09:00') }).expect(201);
   });
 
   it('hospedagem de sexta a domingo: noites de sexta e sábado; transporte na entrada e na saída', async () => {
     await setLimits({ daycareCapacity: null, boardingCapacity: 8, transportSeats: 8 }).expect(200);
-    // Remove as exceções (se houver) para não atrapalhar.
-    const lista = (
-      await ctx.http().get('/v1/capacity/exceptions').set(...bearer(owner)).expect(200)
-    ).body as CapacityException[];
-    for (const ex of lista) {
-      await ctx.http().delete(`/v1/capacity/exceptions/${ex.id}`).set(...bearer(owner)).expect(200);
-    }
-
-    const stay = (day: string, hhmm: string, endsAt?: string) =>
+    const stay = (body: Record<string, unknown> = {}) =>
       ctx
-        .http()
-        .post('/v1/appointments')
-        .set(...bearer(owner))
-        .send({
-          clientId: cliente,
-          petId: pet,
-          serviceId: pernoite,
-          employeeId: null,
-          startsAt: at(day, hhmm),
-          ...(endsAt ? { endsAt: at(day, endsAt) } : {}),
-        });
-    const first = await stay(FRIDAY, '09:00', '18:00').expect(201);
-    const [fri] = await occupancy(owner, FRIDAY, 3);
-    expect(fri!.boarding).toEqual({ used: 1, limit: 8 });
-    expect(fri!.transport).toEqual({ used: 0, limit: 8 });
-
-    // Com transporte: 1 lugar no dia de entrada e 1 no dia de saída.
-    const withTransport = await ctx
-      .http()
-      .patch(`/v1/appointments/${first.body.id}`)
-      .set(...bearer(owner))
-      .send({ withTransport: true })
-      .expect(200);
-    expect(withTransport.body.withTransport).toBe(true);
-    const dias = await occupancy(owner, FRIDAY, 3);
-    expect(dias[0]!.transport).toEqual({ used: 1, limit: 8 });
-    expect(dias[1]!.transport).toEqual({ used: 0, limit: 8 });
-    expect(dias[2]!.transport).toEqual({ used: 1, limit: 8 });
-
-    // Hospedagem que ocupa vaga: 1 vaga por noite (sexta e sábado), não no domingo.
-    for (let i = 1; i < 8; i++) {
-      await ctx
         .http()
         .post('/v1/appointments')
         .set(...bearer(owner))
@@ -356,38 +368,49 @@ describe('vagas e transporte por dia', () => {
           employeeId: null,
           startsAt: at(FRIDAY, '09:00'),
           endsAt: at(SUNDAY, '18:00'),
-        })
-        .expect(201);
-    }
-    const quase = await occupancy(owner, FRIDAY, 3);
-    expect(quase[0]!.boarding).toEqual({ used: 8, limit: 8 });
-    expect(quase[1]!.boarding).toEqual({ used: 8, limit: 8 });
-    expect(quase[2]!.boarding).toEqual({ used: 0, limit: 8 });
-    const nona = await ctx
+          ...body,
+        });
+
+    const first = await stay().expect(201);
+    const [fri] = await occupancy(owner, FRIDAY, 3);
+    expect(fri!.boarding).toEqual({ used: 1, limit: 8 });
+    expect(fri!.transport).toEqual({ used: 0, limit: 8 });
+
+    // Com transporte (ao remarcar): 1 lugar na entrada (sexta) e 1 na saída (domingo).
+    const withTransport = await ctx
       .http()
-      .post('/v1/appointments')
+      .patch(`/v1/appointments/${first.body.id}`)
       .set(...bearer(owner))
-      .send({
-        clientId: cliente,
-        petId: pet,
-        serviceId: pernoite,
-        employeeId: null,
-        startsAt: at(FRIDAY, '09:00'),
-        endsAt: at(SUNDAY, '18:00'),
-      })
-      .expect(409);
+      .send({ withTransport: true })
+      .expect(200);
+    expect(withTransport.body.withTransport).toBe(true);
+    const dias = await occupancy(owner, FRIDAY, 3);
+    expect(dias[0]!.boarding).toEqual({ used: 1, limit: 8 });
+    expect(dias[1]!.boarding).toEqual({ used: 1, limit: 8 });
+    expect(dias[2]!.boarding).toEqual({ used: 0, limit: 8 });
+    expect(dias[0]!.transport).toEqual({ used: 1, limit: 8 });
+    expect(dias[1]!.transport).toEqual({ used: 0, limit: 8 });
+    expect(dias[2]!.transport).toEqual({ used: 1, limit: 8 });
+
+    // Mais 7 hospedagens enchem as 8 vagas de sexta e de sábado.
+    for (let i = 1; i < 8; i++) await stay().expect(201);
+    const cheia = await occupancy(owner, FRIDAY, 3);
+    expect(cheia[0]!.boarding).toEqual({ used: 8, limit: 8 });
+    expect(cheia[1]!.boarding).toEqual({ used: 8, limit: 8 });
+    expect(cheia[2]!.boarding).toEqual({ used: 0, limit: 8 });
+    const nona = await stay().expect(409);
     expect(nona.body.code).toBe('CAPACITY_FULL');
   });
 
   it('duas reservas simultâneas na última vaga: só uma grava', async () => {
     await setLimits({ daycareCapacity: 1, boardingCapacity: null, transportSeats: null }).expect(200);
     const results = await Promise.all([
-      book(owner, { startsAt: at(DAY, '09:00') }),
-      book(owner, { startsAt: at(DAY, '09:00') }),
-      book(owner, { startsAt: at(DAY, '09:00') }),
+      book(owner, { startsAt: at(RACE_DAY, '09:00') }),
+      book(owner, { startsAt: at(RACE_DAY, '09:00') }),
+      book(owner, { startsAt: at(RACE_DAY, '09:00') }),
     ]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409]);
-    const [day] = await occupancy(owner);
+    const [day] = await occupancy(owner, RACE_DAY);
     expect(day!.daycare.used).toBe(1);
   });
 
@@ -395,15 +418,25 @@ describe('vagas e transporte por dia', () => {
     const intruder = await signup(ctx);
     const settings = await ctx.http().get('/v1/capacity/settings').set(...bearer(intruder)).expect(200);
     expect(settings.body).toEqual({ daycareCapacity: null, boardingCapacity: null, transportSeats: null });
-    const ocupacao = await ctx
-      .http()
-      .get(`/v1/capacity/occupancy?from=${DAY}`)
-      .set(...bearer(intruder))
-      .expect(200);
-    expect(ocupacao.body[0]).toMatchObject({ daycare: { used: 0 }, transport: { used: 0 } });
+    const ocupacao = await occupancy(intruder, FULL_DAY);
+    expect(ocupacao[0]).toMatchObject({ daycare: { used: 0 }, transport: { used: 0 } });
     const excecoes = await ctx.http().get('/v1/capacity/exceptions').set(...bearer(intruder)).expect(200);
     expect(excecoes.body).toEqual([]);
-    // E não edita a configuração desta loja.
-    await setLimits({ daycareCapacity: 99 }, intruder).expect(404);
+
+    // Editar a configuração só mexe na loja de quem edita.
+    await setLimits({ daycareCapacity: 99 }, intruder).expect(200);
+    const doDono = await ctx.http().get('/v1/capacity/settings').set(...bearer(owner)).expect(200);
+    expect(doDono.body).toMatchObject({ daycareCapacity: 1 });
+
+    // E não apaga a exceção de outra loja.
+    const lista = (
+      await ctx.http().get('/v1/capacity/exceptions').set(...bearer(owner)).expect(200)
+    ).body as CapacityException[];
+    expect(lista.length).toBeGreaterThan(0);
+    await ctx
+      .http()
+      .delete(`/v1/capacity/exceptions/${lista[0]!.id}`)
+      .set(...bearer(intruder))
+      .expect(404);
   });
 });

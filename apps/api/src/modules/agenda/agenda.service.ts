@@ -55,6 +55,10 @@ export const toAppointment = (a: Row): Appointment => ({
 const invalid = (message: string): AppError =>
   new AppError(400, ERROR_CODES.VALIDATION_ERROR, message);
 
+/** Só dono e gerente confirmam o encaixe acima do limite. */
+const cannotOverbook = (): AppError =>
+  new AppError(403, ERROR_CODES.FORBIDDEN, 'Só o dono e o gerente podem encaixar acima do limite.');
+
 /** Quem fez a reserva no balcão: `allow` é se pode encaixar acima do limite (dono e gerente). */
 export type Actor = { id: string; allow: boolean };
 
@@ -101,6 +105,7 @@ export class AgendaService {
     input: z.infer<typeof appointmentInputSchema>,
     actor: Actor,
   ): Promise<Appointment> {
+    if (input.confirmOverCapacity && !actor.allow) throw cannotOverbook();
     const pet = await this.prisma.pet.findFirst({
       where: { id: input.petId, clientId: input.clientId, client: { shopId } },
       select: { id: true },
@@ -155,6 +160,7 @@ export class AgendaService {
 
   /** Remarca, troca o profissional ou edita a observação. Atendimento encerrado não muda. */
   async update(shopId: string, id: string, input: AppointmentUpdate, actor: Actor): Promise<Appointment> {
+    if (input.confirmOverCapacity && !actor.allow) throw cannotOverbook();
     const current = await this.prisma.appointment.findFirst({ where: { id, shopId } });
     if (!current) throw notFound('Atendimento');
     if (FINAL_STATUSES.includes(current.status)) {

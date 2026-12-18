@@ -13,6 +13,8 @@ import {
   periodDays,
 } from './capacity.rules.js';
 
+const TZ = 'America/Sao_Paulo';
+
 // Uma diária de creche que ocupa vaga, das 9h às 18h de um dia (horário de Brasília).
 const at = (day: string, hhmm: string) => new Date(`${day}T${hhmm}:00-03:00`);
 const booking = (over: Partial<Booking> = {}): Booking => ({
@@ -27,7 +29,7 @@ const booking = (over: Partial<Booking> = {}): Booking => ({
 
 describe('dias que a reserva ocupa', () => {
   it('creche que ocupa vaga: 1 vaga no dia em que começa', () => {
-    const days = bookingDays(booking());
+    const days = bookingDays(booking(), TZ);
     expect(days.startDay).toBe('2026-11-11');
     expect(days.daycare).toEqual(['2026-11-11']);
     expect(days.boarding).toEqual([]);
@@ -35,7 +37,7 @@ describe('dias que a reserva ocupa', () => {
   });
 
   it('banho (sem ocupa vaga) nunca conta vaga', () => {
-    const days = bookingDays(booking({ occupiesSlot: false, serviceLine: 'creche' }));
+    const days = bookingDays(booking({ occupiesSlot: false, serviceLine: 'creche' }), TZ);
     expect(days).toMatchObject({ daycare: [], boarding: [], transport: [] });
   });
 
@@ -46,6 +48,7 @@ describe('dias que a reserva ocupa', () => {
         startsAt: at('2026-11-13', '09:00'),
         endsAt: at('2026-11-15', '18:00'),
       }),
+      TZ,
     );
     expect(days.boarding).toEqual(['2026-11-13', '2026-11-14']);
     expect(days.daycare).toEqual([]);
@@ -59,8 +62,18 @@ describe('dias que a reserva ocupa', () => {
         startsAt: at('2026-11-13', '09:00'),
         endsAt: at('2026-11-15', '18:00'),
       }),
+      TZ,
     );
     expect(days.transport).toEqual(['2026-11-13', '2026-11-15']);
+  });
+
+  it('o dia é o da loja: 22h em Brasília ainda é o mesmo dia, mesmo já sendo o dia seguinte em UTC', () => {
+    const days = bookingDays(
+      booking({ startsAt: at('2026-11-11', '22:00'), endsAt: at('2026-11-11', '23:00') }),
+      TZ,
+    );
+    expect(days.startDay).toBe('2026-11-11');
+    expect(days.daycare).toEqual(['2026-11-11']);
   });
 
   it('dia de banco e dia de contrato são o mesmo dia', () => {

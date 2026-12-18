@@ -18,6 +18,7 @@ import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
 import { notFound } from '../../common/not-found.js';
+import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -80,13 +81,16 @@ export type OccupyingRow = Prisma.AppointmentGetPayload<{ select: typeof OCCUPYI
  * Os dias que um atendimento já gravado ocupa (para a ocupação e para a remarcação).
  * Os dias saem do dia de banco de entrada e saída (meia-noite UTC), como os limites das exceções.
  */
-export const occupyingUsage = (a: OccupyingRow): ReturnType<typeof slotUsage> =>
+export const occupyingUsage = (
+  a: OccupyingRow,
+  tz: string,
+): ReturnType<typeof slotUsage> =>
   slotUsage({
     occupiesSlot: a.service.occupiesSlot,
     serviceLine: a.service.serviceLine,
     withTransport: a.withTransport,
-    startDay: dayOf(a.startsAt),
-    endDay: dayOf(a.endsAt),
+    startDay: localDay(a.startsAt, tz),
+    endDay: localDay(a.endsAt, tz),
   });
 
 /** Exceções do período, por dia (AAAA-MM-DD). */
@@ -213,8 +217,8 @@ export class CapacityService {
    */
   async occupancy(shopId: string, from: string, days: number): Promise<DayOccupancy[]> {
     const list = periodDays(from, days);
-    const first = dbDay(list[0]!);
-    const last = dbDay(addDays(list[list.length - 1]!, 1));
+    const first = dbDay(addDays(list[0]!, -1));
+    const last = dbDay(addDays(list[list.length - 1]!, 2));
     const [shop, exceptions, appointments] = await Promise.all([
       this.prisma.shop.findUnique({ where: { id: shopId }, select: SHOP_LIMITS }),
       exceptionsByDay(this.prisma, shopId, list[0]!, list[list.length - 1]!),
@@ -230,7 +234,8 @@ export class CapacityService {
       }),
     ]);
     const fixed = shop ? toSettings(shop) : null;
-    const usage = appointments.map(occupyingUsage);
+    const tz = this.env.SHOP_TIMEZONE;
+    const usage = appointments.map((a) => occupyingUsage(a, tz));
     return list.map((day) => {
       const exception = exceptions.get(day) ?? null;
       const limits = limitOn(fixed, exception);
@@ -261,13 +266,14 @@ export class CapacityService {
     booking: Booking,
     opts: { allow: boolean; confirmed: boolean; ignoreId?: string },
   ): Promise<CapacityConflict[]> {
-    const days = bookingDays(booking);
-    await lockBooking(tx, shopId, days, opts.ignoreId);
+    const tz = this.env.SHOP_TIMEZONE;
+    const days = bookingDays(booking, tz);
+    await lockBooking(tx, shopId, days, tz, opts.ignoreId);
     const limits = await this.limitsIn(tx, shopId);
     const exceptions = await exceptionsByDay(tx, shopId, days.startDay, days.endDay);
     const occupying = await this.occupyingRows(tx, shopId, days.startDay, days.endDay, opts.ignoreId);
     const used = (kind: 'daycare' | 'boarding' | 'transport', day: string): number =>
-      occupying.filter((a) => occupyingUsage(a)[kind].includes(day)).length;
+      occupying.filter((a) => occupyingUsage(a, tz)[kind].includes(day)).length;
     const conflicts = capacityConflicts(
       days,
       used,
@@ -292,8 +298,10 @@ export class CapacityService {
         shopId,
         status: { in: BLOCKING_STATUSES },
         ...(ignoreId ? { id: { not: ignoreId } } : {}),
-        startsAt: { lt: dbDay(addDays(end, 1)) },
-        endsAt: { gte: dbDay(start) },
+        // Folga de um dia de cada lado: o dia local da loja difere do dia UTC. O dia exato de cada
+        // atendimento é conferido depois, no fuso da loja.
+        startsAt: { lt: dbDay(addDays(end, 2)) },
+        endsAt: { gte: dbDay(addDays(start, -1)) },
       },
       select: OCCUPYING_SELECT,
     });
