@@ -128,6 +128,8 @@ beforeEach(async () => {
   ctx.media.reset();
   ctx.clock.set(NOW);
   await ctx.prisma.shopMediaSettings.deleteMany();
+  // Cada teste começa com o diário vazio (a mídia e os vínculos saem em cascata).
+  await ctx.prisma.diaryPost.deleteMany();
 });
 
 describe('subir post', () => {
