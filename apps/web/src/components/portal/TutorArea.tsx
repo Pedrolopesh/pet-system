@@ -101,7 +101,7 @@ export function TutorArea() {
   );
 
   return (
-    <PortalFrame slug={slug} shop={shop}>
+    <PortalFrame slug={slug} shop={shop} tutorName={me.client.name}>
       <section className="tutor-home">
         <header className="tutor-hello rise">
           <div>

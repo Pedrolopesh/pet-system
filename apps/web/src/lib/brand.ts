@@ -2,6 +2,7 @@
 
 import { BRAND_IMAGE_TYPES, BRAND_MAX_UPLOAD_BYTES, brandTones } from "@petsystem/contracts";
 import { useEffect } from "react";
+import { THEME_VARS, themeVars } from "@/lib/theme";
 
 /** Variáveis de CSS da marca (as de styles/base.css e as do menu lateral em app.css). */
 export const BRAND_VARS = [
@@ -31,17 +32,22 @@ export function brandVars(color: string | null | undefined): Record<(typeof BRAN
   };
 }
 
-/** Aplica a cor da loja na página inteira (inclusive modais e avisos) e desfaz ao sair. */
-export function useBrandTheme(color: string | null | undefined): void {
+/**
+ * Aplica a marca da loja na página inteira (inclusive modais e avisos) e desfaz ao sair.
+ * Loja com creche veste o tema da CTD (a cor própria da loja, se houver, troca só a cor principal);
+ * as demais só mudam se tiverem cor própria.
+ */
+export function useBrandTheme(color: string | null | undefined, businessTypes?: readonly string[]): void {
+  const key = businessTypes?.join(",") ?? "";
   useEffect(() => {
-    const vars = brandVars(color);
+    const vars = themeVars(key.split(","), color) ?? brandVars(color);
     if (!vars) return;
     const root = document.documentElement.style;
     for (const [name, value] of Object.entries(vars)) root.setProperty(name, value);
     return () => {
-      for (const name of BRAND_VARS) root.removeProperty(name);
+      for (const name of [...BRAND_VARS, ...THEME_VARS]) root.removeProperty(name);
     };
-  }, [color]);
+  }, [color, key]);
 }
 
 /** Confere o arquivo antes de enviar, com as mesmas regras da API (que confere de novo). */

@@ -33,7 +33,7 @@ const shop = (brand: Partial<Shop> = {}): Shop => ({
   id: "s1",
   name: "Creche Patinhas",
   isDemo: false,
-  businessTypes: ["creche"],
+  businessTypes: ["petshop"],
   plan: "pro",
   trialEndsAt: null,
   opensAt: "08:00",
