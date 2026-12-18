@@ -4,6 +4,7 @@ import type { Account, BusinessType, InviteLink } from "@petsystem/contracts";
 import { BUSINESS_TYPES, brl, LABELS, PLAN_INFO, PLAN_LIMITS } from "@petsystem/contracts";
 import { BookingSettingsCard } from "@/components/app/BookingSettingsCard";
 import { BrandSettingsCard } from "@/components/app/BrandSettingsCard";
+import { PageHeader } from "@/components/app/PageHeader";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Avatar, Skeletons } from "@/components/ui";
@@ -94,6 +95,7 @@ export default function SettingsPage() {
 
   return (
     <div className="settings">
+      <PageHeader title="Configurações" subtitle="Dados da loja, marca, plano e quem tem acesso." />
       <section className="card panel rise">
         <header><h3>Sua loja</h3></header>
         <form className="form-grid" onSubmit={saveShop}>
