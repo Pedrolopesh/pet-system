@@ -1,6 +1,7 @@
 import type {
   AuthResponse,
   InstagramActionResult,
+  InstagramConnectResult,
   InstagramQueueItem,
   InstagramStatus,
   InviteLink,
@@ -181,6 +182,14 @@ describe('conexão', () => {
     expect((await status(owner)).state).toBe('aguardando_aprovacao');
   }, SLOW);
 
+  it('reconectar não desliga uma conexão que já está ativa', async () => {
+    await connect(owner).expect(200);
+    await activate(owner.shop.id);
+    const res = (await connect(owner).expect(200)).body as InstagramConnectResult;
+    expect(res.state).toBe('ativa');
+    expect((await status(owner)).state).toBe('ativa');
+  });
+
   it('na demonstração a tela é somente leitura; sem conexão, desistir dá 404', async () => {
     const demo = await demoSession();
     expect((await status(demo)).canEdit).toBe(false);
@@ -208,7 +217,7 @@ describe('conexão', () => {
     await activate(owner.shop.id);
     await ctx.prisma.instagramConnection.update({
       where: { shopId: owner.shop.id },
-      data: { accessToken: 'token-da-creche' },
+      data: { accessToken: 'token-da-creche' }, // scan-allow: fake
     });
     const settings = await ctx.http().get('/v1/instagram/settings').set(...bearer(owner)).expect(200);
     const seen = JSON.stringify([await status(owner), settings.body]);
@@ -254,11 +263,13 @@ describe('job de busca', () => {
     await connect(owner).expect(200);
     await activate(owner.shop.id);
     const service = ctx.app.get(InstagramService);
-    ctx.instagram.setItems([await metaItem({ kind: 'post', externalId: 'feed-1', caption: 'Piscina nova' })]);
-
     // Às 12h de Brasília rodou a primeira busca (nada publicado ainda).
+    ctx.instagram.setItems([]);
     expect(await service.runSyncs(owner.shop.id)).toBe(1);
     expect(await status(owner)).toMatchObject({ queue: [], lastSyncAt: NOW });
+
+    // A creche publica um post entre dois ciclos.
+    ctx.instagram.setItems([await metaItem({ kind: 'post', externalId: 'feed-1', caption: 'Piscina nova' })]);
 
     // Menos de 120 minutos depois: nada roda.
     ctx.clock.set('2026-11-11T13:50:00Z');
@@ -282,34 +293,40 @@ describe('job de busca', () => {
   it('10 lojas conectadas: cada uma busca ~12 vezes no dia (padrão de 120 minutos) e nenhuma fica em erro', async () => {
     const shops = [owner, ...(await Promise.all(Array.from({ length: 9 }, () => signup(ctx))))];
     const service = ctx.app.get(InstagramService);
-    // Cada creche busca sozinha: o teste conta as chamadas que fazem de cada loja.
-    const calls = new Map<string, number>();
-    const countFor = async (shopId: string): Promise<void> => {
-      const before = ctx.instagram.calls;
-      await service.runSyncs(shopId);
-      calls.set(shopId, (calls.get(shopId) ?? 0) + (ctx.instagram.calls - before));
-    };
-    // A rotina roda a cada minuto; um dia são 1440 passadas por loja.
+    // A rotina roda a cada minuto e passa por todas as conexões ativas: um dia são 1440 passadas.
     const start = new Date(NOW).getTime();
+    for (const shop of shops) await activate(shop.shop.id);
     for (let minute = 1; minute <= 1440; minute++) {
-      const now = new Date(start + minute * 60_000).toISOString();
-      ctx.clock.set(now);
-      if (minute === 1) for (const shop of shops) await activate(shop.shop.id);
-      for (const shop of shops) await countFor(shop.shop.id);
+      ctx.clock.set(new Date(start + minute * 60_000).toISOString());
+      await service.syncDueShops();
     }
-    expect(calls.size).toBe(10);
+    // 12 chamadas por loja em 120 em 120 minutos, com um ciclo de folga no começo e no fim do dia.
+    expect(ctx.instagram.calls).toBeGreaterThanOrEqual(120);
+    expect(ctx.instagram.calls).toBeLessThanOrEqual(130);
     for (const shop of shops) {
       const row = await ctx.prisma.instagramConnection.findUniqueOrThrow({
         where: { shopId: shop.shop.id },
-        select: { state: true },
+        select: { state: true, lastSyncAt: true },
       });
-      // Nenhuma erro de cota no log: nenhuma conexão caiu em "erro".
+      // Nenhuma erro de cota no log: nenhuma conexão caiu em "erro" e todas buscaram no dia.
       expect(row.state).toBe('ativa');
-      // 12 chamadas de 120 em 120 minutos, com um ciclo de folga no começo e no fim do dia.
-      expect(calls.get(shop.shop.id)).toBeGreaterThanOrEqual(12);
-      expect(calls.get(shop.shop.id)!).toBeLessThanOrEqual(13);
+      expect(row.lastSyncAt).not.toBeNull();
     }
   }, 600_000);
+
+  it('a rotina passa só pelas conexões ativas: desconectada e em erro ficam de fora', async () => {
+    const other = await signup(ctx);
+    await connect(owner).expect(200);
+    await activate(owner.shop.id);
+    await activate(other.shop.id);
+    await ctx.prisma.instagramConnection.update({
+      where: { shopId: other.shop.id },
+      data: { state: 'desconectada' },
+    });
+    ctx.instagram.setItems([]);
+    expect(await ctx.app.get(InstagramService).syncDueShops()).toBe(1);
+    expect(ctx.instagram.calls).toBe(1);
+  });
 
   it('a busca para no próprio intervalo da creche (60 minutos)', async () => {
     await connect(owner).expect(200);
@@ -347,11 +364,16 @@ describe('job de busca', () => {
     expect((await status(owner)).state).toBe('aguardando_aprovacao');
   });
 
-  it('loja de demonstração não é buscada', async () => {
+  it('loja de demonstração não é buscada, mesmo com conexão ativa', async () => {
     const demo = await demoSession();
     await activate(demo.shop.id);
-    expect(await ctx.app.get(InstagramService).runSyncs(owner.shop.id)).toBe(0);
+    expect(await ctx.app.get(InstagramService).syncDueShops()).toBe(0);
     expect(ctx.instagram.calls).toBe(0);
+    // Uma loja normal na mesma altura é buscada.
+    await connect(owner).expect(200);
+    await activate(owner.shop.id);
+    expect(await ctx.app.get(InstagramService).syncDueShops()).toBe(1);
+    expect(ctx.instagram.calls).toBe(1);
   });
 });
 

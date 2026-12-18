@@ -126,7 +126,7 @@ const ownerOnly = (): AppError =>
 @Injectable()
 export class InstagramService {
   private readonly logger = new Logger('Instagram');
-  /** Trava por processo: a mesma loja não é buscada duas vezes ao mesmo tempo. */
+  /** Escudo barato por processo; a trava de verdade é o update condicional em runSyncs. */
   private readonly syncing = new Set<string>();
 
   constructor(
@@ -139,11 +139,7 @@ export class InstagramService {
 
   /** Estado da tela da creche: conexão, fila e o alerta de itens parados há mais de 2h. */
   async status(p: Principal): Promise<InstagramStatus> {
-    const connection = await this.connectionOf(p);
-    const last = await this.prisma.instagramConnection.findUnique({
-      where: { shopId: p.shopId },
-      select: { lastSyncAt: true, lastSyncError: true },
-    });
+    const connection = await this.rowOf(p);
     const rows = await this.prisma.instagramImport.findMany({
       where: { shopId: p.shopId, postId: null, dismissedAt: null },
       orderBy: { importedAt: 'asc' },
@@ -172,25 +168,30 @@ export class InstagramService {
       stale: r.importedAt.getTime() <= staleBefore,
     }));
     return {
-      ...connection,
-      lastSyncAt: last?.lastSyncAt?.toISOString() ?? null,
-      lastSyncError: last?.lastSyncError ?? null,
+      ...this.viewOf(connection, p),
+      lastSyncAt: connection?.lastSyncAt?.toISOString() ?? null,
+      lastSyncError: connection?.lastSyncError ?? null,
       queue,
     };
   }
 
   /** A tela de configurações mostra só a conexão. */
   async settings(p: Principal): Promise<InstagramSettings> {
-    return { connection: await this.connectionOf(p) };
+    return { connection: this.viewOf(await this.rowOf(p), p) };
   }
 
-  private async connectionOf(p: Principal): Promise<ConnectionView> {
-    const connection = await this.prisma.instagramConnection.findUnique({
+  private rowOf(p: Principal): Promise<ConnectionRow | null> {
+    return this.prisma.instagramConnection.findUnique({
       where: { shopId: p.shopId },
       select: CONNECTION_SELECT,
     });
+  }
+
+  /** A conexão como a tela vê: sem o token, e com canEdit só para o dono fora da demonstração. */
+  private viewOf(connection: ConnectionRow | null, p: Principal): ConnectionView {
     return {
       state: connection?.state ?? 'desconectada',
+      // Sem linha de conexão (loja que nunca conectou) o padrão é o de 120 minutos do banco.
       intervalMinutes: connection?.intervalMinutes ?? DEFAULT_INTERVAL_MINUTES,
       canEdit: p.role === 'dono' && !p.isDemo,
     };
@@ -203,6 +204,13 @@ export class InstagramService {
   async connect(p: Principal): Promise<InstagramConnectResult> {
     if (p.role !== 'dono') throw ownerOnly();
     if (p.isDemo) throw demoReadOnly();
+    const existing = await this.prisma.instagramConnection.findUnique({
+      where: { shopId: p.shopId },
+      select: { state: true },
+    });
+    // Reconectar não desliga o que já funciona: uma conexão que está ativa continua ativa.
+    const state: InstagramConnectResult['state'] =
+      existing?.state === 'ativa' ? 'ativa' : 'aguardando_aprovacao';
     await this.prisma.instagramConnection.upsert({
       where: { shopId: p.shopId },
       create: {
@@ -211,14 +219,17 @@ export class InstagramService {
         username: '',
         // O token de acesso só chega com o app da Meta aprovado (PET-18); até lá fica reservado.
         accessToken: '',
-        state: 'aguardando_aprovacao',
+        state,
       },
       // Reconectar mantém a configuração de intervalo e os itens já importados.
-      update: { state: 'aguardando_aprovacao', lastSyncError: null },
+      update: { state, lastSyncError: null },
     });
     this.logger.log(`Loja ${p.shopId} conectou o Instagram`);
+    if (state === 'ativa') {
+      return { state, message: 'A conexão com o Instagram da creche está ativa.' };
+    }
     return {
-      state: 'aguardando_aprovacao',
+      state,
       message:
         'Conexão registrada. Aguardando aprovação da Meta: enquanto isso, as fotos e vídeos do dia entram pelo diário da creche.',
     };
@@ -258,7 +269,7 @@ export class InstagramService {
       data: { intervalMinutes },
     });
     if (done.count === 0) throw notFound('Conexão com o Instagram');
-    return { connection: await this.connectionOf(p) };
+    return { connection: this.viewOf(await this.rowOf(p), p) };
   }
 
   /**
@@ -338,12 +349,30 @@ export class InstagramService {
   }
 
   /**
-   * Rotina de busca de uma loja: roda a cada minuto e só busca quando a última busca já passou do
-   * próprio intervalo (instagram_connections.interval_minutes; com o padrão de 120 minutos, ~12
-   * chamadas por dia). Conexão que não está "ativa" não é buscada. Enquanto o app da Meta não está
-   * aprovado (client.approved = false) também não busca.
+   * O que roda a cada minuto: olha as conexões ativas (loja de demonstração fora) e chama a busca
+   * de cada uma. Cada loja só é buscada quando já passou o próprio intervalo.
    */
   @Cron('* * * * *')
+  async syncDueShops(): Promise<number> {
+    if (!this.client.approved) return 0;
+    const connections = await this.prisma.instagramConnection.findMany({
+      where: { state: 'ativa', shop: { isDemo: false } },
+      select: { shopId: true },
+      orderBy: { shopId: 'asc' },
+    });
+    let done = 0;
+    for (const { shopId } of connections) {
+      if (await this.runSyncs(shopId)) done++;
+    }
+    return done;
+  }
+
+  /**
+   * Busca de uma creche: só quando a última busca já passou do próprio intervalo
+   * (instagram_connections.interval_minutes; com o padrão de 120 minutos, ~12 chamadas por dia).
+   * Conexão que não está "ativa" (e loja de demonstração) não é buscada. Enquanto o app da Meta
+   * não está aprovado (client.approved = false) também não busca.
+   */
   async runSyncs(shopId: string): Promise<number> {
     if (!this.client.approved || this.syncing.has(shopId)) return 0;
     const connection = await this.prisma.instagramConnection.findUnique({
@@ -352,6 +381,17 @@ export class InstagramService {
     });
     if (!connection || connection.state !== 'ativa' || connection.shop.isDemo) return 0;
     if (!this.due(connection)) return 0;
+    // Trava no banco: a busca desta creche é reservada com um update condicional, então duas
+    // instâncias da API (ou duas passadas juntas) não buscam a mesma creche ao mesmo tempo.
+    const claimed = await this.prisma.instagramConnection.updateMany({
+      where: {
+        id: connection.id,
+        state: 'ativa',
+        OR: [{ lastSyncAt: null }, { lastSyncAt: { lte: this.cutoffOf(connection) } }],
+      },
+      data: { lastSyncAt: this.clock.now() },
+    });
+    if (claimed.count === 0) return 0;
     this.syncing.add(shopId);
     try {
       await this.syncShop(connection);
@@ -361,15 +401,16 @@ export class InstagramService {
     return 1;
   }
 
-  /** A loja já passou do próprio intervalo (última busca + intervalo <= agora)? */
+  /** A loja já passou do próprio intervalo (última busca + o intervalo da creche <= agora)? */
   private due(connection: ConnectionRow): boolean {
     const last = connection.lastSyncAt?.getTime();
     if (last === undefined) return true;
-    const interval =
-      connection.intervalMinutes >= INSTAGRAM_MIN_INTERVAL_MINUTES
-        ? connection.intervalMinutes
-        : DEFAULT_INTERVAL_MINUTES;
-    return this.clock.now().getTime() - last >= interval * 60_000;
+    return this.clock.now().getTime() - last >= connection.intervalMinutes * 60_000;
+  }
+
+  /** Até quando vale a busca que está sendo reservada: a última busca menos o intervalo da creche. */
+  private cutoffOf(connection: ConnectionRow): Date {
+    return new Date(this.clock.now().getTime() - connection.intervalMinutes * 60_000);
   }
 
   /** Busca de uma loja: baixa a mídia para o bucket e cria os itens na fila (id externo único). */
@@ -389,9 +430,10 @@ export class InstagramService {
           await unlink(item.file.path).catch(() => undefined);
         }
       }
+      // A hora da busca já foi reservada em runSyncs; aqui só limpa a falha anterior.
       await this.prisma.instagramConnection.update({
         where: { id: connection.id },
-        data: { lastSyncAt: now, lastSyncError: null },
+        data: { lastSyncError: null },
       });
       this.logger.log(`Busca da loja ${connection.shopId}: ${imported} itens novos`);
     } catch (error) {
