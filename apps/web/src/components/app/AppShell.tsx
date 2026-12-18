@@ -41,6 +41,25 @@ export function AppShell({ children }: { children: ReactNode }) {
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   useBrandTheme(me?.shop.brandColor, me?.shop.businessTypes);
 
+  const menu = menuFor(me?.shop.businessTypes ?? [], can);
+  /** Título do grupo que contém a tela em uso; null quando a tela está no topo do menu. */
+  const pathGroup =
+    menu.creche && me
+      ? menu.groups.find((g) => g.items.some((i) => i.href === path))?.title ?? null
+      : null;
+
+  /** Grupo aberto do menu da creche: um por vez, com o da área atual (PET-55, critério 7). */
+  const [openGroup, setOpenGroup] = useState<string | null>(pathGroup);
+  // Trocar de tela (ou a sessão chegar) abre o grupo da área atual: ajuste de estado no render,
+  // o padrão do React para "resetar quando as props mudam".
+  const [lastPath, setLastPath] = useState(path);
+  const [hadMe, setHadMe] = useState(!!me);
+  if (lastPath !== path || !!me !== hadMe) {
+    setLastPath(path);
+    setHadMe(!!me);
+    if (pathGroup) setOpenGroup(pathGroup);
+  }
+
   useEffect(() => {
     if (!me) void restore();
   }, [me, restore]);
@@ -63,7 +82,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? Math.ceil((new Date(me.shop.trialEndsAt).getTime() - now) / 86_400_000)
       : null;
 
-  const menu = menuFor(me.shop.businessTypes, can);
   const link = (item: NavItem) => (
     <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={`item${path === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>
       <Icon name={item.icon} size={20} />
@@ -90,28 +108,21 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav>
           {menu.creche ? (
             <>
+              {menu.top.map(link)}
               {menu.groups.map((g) => (
                 <div key={g.title} className="nav-group" role="group" aria-label={g.title}>
-                  <p className="nav-title">{g.title}</p>
-                  {g.items.map((item) =>
-                    item.href ? (
-                      link({ href: item.href, label: item.label, icon: item.icon })
-                    ) : (
-                      <button key={item.label} type="button" className="item soon" title="Em breve">
-                        <Icon name={item.icon} size={20} />
-                        <span>{item.label}</span>
-                        <em>em breve</em>
-                      </button>
-                    ),
-                  )}
+                  <button
+                    type="button"
+                    className="nav-title group-toggle"
+                    aria-expanded={openGroup === g.title}
+                    onClick={() => setOpenGroup((o) => (o === g.title ? null : g.title))}
+                  >
+                    <span>{g.title}</span>
+                    <Icon name="right" size={14} />
+                  </button>
+                  {openGroup === g.title && g.items.map(link)}
                 </div>
               ))}
-              {menu.others.length > 0 && (
-                <div className="nav-group" role="group" aria-label="Outras áreas">
-                  <p className="nav-title">Outras áreas</p>
-                  {menu.others.map(link)}
-                </div>
-              )}
             </>
           ) : (
             menu.items.map(link)

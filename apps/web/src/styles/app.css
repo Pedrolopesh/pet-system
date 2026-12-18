@@ -3395,12 +3395,35 @@ span.creche-mark {
 }
 .nav-title {
   margin: 0 0 4px;
-  padding: 0 12px;
+  padding: 6px 12px;
   color: rgba(255, 255, 255, 0.55);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+/* PET-55: o grupo abre e fecha pelo próprio título; a seta acompanha o estado. */
+button.nav-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button.nav-title:hover {
+  color: rgba(255, 255, 255, 0.8);
+}
+button.nav-title svg {
+  transition: transform 0.2s var(--ease);
+}
+button.nav-title[aria-expanded="true"] svg {
+  transform: rotate(90deg);
 }
 .shell.creche .item {
   padding: 9px 12px;
@@ -3420,16 +3443,16 @@ span.creche-mark {
 .shell.creche .item.active svg {
   color: var(--brand);
 }
-.item.soon {
-  color: rgba(255, 255, 255, 0.5);
+/* PET-55: rótulos em uma linha; a largura do menu acompanha o maior rótulo com texto real. */
+.shell.creche nav .item span {
+  white-space: nowrap;
 }
-.item.soon em {
-  margin-left: auto;
-  padding: 1px 8px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.1);
-  font-size: 11px;
-  font-style: normal;
+/* PET-55: no celular (drawer), cada item do menu tem área de toque de pelo menos 40 px. */
+@media (max-width: 960px) {
+  .shell nav .item,
+  .shell button.nav-title {
+    min-height: 40px;
+  }
 }
 .shell.creche .who {
   background: var(--theme-dark-soft);
@@ -3851,4 +3874,39 @@ span.creche-mark {
   .instagram-item .row-actions {
     grid-column: 1 / -1;
   }
+}
+
+/* ---------- PET-55: painel da creche com os números da V1 ---------- */
+/* "Atendimentos hoje" é o KPI de destaque; os outros cartões ficam menores. */
+.shell.creche .stats {
+  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+}
+.shell.creche .stat.lead {
+  background: var(--brand-mist);
+  border-color: var(--brand);
+}
+.shell.creche .stat.lead .stat-value {
+  font-size: 44px;
+  color: var(--brand-deep);
+}
+.shell.creche .stat.lead .stat-label {
+  color: var(--ink);
+}
+@media (max-width: 1100px) {
+  .shell.creche .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .shell.creche .stats {
+    grid-template-columns: 1fr;
+  }
+}
+/* Primeiro rolagem curto: "Ver mais" traz a receita de 14 dias e o aviso aos tutores. */
+.more-panel {
+  display: grid;
+  gap: 16px;
+}
+.more-panel .more-toggle {
+  justify-self: start;
 }
