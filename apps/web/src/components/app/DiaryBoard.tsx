@@ -114,7 +114,10 @@ export function DiaryBoard() {
                 ))}
               </ul>
               <footer className="diary-foot">
-                <small className="muted">Subiu {p.author} às {TIME.format(new Date(p.createdAt))}</small>
+                <small className="muted">
+                  {p.origin === "instagram" ? "Veio do Instagram, marcado por " : "Subiu "}
+                  {p.author} às {TIME.format(new Date(p.createdAt))}
+                </small>
                 <button className="btn sm quiet danger-text" onClick={() => setToDelete(p)}>
                   <Icon name="trash" size={16} /> Apagar post
                 </button>
