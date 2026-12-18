@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import * as webpush from 'web-push';
 
 import { loadEnv } from '../../config/env.js';
 import { NotificationPushService } from './push.service.js';
@@ -29,5 +30,19 @@ describe('NotificationPushService', () => {
     );
     expect(spy).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it('a biblioteca web-push real expõe setVapidDetails e sendNotification', () => {
+    expect(typeof webpush.setVapidDetails).toBe('function');
+    expect(typeof webpush.sendNotification).toBe('function');
+  });
+
+  it('liga com chaves VAPID geradas e configura na subida sem erro', () => {
+    const keys = webpush.generateVAPIDKeys();
+    const service = new NotificationPushService(
+      loadEnv({ ...base, VAPID_PUBLIC_KEY: keys.publicKey, VAPID_PRIVATE_KEY: keys.privateKey }),
+    );
+    expect(() => service.onModuleInit()).not.toThrow();
+    expect(service.enabled).toBe(true);
   });
 });
