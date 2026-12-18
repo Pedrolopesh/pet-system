@@ -41,6 +41,8 @@ export const ERROR_CODES = {
   /** Fora do prazo da loja (antecedência para agendar ou cancelar). */
   TOO_LATE: 'TOO_LATE',
   SLUG_TAKEN: 'SLUG_TAKEN',
+  /** A ação exige confirmação (apagar um cliente com conversas no atendimento). */
+  CONFIRM_REQUIRED: 'CONFIRM_REQUIRED',
   /** Imagem da marca recusada: maior que 30 MB ou fora de JPG, PNG e WebP. */
   INVALID_IMAGE: 'INVALID_IMAGE',
   /** O armazenamento de imagens (R2) não respondeu ou não está configurado. */

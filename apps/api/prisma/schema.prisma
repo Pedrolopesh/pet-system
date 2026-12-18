@@ -115,6 +115,28 @@ enum StockReason {
   venda
 }
 
+/// Canal da conversa do atendimento: portal (V1), e-mail (PET-14b) e WhatsApp (entrega 3).
+enum SupportChannel {
+  portal
+  email
+  whatsapp
+}
+
+/// Quem escreveu a mensagem: o tutor, o agente IA ou a creche (dono/gerente).
+enum SupportSender {
+  tutor
+  agente
+  creche
+}
+
+/// mensagem: pergunta do tutor ou resposta da creche; resposta: do agente (conta no teto);
+/// acuse: o recado fixo quando o agente não responde.
+enum SupportKind {
+  mensagem
+  resposta
+  acuse
+}
+
 model Shop {
   id                 String         @id @default(uuid()) @db.Uuid
   name               String         @db.VarChar(80)
@@ -171,6 +193,7 @@ model Shop {
   mediaSettings       ShopMediaSettings?
   instagramConnection InstagramConnection?
   instagramImports    InstagramImport[]
+  supportConversations SupportConversation[]
 
   @@map("shops")
 }
@@ -285,6 +308,7 @@ model Client {
   sales             Sale[]
   appointments      Appointment[]
   notificationItems NotificationItem[]
+  supportConversations SupportConversation[]
 
   @@index([shopId, name])
   @@map("clients")
@@ -852,4 +876,44 @@ model InstagramImportMedia {
   import InstagramImport @relation(fields: [importId], references: [id], onDelete: Cascade)
 
   @@map("instagram_import_media")
+}
+
+/// Conversa do atendimento ("Fale com a creche") entre a loja e um tutor do portal.
+/// Uma conversa por tutor e canal; apaga junto com a loja e com a conta do tutor.
+model SupportConversation {
+  id        String  @id @default(uuid()) @db.Uuid
+  shopId    String  @map("shop_id") @db.Uuid
+  /// Cliente do tutor quando ele tem cadastro; senão, a conversa fica pelo e-mail do token.
+  clientId  String? @map("client_id") @db.Uuid
+  tutorEmail String @map("tutor_email") @db.VarChar(254)
+  canal     SupportChannel @default(portal)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  lastMessageAt DateTime @map("last_message_at") @db.Timestamptz
+
+  shop     Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client   Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  messages SupportMessage[]
+
+  @@index([shopId, lastMessageAt])
+  @@index([clientId])
+  @@map("support_conversations")
+}
+
+/// Mensagem da conversa. `needsReply` marca o que espera resposta da creche (a fila do gestor).
+model SupportMessage {
+  id             String        @id @default(uuid()) @db.Uuid
+  conversationId String        @map("conversation_id") @db.Uuid
+  shopId         String        @map("shop_id") @db.Uuid
+  sender         SupportSender
+  kind           SupportKind   @default(mensagem)
+  body           String        @db.VarChar(2000)
+  needsReply     Boolean       @default(false) @map("needs_reply")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  shop         Shop                @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([shopId, sender, kind, createdAt])
+  @@map("support_messages")
 }
