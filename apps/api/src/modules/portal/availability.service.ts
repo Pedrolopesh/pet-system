@@ -12,6 +12,8 @@ import { localDay, startOfLocalDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import type { Prisma, Product, Shop } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import type { Booking, Txs } from '../capacity/capacity.rules.js';
+import { CapacityService } from '../capacity/capacity.service.js';
 
 /** De quanto em quanto tempo o portal oferece horários. */
 export const SLOT_STEP_MINUTES = 30;
@@ -35,11 +37,23 @@ export class AvailabilityService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
+    @Inject(CapacityService) private readonly capacity: CapacityService,
   ) {}
 
   async shopBySlug(slug: string): Promise<Shop> {
     const shop = await this.prisma.shop.findUnique({ where: { slug: slug.toLowerCase() } });
     if (!shop || !shop.bookingEnabled) throw bookingDisabled();
+    return shop;
+  }
+
+  /**
+   * A loja pelo slug para o LOGIN do portal (código por e-mail), sem exigir agendamento online: a
+   * aba "Fale com a creche" (PET-14) é aberta a qualquer tutor logado, mesmo com o agendamento
+   * desligado. Loja que não existe responde 404 igual, sem revelar o que existe por trás.
+   */
+  async shopBySlugForLogin(slug: string): Promise<Shop> {
+    const shop = await this.prisma.shop.findUnique({ where: { slug: slug.toLowerCase() } });
+    if (!shop) throw bookingDisabled();
     return shop;
   }
 
@@ -141,12 +155,21 @@ export class AvailabilityService {
 
   /**
    * Reserva o horário para o primeiro profissional livre. A trava por profissional (a mesma da
-   * agenda) faz checagem e gravação acontecerem uma de cada vez.
+   * agenda) faz checagem e gravação acontecerem uma de cada vez; na mesma transação, a checagem
+   * de vagas e lugares (PET-4).
    */
   async book(
     shop: Shop,
     service: Product,
-    data: { clientId: string; petId: string; startsAt: Date; notes: string },
+    data: {
+      clientId: string;
+      petId: string;
+      startsAt: Date;
+      endsAt: Date;
+      notes: string;
+      withTransport: boolean;
+      allowOverbook: boolean;
+    },
   ): Promise<string> {
     const tz = this.env.SHOP_TIMEZONE;
     const day = localDay(data.startsAt, tz);
@@ -161,7 +184,7 @@ export class AvailabilityService {
         'Esse horário não está mais disponível. Escolha outro.',
       );
     }
-    const endsAt = new Date(data.startsAt.getTime() + (service.durationMinutes ?? 60) * 60_000);
+    const { endsAt } = data;
     const people = await this.performers(shop.id, service);
     const base: Omit<Prisma.AppointmentUncheckedCreateInput, 'employeeId'> = {
       shopId: shop.id,
@@ -173,9 +196,29 @@ export class AvailabilityService {
       price: service.price,
       notes: data.notes,
       source: 'online',
+      withTransport: data.withTransport,
+    };
+    const booking: Booking = {
+      serviceId: service.id,
+      serviceLine: service.serviceLine,
+      occupiesSlot: service.occupiesSlot,
+      withTransport: data.withTransport,
+      startsAt: data.startsAt,
+      endsAt,
+    };
+    const create = async (tx: Txs, employeeId: string | null) => {
+      // Preço do transporte do serviço de transporte da loja, gravado na reserva.
+      const transportPrice = data.withTransport ? await this.transportPrice(tx, shop.id) : null;
+      await this.capacity.reserve(tx, shop.id, booking, {
+        allow: data.allowOverbook,
+        confirmed: false,
+      });
+      return (
+        await tx.appointment.create({ data: { ...base, employeeId, transportPrice } })
+      ).id;
     };
     if (people.length === 0)
-      return (await this.prisma.appointment.create({ data: { ...base, employeeId: null } })).id;
+      return await this.prisma.$transaction((tx) => create(tx, null));
 
     for (const person of people) {
       const id = await this.prisma.$transaction(async (tx) => {
@@ -190,7 +233,7 @@ export class AvailabilityService {
           select: { id: true },
         });
         if (clash) return null;
-        return (await tx.appointment.create({ data: { ...base, employeeId: person.id } })).id;
+        return create(tx, person.id);
       });
       if (id) return id;
     }
@@ -199,5 +242,16 @@ export class AvailabilityService {
       ERROR_CODES.SLOT_TAKEN,
       'Esse horário acabou de ser ocupado. Escolha outro.',
     );
+  }
+
+  /** Preço do transporte (centavos) do serviço de transporte da loja; null se não tem. */
+  private transportPrice(client: Prisma.TransactionClient | PrismaService, shopId: string): Promise<number | null> {
+    return client.product
+      .findFirst({
+        where: { shopId, category: 'servico', active: true, serviceLine: 'transporte' },
+        orderBy: { name: 'asc' },
+        select: { price: true },
+      })
+      .then((s) => s?.price ?? null);
   }
 }

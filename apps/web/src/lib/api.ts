@@ -19,7 +19,9 @@ import type {
   Client,
   ClientDetail,
   ClientInput,
+  ClientSupportCount,
   Dashboard,
+  Financial,
   Employee,
   EmployeeInput,
   InviteAccept,
@@ -43,7 +45,16 @@ import type {
   ShopSettings,
   SignupInput,
   StockAdjust,
+  SupportConversation,
+  SupportReplyInput,
+  SupportThread,
   TutorNotice,
+  DiaryPost,
+  DiarySettings,
+  InstagramActionResult,
+  InstagramConnectResult,
+  InstagramSettings,
+  InstagramStatus,
 } from "@petsystem/contracts";
 import type { NoticeInput } from "@petsystem/contracts";
 import { API_URL, ApiError, json, request, tokens } from "./http";
@@ -90,6 +101,42 @@ export const brandApi = {
   color: (brandColor: string | null) => request<Shop>("/account/brand/color", json("PATCH", { brandColor })),
 };
 
+export const diaryApi = {
+  /** Limites de mídia da creche e se o armazenamento está ligado. */
+  settings: () => request<DiarySettings>("/diary/settings"),
+  list: (petId?: string) => request<DiaryPost[]>(`/diary${qs({ petId })}`),
+  /** Sobe o post: fotos e vídeos no campo "files", pets em "petIds" (lista JSON) e legenda. */
+  create: (files: File[], petIds: string[], caption: string) => {
+    const body = new FormData();
+    body.append("petIds", JSON.stringify(petIds));
+    body.append("caption", caption);
+    for (const file of files) body.append("files", file);
+    return request<DiaryPost>("/diary", { method: "POST", body });
+  },
+  remove: (id: string) => request<void>(`/diary/${id}`, json("DELETE")),
+  /** Tira um pet do post; com o último pet, o post e os arquivos saem. */
+  removePet: (id: string, petId: string) =>
+    request<{ postDeleted: boolean }>(`/diary/${id}/pets/${petId}`, json("DELETE")),
+};
+
+/**
+ * Instagram da creche (PET-13). A API nunca devolve o token da conexão; a tela só vê o estado,
+ * a fila "para marcar" e o alerta de itens parados há mais de 2h.
+ */
+export const instagramApi = {
+  status: () => request<InstagramStatus>("/instagram/status"),
+  settings: () => request<InstagramSettings>("/instagram/settings"),
+  setSettings: (intervalMinutes: number) =>
+    request<InstagramSettings>("/instagram/settings", json("PATCH", { intervalMinutes })),
+  connect: () => request<InstagramConnectResult>("/instagram/connect", json("POST", {})),
+  disconnect: () => request<InstagramActionResult>("/instagram/connection", json("DELETE")),
+  /** Marca um pet no item: o post nasce no diário e o tutor do pet vê. */
+  mark: (id: string, petId: string) =>
+    request<InstagramActionResult>(`/instagram/queue/${id}/mark`, json("POST", { petId })),
+  /** Descarta sem marcar (só a dona): o item nunca chega ao tutor. */
+  dismiss: (id: string) => request<InstagramActionResult>(`/instagram/queue/${id}`, json("DELETE")),
+};
+
 export const agendaApi = {
   list: (from: string, days = 1, employeeId?: string) =>
     request<Appointment[]>(`/appointments${qs({ from, days, employeeId })}`),
@@ -113,7 +160,12 @@ export const clientsApi = {
   get: (id: string) => request<ClientDetail>(`/clients/${id}`),
   create: (body: ClientInput) => request<Client>("/clients", json("POST", body)),
   update: (id: string, body: ClientInput) => request<Client>(`/clients/${id}`, json("PUT", body)),
-  remove: (id: string) => request<void>(`/clients/${id}`, json("DELETE")),
+  /** Conversas de atendimento da conta: a confirmação de exclusão mostra a contagem (PET-14). */
+  supportCount: (id: string) =>
+    request<ClientSupportCount>(`/clients/${encodeURIComponent(id)}/support-count`),
+  /** Com conversas no atendimento a API pede confirmação explícita (`confirm`). */
+  remove: (id: string, confirm = false) =>
+    request<void>(`/clients/${encodeURIComponent(id)}${confirm ? "?confirm=true" : ""}`, json("DELETE")),
 };
 
 export const employeesApi = {
@@ -180,9 +232,24 @@ const decodeBase64 = (value: string): string => {
   return new TextDecoder().decode(bytes);
 };
 
+/**
+ * Atendimento "Fale com a creche" (PET-14): a caixa de entrada e as conversas, só para
+ * dono e gerente (a API responde 403 para atendente).
+ */
+export const supportApi = {
+  list: () => request<SupportConversation[]>("/support/conversations"),
+  thread: (id: string) => request<SupportThread>(`/support/conversations/${encodeURIComponent(id)}`),
+  reply: (id: string, body: string) =>
+    request<SupportThread>(
+      `/support/conversations/${encodeURIComponent(id)}/reply`,
+      json("POST", { body } satisfies SupportReplyInput),
+    ),
+};
+
 export const reportsApi = {
   dashboard: () => request<Dashboard>("/dashboard"),
   report: (days: number) => request<Report>(`/reports?days=${days}`),
+  financial: (period: Financial["period"]) => request<Financial>(`/financial?period=${period}`),
 };
 
 export const clinicApi = {

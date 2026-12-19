@@ -9,6 +9,7 @@ export function StatCard({
   icon,
   tone = "brand",
   index = 0,
+  lead = false,
 }: {
   label: string;
   value: string;
@@ -16,9 +17,11 @@ export function StatCard({
   icon: IconName;
   tone?: "brand" | "sun" | "ok" | "info";
   index?: number;
+  /** KPI de destaque do painel da creche (PET-55): maior número e mais largo que os outros. */
+  lead?: boolean;
 }) {
   return (
-    <article className={`stat card rise${tone === "brand" ? "" : ` ${tone}`}`} style={{ "--i": index } as CSSProperties}>
+    <article className={`stat card rise${tone === "brand" ? "" : ` ${tone}`}${lead ? " lead" : ""}`} style={{ "--i": index } as CSSProperties}>
       <span className="stat-ic">
         <Icon name={icon} size={20} />
       </span>

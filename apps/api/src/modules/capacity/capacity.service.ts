@@ -1,0 +1,326 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  addDays,
+  BLOCKING_STATUSES,
+  type CapacityConflict,
+  capacityConflicts,
+  type CapacityException,
+  type CapacityExceptionEdit,
+  type CapacityExceptionInput,
+  type CapacitySettings,
+  capacitySettingsSchema,
+  type DayOccupancy,
+  ERROR_CODES,
+  slotUsage,
+  type Usage,
+} from '@petsystem/contracts';
+import type { z } from 'zod';
+
+import { AppError } from '../../common/app-error.js';
+import { notFound } from '../../common/not-found.js';
+import { localDay } from '../../common/time.js';
+import { ENV, type Env } from '../../config/env.js';
+import type { Prisma } from '../../generated/prisma/client.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import {
+  assertCapacity,
+  type Booking,
+  bookingDays,
+  dayOf,
+  dbDay,
+  limitOn,
+  lockBooking,
+  periodDays,
+  toException,
+  type Txs,
+} from './capacity.rules.js';
+
+export const LIMIT_FIELDS = ['daycareCapacity', 'boardingCapacity', 'transportSeats'] as const;
+export type LimitField = (typeof LIMIT_FIELDS)[number];
+
+/** Vagas e lugares da loja, como a consulta pede. */
+export const SHOP_LIMITS = {
+  id: true,
+  daycareCapacity: true,
+  boardingCapacity: true,
+  transportSeats: true,
+} satisfies Prisma.ShopSelect;
+
+export type ShopLimits = Prisma.ShopGetPayload<{ select: typeof SHOP_LIMITS }>;
+
+/** Limites da loja, no contrato. */
+export const toSettings = (s: ShopLimits): CapacitySettings => ({
+  daycareCapacity: s.daycareCapacity,
+  boardingCapacity: s.boardingCapacity,
+  transportSeats: s.transportSeats,
+});
+
+const EXCEPTION_SELECT = {
+  id: true,
+  day: true,
+  daycareCapacity: true,
+  boardingCapacity: true,
+  transportSeats: true,
+  note: true,
+} satisfies Prisma.CapacityExceptionSelect;
+
+export type ExceptionRow = Prisma.CapacityExceptionGetPayload<{ select: typeof EXCEPTION_SELECT }>;
+
+/** Atendimento que já ocupou vaga ou lugar (só os que bloqueiam a agenda). */
+export const OCCUPYING_SELECT = {
+  id: true,
+  withTransport: true,
+  startsAt: true,
+  endsAt: true,
+  service: { select: { serviceLine: true, occupiesSlot: true } },
+} satisfies Prisma.AppointmentSelect;
+
+export type OccupyingRow = Prisma.AppointmentGetPayload<{ select: typeof OCCUPYING_SELECT }>;
+
+/**
+ * Os dias que um atendimento já gravado ocupa (para a ocupação e para a remarcação).
+ * Os dias saem do dia de banco de entrada e saída (meia-noite UTC), como os limites das exceções.
+ */
+export const occupyingUsage = (
+  a: OccupyingRow,
+  tz: string,
+): ReturnType<typeof slotUsage> =>
+  slotUsage({
+    occupiesSlot: a.service.occupiesSlot,
+    serviceLine: a.service.serviceLine,
+    withTransport: a.withTransport,
+    startDay: localDay(a.startsAt, tz),
+    endDay: localDay(a.endsAt, tz),
+  });
+
+/** Exceções do período, por dia (AAAA-MM-DD). */
+export const exceptionsByDay = async (
+  prisma: Prisma.TransactionClient | PrismaService,
+  shopId: string,
+  from: string,
+  to: string,
+): Promise<Map<string, CapacityException>> => {
+  const rows = await prisma.capacityException.findMany({
+    where: { shopId, day: { gte: dbDay(from), lte: dbDay(to) } },
+    select: EXCEPTION_SELECT,
+  });
+  return new Map(rows.map((e) => [dayOf(e.day), toException(e)]));
+}
+
+/**
+ * Vagas por dia (creche e hospedagem), lugares de transporte e exceções por data.
+ * Só o dono e o gerente editam (a rota exige manageShop); toda a equipe consulta a ocupação.
+ */
+@Injectable()
+export class CapacityService {
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  async limits(shopId: string): Promise<CapacitySettings> {
+    return toSettings(await this.shopLimits(shopId));
+  }
+
+  /** Limites da loja; 404 se a loja não existe. */
+  async shopLimits(shopId: string): Promise<ShopLimits> {
+    const shop = await this.prisma.shop.findUnique({ where: { id: shopId }, select: SHOP_LIMITS });
+    if (!shop) throw notFound('Loja');
+    return shop;
+  }
+
+  /** Edita os campos que vieram (vazio = sem limite); os ausentes ficam como estão. */
+  async setLimits(
+    shopId: string,
+    input: z.infer<typeof capacitySettingsSchema>,
+  ): Promise<CapacitySettings> {
+    await this.shopLimits(shopId);
+    const data: Partial<Record<LimitField, number | null>> = {};
+    for (const field of LIMIT_FIELDS) {
+      if (input[field] !== undefined) data[field] = input[field] ?? null;
+    }
+    if (!Object.keys(data).length) return this.limits(shopId);
+    const updated = await this.prisma.shop.update({
+      where: { id: shopId },
+      data,
+      select: SHOP_LIMITS,
+    });
+    return toSettings(updated);
+  }
+
+  async listExceptions(shopId: string): Promise<CapacityException[]> {
+    const rows = await this.prisma.capacityException.findMany({
+      where: { shopId },
+      select: EXCEPTION_SELECT,
+      orderBy: { day: 'asc' },
+    });
+    return rows.map(toException);
+  }
+
+  async createException(shopId: string, input: CapacityExceptionInput): Promise<CapacityException> {
+    const exists = await this.prisma.capacityException.findFirst({
+      where: { shopId, day: dbDay(input.day) },
+      select: { id: true },
+    });
+    if (exists) throw exceptionExists();
+    try {
+      const row = await this.prisma.capacityException.create({
+        data: {
+          shopId,
+          day: dbDay(input.day),
+          daycareCapacity: input.daycareCapacity ?? null,
+          boardingCapacity: input.boardingCapacity ?? null,
+          transportSeats: input.transportSeats ?? null,
+          note: input.note ?? '',
+        },
+        select: EXCEPTION_SELECT,
+      });
+      return toException(row);
+    } catch (error) {
+      // Duas criações para o mesmo dia ao mesmo tempo: a segunda esbarra na chave única.
+      if (isUniqueViolation(error)) throw exceptionExists();
+      throw error;
+    }
+  }
+
+  async updateException(
+    shopId: string,
+    id: string,
+    input: CapacityExceptionEdit,
+  ): Promise<CapacityException> {
+    const current = await this.prisma.capacityException.findFirst({
+      where: { id, shopId },
+      select: { id: true },
+    });
+    if (!current) throw notFound('Exceção');
+    const data: Partial<Record<LimitField, number | null>> & { note?: string } = {};
+    for (const field of LIMIT_FIELDS) {
+      if (input[field] !== undefined) data[field] = input[field] ?? null;
+    }
+    if (input.note !== undefined) data.note = input.note;
+    const row = await this.prisma.capacityException.update({
+      where: { id },
+      data,
+      select: EXCEPTION_SELECT,
+    });
+    return toException(row);
+  }
+
+  async deleteException(shopId: string, id: string): Promise<void> {
+    const { count } = await this.prisma.capacityException.deleteMany({ where: { id, shopId } });
+    if (count !== 1) throw notFound('Exceção');
+  }
+
+  /**
+   * Ocupação por dia no período: vagas de creche, de hospedagem e lugares de transporte usados
+   * contra o limite efetivo do dia (número fixo da loja ou exceção).
+   */
+  async occupancy(shopId: string, from: string, days: number): Promise<DayOccupancy[]> {
+    const list = periodDays(from, days);
+    const first = dbDay(addDays(list[0]!, -1));
+    const last = dbDay(addDays(list[list.length - 1]!, 2));
+    const [shop, exceptions, appointments] = await Promise.all([
+      this.prisma.shop.findUnique({ where: { id: shopId }, select: SHOP_LIMITS }),
+      exceptionsByDay(this.prisma, shopId, list[0]!, list[list.length - 1]!),
+      this.prisma.appointment.findMany({
+        where: {
+          shopId,
+          status: { in: BLOCKING_STATUSES },
+          // Atendimentos que tocam o período: entrada antes do fim e saída depois do começo.
+          startsAt: { lt: last },
+          endsAt: { gte: first },
+        },
+        select: OCCUPYING_SELECT,
+      }),
+    ]);
+    const fixed = shop ? toSettings(shop) : null;
+    const tz = this.env.SHOP_TIMEZONE;
+    const usage = appointments.map((a) => occupyingUsage(a, tz));
+    return list.map((day) => {
+      const exception = exceptions.get(day) ?? null;
+      const limits = limitOn(fixed, exception);
+      const count = (kind: 'daycare' | 'boarding' | 'transport') =>
+        usage.filter((u) => u[kind].includes(day)).length;
+      const used = (
+        kind: 'daycare' | 'boarding' | 'transport',
+        limit: number | null,
+      ): Usage => ({ used: count(kind), limit });
+      return {
+        day,
+        daycare: used('daycare', limits.daycareCapacity),
+        boarding: used('boarding', limits.boardingCapacity),
+        transport: used('transport', limits.transportSeats),
+        exception,
+      };
+    });
+  }
+
+  /**
+   * Na transação da reserva (balcão e portal): trava por loja e dia, confere vagas de creche e de
+   * hospedagem e lugares de transporte e devolve o que estourou (vazio = cabe) ou lança 409.
+   * `allow` é quem pode encaixar (dono e gerente); `confirmed` é a confirmação do aviso.
+   */
+  async reserve(
+    tx: Txs,
+    shopId: string,
+    booking: Booking,
+    opts: { allow: boolean; confirmed: boolean; ignoreId?: string },
+  ): Promise<CapacityConflict[]> {
+    const tz = this.env.SHOP_TIMEZONE;
+    const days = bookingDays(booking, tz);
+    await lockBooking(tx, shopId, days, tz, opts.ignoreId);
+    const limits = await this.limitsIn(tx, shopId);
+    const exceptions = await exceptionsByDay(tx, shopId, days.startDay, days.endDay);
+    const occupying = await this.occupyingRows(tx, shopId, days.startDay, days.endDay, opts.ignoreId);
+    const used = (kind: 'daycare' | 'boarding' | 'transport', day: string): number =>
+      occupying.filter((a) => occupyingUsage(a, tz)[kind].includes(day)).length;
+    const conflicts = capacityConflicts(
+      days,
+      used,
+      (day) => limitOn(limits, exceptions.get(day) ?? null),
+    );
+    return assertCapacity(conflicts, opts.allow, opts.confirmed);
+  }
+
+  /**
+   * Dentro de uma transação (a mesma da reserva): atendimentos que já ocupam vaga ou lugar entre
+   * `start` e `end` (inclusive), sem o que está sendo remarcado (`ignoreId`).
+   */
+  async occupyingRows(
+    tx: Txs,
+    shopId: string,
+    start: string,
+    end: string,
+    ignoreId?: string,
+  ): Promise<OccupyingRow[]> {
+    return tx.appointment.findMany({
+      where: {
+        shopId,
+        status: { in: BLOCKING_STATUSES },
+        ...(ignoreId ? { id: { not: ignoreId } } : {}),
+        // Folga de um dia de cada lado: o dia local da loja difere do dia UTC. O dia exato de cada
+        // atendimento é conferido depois, no fuso da loja.
+        startsAt: { lt: dbDay(addDays(end, 2)) },
+        endsAt: { gte: dbDay(addDays(start, -1)) },
+      },
+      select: OCCUPYING_SELECT,
+    });
+  }
+
+  /** Limites da loja dentro da transação da reserva. */
+  private async limitsIn(tx: Txs, shopId: string): Promise<CapacitySettings> {
+    const shop = await tx.shop.findUnique({ where: { id: shopId }, select: SHOP_LIMITS });
+    if (!shop) throw notFound('Loja');
+    return toSettings(shop);
+  }
+}
+
+const exceptionExists = (): AppError =>
+  new AppError(409, ERROR_CODES.EXCEPTION_EXISTS, 'Esse dia já tem exceção. Edite a que existe.');
+
+/** Violar a chave única (shop_id, day) de capacity_exceptions. */
+const isUniqueViolation = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  (error as { code?: string }).code === 'P2002';

@@ -1,7 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Client, ClientDetail, clientInputSchema } from '@petsystem/contracts';
+import { ERROR_CODES } from '@petsystem/contracts';
 import type { z } from 'zod';
 
+import { AppError } from '../../common/app-error.js';
 import { notFound } from '../../common/not-found.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -107,7 +109,27 @@ export class ClientsService {
     return toClient(row);
   }
 
-  async remove(shopId: string, id: string): Promise<void> {
+  /** Quantas conversas de atendimento a conta tem (a confirmação de exclusão mostra a contagem). */
+  async conversationCount(shopId: string, id: string): Promise<number> {
+    return this.prisma.supportConversation.count({ where: { shopId, clientId: id } });
+  }
+
+  /**
+   * Apaga o cliente (e junto as conversas de atendimento). Com conversas no atendimento a conta
+   * some junto: o painel mostra a contagem e só apaga com a confirmação explícita.
+   */
+  async remove(shopId: string, id: string, confirmed = false): Promise<void> {
+    const conversations = await this.conversationCount(shopId, id);
+    if (conversations > 0 && !confirmed) {
+      throw new AppError(
+        409,
+        ERROR_CODES.CONFIRM_REQUIRED,
+        `Este cliente tem ${conversations} ${
+          conversations === 1 ? 'conversa' : 'conversas'
+        } no atendimento: apagar a conta apaga as conversas.`,
+        { conversations },
+      );
+    }
     const { count } = await this.prisma.client.deleteMany({ where: { id, shopId } });
     if (count !== 1) throw notFound('Cliente');
   }

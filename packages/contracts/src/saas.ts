@@ -59,6 +59,8 @@ export const PERMISSIONS = {
   manageAccount: ['dono'],
   /** Cadastrar produtos, preços, equipe e ver relatórios. */
   manageShop: ['dono', 'gerente'],
+  /** Encaixar atendimento acima do limite de vagas ou de transporte (com confirmação do aviso). */
+  overbook: ['dono', 'gerente'],
   /** Trocar logo, capa e cor da loja. A liberação por pessoa vem no card de Permissões. */
   editBrand: ['dono'],
   /**
@@ -66,6 +68,8 @@ export const PERMISSIONS = {
    * essas duas ficam sem permissão (qualquer pessoa logada da loja).
    */
   publishMarketing: ['dono', 'gerente'],
+  /** Conectar e desconectar a conta do Instagram da creche. Liberação por pessoa vem no PET-22. */
+  connectInstagram: ['dono'],
 } as const satisfies Record<string, readonly UserRole[]>;
 
 export const can = (role: UserRole, action: keyof typeof PERMISSIONS): boolean =>

@@ -578,7 +578,7 @@ h1 {
   padding: 0 6px;
   border-radius: 99px;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
   font-weight: 800;
   font-size: 13px;
   box-shadow: 0 4px 10px -2px rgba(186, 43, 210, 0.6);
@@ -772,7 +772,7 @@ h1 {
     padding: 0 20px;
     border: 0;
     background: var(--brand);
-    color: #fff;
+    color: var(--on-brand, #fff);
     font-weight: 800;
     cursor: pointer;
   }
@@ -2170,13 +2170,6 @@ tr.off td {
   .hide-sm {
     display: none;
   }
-  .dash .add-note {
-    grid-template-columns: 1fr auto;
-  }
-  .dash .add-note .select {
-    grid-column: 1 / 2;
-    grid-row: 2;
-  }
   .two-inline,
   .appt-detail dl {
     grid-template-columns: 1fr 1fr;
@@ -2423,7 +2416,7 @@ tr.off td {
   height: 30px;
   border-radius: 50%;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
   box-shadow: 0 0 0 4px var(--bg);
 }
 .tl-dot.vac,
@@ -2714,7 +2707,7 @@ tr.off td {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(70% 40% at 100% 0%, #f3d6f9 0%, transparent 70%),
+    radial-gradient(70% 40% at 100% 0%, var(--portal-glow, #f3d6f9) 0%, transparent 70%),
     var(--bg);
 }
 .portal-top {
@@ -2757,7 +2750,7 @@ tr.off td {
   height: 36px;
   border-radius: 12px;
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
 }
 .portal-logo {
   flex: none;
@@ -2843,7 +2836,7 @@ tr.off td {
 }
 .steps-bar li.on {
   background: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
 }
 .steps-bar li.on span {
   color: var(--brand);
@@ -2932,7 +2925,7 @@ tr.off td {
 .day-chip[aria-pressed="true"] {
   background: var(--brand);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
 }
 .day-chip[aria-pressed="true"] small {
   color: #f5c6ff;
@@ -2966,7 +2959,7 @@ tr.off td {
 .slot-btn[aria-pressed="true"] {
   background: var(--brand);
   border-color: var(--brand);
-  color: #fff;
+  color: var(--on-brand, #fff);
 }
 .booking .form-actions {
   margin-top: 16px;
@@ -3185,4 +3178,921 @@ tr.off td {
 }
 .offline-mark {
   font-size: 40px;
+}
+
+/* Diário de fotos e vídeos (PET-12): cores só pelos tokens do tema da creche */
+.diary {
+  display: grid;
+  gap: 16px;
+}
+.diary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.diary-head h2 {
+  margin: 0 0 2px;
+}
+.notice-inline {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--sun-soft);
+  color: var(--ink);
+}
+.diary-day {
+  display: grid;
+  gap: 10px;
+}
+.diary-day-title {
+  margin: 8px 0 0;
+  font-size: 15px;
+  text-transform: capitalize;
+  color: var(--muted);
+}
+.diary-post {
+  display: grid;
+  gap: 10px;
+}
+.diary-caption {
+  margin: 0;
+}
+.diary-pets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.diary-pets .tag {
+  padding: 2px 4px 2px 10px;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  font-weight: 600;
+  font-size: 13px;
+}
+.diary-pets .icon-btn {
+  width: 22px;
+  height: 22px;
+}
+.diary-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.media-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+}
+.media-grid.small {
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+}
+.media-grid li {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--brand-mist);
+  aspect-ratio: 4 / 3;
+}
+.media-grid img,
+.media-grid video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.media-grid[data-count="1"] {
+  grid-template-columns: minmax(0, 520px);
+}
+.diary-delete {
+  display: grid;
+  gap: 12px;
+}
+.diary-form {
+  display: grid;
+  gap: 12px;
+}
+.diary-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.diary-files li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.diary-files small {
+  margin-left: auto;
+}
+.diary-pick {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.diary-pick ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.diary-pick li label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+}
+.diary-pick li label small {
+  margin-left: auto;
+}
+.diary-pick li + li {
+  border-top: 1px solid var(--line);
+}
+.diary-pick input[type="checkbox"] {
+  accent-color: var(--brand);
+}
+.tutor-diary {
+  display: grid;
+  gap: 14px;
+}
+.tutor-diary .tutor-post {
+  display: grid;
+  gap: 8px;
+}
+.tutor-diary .tutor-post h4 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---------- tema da creche (CTD): só vale com a classe .creche; as cores vêm dos tokens ---------- */
+.shell.creche .side {
+  background: var(--theme-dark);
+  gap: 18px;
+  overflow-y: auto;
+}
+.creche-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.creche-brand span:last-child {
+  display: grid;
+  min-width: 0;
+}
+.creche-brand strong {
+  color: var(--theme-dark-ink);
+  font-family: var(--display);
+  font-size: 18px;
+}
+.creche-brand small {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+}
+.creche-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--theme-dark-soft);
+  color: var(--on-brand);
+  object-fit: cover;
+  font-weight: 800;
+}
+span.creche-mark {
+  background: var(--brand);
+}
+.shell.creche nav {
+  gap: 14px;
+}
+.nav-group {
+  display: grid;
+  gap: 2px;
+}
+.nav-title {
+  margin: 0 0 4px;
+  padding: 6px 12px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* PET-55: o grupo abre e fecha pelo próprio título; a seta acompanha o estado. */
+button.nav-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+button.nav-title:hover {
+  color: rgba(255, 255, 255, 0.8);
+}
+button.nav-title svg {
+  transition: transform 0.2s var(--ease);
+}
+button.nav-title[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+.shell.creche .item {
+  padding: 9px 12px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+.shell.creche .item.active {
+  background: var(--theme-dark-soft);
+  color: var(--theme-dark-ink);
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+.shell.creche .item.active svg {
+  color: var(--brand);
+}
+/* PET-55: rótulos em uma linha; a largura do menu acompanha o maior rótulo com texto real. */
+.shell.creche nav .item span {
+  white-space: nowrap;
+}
+/* PET-55: no celular (drawer), cada item do menu tem área de toque de pelo menos 40 px. */
+@media (max-width: 960px) {
+  .shell nav .item,
+  .shell button.nav-title {
+    min-height: 40px;
+  }
+}
+/* PET-61: no drawer o menu da creche tem 7 itens à vista mais 2 títulos de grupo, todos de 40 px.
+   Com o espaçamento de desktop isso não cabe em 320 px de largura, então os vãos encurtam e o
+   menu fecha sem rolagem. */
+@media (max-width: 960px) {
+  .shell.creche .side {
+    gap: 14px;
+    padding: 16px 12px;
+  }
+  .shell.creche nav {
+    gap: 4px;
+  }
+  .shell.creche .nav-group {
+    gap: 2px;
+  }
+  .shell.creche button.nav-title {
+    margin: 0;
+  }
+}
+.shell.creche .who {
+  background: var(--theme-dark-soft);
+}
+.shell.creche .who strong {
+  color: var(--theme-dark-ink);
+}
+.shell.creche .btn:not(.ghost):not(.quiet):not(.danger):hover,
+.portal.creche .btn:not(.ghost):not(.quiet):not(.danger):hover {
+  background: var(--brand);
+  filter: brightness(0.93);
+}
+.shell.creche .btn,
+.portal.creche .btn {
+  box-shadow: none;
+}
+.portal.creche {
+  background: var(--bg);
+}
+.portal.creche .portal-top {
+  background: var(--theme-dark);
+  border-bottom: 0;
+  color: var(--theme-dark-ink);
+}
+.portal-name {
+  display: grid;
+  min-width: 0;
+}
+.portal-name small {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+}
+.portal.creche .portal-mark {
+  border-radius: 50%;
+  color: var(--on-brand);
+}
+.portal.creche .portal-logo {
+  border-radius: 50%;
+  height: 40px;
+  width: 40px;
+  object-fit: cover;
+}
+.portal.creche .portal-bar nav {
+  align-items: center;
+}
+.portal.creche .btn.quiet {
+  color: rgba(255, 255, 255, 0.8);
+}
+.portal.creche .btn.quiet:hover {
+  background: var(--theme-dark-soft);
+  color: var(--theme-dark-ink);
+}
+.portal.creche .btn.ghost {
+  background: transparent;
+  color: var(--theme-dark-ink);
+  border-color: var(--theme-dark-soft);
+  box-shadow: none;
+}
+.portal.creche .btn.ghost:hover {
+  background: var(--theme-dark-soft);
+  color: var(--theme-dark-ink);
+  border-color: var(--brand);
+}
+.portal-tutor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 8px;
+  font-size: 14px;
+}
+.portal-tutor .avatar {
+  background: var(--brand) !important;
+  color: var(--on-brand);
+}
+@media (max-width: 720px) {
+  .portal-tutor > span:first-child {
+    display: none;
+  }
+}
+
+/* ---------- conteúdo das telas no layout novo da creche (PET-47): só com .shell.creche, cores pelos tokens ---------- */
+.shell.creche .topbar {
+  background: var(--bg);
+  border-bottom: 0;
+}
+@media (min-width: 961px) {
+  .shell.creche .topbar h1 {
+    visibility: hidden; /* o título vai para o cabeçalho da página */
+  }
+}
+.shell.creche .content {
+  padding-top: 8px;
+}
+.page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.page-head h2 {
+  font-size: 28px;
+  color: var(--ink);
+}
+.page-head p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.page-actions {
+  display: flex;
+  gap: 10px;
+}
+.shell.creche .card {
+  box-shadow: none;
+  border-color: var(--line);
+  border-radius: 12px;
+}
+.shell.creche .panel h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.shell.creche .stat:hover {
+  transform: none;
+  box-shadow: none;
+}
+.shell.creche .stat-ic {
+  display: none;
+}
+.shell.creche .stat-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+.shell.creche .stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.shell.creche .stat.ok .stat-value {
+  color: var(--ok);
+}
+.shell.creche .stat.sun .stat-value {
+  color: var(--danger);
+}
+.shell.creche .table {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+.shell.creche .table th {
+  background: var(--bg);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.shell.creche .table tbody tr:hover {
+  background: var(--bg);
+}
+.shell.creche .badge {
+  font-weight: 600;
+}
+.shell.creche .badge.gray {
+  background: var(--bg);
+  color: var(--muted);
+}
+.shell.creche .chip {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.shell.creche .chip[aria-pressed="true"] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand-ink);
+}
+.shell.creche .btn.ghost {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+@media (max-width: 960px) {
+  .page-head h2 {
+    font-size: 22px;
+  }
+}
+
+/* ---------- entrada e portal do tutor no layout novo da creche (PET-48): só cores e medidas pelos tokens ---------- */
+.auth.creche {
+  background: var(--bg);
+}
+.auth.creche .auth-side {
+  background: var(--theme-dark);
+  color: var(--theme-dark-ink);
+}
+.auth.creche .quote p {
+  color: var(--theme-dark-ink);
+}
+.auth.creche .quote img {
+  border-color: var(--theme-dark-soft);
+}
+.auth.creche .tabs {
+  background: var(--line);
+}
+.auth.creche .tabs button[aria-selected="true"] {
+  color: var(--ink);
+}
+.auth.creche .tabs .pill {
+  box-shadow: none;
+}
+.auth.creche .auth-box h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.auth.creche .btn:not(.ghost):not(.quiet):not(.danger):hover {
+  background: var(--brand);
+  filter: brightness(0.93);
+}
+.auth.creche .btn {
+  box-shadow: none;
+}
+.auth.creche .btn.ghost {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.auth.creche .input {
+  background: var(--surface);
+  border-color: var(--line);
+}
+@media (max-width: 860px) {
+  .auth.creche .mobile-logo {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--theme-dark);
+  }
+}
+
+.portal.creche .portal-main {
+  width: min(1100px, 100% - 32px);
+}
+.portal.creche .booking-head h1,
+.portal.creche .tutor-hello h1,
+.portal.creche .tutor-entry h1 {
+  font-family: inherit;
+  font-size: clamp(22px, 3vw, 28px);
+  font-weight: 700;
+  color: var(--ink);
+}
+.portal.creche .card {
+  box-shadow: none;
+  border-color: var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.portal.creche .panel h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.portal.creche .steps-bar li {
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+.portal.creche .steps-bar li span {
+  background: var(--bg);
+}
+.portal.creche .steps-bar li.on {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.portal.creche .steps-bar li.on span {
+  color: var(--ink);
+}
+.portal.creche .service-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+.portal.creche .service-card .price {
+  font-family: inherit;
+  font-weight: 700;
+  color: var(--ink);
+}
+.portal.creche .day-chip,
+.portal.creche .slot-btn,
+.portal.creche .chip {
+  background: var(--surface);
+  border-color: var(--line);
+}
+.portal.creche .day-chip[aria-pressed="true"],
+.portal.creche .slot-btn[aria-pressed="true"] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+.portal.creche .day-chip[aria-pressed="true"] small {
+  color: inherit;
+}
+.portal.creche .slot-btn:hover {
+  color: var(--ink);
+}
+.portal.creche .chip[aria-pressed="true"] {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand-ink);
+}
+.portal.creche .segmented {
+  background: var(--line);
+}
+.portal.creche .badge.gray {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+/* ---------- Instagram da creche (PET-13): cores e medidas só pelos tokens do tema ---------- */
+.instagram,
+.instagram-settings {
+  display: grid;
+  gap: 16px;
+}
+.instagram-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.instagram-head p {
+  margin: 4px 0 0;
+  max-width: 60ch;
+}
+.instagram-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.instagram .notice-inline.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.instagram-sync {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+.instagram-sync .field {
+  min-width: 160px;
+}
+.instagram-queue {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.instagram-item {
+  display: grid;
+  grid-template-columns: 96px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.instagram-item.stale {
+  border-color: var(--danger);
+}
+.instagram-item .media-grid,
+.instagram-mark .media-grid {
+  grid-template-columns: 96px;
+}
+.instagram-thumb {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+.instagram-item-text {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.instagram-caption {
+  margin: 0;
+  font-size: 14px;
+}
+.instagram-mark {
+  display: grid;
+  gap: 12px;
+}
+.instagram-pets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 260px;
+  overflow: auto;
+}
+@media (max-width: 720px) {
+  .instagram-item {
+    grid-template-columns: 72px 1fr;
+  }
+  .instagram-item .media-grid {
+    grid-template-columns: 72px;
+  }
+  .instagram-thumb {
+    width: 72px;
+    height: 72px;
+  }
+  .instagram-item .row-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ---------- PET-55: painel da creche com os números da V1 ---------- */
+/* "Atendimentos hoje" é o KPI de destaque; os outros cartões ficam menores. PET-61 deixou dois:
+   o destaque mais largo e o cartão de vacinas ao lado. */
+.shell.creche .stats {
+  grid-template-columns: 1.4fr 1fr;
+}
+.shell.creche .stat.lead {
+  background: var(--brand-mist);
+  border-color: var(--brand);
+}
+.shell.creche .stat.lead .stat-value {
+  font-size: 44px;
+  color: var(--brand-deep);
+}
+.shell.creche .stat.lead .stat-label {
+  color: var(--ink);
+}
+@media (max-width: 1100px) {
+  .shell.creche .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .shell.creche .stats {
+    grid-template-columns: 1fr;
+  }
+}
+/* Primeiro rolagem curto: "Ver mais" traz a receita de 14 dias e o aviso aos tutores. */
+.more-panel {
+  display: grid;
+  gap: 16px;
+}
+.more-panel .more-toggle {
+  justify-self: start;
+}
+
+/* ---------- atendimento "Fale com a creche" (PET-14): bolhas no portal e no painel, cores pelos tokens ---------- */
+.tutor-chat {
+  display: grid;
+  gap: 12px;
+}
+.tutor-chat-head h3 {
+  margin: 0 0 4px;
+}
+.tutor-chat-list,
+.support-messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+  align-content: start;
+}
+.chat-msg {
+  display: flex;
+}
+.chat-msg .bubble {
+  max-width: min(78%, 520px);
+  background: var(--brand-mist);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+.chat-msg .bubble small {
+  display: block;
+  margin-bottom: 2px;
+}
+.chat-msg .bubble p {
+  margin: 0;
+  white-space: pre-line;
+}
+.chat-msg.tutor {
+  justify-content: flex-end;
+}
+.chat-msg.tutor .bubble {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+.chat-msg.agente .bubble,
+.chat-msg.acuse .bubble {
+  background: var(--sun-soft);
+  border-color: transparent;
+}
+.tutor-chat-empty {
+  margin: 0;
+}
+.tutor-chat-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.tutor-chat-form .grow {
+  display: grid;
+  flex: 1;
+}
+.chat-anchor {
+  height: 0;
+}
+
+/* O painel da creche: a caixa de entrada à esquerda e a conversa aberta à direita. */
+.support-layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(260px, 340px) 1fr;
+  align-items: start;
+}
+.support-layout .support-list h3 {
+  margin: 0 0 10px;
+}
+.support-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.support-item {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.support-item:hover {
+  border-color: var(--line-strong);
+  background: var(--brand-mist);
+}
+.support-item.open {
+  border-color: var(--brand);
+  background: var(--brand-mist);
+}
+.support-item .who {
+  display: grid;
+}
+.support-item .who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- PET-65: desktop e notebook sem quebra de rótulo nem alvo de clique miúdo ---------- */
+/* O bloco da loja no menu e os rótulos do menu e do cabeçalho ficam em uma linha na largura
+   real (1024 px); texto longo demais recebia reticências em vez de quebrar. */
+.item span,
+.creche-brand strong,
+.creche-brand small,
+.topbar h1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.support-thread {
+  display: grid;
+  gap: 12px;
+}
+.support-thread-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.support-thread-head .back {
+  display: none;
+}
+@media (max-width: 900px) {
+  .support-layout {
+    grid-template-columns: 1fr;
+  }
+  /* No celular uma conversa por vez: a lista some e a conversa traz o botão de voltar. */
+  .support-layout.with-open .support-list {
+    display: none;
+  }
+  .support-thread-head .back {
+    display: inline-flex;
+  }
+}
+
+/* À 1024 px o formulário de novo aviso empilha: o campo em uma linha (placeholder inteiro)
+   e o seletor com o botão embaixo. */
+@media (max-width: 1100px) {
+  .dash .add-note {
+    grid-template-columns: 1fr auto;
+  }
+  .dash .add-note .input {
+    grid-column: 1 / -1;
+  }
+}
+/* Em /app/relatorios/ todo alvo de clique tem pelo menos 40 px de altura em todas as larguras
+   (a medição da 33b66ba marcava alvos com 30 a 34 px). */
+.shell.reports-route button.nav-title,
+.shell.reports-route .topbar .btn,
+.shell.reports-route .topbar a.badge,
+.reports .toolbar .btn,
+.reports .toolbar .chip {
+  min-height: 40px;
+}
+.shell.reports-route .icon-btn {
+  width: 40px;
+  height: 40px;
 }

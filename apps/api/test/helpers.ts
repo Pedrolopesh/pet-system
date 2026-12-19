@@ -9,9 +9,14 @@ import { AppModule } from '../src/app.module.js';
 import { Clock } from '../src/common/clock.js';
 import { type Mail, Mailer } from '../src/common/mailer.js';
 import { BrandStorage } from '../src/modules/brand/brand-storage.js';
+import { MediaStorage } from '../src/modules/diary/media-storage.js';
+import { InstagramClient } from '../src/modules/instagram/instagram.service.js';
+import { SupportAgent, type SupportAgentInput } from '../src/modules/support/support-agent.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
 import { FakeBrandStorage } from './fake-brand-storage.js';
+import { FakeInstagramClient } from './fake-instagram.js';
+import { FakeMediaStorage } from './fake-media-storage.js';
 
 export class TestClock extends Clock {
   constructor(private current: Date) {
@@ -40,6 +45,21 @@ export class FakeMailer extends Mailer {
   }
 }
 
+/** Agente de atendimento (PET-14) de teste: nada é chamado no provedor de modelo. */
+export class FakeSupportAgent extends SupportAgent {
+  /** O que chegou ao "modelo" em cada chamada (dados cadastrados + mensagem). */
+  readonly inputs: SupportAgentInput[] = [];
+  /** O teste configura a resposta: texto fixo ou função sobre a entrada. */
+  answer: string | ((input: SupportAgentInput) => string | null) | null =
+    'O valor está no cadastro da creche.';
+
+  reply(input: SupportAgentInput): Promise<string | null> {
+    this.inputs.push(input);
+    const answer = this.answer;
+    return Promise.resolve(typeof answer === 'function' ? answer(input) : answer);
+  }
+}
+
 export type Ctx = {
   app: INestApplication;
   prisma: PrismaService;
@@ -47,6 +67,12 @@ export type Ctx = {
   mailer: FakeMailer;
   /** Bucket da marca em memória (nada vai para o R2). */
   storage: FakeBrandStorage;
+  /** Bucket de mídia do diário em memória. */
+  media: FakeMediaStorage;
+  /** Fonte dos itens do Instagram (PET-13): nada é buscado de fora. */
+  instagram: FakeInstagramClient;
+  /** Adaptador do agente de atendimento (PET-14): o teste vê quantas vezes foi chamado. */
+  agent: FakeSupportAgent;
   http: () => ReturnType<typeof request>;
 };
 
@@ -57,13 +83,22 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
   const clock = new TestClock(new Date(NOW));
   const mailer = overrides.mailer ?? new FakeMailer();
   const storage = new FakeBrandStorage();
+  const media = new FakeMediaStorage();
+  const instagram = new FakeInstagramClient();
+  const agent = new FakeSupportAgent();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(InstagramClient)
+    .useValue(instagram)
+    .overrideProvider(SupportAgent)
+    .useValue(agent)
     .overrideProvider(Clock)
     .useValue(clock)
     .overrideProvider(Mailer)
     .useValue(mailer)
     .overrideProvider(BrandStorage)
     .useValue(storage)
+    .overrideProvider(MediaStorage)
+    .useValue(media)
     .compile();
   const app = moduleRef.createNestApplication({ bufferLogs: true });
   setupApp(app);
@@ -73,6 +108,9 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
     clock,
     mailer: mailer as FakeMailer,
     storage,
+    media,
+    instagram,
+    agent,
     prisma: app.get(PrismaService),
     http: () => request(app.getHttpServer()),
   };

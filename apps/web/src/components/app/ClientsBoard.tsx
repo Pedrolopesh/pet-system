@@ -10,6 +10,7 @@ import { Modal } from "@/components/Modal";
 import { Avatar, EmptyState, Skeletons } from "@/components/ui";
 import { clientsApi, salesApi } from "@/lib/api";
 import { brl, phone, shortDate, when } from "@/lib/format";
+import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
@@ -35,6 +36,8 @@ export function ClientsBoard() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Conversas de atendimento do cliente: quando existem, a API exige confirmação com a contagem.
+  const [convCount, setConvCount] = useState<number | null>(null);
 
   const load = useCallback((term: string) => clientsApi.list(term).then(setList, (e) => toast(friendly(e), "error")), [toast]);
   // Busca no servidor (nome, telefone ou nome do pet) com uma pequena espera ao digitar.
@@ -47,6 +50,7 @@ export function ClientsBoard() {
     setDetail({ ...c, stats: { purchases: 0, spent: 0, lastPurchaseAt: null } });
     setHistory([]);
     setConfirmDelete(false);
+    setConvCount(null);
     try {
       const [d, s] = await Promise.all([clientsApi.get(c.id), salesApi.list({ clientId: c.id, days: 366, pageSize: 10 })]);
       setDetail(d);
@@ -97,13 +101,30 @@ export function ClientsBoard() {
     }
   }
 
-  async function remove(c: ClientDetail) {
+  /** Ao abrir a confirmação, a contagem de conversas de atendimento vem da API (0 = sem conversas). */
+  async function checkConversations(c: ClientDetail) {
     try {
-      await clientsApi.remove(c.id);
+      const { conversations } = await clientsApi.supportCount(c.id);
+      setConvCount(conversations);
+    } catch {
+      // Sem contagem a confirmação segue normal; a API continua barrando a exclusão sem confirm.
+    }
+  }
+
+  async function remove(c: ClientDetail, confirmed = false) {
+    try {
+      await clientsApi.remove(c.id, confirmed);
       setList((all) => all?.filter((x) => x.id !== c.id) ?? null);
       setDetail(null);
+      setConfirmDelete(false);
+      setConvCount(null);
       toast("Cliente apagado.");
     } catch (e) {
+      // Com conversas no atendimento: a API devolve 409 com a contagem; a tela mostra e pede o ok.
+      if (e instanceof ApiError && e.code === "CONFIRM_REQUIRED") {
+        setConvCount((e.details?.conversations as number) ?? 0);
+        return;
+      }
       toast(friendly(e), "error");
     }
   }
@@ -155,13 +176,17 @@ export function ClientsBoard() {
           detail &&
           (confirmDelete ? (
             <>
-              <span className="muted small grow">Apagar {detail.name} e os pets? As vendas ficam no histórico, sem o nome.</span>
-              <button className="btn quiet" onClick={() => setConfirmDelete(false)}>Voltar</button>
-              <button className="btn danger" onClick={() => remove(detail)}>Apagar</button>
+              <span className="muted small grow">
+                {convCount
+                  ? `Ao apagar ${detail.name}, as ${convCount} conversa${convCount === 1 ? "" : "s"} dele no atendimento somem junto com a conta.`
+                  : `Apagar ${detail.name} e os pets? As vendas ficam no histórico, sem o nome.`}
+              </span>
+              <button className="btn quiet" onClick={() => { setConfirmDelete(false); setConvCount(null); }}>Voltar</button>
+              <button className="btn danger" onClick={() => remove(detail, (convCount ?? 0) > 0)}>Apagar</button>
             </>
           ) : (
             <>
-              <button className="btn quiet" onClick={() => setConfirmDelete(true)}><Icon name="trash" size={16} /> Apagar</button>
+              <button className="btn quiet" onClick={() => { setConfirmDelete(true); void checkConversations(detail); }}><Icon name="trash" size={16} /> Apagar</button>
               <button className="btn" onClick={() => openForm(detail)}><Icon name="edit" size={16} /> Editar</button>
             </>
           ))

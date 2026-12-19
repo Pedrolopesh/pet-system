@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
-import type { AppointmentStatus, BusinessType } from '@petsystem/contracts';
+import { type AppointmentStatus, brl, type BusinessType, SUPPORT_ACK_TEXT } from '@petsystem/contracts';
 
 import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
@@ -149,7 +149,12 @@ export class SampleDataService {
       const day = localDay(new Date(now.getTime() + d * 86_400_000), tz);
       if (new Date(`${day}T12:00:00Z`).getUTCDay() === 0) continue; // domingo fechado
       // Profissionais com agenda própria (banho/tosa e clínica): horários em sequência, sem sobrepor.
-      for (const pro of employees.filter((e) => e.role === 'banho' || e.role === 'veterinario')) {
+      // PET-65: a agenda da loja com creche só traz serviços da V1 (creche, hospedagem, banho e
+      // tosa), então a coluna de clínica (veterinário) não entra na agenda de quem tem creche.
+      const withCreche = types.includes('creche');
+      for (const pro of employees.filter(
+        (e) => e.role === 'banho' || (e.role === 'veterinario' && !withCreche),
+      )) {
         const offer = servicesOf(pro.business!);
         let minute = 8 * 60 + int(rand, 0, 2) * 30;
         while (minute < 17 * 60) {
@@ -179,11 +184,20 @@ export class SampleDataService {
       if (types.includes('creche')) {
         // Só a diária ocupa a agenda; pacote, mensal, pernoite e transporte entram pelo PET-4/PET-5.
         const offer = servicesOf('creche').filter((p) => (p.billingType ?? 'diaria') === 'diaria');
+        // PET-65: pets e tutores distintos no dia — nada do mesmo pet repetir o mesmo serviço
+        // em horários quase iguais (era a duplicata do Bob na loja de demonstração).
+        const pool = clients.flatMap((c) =>
+          c.petIds.map((petId) => ({ client: c, petId })),
+        );
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = int(rand, 0, i);
+          [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+        }
         for (let k = int(rand, 4, 8); k > 0; k--) {
           const service = offer[int(rand, 0, offer.length - 1)]!;
           const start = at(day, int(rand, 7, 9), int(rand, 0, 3) * 15);
           const end = new Date(start.getTime() + service.durationMinutes! * 60_000);
-          const { client, petId } = pick();
+          const { client, petId } = pool[k % pool.length]!;
           appointments.push({
             shopId,
             clientId: client.id,
@@ -308,6 +322,76 @@ export class SampleDataService {
       }
     }
 
+    // ---------- atendimento (PET-14): a demo entra no fluxo com uma conversa respondida
+    // pelo agente e outra na fila do gestor (problema do tutor, com acuse fixo) ----------
+    const atende = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000);
+    const [conversou, naFila] = [clients[0]!, clients[1]!];
+    const diaria = servicesOf('creche').find((p) => p.name === 'Diária de Creche');
+    const conversaRespondida = randomUUID();
+    const conversaFila = randomUUID();
+    const conversations: Prisma.SupportConversationCreateManyInput[] = [
+      {
+        id: conversaRespondida,
+        shopId,
+        clientId: conversou.id,
+        tutorEmail: conversou.email,
+        canal: 'portal',
+        lastMessageAt: atende(120),
+      },
+      {
+        id: conversaFila,
+        shopId,
+        clientId: naFila.id,
+        tutorEmail: naFila.email,
+        canal: 'portal',
+        lastMessageAt: atende(24),
+      },
+    ];
+    const supportMessages: Prisma.SupportMessageCreateManyInput[] = [
+      {
+        id: randomUUID(),
+        conversationId: conversaRespondida,
+        shopId,
+        sender: 'tutor',
+        kind: 'mensagem',
+        body: 'Quanto custa a diária de creche?',
+        needsReply: true,
+        createdAt: atende(126),
+      },
+      {
+        id: randomUUID(),
+        conversationId: conversaRespondida,
+        shopId,
+        sender: 'agente',
+        kind: 'resposta',
+        body: diaria
+          ? `A ${diaria.name} sai por ${brl(diaria.price)} (${diaria.durationMinutes ? `${Math.round(diaria.durationMinutes / 60)} horas por dia.` : 'consulte a creche.'})`
+          : 'Nossas diárias de creche estão nos serviços e preços da loja.',
+        needsReply: false,
+        createdAt: atende(120),
+      },
+      {
+        id: randomUUID(),
+        conversationId: conversaFila,
+        shopId,
+        sender: 'tutor',
+        kind: 'mensagem',
+        body: 'O Thor ficou agitado ontem à noite, podiam dar mais atenção a ele hoje?',
+        needsReply: true,
+        createdAt: atende(25),
+      },
+      {
+        id: randomUUID(),
+        conversationId: conversaFila,
+        shopId,
+        sender: 'agente',
+        kind: 'acuse',
+        body: SUPPORT_ACK_TEXT,
+        needsReply: false,
+        createdAt: atende(24),
+      },
+    ];
+
     // Estoque atual com alguns itens abaixo do mínimo de propósito, para o alerta aparecer.
     const lowOnPurpose = new Set(
       products
@@ -334,6 +418,7 @@ export class SampleDataService {
           onlineBooking: p.category === 'servico' && (p.billingType ?? 'diaria') === 'diaria',
           billingType: p.billingType ?? 'diaria',
           serviceLine: p.serviceLine ?? 'creche',
+          occupiesSlot: p.occupiesSlot ?? false,
           packageDays: p.packageDays ?? null,
           validityDays: p.validityDays ?? null,
           daysPerWeek: p.daysPerWeek ?? null,
@@ -394,6 +479,8 @@ export class SampleDataService {
             createdAt: new Date(now.getTime() - DAYS * 86_400_000),
           })),
       }),
+      this.prisma.supportConversation.createMany({ data: conversations }),
+      this.prisma.supportMessage.createMany({ data: supportMessages }),
       this.prisma.shop.update({ where: { id: shopId }, data: { nextSaleNumber: number } }),
     ]);
   }

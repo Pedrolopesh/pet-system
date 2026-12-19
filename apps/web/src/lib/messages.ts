@@ -14,13 +14,13 @@ const BY_CODE: Record<string, string> = {
   INVALID_INVITE: "Este convite é inválido, expirou ou já foi usado. Peça um novo link.",
   FORBIDDEN: "Seu perfil não tem permissão para isso. Fale com o dono da loja.",
   DEMO_READ_ONLY: "Na loja de demonstração isso fica desligado.",
-  STORAGE_UNAVAILABLE: "Não foi possível guardar a imagem agora. Tente de novo em alguns minutos.",
+  STORAGE_UNAVAILABLE: "Não foi possível guardar o arquivo agora. Tente de novo em alguns minutos.",
 };
 
 /** Mensagem para a pessoa a partir de qualquer erro (código da API primeiro, texto genérico por último). */
 export function friendly(error: unknown): string {
   if (error instanceof ApiError) {
-    if (["OUT_OF_STOCK", "SLOT_TAKEN", "INVALID_STATUS", "PLAN_LIMIT", "RECORD_LOCKED", "TOO_LATE", "INVALID_IMAGE"].includes(error.code))
+    if (["OUT_OF_STOCK", "SLOT_TAKEN", "INVALID_STATUS", "PLAN_LIMIT", "RECORD_LOCKED", "TOO_LATE", "INVALID_IMAGE", "INVALID_MEDIA"].includes(error.code))
       return error.message.endsWith(".") ? error.message : `${error.message}.`;
     if (error.code === "OUT_OF_STOCK") return error.message.endsWith(".") ? error.message : `${error.message}.`;
     if (error.code === "VALIDATION_ERROR") {

@@ -45,6 +45,8 @@ export type ServiceBilling = {
   packageDays?: number | null | undefined;
   validityDays?: number | null | undefined;
   daysPerWeek?: number | null | undefined;
+  /** Ocupa vaga de creche ou hospedagem (PET-4). */
+  occupiesSlot?: boolean | undefined;
 };
 export type BillingIssue = { path: Exclude<keyof ServiceBilling, 'category'>; message: string };
 
@@ -63,12 +65,20 @@ const BILLING_FIELDS = [
 export function serviceBillingIssues(p: ServiceBilling): BillingIssue[] {
   const has = (v: unknown) => v !== null && v !== undefined;
   if (p.category !== 'servico') {
-    return BILLING_FIELDS.filter((path) => has(p[path])).map((path) => ({
+    const issues: BillingIssue[] = BILLING_FIELDS.filter((path) => has(p[path])).map((path) => ({
       path,
       message: 'só serviços têm forma de cobrança',
     }));
+    if (p.occupiesSlot) issues.push({ path: 'occupiesSlot', message: 'só serviços ocupam vaga' });
+    return issues;
   }
   const issues: BillingIssue[] = [];
+  if (p.occupiesSlot && (p.serviceLine ?? 'creche') === 'transporte') {
+    issues.push({
+      path: 'occupiesSlot',
+      message: 'só serviços de creche ou hospedagem ocupam vaga',
+    });
+  }
   const billing = p.billingType ?? 'diaria';
   if (billing === 'pacote' && !has(p.packageDays)) {
     issues.push({ path: 'packageDays', message: 'informe as diárias do pacote' });
@@ -111,6 +121,11 @@ export const productInputSchema = z
     packageDays: packageDaysSchema.nullable().default(null),
     validityDays: validityDaysSchema.nullable().default(null),
     daysPerWeek: daysPerWeekSchema.nullable().default(null),
+    /**
+     * Conta vaga na linha do serviço (creche por dia, hospedagem por noite). Ligado em diárias,
+     * pacotes, mensais e pernoites; banho, tosa, consulta e vacina ficam desligados.
+     */
+    occupiesSlot: z.boolean().default(false),
   })
   .superRefine((p, ctx) => {
     for (const issue of serviceBillingIssues(p)) {
@@ -148,6 +163,7 @@ export const productUpdateSchema = z.object({
   packageDays: packageDaysSchema.nullable().optional(),
   validityDays: validityDaysSchema.nullable().optional(),
   daysPerWeek: daysPerWeekSchema.nullable().optional(),
+  occupiesSlot: z.boolean().optional(),
   active: z.boolean().optional(),
 });
 export type ProductUpdate = z.infer<typeof productUpdateSchema>;
@@ -197,5 +213,7 @@ export type Product = {
   packageDays: number | null;
   validityDays: number | null;
   daysPerWeek: number | null;
+  /** Conta vaga na linha (só serviços; false nos outros produtos). */
+  occupiesSlot: boolean;
   active: boolean;
 };

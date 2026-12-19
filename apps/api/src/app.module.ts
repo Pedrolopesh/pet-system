@@ -14,9 +14,13 @@ import { AgendaModule } from './modules/agenda/agenda.controller.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BrandModule } from './modules/brand/brand.module.js';
+import { CalendarModule } from './modules/calendar/calendar.module.js';
+import { CapacityModule } from './modules/capacity/capacity.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ClinicModule } from './modules/clinic/clinic.controller.js';
+import { DiaryModule } from './modules/diary/diary.module.js';
 import { HealthModule } from './modules/health/health.controller.js';
+import { InstagramModule } from './modules/instagram/instagram.module.js';
 import { MaintenanceModule } from './modules/maintenance.module.js';
 import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { NotesModule } from './modules/notes/notes.controller.js';
@@ -26,6 +30,7 @@ import { PeopleModule } from './modules/people/people.module.js';
 import { PortalModule } from './modules/portal/portal.module.js';
 import { ReportsModule } from './modules/reports/reports.controller.js';
 import { SalesModule } from './modules/sales/sales.module.js';
+import { SupportModule } from './modules/support/support.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
 const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
@@ -91,9 +96,12 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     AccountModule,
     AuthModule,
     BrandModule,
+    CalendarModule,
+    CapacityModule,
     AgendaModule,
     CatalogModule,
     ClinicModule,
+    DiaryModule,
     PeopleModule,
     PortalModule,
     SalesModule,
@@ -103,6 +111,8 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     ReportsModule,
     HealthModule,
     MarketingModule,
+    InstagramModule,
+    SupportModule,
     MaintenanceModule,
   ],
   providers: [

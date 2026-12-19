@@ -74,6 +74,7 @@ export default function ReportsPage() {
   return (
     <div className="stack-page reports">
       <div className="toolbar">
+        <Link className="btn sm" href="/app/relatorios/financeiro/"><Icon name="chart" size={16} /> Financeiro por serviço</Link>
         <div className="chips" role="group" aria-label="Período">
           {([7, 30, 90] as const).map((d) => <button key={d} className="chip" aria-pressed={days === d} onClick={() => setDays(d)}>{d} dias</button>)}
         </div>

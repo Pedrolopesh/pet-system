@@ -38,6 +38,58 @@ describe('loadEnv', () => {
     });
   });
 
+  describe('R2 de mídia (diário)', () => {
+    const account = {
+      R2_ENDPOINT: 'https://conta.r2.cloudflarestorage.com',
+      R2_BUCKET: 'marcas',
+      R2_ACCESS_KEY_ID: 'id-falso', // scan-allow: fake
+      R2_SECRET_ACCESS_KEY: 'chave-falsa', // scan-allow: fake
+      R2_PUBLIC_URL: 'https://img.exemplo.com',
+    };
+    const media = { R2_MEDIA_BUCKET: 'diario', R2_MEDIA_PUBLIC_URL: 'https://midia.exemplo.com/' };
+    it('é opcional', () => {
+      expect(loadEnv(base).R2_MEDIA_BUCKET).toBeUndefined();
+    });
+    it('reusa a conta do R2 e tira a barra do fim do endereço público', () => {
+      const env = loadEnv({ ...base, ...account, ...media });
+      expect(env.R2_MEDIA_BUCKET).toBe('diario');
+      expect(env.R2_MEDIA_PUBLIC_URL).toBe('https://midia.exemplo.com');
+    });
+    it('recusa só uma das duas variáveis', () => {
+      expect(() => loadEnv({ ...base, ...account, R2_MEDIA_BUCKET: 'diario' })).toThrow(
+        /R2_MEDIA_PUBLIC_URL/,
+      );
+    });
+    it('recusa bucket de mídia sem as chaves da conta', () => {
+      expect(() => loadEnv({ ...base, ...media })).toThrow(/R2_ENDPOINT/);
+    });
+  });
+
+  describe('agente de atendimento (PET-14)', () => {
+    it('é opcional: sem chave, o agente é pulado (acuse e fila)', () => {
+      const env = loadEnv(base);
+      expect(env.SUPPORT_AGENT_API_URL).toBeUndefined();
+      expect(env.SUPPORT_AGENT_API_KEY).toBeUndefined();
+    });
+    it('com a URL e a chave juntas, liga o adaptador', () => {
+      const env = loadEnv({
+        ...base,
+        SUPPORT_AGENT_API_URL: 'https://modelo.exemplo.com/v1/chat',
+        SUPPORT_AGENT_API_KEY: 'chave-falsa', // scan-allow: fake
+      });
+      expect(env.SUPPORT_AGENT_MODEL).toBeUndefined();
+    });
+    it('recusa metade configurada, citando só os nomes', () => {
+      const partial = {
+        ...base,
+        SUPPORT_AGENT_API_URL: 'https://modelo.exemplo.com/v1/chat',
+        SUPPORT_AGENT_API_KEY: '',
+      };
+      expect(() => loadEnv(partial)).toThrow(/SUPPORT_AGENT_API_KEY/);
+      expect(() => loadEnv(partial)).not.toThrow(/modelo\.exemplo/);
+    });
+  });
+
   describe('VAPID (push do app do tutor)', () => {
     it('é opcional: sem chave, o push desliga', () => {
       expect(loadEnv(base).VAPID_PUBLIC_KEY).toBeUndefined();

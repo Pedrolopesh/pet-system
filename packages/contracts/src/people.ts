@@ -59,6 +59,9 @@ export type ClientDetail = Client & {
   stats: { purchases: number; spent: number; lastPurchaseAt: string | null };
 };
 
+/** Quantas conversas de atendimento (PET-14) a conta tem: a confirmação de exclusão mostra a contagem. */
+export type ClientSupportCount = { conversations: number };
+
 export type Employee = {
   id: string;
   name: string;

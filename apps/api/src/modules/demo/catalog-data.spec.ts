@@ -19,9 +19,24 @@ describe('catálogo de exemplo', () => {
         packageDays: p.packageDays ?? null,
         validityDays: p.validityDays ?? null,
         daysPerWeek: p.daysPerWeek ?? null,
+        occupiesSlot: p.occupiesSlot ?? false,
       });
       expect(r.success, p.name).toBe(true);
     }
+  });
+
+  it('diária, meia diária, pacote, mensal e pernoite ocupam vaga; banho, tosa, consulta e vacina não', () => {
+    const withSlot = SAMPLE_PRODUCTS.filter((p) => p.occupiesSlot).map((p) => p.name);
+    expect(withSlot.sort()).toEqual(
+      [
+        'Diária de Creche',
+        'Meia Diária de Creche',
+        'Mensal Creche 3x por Semana',
+        'Mensal Creche 5x por Semana',
+        'Pacote 10 Diárias de Creche',
+        'Pernoite no Hotel',
+      ].sort(),
+    );
   });
 
   it('a creche tem pacote, mensal 3x e 5x, pernoite e transporte', () => {

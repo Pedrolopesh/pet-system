@@ -38,9 +38,13 @@ export class TutorAuthService {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
-  /** Sempre responde igual, exista ou não o e-mail: não revela quem é cliente da loja. */
+  /**
+   * Sempre responde igual, exista ou não o e-mail: não revela quem é cliente da loja. A loja é
+   * buscada sem exigir agendamento online: o login do portal vale para a aba "Fale com a creche"
+   * (PET-14) mesmo com a loja com agendamento desligado.
+   */
   async requestCode(slug: string, email: string): Promise<void> {
-    const shop = await this.availability.shopBySlug(slug);
+    const shop = await this.availability.shopBySlugForLogin(slug);
     const now = this.clock.now();
     const recent = await this.prisma.tutorLoginCode.count({
       where: { shopId: shop.id, email, createdAt: { gt: new Date(now.getTime() - 15 * 60_000) } },
@@ -68,7 +72,7 @@ export class TutorAuthService {
   }
 
   async verify(slug: string, email: string, code: string): Promise<TutorSession> {
-    const shop = await this.availability.shopBySlug(slug);
+    const shop = await this.availability.shopBySlugForLogin(slug);
     const now = this.clock.now();
     const stored = await this.prisma.tutorLoginCode.findFirst({
       where: { shopId: shop.id, email, usedAt: null, expiresAt: { gt: now } },
@@ -99,7 +103,7 @@ export class TutorAuthService {
 
   /** Só na loja de demonstração: entra como um tutor de exemplo, sem e-mail. */
   async demoLogin(slug: string): Promise<TutorSession> {
-    const shop = await this.availability.shopBySlug(slug);
+    const shop = await this.availability.shopBySlugForLogin(slug);
     if (!shop.isDemo)
       throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Disponível só na demonstração');
     const client = await this.prisma.client.findFirst({

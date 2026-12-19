@@ -1,0 +1,70 @@
+import type { PERMISSIONS } from "@petsystem/contracts";
+import type { IconName } from "@/components/Icon";
+import { hasCreche } from "@/lib/theme";
+
+export type NavItem = { href: string; label: string; icon: IconName; needs?: keyof typeof PERMISSIONS; clinic?: true };
+
+/** Páginas que existem hoje. Para pet shop e clínica é o menu inteiro; na creche só uma parte. */
+export const NAV: NavItem[] = [
+  { href: "/app/", label: "Painel", icon: "home" },
+  { href: "/app/agenda/", label: "Agenda", icon: "calendar" },
+  { href: "/app/diario/", label: "Diário", icon: "camera" },
+  { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },
+  { href: "/app/vender/", label: "Vender", icon: "cart" },
+  { href: "/app/vendas/", label: "Vendas", icon: "receipt" },
+  { href: "/app/clientes/", label: "Clientes e pets", icon: "paw" },
+  { href: "/app/produtos/", label: "Produtos e serviços", icon: "box" },
+  { href: "/app/equipe/", label: "Equipe", icon: "badge" },
+  { href: "/app/marketing/", label: "Marketing", icon: "sparkle" },
+  { href: "/app/atendimento/", label: "Atendimento", icon: "chat", needs: "manageShop" },
+  { href: "/app/relatorios/", label: "Relatórios", icon: "chart", needs: "manageShop" },
+  { href: "/app/configuracoes/", label: "Configurações", icon: "settings" },
+];
+
+/**
+ * Menu da creche (PET-61, refinamento do PET-55): sete itens à vista, o resto em grupos que abrem e
+ * fecham, com o grupo da área atual sempre aberto. Vender, Clínica e as áreas sem tela (Serviços e
+ * preços, Pacotes, Vagas, Vacinas, Marca, Permissões) saem do menu — as rotas continuam existindo e
+ * cada item volta ao menu no card que entregar a tela correspondente.
+ */
+const CRECHE_TOP_HREFS = [
+  "/app/",
+  "/app/agenda/",
+  "/app/vendas/",
+  "/app/clientes/",
+  "/app/produtos/",
+  "/app/equipe/",
+  "/app/relatorios/",
+];
+const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
+  { title: "Creche", hrefs: ["/app/diario/"] },
+  { title: "Administração", hrefs: ["/app/atendimento/", "/app/marketing/", "/app/configuracoes/"] },
+];
+/** Limite do critério: itens à vista com todos os grupos fechados. */
+export const CRECHE_MAX_VISIBLE = 7;
+
+export type CrecheGroup = { title: string; items: NavItem[] };
+export type Menu =
+  | { creche: false; items: NavItem[] }
+  | { creche: true; top: NavItem[]; groups: CrecheGroup[] };
+
+/** Páginas atuais visíveis para este usuário, com as permissões e os tipos de negócio de hoje. */
+export function visibleNav(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): NavItem[] {
+  return NAV.filter((n) => (!n.needs || can(n.needs)) && (!n.clinic || businessTypes.includes("clinica")));
+}
+
+/**
+ * Menu por tipo de negócio. Com creche: itens do topo e grupos, só com páginas que funcionam e com
+ * permissão. Sem creche: o menu de sempre, igual ao de hoje.
+ */
+export function menuFor(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): Menu {
+  const items = visibleNav(businessTypes, can);
+  if (!hasCreche(businessTypes)) return { creche: false, items };
+  const byHref = new Map(items.map((i) => [i.href, i]));
+  const pick = (hrefs: readonly string[]) => hrefs.map((h) => byHref.get(h)).filter((i): i is NavItem => !!i);
+  return {
+    creche: true,
+    top: pick(CRECHE_TOP_HREFS),
+    groups: CRECHE_GROUP_HREFS.map((g) => ({ title: g.title, items: pick(g.hrefs) })),
+  };
+}

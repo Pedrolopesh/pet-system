@@ -130,6 +130,28 @@ enum MarketingPostStatus {
   publicado
 }
 
+/// Canal da conversa do atendimento: portal (V1), e-mail (PET-14b) e WhatsApp (entrega 3).
+enum SupportChannel {
+  portal
+  email
+  whatsapp
+}
+
+/// Quem escreveu a mensagem: o tutor, o agente IA ou a creche (dono/gerente).
+enum SupportSender {
+  tutor
+  agente
+  creche
+}
+
+/// mensagem: pergunta do tutor ou resposta da creche; resposta: do agente (conta no teto);
+/// acuse: o recado fixo quando o agente não responde.
+enum SupportKind {
+  mensagem
+  resposta
+  acuse
+}
+
 model Shop {
   id                 String         @id @default(uuid()) @db.Uuid
   name               String         @db.VarChar(80)
@@ -157,25 +179,38 @@ model Shop {
   logoUrl            String?        @map("logo_url") @db.VarChar(500)
   coverUrl           String?        @map("cover_url") @db.VarChar(500)
   brandColor         String?        @map("brand_color") @db.VarChar(7)
-  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  /// Vagas de creche por dia, de hospedagem por noite e lugares de transporte por dia (null = sem limite)
+  daycareCapacity    Int?           @map("daycare_capacity")
+  boardingCapacity   Int?           @map("boarding_capacity")
+  transportSeats     Int?           @map("transport_seats")
+  createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
 
-  users        User[]
-  products     Product[]
-  clients      Client[]
-  employees    Employee[]
-  sales        Sale[]
-  notes        Note[]
-  movements    StockMovement[]
-  appointments Appointment[]
-  invites      Invite[]
-  records      MedicalRecord[]
-  vaccinations Vaccination[]
-  tutorCodes   TutorLoginCode[]
-  notices      ShopNotice[]
+  users               User[]
+  products            Product[]
+  clients             Client[]
+  employees           Employee[]
+  sales               Sale[]
+  notes               Note[]
+  movements           StockMovement[]
+  appointments        Appointment[]
+  invites             Invite[]
+  records             MedicalRecord[]
+  vaccinations        Vaccination[]
+  tutorCodes          TutorLoginCode[]
+  capacityExceptions  CapacityException[]
+  notices             ShopNotice[]
   notificationItems   NotificationItem[]
   notificationEvents  NotificationEvent[]
   notificationOutbox  NotificationOutbox[]
-  marketingPosts      MarketingPost[]
+  marketingPosts       MarketingPost[]
+  diaryPosts           DiaryPost[]
+  diaryPostPets         DiaryPostPet[]
+  calendarItems         CalendarItem[]
+  mediaSettings        ShopMediaSettings?
+  instagramConnection  InstagramConnection?
+  instagramImports     InstagramImport[]
+  supportConversations SupportConversation[]
+  supportMessages      SupportMessage[]
 
   @@map("shops")
 }
@@ -191,10 +226,14 @@ model User {
   createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz
   lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz
 
-  shop          Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  refreshTokens RefreshToken[]
-  records       MedicalRecord[]
-  notices       ShopNotice[]
+  shop               Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  refreshTokens      RefreshToken[]
+  records            MedicalRecord[]
+  notices            ShopNotice[]
+  diaryPosts         DiaryPost[]       @relation("DiaryAuthor")
+  diaryDeleted       DiaryPost[]       @relation("DiaryDeletedBy")
+  instagramMarked    InstagramImport[] @relation("InstagramMarkedBy")
+  instagramDismissed InstagramImport[] @relation("InstagramDismissedBy")
 
   @@map("users")
 }
@@ -241,6 +280,8 @@ model Product {
   validityDays    Int?        @map("validity_days")
   /// Dias por semana do mensal; null = uso livre
   daysPerWeek     Int?        @map("days_per_week")
+  /// Conta vaga de creche (por dia) ou de hospedagem (por noite) na linha do serviço
+  occupiesSlot    Boolean     @default(false) @map("occupies_slot")
   active          Boolean     @default(true)
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz
@@ -279,11 +320,12 @@ model Client {
   notes     String   @default("") @db.VarChar(500)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  shop         Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  pets         Pet[]
-  sales        Sale[]
-  appointments Appointment[]
+  shop              Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  pets              Pet[]
+  sales             Sale[]
+  appointments      Appointment[]
   notificationItems NotificationItem[]
+  supportConversations SupportConversation[]
 
   @@index([shopId, name])
   @@map("clients")
@@ -306,6 +348,7 @@ model Pet {
   appointments Appointment[]
   records      MedicalRecord[]
   vaccinations Vaccination[]
+  diaryLinks   DiaryPostPet[]
 
   @@map("pets")
 }
@@ -384,25 +427,32 @@ model Note {
 
 /// Atendimento agendado (banho, tosa, consulta, vacina, diária de creche...).
 model Appointment {
-  id         String            @id @default(uuid()) @db.Uuid
-  shopId     String            @map("shop_id") @db.Uuid
-  clientId   String            @map("client_id") @db.Uuid
-  petId      String            @map("pet_id") @db.Uuid
+  id             String            @id @default(uuid()) @db.Uuid
+  shopId         String            @map("shop_id") @db.Uuid
+  clientId       String            @map("client_id") @db.Uuid
+  petId          String            @map("pet_id") @db.Uuid
   /// Serviço (produto da categoria "servico"); define preço e duração padrão
-  serviceId  String            @map("service_id") @db.Uuid
+  serviceId      String            @map("service_id") @db.Uuid
   /// Profissional; sem profissional, o horário não bloqueia ninguém
-  employeeId String?           @map("employee_id") @db.Uuid
-  startsAt   DateTime          @map("starts_at") @db.Timestamptz
-  endsAt     DateTime          @map("ends_at") @db.Timestamptz
-  status     AppointmentStatus @default(agendado)
-  source     AppointmentSource @default(balcao)
+  employeeId     String?           @map("employee_id") @db.Uuid
+  startsAt       DateTime          @map("starts_at") @db.Timestamptz
+  endsAt         DateTime          @map("ends_at") @db.Timestamptz
+  status         AppointmentStatus @default(agendado)
+  source         AppointmentSource @default(balcao)
   /// Preço combinado (centavos), copiado do serviço na criação
-  price      Int
-  notes      String            @default("") @db.VarChar(500)
+  price          Int
+  notes          String            @default("") @db.VarChar(500)
   /// Venda que cobrou este atendimento
-  saleId     String?           @map("sale_id") @db.Uuid
-  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  saleId         String?           @map("sale_id") @db.Uuid
+  /// Ocupa lugar no transporte do dia; preço (centavos) do serviço de transporte da loja, gravado na reserva
+  withTransport  Boolean           @default(false) @map("with_transport")
+  transportPrice Int?              @map("transport_price")
+  /// Encaixe acima do limite: quem confirmou (usuário) e quando
+  overCapacity   Boolean           @default(false) @map("over_capacity")
+  overCapacityBy String?           @map("over_capacity_by") @db.Uuid
+  overCapacityAt DateTime?         @map("over_capacity_at") @db.Timestamptz
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
   records MedicalRecord[]
 
@@ -416,6 +466,26 @@ model Appointment {
   @@index([shopId, startsAt])
   @@index([employeeId, startsAt])
   @@map("appointments")
+}
+
+/// Exceção de vagas de um dia (feriado, equipe reduzida, dia sem transporte). Uma por loja e dia.
+/// Campo vazio usa o número fixo da loja; 0 em creche = dia sem creche; 0 em transporte = dia sem transporte.
+model CapacityException {
+  id               String   @id @default(uuid()) @db.Uuid
+  shopId           String   @map("shop_id") @db.Uuid
+  /// Dia local da loja (meia-noite UTC do dia AAAA-MM-DD)
+  day              DateTime @db.Date
+  daycareCapacity  Int?     @map("daycare_capacity")
+  boardingCapacity Int?     @map("boarding_capacity")
+  transportSeats   Int?     @map("transport_seats")
+  note             String   @default("") @db.VarChar(200)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, day])
+  @@map("capacity_exceptions")
 }
 
 /// Convite para entrar na equipe da loja. Só o hash do token fica salvo; vale uma vez.
@@ -509,14 +579,14 @@ model Vaccination {
 
 /// Aviso que a loja manda aos tutores (ex.: "amanhã não tem transporte"). Fica registrado e visível no portal.
 model ShopNotice {
-  id         String    @id @default(uuid()) @db.Uuid
-  shopId     String    @map("shop_id") @db.Uuid
-  text       String    @db.VarChar(300)
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @map("shop_id") @db.Uuid
+  text      String   @db.VarChar(300)
   /// Dia da agenda que o aviso aponta (opcional), no formato AAAA-MM-DD
-  day        String?   @db.VarChar(10)
-  authorId   String    @map("author_id") @db.Uuid
-  sentAt     DateTime  @map("sent_at") @db.Timestamptz
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  day       String?  @db.VarChar(10)
+  authorId  String   @map("author_id") @db.Uuid
+  sentAt    DateTime @map("sent_at") @db.Timestamptz
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   shop   Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
   author User @relation(fields: [authorId], references: [id], onDelete: Restrict)
@@ -570,11 +640,11 @@ model NotificationItem {
 
 /// Evento do catálogo de eventos nomeados da central (contrato entre cards).
 model NotificationEvent {
-  id        String    @id @default(uuid()) @db.Uuid
-  shopId    String    @map("shop_id") @db.Uuid
-  name      String    @db.VarChar(60)
-  itemId    String?   @map("item_id") @db.Uuid
-  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @map("shop_id") @db.Uuid
+  name      String   @db.VarChar(60)
+  itemId    String?  @map("item_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   shop Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
   item NotificationItem? @relation(fields: [itemId], references: [id], onDelete: SetNull)
@@ -651,4 +721,250 @@ model TutorLoginCode {
 
   @@index([shopId, email, createdAt])
   @@map("tutor_login_codes")
+}
+
+/// Limites de mídia do diário por creche (PET-12). Sem linha, valem os padrões (10 MB foto, 100 MB vídeo, 5 por post). Quem ajusta é a We Tech, direto no banco
+model ShopMediaSettings {
+  shopId        String   @id @map("shop_id") @db.Uuid
+  maxPhotoBytes Int      @default(10485760) @map("max_photo_bytes")
+  maxVideoBytes Int      @default(104857600) @map("max_video_bytes")
+  maxPerPost    Int      @default(5) @map("max_per_post")
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@map("shop_media_settings")
+}
+
+/// Origem do post do diário (PET-13): a creche subiu (manual) ou veio da fila do Instagram
+enum DiaryOrigin {
+  manual
+  instagram
+}
+
+/// Post do diário: fotos e vídeos do dia com os pets marcados (PET-12). Apagar é lógico: o post some do diário, guarda quem apagou e quando, e os arquivos saem do R2 em seguida (purged_at marca o fim)
+model DiaryPost {
+  id          String      @id @default(uuid()) @db.Uuid
+  shopId      String      @map("shop_id") @db.Uuid
+  authorId    String      @map("author_id") @db.Uuid
+  /// Dia do diário (AAAA-MM-DD, fuso da loja)
+  day         String      @db.VarChar(10)
+  caption     String      @default("") @db.VarChar(300)
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  deletedAt   DateTime?   @map("deleted_at") @db.Timestamptz
+  deletedById String?     @map("deleted_by_id") @db.Uuid
+  /// Quando os arquivos do R2 foram apagados (null enquanto falta apagar)
+  purgedAt    DateTime?   @map("purged_at") @db.Timestamptz
+  /// Origem do post (PET-13); posts antigos são manuais
+  origin      DiaryOrigin @default(manual) @map("origin")
+
+  shop      Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  author    User              @relation("DiaryAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  deletedBy User?             @relation("DiaryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  media     DiaryMedia[]
+  pets      DiaryPostPet[]
+  imports   InstagramImport[]
+
+  @@index([shopId, createdAt])
+  @@index([deletedAt, purgedAt])
+  @@map("diary_posts")
+}
+
+/// Uma foto ou vídeo do post. O banco guarda só a URL e a chave do objeto no R2
+model DiaryMedia {
+  id          String   @id @default(uuid()) @db.Uuid
+  postId      String   @map("post_id") @db.Uuid
+  /// foto ou video
+  kind        String   @db.VarChar(5)
+  /// Chave do objeto no bucket: shops/{shopId}/diary/...
+  objectKey   String   @map("object_key") @db.VarChar(300)
+  url         String   @db.VarChar(500)
+  contentType String   @map("content_type") @db.VarChar(40)
+  sizeBytes   Int      @map("size_bytes")
+  position    Int
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  post DiaryPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, position])
+  @@map("diary_media")
+}
+
+/// Vínculo post x pet (um post pode marcar vários pets sem duplicar a mídia)
+model DiaryPostPet {
+  postId String @map("post_id") @db.Uuid
+  petId  String @map("pet_id") @db.Uuid
+  shopId String @map("shop_id") @db.Uuid
+
+  post DiaryPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  pet  Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
+  shop Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@id([postId, petId])
+  @@index([petId])
+  @@index([shopId])
+  @@map("diary_post_pets")
+}
+
+/// Tipo do item do calendário da creche (PET-43)
+enum CalendarKind {
+  sem_creche
+  sem_transporte
+  evento
+}
+
+/// Item do calendário compartilhado da creche. Datas são dias da loja (AAAA-MM-DD); end_day vazio = um dia só. Remover é lógico: preenche removed_at
+model CalendarItem {
+  id          String       @id @default(uuid()) @db.Uuid
+  shopId      String       @map("shop_id") @db.Uuid
+  kind        CalendarKind
+  startDay    String       @map("start_day") @db.VarChar(10)
+  endDay      String?      @map("end_day") @db.VarChar(10)
+  /// Só o evento tem título e descrição
+  title       String?      @db.VarChar(80)
+  description String?      @db.VarChar(500)
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+  removedAt   DateTime?    @map("removed_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, startDay])
+  @@map("calendar_items")
+}
+
+/// Estado da conexão da creche com a conta Business do Instagram (PET-13). Uma linha por loja.
+/// O access token fica só aqui (no banco da API) e nunca sai por rota nem aparece na tela
+model InstagramConnection {
+  id              String         @id @default(uuid()) @db.Uuid
+  shopId          String         @unique @map("shop_id") @db.Uuid
+  /// Id da conta Business na Meta
+  igUserId        String         @map("ig_user_id") @db.VarChar(64)
+  /// Username da conta na Meta
+  username        String         @db.VarChar(64)
+  /// Token de acesso da conexão; só o banco guarda
+  accessToken     String         @map("access_token") @db.Text
+  state           InstagramState @default(aguardando_aprovacao)
+  /// Intervalo de busca desta creche, em minutos (configuração por loja; padrão 120)
+  intervalMinutes Int            @default(120) @map("interval_minutes")
+  /// Quando a busca rodou por último (null = nunca)
+  lastSyncAt      DateTime?      @map("last_sync_at") @db.Timestamptz
+  /// Última falha de busca, se houve (texto curto, sem token)
+  lastSyncError   String?        @map("last_sync_error") @db.VarChar(300)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop    Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  imports InstagramImport[]
+
+  @@map("instagram_connections")
+}
+
+/// Estados possíveis da conexão do Instagram
+enum InstagramState {
+  desconectada
+  aguardando_aprovacao
+  ativa
+  /// A busca falhou (token expirado ou erro da Meta); a busca para até a dona reconectar
+  erro
+}
+
+/// Item importado do Instagram, ainda sem post no diário: a fila "para marcar" (PET-13).
+/// Um único registro por id externo (external_id) por loja; a mídia já está no R2 da loja
+model InstagramImport {
+  id            String            @id @default(uuid()) @db.Uuid
+  shopId        String            @map("shop_id") @db.Uuid
+  connectionId  String            @map("connection_id") @db.Uuid
+  /// post (feed) ou story
+  kind          InstagramItemKind
+  /// Id do item na Meta; único por loja
+  externalId    String            @map("external_id") @db.VarChar(64)
+  permalink     String?           @db.VarChar(500)
+  caption       String            @default("") @db.VarChar(2200)
+  /// Quando foi publicado na Meta (null se a Meta não informou)
+  publishedAt   DateTime?         @map("published_at") @db.Timestamptz
+  importedAt    DateTime          @default(now()) @map("imported_at") @db.Timestamptz
+  /// Pet marcado quando a creche marcou o item; o post nasce no diário com origin = instagram
+  postId        String?           @map("post_id") @db.Uuid
+  markedById    String?           @map("marked_by_id") @db.Uuid
+  markedAt      DateTime?         @map("marked_at") @db.Timestamptz
+  /// Descartado pela creche (não marcado): some da fila e do diário
+  dismissedAt   DateTime?         @map("dismissed_at") @db.Timestamptz
+  dismissedById String?           @map("dismissed_by_id") @db.Uuid
+
+  shop        Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  connection  InstagramConnection   @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  post        DiaryPost?            @relation(fields: [postId], references: [id], onDelete: SetNull)
+  markedBy    User?                 @relation("InstagramMarkedBy", fields: [markedById], references: [id], onDelete: SetNull)
+  dismissedBy User?                 @relation("InstagramDismissedBy", fields: [dismissedById], references: [id], onDelete: SetNull)
+  media       InstagramImportMedia?
+
+  @@unique([shopId, externalId])
+  @@index([shopId, importedAt])
+  @@map("instagram_imports")
+}
+
+/// Tipo do item importado do Instagram
+enum InstagramItemKind {
+  post
+  story
+}
+
+/// A mídia do item importado: já baixada para o bucket do R2 da loja (a URL do CDN da Meta expira)
+model InstagramImportMedia {
+  id          String   @id @default(uuid()) @db.Uuid
+  importId    String   @unique @map("import_id") @db.Uuid
+  /// foto ou video
+  kind        String   @db.VarChar(5)
+  /// Chave do objeto no bucket: shops/{shopId}/diary/instagram/...
+  objectKey   String   @map("object_key") @db.VarChar(300)
+  url         String   @db.VarChar(500)
+  contentType String   @map("content_type") @db.VarChar(40)
+  sizeBytes   Int      @map("size_bytes")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  import InstagramImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@map("instagram_import_media")
+}
+
+/// Conversa do atendimento ("Fale com a creche") entre a loja e um tutor do portal.
+/// Uma conversa por tutor e canal; apaga junto com a loja e com a conta do tutor.
+model SupportConversation {
+  id        String  @id @default(uuid()) @db.Uuid
+  shopId    String  @map("shop_id") @db.Uuid
+  /// Cliente do tutor quando ele tem cadastro; senão, a conversa fica pelo e-mail do token.
+  clientId  String? @map("client_id") @db.Uuid
+  tutorEmail String @map("tutor_email") @db.VarChar(254)
+  canal     SupportChannel @default(portal)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  lastMessageAt DateTime @map("last_message_at") @db.Timestamptz
+
+  shop     Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client   Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  messages SupportMessage[]
+
+  @@unique([shopId, tutorEmail, canal])
+  @@index([shopId, lastMessageAt])
+  @@index([clientId])
+  @@map("support_conversations")
+}
+
+/// Mensagem da conversa. `needsReply` marca o que espera resposta da creche (a fila do gestor).
+model SupportMessage {
+  id             String        @id @default(uuid()) @db.Uuid
+  conversationId String        @map("conversation_id") @db.Uuid
+  shopId         String        @map("shop_id") @db.Uuid
+  sender         SupportSender
+  kind           SupportKind   @default(mensagem)
+  body           String        @db.VarChar(2000)
+  needsReply     Boolean       @default(false) @map("needs_reply")
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  conversation SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  shop         Shop                @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([shopId, sender, kind, createdAt])
+  @@map("support_messages")
 }

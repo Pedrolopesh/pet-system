@@ -50,12 +50,34 @@ const envSchema = z.object({
       .optional(),
   ),
   /**
+   * Bucket das fotos e vídeos do diário (PET-12). Usa a mesma conta e as mesmas chaves do R2 acima
+   * (R2_ENDPOINT, R2_ACCESS_KEY_ID e R2_SECRET_ACCESS_KEY); só o bucket e o endereço público mudam.
+   * Sem estas duas, o envio de mídia responde 503.
+   */
+  R2_MEDIA_BUCKET: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  R2_MEDIA_PUBLIC_URL: z.preprocess(
+    emptyToUndefined,
+    z
+      .url()
+      .transform((url) => url.replace(/\/+$/, ''))
+      .optional(),
+  ),
+  /**
    * Push do app do tutor (web-push). A chave pública vai no env; a chave privada vem do cofre
    * de segredos (OpenBao), nunca do repositório. Sem as duas, o push fica desligado com um
    * aviso no log: a central segue por e-mail.
    */
   VAPID_PUBLIC_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   VAPID_PRIVATE_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /**
+   * Agente de modelo do atendimento "Fale com a creche" (PET-14). Adaptador genérico de API de
+   * modelo por token: URL e chave andam juntas e vêm do cofre (OpenBao), nunca do repositório.
+   * Sem as duas, o agente é pulado: o tutor recebe o acuse fixo e a mensagem vai para a fila.
+   */
+  SUPPORT_AGENT_API_URL: z.preprocess(emptyToUndefined, z.url().optional()),
+  SUPPORT_AGENT_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /** Nome do modelo no provedor; padrão do adaptador quando vazio. */
+  SUPPORT_AGENT_MODEL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
 });
 
 const R2_KEYS = [
@@ -83,6 +105,30 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const missing = R2_KEYS.filter((key) => !result.data[key]);
   if (missing.length > 0 && missing.length < R2_KEYS.length) {
     throw new Error(`Ambiente inválido: faltam ${missing.join(', ')} para o R2`);
+  }
+  // O bucket de mídia também vale com as duas variáveis ou nenhuma, e precisa das chaves da conta.
+  const mediaMissing = (['R2_MEDIA_BUCKET', 'R2_MEDIA_PUBLIC_URL'] as const).filter(
+    (key) => !result.data[key],
+  );
+  if (mediaMissing.length === 1) {
+    throw new Error(`Ambiente inválido: faltam ${mediaMissing.join(', ')} para o R2 de mídia`);
+  }
+  if (mediaMissing.length === 0) {
+    const account = (['R2_ENDPOINT', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const).filter(
+      (key) => !result.data[key],
+    );
+    if (account.length > 0) {
+      throw new Error(`Ambiente inválido: faltam ${account.join(', ')} para o R2 de mídia`);
+    }
+  }
+  // O agente de atendimento vale com a URL e a chave juntas ou sem nenhuma: só a chave não liga nada.
+  const agentMissing = (['SUPPORT_AGENT_API_URL', 'SUPPORT_AGENT_API_KEY'] as const).filter(
+    (key) => !result.data[key],
+  );
+  if (agentMissing.length === 1) {
+    throw new Error(
+      `Ambiente inválido: faltam ${agentMissing.join(', ')} para o agente de atendimento`,
+    );
   }
   return result.data;
 }

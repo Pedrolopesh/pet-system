@@ -1,0 +1,114 @@
+import { z } from 'zod';
+
+import type { DiaryOrigin } from './instagram.js';
+
+/**
+ * Fotos e vídeos do pet (PET-12): a creche sobe as mídias do dia, marca os pets e o tutor vê no portal.
+ * Os limites abaixo são os padrões; cada creche pode ter os seus (tabela de configuração por loja).
+ */
+const MEGABYTE = 1024 * 1024;
+
+export const DIARY_DEFAULT_LIMITS = {
+  maxPhotoBytes: 10 * MEGABYTE,
+  maxVideoBytes: 100 * MEGABYTE,
+  maxPerPost: 5,
+} as const;
+
+/** Teto técnico do envio, acima de qualquer configuração por loja. */
+export const DIARY_HARD_MAX_FILE_BYTES = 500 * MEGABYTE;
+export const DIARY_HARD_MAX_FILES = 20;
+
+export const DIARY_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
+export const DIARY_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'] as const;
+
+export const DIARY_MEDIA_KINDS = ['foto', 'video'] as const;
+export type DiaryMediaKind = (typeof DIARY_MEDIA_KINDS)[number];
+
+export type DiaryLimits = { maxPhotoBytes: number; maxVideoBytes: number; maxPerPost: number };
+
+/** Campos de texto do envio (o multipart manda tudo como texto; petIds vem como lista JSON). */
+export const diaryPostInputSchema = z.object({
+  petIds: z.array(z.uuid()).min(1, 'Marque pelo menos um pet').max(30),
+  caption: z.string().trim().max(300).default(''),
+});
+export type DiaryPostInput = z.infer<typeof diaryPostInputSchema>;
+
+export type DiaryMedia = {
+  id: string;
+  kind: DiaryMediaKind;
+  url: string;
+  contentType: string;
+  sizeBytes: number;
+};
+
+export type DiaryPostPet = { id: string; name: string };
+
+/**
+ * Post como a creche vê: com todos os pets marcados e quem subiu. `origin` é a origem do post
+ * (PET-13): "manual" quando a creche subiu, "instagram" quando veio da fila do Instagram.
+ */
+export type DiaryPost = {
+  id: string;
+  /** Dia do diário (AAAA-MM-DD, fuso da loja). */
+  day: string;
+  caption: string;
+  createdAt: string;
+  author: string;
+  /** Origem do post: subido pela creche ou importado do Instagram. */
+  origin: DiaryOrigin;
+  pets: DiaryPostPet[];
+  media: DiaryMedia[];
+};
+
+/** Post como o tutor vê: só os pets dele. */
+export type TutorDiaryPost = {
+  id: string;
+  day: string;
+  caption: string;
+  createdAt: string;
+  /** Origem do post (PET-13): manual ou instagram. */
+  origin: DiaryOrigin;
+  pets: DiaryPostPet[];
+  media: DiaryMedia[];
+};
+
+export type DiarySettings = { limits: DiaryLimits; available: boolean };
+
+/** Texto do limite, igual na API e no app: 10 MB, 1,5 MB. */
+export const formatBytes = (bytes: number): string =>
+  bytes % MEGABYTE === 0
+    ? `${bytes / MEGABYTE} MB`
+    : `${(bytes / MEGABYTE).toFixed(1).replace('.', ',')} MB`;
+
+/**
+ * Confere quantidade e tamanho dos arquivos contra os limites da creche. Devolve a primeira
+ * mensagem de recusa (em português, com o limite), ou null se tudo cabe. A API e o app usam a mesma.
+ */
+export function checkDiaryLimits(
+  files: { size: number; contentType: string }[],
+  limits: DiaryLimits,
+): string | null {
+  if (files.length === 0) return 'Envie pelo menos uma foto ou vídeo';
+  if (files.length > limits.maxPerPost) {
+    return `Cada post pode ter no máximo ${limits.maxPerPost} mídias`;
+  }
+  for (const file of files) {
+    const kind = diaryKindOf(file.contentType);
+    if (!kind) return 'Só fotos (JPG, PNG, WebP ou GIF) e vídeos (MP4, MOV ou WebM) são aceitos';
+    if (kind === 'foto' && file.size > limits.maxPhotoBytes) {
+      return `Cada foto pode ter no máximo ${formatBytes(limits.maxPhotoBytes)}`;
+    }
+    if (kind === 'video' && file.size > limits.maxVideoBytes) {
+      return `Cada vídeo pode ter no máximo ${formatBytes(limits.maxVideoBytes)}`;
+    }
+  }
+  return null;
+}
+
+/** Tipo da mídia pelo content-type, ou null se não for aceito. */
+export const diaryKindOf = (contentType: string): DiaryMediaKind | null =>
+  (DIARY_PHOTO_TYPES as readonly string[]).includes(contentType)
+    ? 'foto'
+    : (DIARY_VIDEO_TYPES as readonly string[]).includes(contentType)
+      ? 'video'
+      : null;

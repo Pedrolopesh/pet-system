@@ -20,6 +20,12 @@ export const ERROR_CODES = {
   DEMO_READ_ONLY: 'DEMO_READ_ONLY',
   /** O profissional já tem atendimento nesse horário. */
   SLOT_TAKEN: 'SLOT_TAKEN',
+  /** Sem vaga de creche ou hospedagem no dia (details.conflicts traz o aviso, ex.: "21/20"). */
+  CAPACITY_FULL: 'CAPACITY_FULL',
+  /** Sem lugar no transporte do dia. */
+  TRANSPORT_FULL: 'TRANSPORT_FULL',
+  /** Já existe exceção de vagas para esse dia. */
+  EXCEPTION_EXISTS: 'EXCEPTION_EXISTS',
   /** Mudança de status fora do fluxo (ex.: concluído → agendado). */
   INVALID_STATUS: 'INVALID_STATUS',
   /** O plano atual não permite (limite de usuários, profissionais ou recurso do Pro). */
@@ -35,12 +41,16 @@ export const ERROR_CODES = {
   /** Fora do prazo da loja (antecedência para agendar ou cancelar). */
   TOO_LATE: 'TOO_LATE',
   SLUG_TAKEN: 'SLUG_TAKEN',
+  /** A ação exige confirmação (apagar um cliente com conversas no atendimento). */
+  CONFIRM_REQUIRED: 'CONFIRM_REQUIRED',
   /** Imagem da marca recusada: maior que 30 MB ou fora de JPG, PNG e WebP. */
   INVALID_IMAGE: 'INVALID_IMAGE',
   /** O armazenamento de imagens (R2) não respondeu ou não está configurado. */
   STORAGE_UNAVAILABLE: 'STORAGE_UNAVAILABLE',
   /** Push do app do tutor desligado: sem chave VAPID configurada. */
   PUSH_UNAVAILABLE: 'PUSH_UNAVAILABLE',
+  /** Mídia do diário recusada: tipo, tamanho ou quantidade fora do limite da creche. */
+  INVALID_MEDIA: 'INVALID_MEDIA',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 

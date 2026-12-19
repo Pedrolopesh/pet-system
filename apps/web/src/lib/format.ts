@@ -1,4 +1,15 @@
-export { brl } from "@petsystem/contracts";
+import { brl } from "@petsystem/contracts";
+
+export { brl };
+
+/**
+ * Valor de dinheiro em um KPI (PET-65): o separador entre "R$" e o número (NBSP ou espaço
+ * estreito do Intl) vira inseparável, para o valor ficar em uma linha na menor largura
+ * suportada (1024 px).
+ */
+export function kpiBrl(cents: number): string {
+  return brl(cents).replace(/[\u00a0\u202f ]/g, "\u00a0");
+}
 
 const DATE = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" });
 const DATETIME = new Intl.DateTimeFormat("pt-BR", {

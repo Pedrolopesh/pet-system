@@ -1,22 +1,24 @@
 "use client";
 
-import type { Appointment, Dashboard, Note, TutorNotice } from "@petsystem/contracts";
+import type { Appointment, Dashboard, DueVaccine, Note, TutorNotice } from "@petsystem/contracts";
 import { LABELS, NOTE_PRIORITIES } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { GettingStarted } from "@/components/app/GettingStarted";
+import { PageHeader, useLayout } from "@/components/app/PageHeader";
 import { BarChart } from "@/components/BarChart";
 import { Icon } from "@/components/Icon";
 import { Avatar, EmptyState, Skeletons, StatCard } from "@/components/ui";
-import { agendaApi, noticesApi, notesApi, reportsApi } from "@/lib/api";
+import { agendaApi, clinicApi, noticesApi, notesApi, reportsApi } from "@/lib/api";
 import { brDate } from "@/lib/clinic";
 import { toDay } from "@/lib/dates";
-import { brl, when } from "@/lib/format";
+import { brl, kpiBrl, when } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const LONG_DATE = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
 function TutorNoticeCard() {
   const toast = useToast();
@@ -79,13 +81,18 @@ function TutorNoticeCard() {
 
 export default function DashboardPage() {
   const { me } = useSession();
+  const layout = useLayout();
+  const creche = layout === "creche";
   const toast = useToast();
   const [data, setData] = useState<Dashboard | null>(null);
   const [today, setToday] = useState<Appointment[] | null>(null);
+  const [due, setDue] = useState<DueVaccine[] | null>(null);
   const [notes, setNotes] = useState<Note[]>([]);
   const [text, setText] = useState("");
   const [priority, setPriority] = useState<Note["priority"]>("normal");
   const [error, setError] = useState("");
+  /** "Ver mais" do painel da creche: receita de 14 dias e aviso aos tutores (PET-55). */
+  const [more, setMore] = useState(false);
   const [now] = useState(() => Date.now());
 
   useEffect(() => {
@@ -93,16 +100,22 @@ export default function DashboardPage() {
       ([d, n, a]) => {
         setData(d);
         setNotes(n);
-        setToday(a.filter((x) => x.status !== "cancelado"));
+        setToday(a);
       },
       (e) => setError(friendly(e)),
     );
   }, []);
+  useEffect(() => {
+    if (!creche) return;
+    clinicApi.due(30).then(setDue, () => setDue(null));
+  }, [creche]);
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
-  const upcoming = today?.filter((a) => new Date(a.endsAt).getTime() >= now && a.status !== "concluido" && a.status !== "faltou") ?? [];
-  const inShop = today?.filter((a) => a.status === "em_atendimento" || a.status === "pronto").length ?? 0;
+  const open = today?.filter((a) => a.status !== "cancelado") ?? [];
+  const upcoming = open.filter((a) => new Date(a.endsAt).getTime() >= now && a.status !== "concluido" && a.status !== "faltou");
+  const inShop = open.filter((a) => a.status === "em_atendimento" || a.status === "pronto").length;
+  const overdue = due?.filter((d) => d.overdue).length;
 
   async function addNote(e: FormEvent) {
     e.preventDefault();
@@ -134,25 +147,47 @@ export default function DashboardPage() {
     }
   }
 
+  const revenueChart = (
+    <section className="card panel chart-panel rise" style={{ ["--i" as string]: 4 }}>
+      <header><h3>Receita dos últimos 14 dias</h3></header>
+      {data ? <BarChart points={data.last14Days} height={180} /> : <div className="skeleton" style={{ height: 230 }} />}
+    </section>
+  );
+  const tutorNotice = (me?.user.role === "dono" || me?.user.role === "gerente") && <TutorNoticeCard />;
+
   return (
     <div className="dash">
-      <section className="hello rise">
-        <h2>{greeting}, {me?.user.name.split(" ")[0]}!</h2>
-        <p className="muted">Este é o resumo de {me?.shop.name}.</p>
-      </section>
+      {creche ? (
+        <PageHeader title={`${greeting}, ${me?.user.name.split(" ")[0]}`} subtitle={LONG_DATE.format(new Date(now))} />
+      ) : (
+        <section className="hello rise">
+          <h2>{greeting}, {me?.user.name.split(" ")[0]}!</h2>
+          <p className="muted">Este é o resumo de {me?.shop.name}.</p>
+        </section>
+      )}
       {error && <p className="error">{error}</p>}
       <GettingStarted />
 
       <div className="stats">
         {data && today ? (
-          <>
-            <StatCard index={0} icon="calendar" label="Atendimentos hoje" value={String(today.length)} hint={inShop ? `${inShop} na loja agora` : `${upcoming.length} ainda por vir`} />
-            <StatCard index={1} icon="cart" tone="ok" label="Vendas hoje" value={brl(data.today.revenue)} hint={`${data.today.sales} ${data.today.sales === 1 ? "venda" : "vendas"}`} />
-            <StatCard index={2} icon="chart" tone="info" label="Receita no mês" value={brl(data.month.revenue)} hint={`ticket médio ${brl(data.month.averageTicket)}`} />
-            <StatCard index={3} icon="alert" tone="sun" label="Estoque baixo" value={String(data.lowStock.length)} hint={data.lowStock.length ? "produtos para repor" : "tudo em dia"} />
-          </>
+          creche ? (
+            /* PET-61: dois números, um de cada fonte. "Atendimentos hoje" vem da agenda e é o
+               destaque; "Vacinas em dia" vem de /v1/vaccinations/due?days=30 e fica menor. O cartão
+               de diárias e o de vagas esperam a tela que os entrega (PET-3, PET-4 e PET-5). */
+            <>
+              <StatCard lead index={0} icon="calendar" label="Atendimentos hoje" value={String(open.length)} hint={inShop ? `${inShop} na loja agora` : `${upcoming.length} ainda por vir`} />
+              <StatCard index={1} icon="stethoscope" tone="ok" label="Vacinas em dia" value={due ? String(due.length) : "—"} hint={due ? (overdue ? `${overdue} ${overdue === 1 ? "vencida" : "vencidas"}` : "nenhuma vencida") : "próximos 30 dias"} />
+            </>
+          ) : (
+            <>
+              <StatCard index={0} icon="calendar" label="Atendimentos hoje" value={String(open.length)} hint={inShop ? `${inShop} na loja agora` : `${upcoming.length} ainda por vir`} />
+              <StatCard index={1} icon="cart" tone="ok" label="Vendas hoje" value={kpiBrl(data.today.revenue)} hint={`${data.today.sales} ${data.today.sales === 1 ? "venda" : "vendas"}`} />
+              <StatCard index={2} icon="chart" tone="info" label="Receita no mês" value={kpiBrl(data.month.revenue)} hint={`ticket médio ${brl(data.month.averageTicket)}`} />
+              <StatCard index={3} icon="alert" tone="sun" label="Estoque baixo" value={String(data.lowStock.length)} hint={data.lowStock.length ? "produtos para repor" : "tudo em dia"} />
+            </>
+          )
         ) : (
-          <Skeletons count={4} height={142} />
+          <Skeletons count={creche ? 2 : 4} height={142} />
         )}
       </div>
 
@@ -211,57 +246,74 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="card panel chart-panel rise" style={{ ["--i" as string]: 4 }}>
-          <header><h3>Receita dos últimos 14 dias</h3></header>
-          {data ? <BarChart points={data.last14Days} height={180} /> : <div className="skeleton" style={{ height: 230 }} />}
-        </section>
+        {!creche && revenueChart}
+        {!creche && tutorNotice}
 
-        {(me?.user.role === "dono" || me?.user.role === "gerente") && <TutorNoticeCard />}
+        {/* PET-65: estoque é fora do escopo da V1 (critério 5): os blocos de produto saem do
+            painel da creche, com a mesma trava !creche de receita e avisos. Estoque continua
+            em /app/produtos/. */}
+        {!creche && (
+          <section className="card panel rise" style={{ ["--i" as string]: 5 }}>
+            <header>
+              <h3>Repor estoque</h3>
+              <Link className="btn sm quiet" href="/app/produtos/?baixo=1">Ver todos</Link>
+            </header>
+            {data?.lowStock.length ? (
+              <ul className="low">
+                {data.lowStock.slice(0, 5).map((p) => (
+                  <li key={p.id}>
+                    <span className="name">{p.name}</span>
+                    <span className={`badge ${p.stock === 0 ? "danger" : "warn"}`}>{p.stock} / mín. {p.minStock}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : data ? (
+              <EmptyState icon="check" title="Estoque em dia" text="Nenhum produto abaixo do mínimo." />
+            ) : null}
+          </section>
+        )}
 
-        <section className="card panel rise" style={{ ["--i" as string]: 5 }}>
-          <header>
-            <h3>Repor estoque</h3>
-            <Link className="btn sm quiet" href="/app/produtos/?baixo=1">Ver todos</Link>
-          </header>
-          {data?.lowStock.length ? (
-            <ul className="low">
-              {data.lowStock.slice(0, 5).map((p) => (
-                <li key={p.id}>
-                  <span className="name">{p.name}</span>
-                  <span className={`badge ${p.stock === 0 ? "danger" : "warn"}`}>{p.stock} / mín. {p.minStock}</span>
-                </li>
-              ))}
-            </ul>
-          ) : data ? (
-            <EmptyState icon="check" title="Estoque em dia" text="Nenhum produto abaixo do mínimo." />
-          ) : null}
-        </section>
-
-        <section className="card panel rise wide-panel" style={{ ["--i" as string]: 6 }}>
-          <header>
-            <h3>Últimas vendas</h3>
-            <Link className="btn sm quiet" href="/app/vendas/">Ver todas</Link>
-          </header>
-          {data?.recentSales.length ? (
-            <ul className="sales-list">
-              {data.recentSales.map((s) => (
-                <li key={s.id}>
-                  <Avatar name={s.client?.name ?? "Cliente avulso"} size={34} />
-                  <div className="who">
-                    <strong>{s.client?.name ?? "Cliente avulso"}</strong>
-                    <small>#{s.number} · {when(s.at)} · {LABELS.payment[s.payment]}</small>
-                  </div>
-                  <strong className="num">{brl(s.total)}</strong>
-                </li>
-              ))}
-            </ul>
-          ) : data ? (
-            <EmptyState icon="cart" title="Nenhuma venda ainda" text="As vendas aparecem aqui assim que você fechar a primeira.">
-              <Link className="btn sm" href="/app/vender/">Fazer uma venda</Link>
-            </EmptyState>
-          ) : null}
-        </section>
+        {!creche && (
+          <section className="card panel rise wide-panel" style={{ ["--i" as string]: 6 }}>
+            <header>
+              <h3>Últimas vendas</h3>
+              <Link className="btn sm quiet" href="/app/vendas/">Ver todas</Link>
+            </header>
+            {data?.recentSales.length ? (
+              <ul className="sales-list">
+                {data.recentSales.map((s) => (
+                  <li key={s.id}>
+                    <Avatar name={s.client?.name ?? "Cliente avulso"} size={34} />
+                    <div className="who">
+                      <strong>{s.client?.name ?? "Cliente avulso"}</strong>
+                      <small>#{s.number} · {when(s.at)} · {LABELS.payment[s.payment]}</small>
+                    </div>
+                    <strong className="num">{brl(s.total)}</strong>
+                  </li>
+                ))}
+              </ul>
+            ) : data ? (
+              <EmptyState icon="cart" title="Nenhuma venda ainda" text="As vendas aparecem aqui assim que você fechar a primeira.">
+                <Link className="btn sm" href="/app/vender/">Fazer uma venda</Link>
+              </EmptyState>
+            ) : null}
+          </section>
+        )}
       </div>
+
+      {creche && (
+        <div className="more-panel">
+          {more ? (
+            <>
+              {revenueChart}
+              {tutorNotice}
+              <button type="button" className="btn quiet" aria-expanded onClick={() => setMore(false)}>Ver menos</button>
+            </>
+          ) : (
+            <button type="button" className="btn quiet more-toggle" aria-expanded={false} onClick={() => setMore(true)}>Ver mais</button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,35 +1,36 @@
 "use client";
 
-import { PERMISSIONS } from "@petsystem/contracts";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Icon, type IconName } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
+import { menuFor, NAV, type NavItem } from "@/lib/menu";
+import { CTD_THEME } from "@/lib/theme";
 import { useSession } from "@/lib/session";
-
-type NavItem = { href: string; label: string; icon: IconName; needs?: keyof typeof PERMISSIONS; clinic?: true };
-const NAV: NavItem[] = [
-  { href: "/app/", label: "Painel", icon: "home" },
-  { href: "/app/agenda/", label: "Agenda", icon: "calendar" },
-  { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },
-  { href: "/app/vender/", label: "Vender", icon: "cart" },
-  { href: "/app/vendas/", label: "Vendas", icon: "receipt" },
-  { href: "/app/clientes/", label: "Clientes e pets", icon: "paw" },
-  { href: "/app/produtos/", label: "Produtos e serviços", icon: "box" },
-  { href: "/app/equipe/", label: "Equipe", icon: "badge" },
-  { href: "/app/marketing/", label: "Marketing", icon: "sparkle" },
-  { href: "/app/relatorios/", label: "Relatórios", icon: "chart", needs: "manageShop" },
-  { href: "/app/configuracoes/", label: "Configurações", icon: "settings" },
-];
 
 const TITLES: Record<string, string> = {
   ...Object.fromEntries(NAV.map((n) => [n.href, n.label])),
   "/app/clinica/pet/": "Ficha clínica",
+  "/app/diario/": "Diário de fotos e vídeos",
+  "/app/instagram/": "Instagram",
   "/app/clinica/receita/": "Receita",
+  "/app/relatorios/financeiro/": "Financeiro",
 };
+
+/** Logo da creche: o da loja, o do tema ou, se o arquivo não carregar, as iniciais do nome. */
+function CrecheMark({ name, src }: { name: string; src: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed)
+    return (
+      <span className="creche-mark" aria-hidden="true">
+        {name.split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase()}
+      </span>
+    );
+  return <img className="creche-mark" src={src} alt="" onError={() => setFailed(true)} />;
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { me, ready, restore, logout, can } = useSession();
@@ -38,7 +39,28 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [now] = useState(() => Date.now());
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
-  useBrandTheme(me?.shop.brandColor);
+  useBrandTheme(me?.shop.brandColor, me?.shop.businessTypes);
+
+  const menu = menuFor(me?.shop.businessTypes ?? [], can);
+  /** PET-65: a rota de relatórios marca a casca para os alvos de clique medirem 40 px. */
+  const onReports = path.startsWith("/app/relatorios");
+  /** Título do grupo que contém a tela em uso; null quando a tela está no topo do menu. */
+  const pathGroup =
+    menu.creche && me
+      ? menu.groups.find((g) => g.items.some((i) => i.href === path))?.title ?? null
+      : null;
+
+  /** Grupo aberto do menu da creche: um por vez, com o da área atual (PET-55, critério 7). */
+  const [openGroup, setOpenGroup] = useState<string | null>(pathGroup);
+  // Trocar de tela (ou a sessão chegar) abre o grupo da área atual: ajuste de estado no render,
+  // o padrão do React para "resetar quando as props mudam".
+  const [lastPath, setLastPath] = useState(path);
+  const [hadMe, setHadMe] = useState(!!me);
+  if (lastPath !== path || !!me !== hadMe) {
+    setLastPath(path);
+    setHadMe(!!me);
+    if (pathGroup) setOpenGroup(pathGroup);
+  }
 
   useEffect(() => {
     if (!me) void restore();
@@ -62,19 +84,51 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? Math.ceil((new Date(me.shop.trialEndsAt).getTime() - now) / 86_400_000)
       : null;
 
+  const link = (item: NavItem) => (
+    <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={`item${path === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>
+      <Icon name={item.icon} size={20} />
+      <span>{item.label}</span>
+    </Link>
+  );
+
   return (
-    <div className={`shell${open ? " open" : ""}`}>
+    <div className={`shell${open ? " open" : ""}${menu.creche ? " creche" : ""}${onReports ? " reports-route" : ""}`}>
       <aside className="side" aria-label="Menu do sistema">
-        <Link href="/app/" className="brand">
-          {me.shop.logoUrl ? <img className="shop-logo" src={me.shop.logoUrl} alt={me.shop.name} /> : <Logo light />}
-        </Link>
+        {menu.creche ? (
+          <Link href="/app/" className="brand creche-brand">
+            <CrecheMark name={me.shop.name} src={me.shop.logoUrl ?? CTD_THEME.logo} />
+            <span>
+              <strong>{me.shop.name}</strong>
+              <small>Painel da creche</small>
+            </span>
+          </Link>
+        ) : (
+          <Link href="/app/" className="brand">
+            {me.shop.logoUrl ? <img className="shop-logo" src={me.shop.logoUrl} alt={me.shop.name} /> : <Logo light />}
+          </Link>
+        )}
         <nav>
-          {NAV.filter((n) => (!n.needs || can(n.needs)) && (!n.clinic || me.shop.businessTypes.includes("clinica"))).map((item) => (
-            <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={`item${path === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>
-              <Icon name={item.icon} size={20} />
-              <span>{item.label}</span>
-            </Link>
-          ))}
+          {menu.creche ? (
+            <>
+              {menu.top.map(link)}
+              {menu.groups.map((g) => (
+                <div key={g.title} className="nav-group" role="group" aria-label={g.title}>
+                  <button
+                    type="button"
+                    className="nav-title group-toggle"
+                    aria-expanded={openGroup === g.title}
+                    onClick={() => setOpenGroup((o) => (o === g.title ? null : g.title))}
+                  >
+                    <span>{g.title}</span>
+                    <Icon name="right" size={14} />
+                  </button>
+                  {openGroup === g.title && g.items.map(link)}
+                </div>
+              ))}
+            </>
+          ) : (
+            menu.items.map(link)
+          )}
         </nav>
         <div className="who">
           <Avatar name={me.user.name} size={36} />
