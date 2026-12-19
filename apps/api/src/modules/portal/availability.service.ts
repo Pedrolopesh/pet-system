@@ -46,6 +46,17 @@ export class AvailabilityService {
     return shop;
   }
 
+  /**
+   * A loja pelo slug para o LOGIN do portal (código por e-mail), sem exigir agendamento online: a
+   * aba "Fale com a creche" (PET-14) é aberta a qualquer tutor logado, mesmo com o agendamento
+   * desligado. Loja que não existe responde 404 igual, sem revelar o que existe por trás.
+   */
+  async shopBySlugForLogin(slug: string): Promise<Shop> {
+    const shop = await this.prisma.shop.findUnique({ where: { slug: slug.toLowerCase() } });
+    if (!shop) throw bookingDisabled();
+    return shop;
+  }
+
   async publicShop(shop: Shop): Promise<PublicShop> {
     const services = await this.prisma.product.findMany({
       where: { shopId: shop.id, category: 'servico', active: true, onlineBooking: true },
