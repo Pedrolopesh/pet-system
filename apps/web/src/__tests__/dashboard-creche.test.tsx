@@ -106,6 +106,23 @@ describe("painel da creche (PET-55)", () => {
     expect(screen.queryByText("Vagas do dia")).toBeNull();
   });
 
+  it("saem Repor estoque e Últimas vendas: estoque é fora do escopo da V1 (PET-65)", async () => {
+    types = ["creche"];
+    render(<DashboardPage />);
+    await screen.findByText("Atendimentos hoje");
+    expect(screen.queryByText("Repor estoque")).toBeNull();
+    expect(screen.queryByText("Últimas vendas")).toBeNull();
+    expect(screen.queryByText("Estoque em dia")).toBeNull();
+    expect(screen.queryByText("Nenhuma venda ainda")).toBeNull();
+  });
+
+  it("o KPI de dinheiro fica em uma linha: espaço inseparável entre R$ e o número (PET-65)", async () => {
+    types = ["creche"];
+    const { container } = render(<DashboardPage />);
+    await screen.findByText("Atendimentos hoje");
+    expect(stat(container, "Receita no mês")).toBe("R$\u00a05.000,00");
+  });
+
   it("primeiro rolagem: saudação, Próximos atendimentos e Avisos da equipe; o resto vem no Ver mais", async () => {
     types = ["creche"];
     render(<DashboardPage />);
@@ -133,5 +150,16 @@ describe("painel de quem não tem creche", () => {
     expect(screen.queryByText("Vacinas em dia")).toBeNull();
     expect(screen.getByRole("heading", { name: "Receita dos últimos 14 dias" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ver mais" })).toBeNull();
+  });
+
+  it("pet shop e clínica: Repor estoque e Últimas vendas continuam no painel (PET-65)", async () => {
+    for (const shop of [["petshop"], ["clinica"]] as Shop["businessTypes"][]) {
+      types = shop;
+      const { container, unmount } = render(<DashboardPage />);
+      expect(await screen.findByRole("heading", { name: "Repor estoque" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Últimas vendas" })).toBeTruthy();
+      expect(stat(container, "Receita no mês")).toContain("R$");
+      unmount();
+    }
   });
 });
