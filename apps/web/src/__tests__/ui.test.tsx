@@ -141,9 +141,9 @@ describe("PET-90: a tela de clientes é uma busca com uma lista só de pets", ()
     expect(document.querySelectorAll(".client")).toHaveLength(0);
     // a linha do pet mostra o pet, o tutor e o telefone mascarado
     const linhaThor = rows[0].closest(".client-row")!;
-    expect(within(linhaThor).getByText("Thor")).toBeTruthy();
-    expect(within(linhaThor).getByText("Ana Souza")).toBeTruthy();
-    expect(within(linhaThor).getByText("(48) 99100-719")).toBeTruthy();
+    expect(linhaThor.textContent).toContain("Thor");
+    expect(linhaThor.textContent).toContain("Ana Souza");
+    expect(linhaThor.textContent).toContain("(48) 99100-7190");
     // tutor sem pet continua na lista
     expect(screen.getByRole("button", { name: "Abrir Beto Lima" })).toBeTruthy();
     // contagem: pets de tutores
@@ -151,10 +151,11 @@ describe("PET-90: a tela de clientes é uma busca com uma lista só de pets", ()
   });
 
   it("a busca vai ao servidor com espera de 250 ms e o termo vai inteiro (a API limpa a máscara)", async () => {
+    render(<ClientsBoard />);
+    await screen.findAllByRole("button", { name: /^Abrir / });
+    // os relógios falsos só depois da primeira carga: dentro deles não se espera promessas
     vi.useFakeTimers();
     try {
-      render(<ClientsBoard />);
-      await screen.findByRole("button", { name: /^Abrir / });
       vi.mocked(clientsApi.list).mockClear();
       fireEvent.change(screen.getByLabelText("Buscar cliente"), { target: { value: "(48) 99100-719" } });
       // antes dos 250 ms nada é pedido ao servidor
@@ -166,7 +167,7 @@ describe("PET-90: a tela de clientes é uma busca com uma lista só de pets", ()
       act(() => {
         vi.advanceTimersByTime(1);
       });
-      await waitFor(() => expect(clientsApi.list).toHaveBeenCalledWith("(48) 99100-719"));
+      expect(clientsApi.list).toHaveBeenCalledWith("(48) 99100-719");
     } finally {
       vi.useRealTimers();
     }
@@ -174,10 +175,10 @@ describe("PET-90: a tela de clientes é uma busca com uma lista só de pets", ()
 
   it("'Abrir' abre o modal do tutor com contato, pets e últimas compras; apagar pede confirmação", async () => {
     render(<ClientsBoard />);
-    fireEvent.click(await screen.findByRole("button", { name: "Abrir Ana Souza" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Abrir Ana Souza, pet Thor" }));
     const modal = await screen.findByRole("dialog", { name: "Ana Souza" });
-    expect(within(modal).getByText("(48) 99100-719")).toBeTruthy();
-    expect(within(modal).getByText("c1@exemplo.com")).toBeTruthy();
+    // telefone e e-mail ficam no mesmo parágrafo do modal
+    expect(within(modal).getByText(/\(48\) 99100-7190 · c1@exemplo\.com/)).toBeTruthy();
     expect(within(modal).getByText("Thor")).toBeTruthy();
     expect(within(modal).getByText("Ração")).toBeTruthy(); // últimas compras
     // apagar passa pela confirmação e só então chama a API
@@ -189,7 +190,7 @@ describe("PET-90: a tela de clientes é uma busca com uma lista só de pets", ()
 
   it("editar continua abrindo o formulário com os dados do tutor", async () => {
     render(<ClientsBoard />);
-    fireEvent.click(await screen.findByRole("button", { name: "Abrir Ana Souza" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Abrir Ana Souza, pet Thor" }));
     const modal = await screen.findByRole("dialog", { name: "Ana Souza" });
     fireEvent.click(within(modal).getByRole("button", { name: /Editar/ }));
     expect(await screen.findByRole("dialog", { name: "Editar cliente" })).toBeTruthy();
@@ -200,7 +201,7 @@ describe("PET-90: a tela de clientes é uma busca com uma lista só de pets", ()
     for (const shop of [["petshop"], ["clinica"]] as ("petshop" | "clinica")[][]) {
       types = shop;
       const { unmount } = render(<ClientsBoard />);
-      expect(await screen.findByRole("button", { name: "Abrir Ana Souza" })).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "Abrir Ana Souza, pet Thor" })).toBeTruthy();
       expect(screen.getByRole("button", { name: "Novo cliente" })).toBeTruthy();
       unmount();
     }

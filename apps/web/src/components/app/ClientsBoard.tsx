@@ -178,7 +178,8 @@ export function ClientsBoard() {
                 <strong>{c.name}</strong>
                 <small className="muted num">{c.phone ? phone(c.phone) : "sem telefone"}</small>
               </div>
-              <button type="button" className="btn quiet abrir" aria-label={`Abrir ${c.name}`} onClick={() => openDetail(c)}>Abrir</button>
+              {/* O rótulo nomeia tutor e pet: com dois pets o mesmo tutor não deixa dois botões iguais. */}
+              <button type="button" className="btn quiet abrir" aria-label={pet ? `Abrir ${c.name}, pet ${pet.name}` : `Abrir ${c.name}`} onClick={() => openDetail(c)}>Abrir</button>
             </div>
           ))}
         </section>
