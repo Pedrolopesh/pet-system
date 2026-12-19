@@ -193,7 +193,8 @@ describe("apagar cliente com conversas no atendimento", () => {
         <ClientsBoard />
       </ToastProvider>,
     );
-    fireEvent.click(await screen.findByText("Ana Tutora"));
+    // PET-90: a lista é de pets com "Abrir" por linha; o detalhe abre pelo botão da linha.
+    fireEvent.click(await screen.findByRole("button", { name: "Abrir Ana Tutora" }));
     fireEvent.click(await screen.findByRole("button", { name: /Apagar/ }));
     // Ao abrir a confirmação a contagem vem da API e a tela mostra o que some junto.
     expect(await screen.findByText(/4 conversas .* somem junto/)).toBeTruthy();

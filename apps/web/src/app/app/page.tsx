@@ -203,13 +203,15 @@ export default function DashboardPage() {
           {!today ? (
             <Skeletons count={3} height={56} />
           ) : upcoming.length ? (
+            /* PET-90: no celular o item fica em 2 linhas: hora e nome do pet na primeira,
+               tutor e serviço na segunda, status à direita; a quebra é só em fronteira de palavra. */
             <ul className="next-list">
               {upcoming.slice(0, 6).map((a) => (
                 <li key={a.id} className={`st-${a.status}`}>
                   <span className="time num">{TIME.format(new Date(a.startsAt))}</span>
-                  <div>
-                    <strong>{a.pet.name} <small className="muted">· {a.client.name}</small></strong>
-                    <small>{a.service.name}{a.employee ? ` · ${a.employee.name}` : ""}</small>
+                  <div className="who">
+                    <strong>{a.pet.name}</strong>
+                    <small>{a.client.name} · {a.service.name}{a.employee ? ` · ${a.employee.name}` : ""}</small>
                   </div>
                   <span className="badge gray">{LABELS.status[a.status]}</span>
                 </li>
