@@ -215,7 +215,7 @@ describe("correção de UX da revisão 95ec640 (PET-82)", () => {
     const { container } = render(<DashboardPage />);
     await screen.findByText("Avisos da equipe");
     // placeholder curto que cabe no campo
-    expect(container.querySelector('input[aria-label="Novo aviso"]')?.getAttribute("placeholder")).toBe("Ex.: ligar ao fornecedor");
+    expect(container.querySelector('input[aria-label="Novo aviso"]')?.getAttribute("placeholder")).toBe("Ex.: ligar para o fornecedor");
     // rótulo visível no seletor de prioridade (não só aria-label)
     const rotulo = screen.getByText("Prioridade");
     expect(rotulo.tagName).toBe("SPAN");

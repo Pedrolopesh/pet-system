@@ -21,7 +21,10 @@ type Group = "loja" | "agendamento" | "plano" | "pessoas";
 
 export default function SettingsPage() {
   const { me, can, reload } = useSession();
-  const [open, setOpen] = useState<Group>("loja");
+  // Um hash conhecido abre o grupo; um hash desconhecido deixa o primeiro grupo (sua loja) aberto.
+  const [open, setOpen] = useState<Group>(() =>
+    typeof window !== "undefined" && window.location.hash.replace("#", "") === "plano" ? "plano" : "loja",
+  );
   const toast = useToast();
   const owner = can("manageAccount");
   const manager = can("manageShop");
@@ -42,11 +45,6 @@ export default function SettingsPage() {
     }, (e) => toast(friendly(e), "error"));
   }, [toast]);
   useEffect(load, [load]);
-  // Um hash conhecido abre o grupo; um hash desconhecido deixa o primeiro grupo (sua loja) aberto.
-  useEffect(() => {
-    const h = window.location.hash.replace("#", "");
-    if (h === "plano") setOpen("plano");
-  }, []);
   useEffect(() => {
     if (!creche) return;
     instagramApi.settings().then(setInstagram, () => undefined);
