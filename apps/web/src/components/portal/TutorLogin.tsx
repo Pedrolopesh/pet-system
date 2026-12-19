@@ -95,7 +95,7 @@ export function TutorLogin({ slug, isDemo, onDone }: { slug: string; isDemo: boo
           <h3>Primeira vez por aqui?</h3>
           <p className="muted small">Só o básico para a loja te conhecer e saber quem é o seu pet.</p>
           <label className="field"><span>Seu nome</span><input className="input" required maxLength={80} autoComplete="name" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></label>
-          <label className="field"><span>Telefone com DDD</span><input className="input" required inputMode="tel" autoComplete="tel" placeholder="(48) 99999-0000" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} /></label>
+          <label className="field"><span>Telefone com DDD</span><input className="input" required inputMode="tel" autoComplete="tel" placeholder="(48) 99999-0000" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} /></label>{/* scan-allow: placeholder de telefone (dado falso) */}
           <div className="form-grid">
             <label className="field"><span>Nome do pet</span><input className="input" required maxLength={40} value={profile.pet.name} onChange={(e) => setProfile({ ...profile, pet: { ...profile.pet, name: e.target.value } })} /></label>
             <label className="field"><span>Espécie</span>

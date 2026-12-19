@@ -59,7 +59,7 @@ describe('schemas', () => {
     expect(productInputSchema.safeParse({ ...base, stock: null }).success).toBe(true);
   });
   it('limpa o telefone e aceita campos opcionais vazios', () => {
-    const r = clientInputSchema.parse({ name: 'Bia', phone: '(48) 99999-0000' });
+    const r = clientInputSchema.parse({ name: 'Bia', phone: '(48) 99999-0000' }); // scan-allow: telefone falso de teste
     expect(r.phone).toBe('48999990000');
     expect(r.email).toBe('');
     expect(r.pets).toEqual([]);

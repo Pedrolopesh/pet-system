@@ -17,10 +17,16 @@
     "dev": "turbo dev",
     "format": "prettier --write .",
     "db:up": "docker compose up -d --wait",
+    "prepare": "husky && bash scripts/install-hooks.sh",
     "security": "bash scripts/security-scan.sh",
-    "verify": "turbo run lint typecheck test build && pnpm --filter @petsystem/api test:e2e && bash scripts/security-scan.sh"
+    "hygiene": "bash scripts/check-hygiene.sh",
+    "test:hygiene": "bash scripts/check-hygiene.test.sh",
+    "verify": "turbo run lint typecheck test build && pnpm --filter @petsystem/api test:e2e && bash scripts/security-scan.sh && bash scripts/check-hygiene.sh"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "husky": "^9.1.7",
     "prettier": "^3.9.10",
     "turbo": "^2.11.11"
   }

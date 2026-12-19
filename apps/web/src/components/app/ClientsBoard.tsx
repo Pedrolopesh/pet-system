@@ -233,7 +233,7 @@ export function ClientsBoard() {
       <Modal open={formOpen} title={editingId ? "Editar cliente" : "Novo cliente"} wide onClose={() => setFormOpen(false)} footer={<button className="btn" form="client-form" disabled={saving}>{saving ? "Salvando..." : "Salvar"}</button>}>
         <form id="client-form" className="form-grid" onSubmit={save}>
           <label className="field full"><span>Nome do tutor</span><input className="input" required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
-          <label className="field"><span>Telefone (com DDD)</span><input className="input" inputMode="tel" placeholder="(48) 99999-0000" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>
+          <label className="field"><span>Telefone (com DDD)</span><input className="input" inputMode="tel" placeholder="(48) 99999-0000" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>{/* scan-allow: placeholder de telefone (dado falso) */}
           <label className="field"><span>E-mail</span><input className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
           <label className="field full"><span>Observações</span><textarea className="input" rows={2} maxLength={500} placeholder="Ex.: Thor tem alergia a frango" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
           <fieldset className="full pets-form">
