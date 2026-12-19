@@ -1,0 +1,46 @@
+name: CodeQL
+
+# PET-68: análise de segurança como AVISO. O repositório não tem Advanced
+# Security, então uma falha aqui não reprova o PR (continue-on-error) e o
+# passo final anota o motivo. O que barra o PR é hygiene + commitlint + check.
+# Quando houver plano pago, tirar os continue-on-error para tornar bloqueante.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: CodeQL (aviso)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    permissions:
+      security-events: write
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inicializar CodeQL
+        id: init
+        continue-on-error: true
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - name: Analisar
+        id: analyze
+        if: steps.init.outcome == 'success'
+        continue-on-error: true
+        uses: github/codeql-action/analyze@v3
+      - name: Anotar o motivo quando falhar
+        if: steps.init.outcome != 'success' || steps.analyze.outcome == 'failure'
+        run: echo "CodeQL ignorado: sem Advanced Security (ou falha na análise). Aviso, não bloqueia o PR."

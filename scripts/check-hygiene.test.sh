@@ -153,6 +153,21 @@ imagem do produto
 EOF
 espera_ok "imagem comum do produto passa"
 
+novo_repo
+versiona apps/api/prisma/migrations/20260101000000_init/migration.sql <<'EOF'
+CREATE TABLE "lojas" ("id" SERIAL PRIMARY KEY);
+EOF
+versiona docker/initdb/01-test-db.sql <<'EOF'
+CREATE DATABASE IF NOT EXISTS teste;
+EOF
+espera_ok "SQL de migration do Prisma e initdb passam (exceção de infraestrutura)"
+
+novo_repo
+versiona apps/api/prisma/migrations/20260101000000_init/migration.sql <<EOF
+INSERT INTO clients VALUES ('$CPF_MASCARA');
+EOF
+espera_barra "conteúdo sensível dentro de migration também é barrado"
+
 limpa
 echo
 if [ "$fails" -ne 0 ]; then
