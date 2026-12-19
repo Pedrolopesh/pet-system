@@ -78,7 +78,7 @@ describe("menu por tipo de negócio", () => {
     expect(m.top.map((i) => i.label)).toEqual(["Painel", "Agenda", "Clientes e pets"]);
     const grupos = Object.fromEntries(m.groups.map((g) => [g.title, g.items.map((i) => i.label)]));
     expect(grupos["Creche"]).toEqual(["Diário", "Vendas", "Produtos e serviços", "Relatórios"]);
-    expect(grupos["Gestão"]).toEqual(["Equipe", "Configurações"]);
+    expect(grupos["Gestão"]).toEqual(["Equipe", "Atendimento", "Configurações"]);
   });
 
   it("no máximo 7 itens visíveis: o topo mais o maior grupo aberto", () => {
@@ -99,19 +99,19 @@ describe("menu por tipo de negócio", () => {
     }
   });
 
-  it("só pet shop: o menu atual de 10 itens, igual ao de hoje", () => {
+  it("só pet shop: o menu de sempre, com o Atendimento de quem gerencia a loja", () => {
     const m = menuFor(["petshop"], everything);
     expect(m.creche).toBe(false);
     if (m.creche) return;
     expect(m.items.map((i) => i.label)).toEqual([
-      "Painel", "Agenda", "Diário", "Vender", "Vendas", "Clientes e pets", "Produtos e serviços", "Equipe", "Relatórios", "Configurações",
+      "Painel", "Agenda", "Diário", "Vender", "Vendas", "Clientes e pets", "Produtos e serviços", "Equipe", "Atendimento", "Relatórios", "Configurações",
     ]);
   });
 
-  it("só clínica: o mesmo menu de hoje, com a Clínica", () => {
+  it("só clínica: o menu de sempre, com a Clínica e o Atendimento", () => {
     const m = menuFor(["clinica"], everything);
     expect(m.creche).toBe(false);
-    if (!m.creche) expect(m.items).toHaveLength(11);
+    if (!m.creche) expect(m.items).toHaveLength(12);
   });
 
   it("o menu da creche respeita as permissões de hoje: sem gerenciar a loja, sai Relatórios", () => {

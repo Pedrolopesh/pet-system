@@ -11,3 +11,6 @@ coverage
 .idea
 .vscode
 apps/api/src/generated
+# pastas de trabalho das sessões de agente (worktrees e rascunhos), nunca no commit
+.worktrees/
+.tmp-*/

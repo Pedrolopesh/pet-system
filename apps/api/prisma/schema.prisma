@@ -194,6 +194,7 @@ model Shop {
   instagramConnection InstagramConnection?
   instagramImports    InstagramImport[]
   supportConversations SupportConversation[]
+  supportMessages      SupportMessage[]
 
   @@map("shops")
 }
@@ -894,6 +895,7 @@ model SupportConversation {
   client   Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
   messages SupportMessage[]
 
+  @@unique([shopId, tutorEmail, canal])
   @@index([shopId, lastMessageAt])
   @@index([clientId])
   @@map("support_conversations")

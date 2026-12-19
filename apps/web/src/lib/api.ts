@@ -19,6 +19,7 @@ import type {
   Client,
   ClientDetail,
   ClientInput,
+  ClientSupportCount,
   Dashboard,
   Financial,
   Employee,
@@ -39,6 +40,9 @@ import type {
   ShopSettings,
   SignupInput,
   StockAdjust,
+  SupportConversation,
+  SupportReplyInput,
+  SupportThread,
   TutorNotice,
   DiaryPost,
   DiarySettings,
@@ -151,7 +155,12 @@ export const clientsApi = {
   get: (id: string) => request<ClientDetail>(`/clients/${id}`),
   create: (body: ClientInput) => request<Client>("/clients", json("POST", body)),
   update: (id: string, body: ClientInput) => request<Client>(`/clients/${id}`, json("PUT", body)),
-  remove: (id: string) => request<void>(`/clients/${id}`, json("DELETE")),
+  /** Conversas de atendimento da conta: a confirmação de exclusão mostra a contagem (PET-14). */
+  supportCount: (id: string) =>
+    request<ClientSupportCount>(`/clients/${encodeURIComponent(id)}/support-count`),
+  /** Com conversas no atendimento a API pede confirmação explícita (`confirm`). */
+  remove: (id: string, confirm = false) =>
+    request<void>(`/clients/${encodeURIComponent(id)}${confirm ? "?confirm=true" : ""}`, json("DELETE")),
 };
 
 export const employeesApi = {
@@ -177,6 +186,20 @@ export const notesApi = {
 export const noticesApi = {
   list: () => request<TutorNotice[]>("/notices"),
   send: (body: NoticeInput) => request<TutorNotice>("/notices", json("POST", body)),
+};
+
+/**
+ * Atendimento "Fale com a creche" (PET-14): a caixa de entrada e as conversas, só para
+ * dono e gerente (a API responde 403 para atendente).
+ */
+export const supportApi = {
+  list: () => request<SupportConversation[]>("/support/conversations"),
+  thread: (id: string) => request<SupportThread>(`/support/conversations/${encodeURIComponent(id)}`),
+  reply: (id: string, body: string) =>
+    request<SupportThread>(
+      `/support/conversations/${encodeURIComponent(id)}/reply`,
+      json("POST", { body } satisfies SupportReplyInput),
+    ),
 };
 
 export const reportsApi = {

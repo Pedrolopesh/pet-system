@@ -15,6 +15,7 @@ import { InstallApp } from "./InstallApp";
 import { PortalFrame } from "./PortalFrame";
 import { TutorDiary } from "./TutorDiary";
 import { TutorLogin } from "./TutorLogin";
+import { TutorSupport } from "./TutorSupport";
 
 const WHEN = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const SPECIES_ICON = { cao: "🐶", gato: "🐱", outro: "🐾" } as const;
@@ -26,7 +27,7 @@ export function TutorArea() {
   const [me, setMe] = useState<TutorMe | null>(null);
   const [state, setState] = useState<"loading" | "login" | "ready">(() => (tutorToken.get(slug) ? "loading" : "login"));
   const [failure, setFailure] = useState("");
-  const [tab, setTab] = useState<"proximos" | "diario" | "avisos" | "pets" | "historico">("proximos");
+  const [tab, setTab] = useState<"proximos" | "diario" | "avisos" | "pets" | "historico" | "atendimento">("proximos");
   const [newPet, setNewPet] = useState<{ name: string; species: "cao" | "gato" | "outro"; breed: string } | null>(null);
 
   const load = useCallback(async () => {
@@ -114,7 +115,7 @@ export function TutorArea() {
           </div>
         </header>
         <div className="segmented" role="tablist" aria-label="Seções">
-          {([["proximos", `Próximos (${me.upcoming.length})`], ["diario", "Fotos e vídeos"], ["avisos", `Avisos (${me.notices.length})`], ["pets", "Pets e vacinas"], ["historico", "Histórico"]] as const).map(([k, l]) => (
+          {([["proximos", `Próximos (${me.upcoming.length})`], ["diario", "Fotos e vídeos"], ["avisos", `Avisos (${me.notices.length})`], ["pets", "Pets e vacinas"], ["historico", "Histórico"], ["atendimento", "Fale com a creche"]] as const).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
           ))}
         </div>
@@ -176,6 +177,8 @@ export function TutorArea() {
             {me.past.length ? <ul className="tutor-list">{me.past.map((a) => row(a, false))}</ul> : <EmptyState icon="receipt" title="Sem histórico ainda" />}
           </section>
         )}
+
+        {tab === "atendimento" && <TutorSupport slug={slug} shopName={shop.name} />}
 
         {/* PET-9: convite de instalação do app, visível só para quem já entrou. */}
         <InstallApp />

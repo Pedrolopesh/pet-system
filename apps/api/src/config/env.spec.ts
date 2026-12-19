@@ -65,6 +65,31 @@ describe('loadEnv', () => {
     });
   });
 
+  describe('agente de atendimento (PET-14)', () => {
+    it('é opcional: sem chave, o agente é pulado (acuse e fila)', () => {
+      const env = loadEnv(base);
+      expect(env.SUPPORT_AGENT_API_URL).toBeUndefined();
+      expect(env.SUPPORT_AGENT_API_KEY).toBeUndefined();
+    });
+    it('com a URL e a chave juntas, liga o adaptador', () => {
+      const env = loadEnv({
+        ...base,
+        SUPPORT_AGENT_API_URL: 'https://modelo.exemplo.com/v1/chat',
+        SUPPORT_AGENT_API_KEY: 'chave-falsa', // scan-allow: fake
+      });
+      expect(env.SUPPORT_AGENT_MODEL).toBeUndefined();
+    });
+    it('recusa metade configurada, citando só os nomes', () => {
+      const partial = {
+        ...base,
+        SUPPORT_AGENT_API_URL: 'https://modelo.exemplo.com/v1/chat',
+        SUPPORT_AGENT_API_KEY: '',
+      };
+      expect(() => loadEnv(partial)).toThrow(/SUPPORT_AGENT_API_KEY/);
+      expect(() => loadEnv(partial)).not.toThrow(/modelo\.exemplo/);
+    });
+  });
+
   describe('VAPID (push do app do tutor)', () => {
     it('é opcional: sem chave, o push desliga', () => {
       expect(loadEnv(base).VAPID_PUBLIC_KEY).toBeUndefined();

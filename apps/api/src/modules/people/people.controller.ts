@@ -15,6 +15,7 @@ import {
   type Client,
   type ClientDetail,
   clientInputSchema,
+  type ClientSupportCount,
   type Employee,
   employeeInputSchema,
 } from '@petsystem/contracts';
@@ -66,10 +67,24 @@ export class ClientsController {
     return this.clients.update(p.shopId, id, body);
   }
 
+  /** Quantas conversas de atendimento a conta tem: a confirmação de exclusão mostra a contagem. */
+  @Get(':id/support-count')
+  supportCount(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ClientSupportCount> {
+    return this.clients.conversationCount(p.shopId, id).then((conversations) => ({ conversations }));
+  }
+
+  /** Apagar cliente com conversas no atendimento exige `confirm=true` (o painel mostra a contagem). */
   @Delete(':id')
   @HttpCode(204)
-  remove(@CurrentPrincipal() p: Principal, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
-    return this.clients.remove(p.shopId, id);
+  remove(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('confirm') confirm?: string,
+  ): Promise<void> {
+    return this.clients.remove(p.shopId, id, confirm === 'true');
   }
 }
 

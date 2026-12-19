@@ -15,6 +15,7 @@ export const NAV: NavItem[] = [
   { href: "/app/clientes/", label: "Clientes e pets", icon: "paw" },
   { href: "/app/produtos/", label: "Produtos e serviços", icon: "box" },
   { href: "/app/equipe/", label: "Equipe", icon: "badge" },
+  { href: "/app/atendimento/", label: "Atendimento", icon: "chat", needs: "manageShop" },
   { href: "/app/relatorios/", label: "Relatórios", icon: "chart", needs: "manageShop" },
   { href: "/app/configuracoes/", label: "Configurações", icon: "settings" },
 ];
@@ -28,7 +29,7 @@ export const NAV: NavItem[] = [
 const CRECHE_TOP_HREFS = ["/app/", "/app/agenda/", "/app/clientes/"];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
   { title: "Creche", hrefs: ["/app/diario/", "/app/vendas/", "/app/produtos/", "/app/relatorios/"] },
-  { title: "Gestão", hrefs: ["/app/equipe/", "/app/configuracoes/"] },
+  { title: "Gestão", hrefs: ["/app/equipe/", "/app/atendimento/", "/app/configuracoes/"] },
 ];
 /** Limite do critério 7: itens do topo mais o maior grupo aberto. */
 export const CRECHE_MAX_VISIBLE = 7;
