@@ -4233,6 +4233,20 @@ button.nav-title[aria-expanded="true"] svg {
 .shell.settings-route .check-row {
   min-height: 44px;
 }
+/* PET-94: as abas dos relatórios ficam no cabeçalho, uma seção por vez, com 44 px de altura. */
+.reports .tabs {
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: 4px;
+}
+.reports .tabs button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+}
+.reports .tabs button[aria-selected="true"] {
+  background: var(--surface);
+}
 /* PET-94: na agenda os alvos pequenos (setas, "Hoje", botões do segmento) também medem 44 px;
    a regra fica só nessa tela, como no painel, nos relatórios e nas configurações. */
 .agenda .icon-btn {
