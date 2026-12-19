@@ -37,6 +37,8 @@ async function fill(types: BusinessType[], seed = 7) {
         'vaccination',
         'note',
         'stockMovement',
+        'supportConversation',
+        'supportMessage',
       ].map((m) => [m, model(m)]),
     ),
   };
