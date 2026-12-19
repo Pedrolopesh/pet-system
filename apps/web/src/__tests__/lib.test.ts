@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { toCsv } from "@/lib/csv";
-import { dayLabel, initials, phone, when } from "@/lib/format";
+import { dayLabel, initials, kpiBrl, phone, when } from "@/lib/format";
 
 describe("csv", () => {
   it("escapa aspas e separadores", () => {
@@ -14,6 +14,10 @@ describe("csv", () => {
 });
 
 describe("format", () => {
+  it("valor de KPI com espaço inseparável entre R$ e o número (PET-65)", () => {
+    expect(kpiBrl(500000)).toBe("R$\u00a05.000,00");
+    expect(kpiBrl(500000)).not.toContain(" ");
+  });
   it("telefone com DDD", () => {
     expect(phone("48999990000")).toBe("(48) 99999-0000");
     expect(phone("4833334444")).toBe("(48) 3333-4444");

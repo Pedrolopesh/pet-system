@@ -149,7 +149,12 @@ export class SampleDataService {
       const day = localDay(new Date(now.getTime() + d * 86_400_000), tz);
       if (new Date(`${day}T12:00:00Z`).getUTCDay() === 0) continue; // domingo fechado
       // Profissionais com agenda própria (banho/tosa e clínica): horários em sequência, sem sobrepor.
-      for (const pro of employees.filter((e) => e.role === 'banho' || e.role === 'veterinario')) {
+      // PET-65: a agenda da loja com creche só traz serviços da V1 (creche, hospedagem, banho e
+      // tosa), então a coluna de clínica (veterinário) não entra na agenda de quem tem creche.
+      const withCreche = types.includes('creche');
+      for (const pro of employees.filter(
+        (e) => e.role === 'banho' || (e.role === 'veterinario' && !withCreche),
+      )) {
         const offer = servicesOf(pro.business!);
         let minute = 8 * 60 + int(rand, 0, 2) * 30;
         while (minute < 17 * 60) {
@@ -179,11 +184,20 @@ export class SampleDataService {
       if (types.includes('creche')) {
         // Só a diária ocupa a agenda; pacote, mensal, pernoite e transporte entram pelo PET-4/PET-5.
         const offer = servicesOf('creche').filter((p) => (p.billingType ?? 'diaria') === 'diaria');
+        // PET-65: pets e tutores distintos no dia — nada do mesmo pet repetir o mesmo serviço
+        // em horários quase iguais (era a duplicata do Bob na loja de demonstração).
+        const pool = clients.flatMap((c) =>
+          c.petIds.map((petId) => ({ client: c, petId })),
+        );
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = int(rand, 0, i);
+          [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+        }
         for (let k = int(rand, 4, 8); k > 0; k--) {
           const service = offer[int(rand, 0, offer.length - 1)]!;
           const start = at(day, int(rand, 7, 9), int(rand, 0, 3) * 15);
           const end = new Date(start.getTime() + service.durationMinutes! * 60_000);
-          const { client, petId } = pick();
+          const { client, petId } = pool[k % pool.length]!;
           appointments.push({
             shopId,
             clientId: client.id,

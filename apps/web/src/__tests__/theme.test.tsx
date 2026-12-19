@@ -71,21 +71,30 @@ describe("tokens do tema", () => {
 });
 
 describe("menu por tipo de negócio", () => {
-  it("creche: no topo só o que funciona e o resto em grupos que abrem e fecham", () => {
+  it("creche: sete itens à vista e o resto em grupos (PET-61)", () => {
     const m = menuFor(["creche"], everything);
     expect(m.creche).toBe(true);
     if (!m.creche) return;
-    expect(m.top.map((i) => i.label)).toEqual(["Painel", "Agenda", "Clientes e pets"]);
+    expect(m.top.map((i) => i.label)).toEqual([
+      "Painel", "Agenda", "Vendas", "Clientes e pets", "Produtos e serviços", "Equipe", "Relatórios",
+    ]);
     const grupos = Object.fromEntries(m.groups.map((g) => [g.title, g.items.map((i) => i.label)]));
-    expect(grupos["Creche"]).toEqual(["Diário", "Vendas", "Produtos e serviços", "Relatórios"]);
-    expect(grupos["Gestão"]).toEqual(["Equipe", "Atendimento", "Configurações"]);
+    expect(grupos["Administração"]).toEqual(["Atendimento", "Configurações"]);
+    expect(grupos["Creche"]).toEqual(["Diário"]);
   });
 
-  it("no máximo 7 itens visíveis: o topo mais o maior grupo aberto", () => {
+  it("no máximo 7 itens à vista, com todos os grupos fechados", () => {
     const m = menuFor(["creche"], everything);
     if (!m.creche) throw new Error("esperava o menu da creche");
-    const maior = Math.max(...m.groups.map((g) => g.items.length));
-    expect(m.top.length + maior).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
+    expect(m.top.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
+  });
+
+  it("sem permissão de Relatórios o topo fica com 6 itens, ainda dentro do limite", () => {
+    const semRelatorio = (p: keyof typeof PERMISSIONS) => p !== "manageShop";
+    const m = menuFor(["creche"], semRelatorio);
+    if (!m.creche) throw new Error("esperava o menu da creche");
+    expect(m.top.map((i) => i.label)).not.toContain("Relatórios");
+    expect(m.top.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
   });
 
   it("Vender e Clínica saem do menu da creche, mas as rotas continuam existindo", () => {

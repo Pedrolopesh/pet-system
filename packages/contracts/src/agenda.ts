@@ -24,6 +24,13 @@ export const BLOCKING_STATUSES: AppointmentStatus[] = [
 /** Status finais: não mudam mais. */
 export const FINAL_STATUSES: AppointmentStatus[] = ['concluido', 'cancelado', 'faltou'];
 
+/**
+ * Status que contam como diária confirmada (PET-61). Está aqui uma vez só para o painel, a agenda
+ * e o financeiro lerem a mesma lista em vez de cada um criar o próprio filtro. Quem desenha o
+ * cartão de diárias conta `Appointment` com status nesta lista e linha de serviço de estadia.
+ */
+export const DIARIA_CONTADA: readonly AppointmentStatus[] = ['confirmado', 'em_atendimento', 'pronto', 'concluido'];
+
 /** Próximos passos permitidos a partir de cada status (o fluxo do atendimento). */
 export const NEXT_STATUS: Record<AppointmentStatus, AppointmentStatus[]> = {
   agendado: ['confirmado', 'em_atendimento', 'cancelado', 'faltou'],

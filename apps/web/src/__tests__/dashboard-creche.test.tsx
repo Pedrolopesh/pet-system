@@ -68,6 +68,7 @@ vi.mock("@/lib/api", () => ({
   salesApi: { list: vi.fn(async () => ({ items: [], total: 0, page: 1, pageSize: 15 })) },
 }));
 
+import { clinicApi } from "@/lib/api";
 import DashboardPage from "@/app/app/page";
 
 const stat = (container: HTMLElement, label: string): string | null => {
@@ -85,25 +86,70 @@ afterEach(() => {
 });
 
 describe("painel da creche (PET-55)", () => {
-  it("os cartões da V1: Atendimentos hoje de destaque, Diárias confirmadas e Vacinas em dia", async () => {
+  it("os dois números da V1: Atendimentos hoje de destaque e Vacinas em dia (PET-61)", async () => {
     types = ["creche"];
     const { container } = render(<DashboardPage />);
     expect(await screen.findByText("Atendimentos hoje")).toBeTruthy();
-    // 5 atendimentos de hoje (o cancelado sai); as diárias: 3 confirmados em creche/hospedagem
+    // 5 atendimentos de hoje (o cancelado sai); a carteira traz 2 vacinas nos próximos 30 dias
     expect(stat(container, "Atendimentos hoje")).toBe("5");
-    expect(stat(container, "Diárias confirmadas")).toBe("3");
     expect(stat(container, "Vacinas em dia")).toBe("2");
-    expect(stat(container, "Receita no mês")).toBeTruthy();
+    // "Atendimentos hoje" é o destaque e o cartão de vacinas fica menor
     expect(container.querySelector(".stat.lead .stat-value")).toBeTruthy();
+    expect(container.querySelectorAll(".stats .stat")).toHaveLength(2);
+    const lead = container.querySelector(".stat.lead")!;
+    const vacinas = Array.from(container.querySelectorAll(".stats .stat")).find((s) => s.textContent?.includes("Vacinas em dia"))!;
+    expect(lead.classList.contains("lead")).toBe(true);
+    expect(vacinas.classList.contains("lead")).toBe(false);
   });
 
-  it("saem Vendas hoje e Estoque baixo; Vagas do dia não aparece (PET-4 ainda não existe)", async () => {
+  it("saem do painel da creche: Vendas hoje, Receita no mês, Estoque baixo, Diárias e Vagas", async () => {
     types = ["creche"];
     render(<DashboardPage />);
     await screen.findByText("Atendimentos hoje");
-    expect(screen.queryByText("Vendas hoje")).toBeNull();
-    expect(screen.queryByText("Estoque baixo")).toBeNull();
-    expect(screen.queryByText("Vagas do dia")).toBeNull();
+    for (const l of ["Vendas hoje", "Receita no mês", "Estoque baixo", "Diárias confirmadas", "Vagas do dia"]) {
+      expect(screen.queryByText(l)).toBeNull();
+    }
+  });
+
+  it("o cartão de vacinas conta a carteira inteira, mostra 0 sem vacina e não abre nada", async () => {
+    types = ["creche"];
+    // sem vacina cadastrada: a rota devolve lista vazia e o cartão mostra 0
+    vi.mocked(clinicApi.due).mockResolvedValueOnce([]);
+    const { container } = render(<DashboardPage />);
+    expect(await screen.findByText("Vacinas em dia")).toBeTruthy();
+    expect(stat(container, "Vacinas em dia")).toBe("0");
+    const cartao = screen.getByText("Vacinas em dia").closest(".stat")!;
+    expect(cartao.querySelector("a, button")).toBeNull();
+    // a contagem é a da rota /v1/vaccinations/due?days=30
+    expect(clinicApi.due).toHaveBeenLastCalledWith(30);
+  });
+
+  it("se a rota de vacinas falhar o cartão mostra traço e o painel fica de pé", async () => {
+    types = ["creche"];
+    vi.mocked(clinicApi.due).mockRejectedValueOnce(new Error("500"));
+    const { container } = render(<DashboardPage />);
+    expect(await screen.findByText("Atendimentos hoje")).toBeTruthy();
+    expect(stat(container, "Vacinas em dia")).toBe("—");
+    // o resto do painel continua funcionando
+    expect(screen.getByRole("heading", { name: "Próximos atendimentos" })).toBeTruthy();
+  });
+
+  it("saem Repor estoque e Últimas vendas: estoque é fora do escopo da V1 (PET-65)", async () => {
+    types = ["creche"];
+    render(<DashboardPage />);
+    await screen.findByText("Atendimentos hoje");
+    expect(screen.queryByText("Repor estoque")).toBeNull();
+    expect(screen.queryByText("Últimas vendas")).toBeNull();
+    expect(screen.queryByText("Estoque em dia")).toBeNull();
+    expect(screen.queryByText("Nenhuma venda ainda")).toBeNull();
+  });
+
+  it("o KPI de dinheiro fica em uma linha: espaço inseparável entre R$ e o número (PET-65)", async () => {
+    // PET-61 tirou o dinheiro do painel da creche; o KPI continua no painel de quem tem pet shop
+    types = ["petshop"];
+    const { container } = render(<DashboardPage />);
+    await screen.findByText("Vendas hoje");
+    expect(stat(container, "Receita no mês")).toBe("R$\u00a05.000,00");
   });
 
   it("primeiro rolagem: saudação, Próximos atendimentos e Avisos da equipe; o resto vem no Ver mais", async () => {
@@ -133,5 +179,16 @@ describe("painel de quem não tem creche", () => {
     expect(screen.queryByText("Vacinas em dia")).toBeNull();
     expect(screen.getByRole("heading", { name: "Receita dos últimos 14 dias" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ver mais" })).toBeNull();
+  });
+
+  it("pet shop e clínica: Repor estoque e Últimas vendas continuam no painel (PET-65)", async () => {
+    for (const shop of [["petshop"], ["clinica"]] as Shop["businessTypes"][]) {
+      types = shop;
+      const { container, unmount } = render(<DashboardPage />);
+      expect(await screen.findByRole("heading", { name: "Repor estoque" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "Últimas vendas" })).toBeTruthy();
+      expect(stat(container, "Receita no mês")).toContain("R$");
+      unmount();
+    }
   });
 });
