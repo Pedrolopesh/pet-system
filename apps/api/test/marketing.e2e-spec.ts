@@ -127,7 +127,8 @@ describe('marketing da creche (PET-16)', () => {
     const artUrl = (rendered.body as MarketingPost).artUrl;
     expect(artUrl).toContain(`${folder()}art-`);
 
-    const file = ctx.storage.files.get(artUrl!.slice(artUrl!.lastIndexOf('/') + 1))!;
+    // O fake do bucket guarda pela chave completa; keyOf devolve a chave a partir da URL pública.
+    const file = ctx.storage.files.get(ctx.storage.keyOf(artUrl!)!)!;
     const meta = await sharp(file.body).metadata();
     expect(meta.format).toBe('png');
     expect([meta.width, meta.height]).toEqual([1080, 1080]);
