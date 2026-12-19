@@ -4233,6 +4233,34 @@ button.nav-title[aria-expanded="true"] svg {
 .shell.settings-route .check-row {
   min-height: 44px;
 }
+/* PET-94: o acordeão de configurações tem um grupo aberto por vez; o cabeçalho do grupo é o
+   botão que abre e fecha, com a seta girando. */
+.settings .acc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.settings .acc-head h3 {
+  font-size: 18px;
+}
+.settings .acc-head .acc-title {
+  display: grid;
+  gap: 2px;
+}
+.settings .acc-head svg {
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.settings .acc-head[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
 /* PET-94: as abas dos relatórios ficam no cabeçalho, uma seção por vez, com 44 px de altura. */
 .reports .tabs {
   grid-template-columns: repeat(4, auto);
