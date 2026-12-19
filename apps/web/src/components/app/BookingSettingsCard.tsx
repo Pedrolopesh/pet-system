@@ -9,7 +9,20 @@ import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 
 /** Agendamento online: liga/desliga, endereço público e prazos. */
-export function BookingSettingsCard({ shop, canEdit, onSaved }: { shop: Shop; canEdit: boolean; onSaved: () => Promise<void> | void }) {
+export function BookingSettingsCard({
+  shop,
+  canEdit,
+  onSaved,
+  open = true,
+  onToggle,
+}: {
+  shop: Shop;
+  canEdit: boolean;
+  onSaved: () => Promise<void> | void;
+  /** PET-94: o cartão é um grupo do acordeão de configurações; sem onToggle ele abre sempre. */
+  open?: boolean;
+  onToggle?: () => void;
+}) {
   const toast = useToast();
   const [form, setForm] = useState({
     bookingEnabled: shop.bookingEnabled,
@@ -46,12 +59,27 @@ export function BookingSettingsCard({ shop, canEdit, onSaved }: { shop: Shop; ca
   return (
     <section className="card panel rise" id="agendamento">
       <header>
-        <div>
-          <h3>Agendamento online</h3>
-          <p className="muted small">Seus clientes agendam sozinhos pelo link, só nos serviços marcados como online e nos horários livres.</p>
-        </div>
-        <span className={`badge ${shop.bookingEnabled ? "ok" : "gray"}`}>{shop.bookingEnabled ? "Ligado" : "Desligado"}</span>
+        {onToggle ? (
+          <button type="button" className="acc-head" aria-expanded={open} onClick={onToggle}>
+            <span className="acc-title">
+              <h3>Agendamento online</h3>
+              <p className="muted small">Seus clientes agendam sozinhos pelo link, só nos serviços marcados como online e nos horários livres.</p>
+            </span>
+            <span className={`badge ${shop.bookingEnabled ? "ok" : "gray"}`}>{shop.bookingEnabled ? "Ligado" : "Desligado"}</span>
+            <Icon name="chevron" size={18} />
+          </button>
+        ) : (
+          <>
+            <div>
+              <h3>Agendamento online</h3>
+              <p className="muted small">Seus clientes agendam sozinhos pelo link, só nos serviços marcados como online e nos horários livres.</p>
+            </div>
+            <span className={`badge ${shop.bookingEnabled ? "ok" : "gray"}`}>{shop.bookingEnabled ? "Ligado" : "Desligado"}</span>
+          </>
+        )}
       </header>
+      {open && (
+        <>
       {shop.bookingEnabled && shop.slug && (
         <div className="invite-link">
           <input className="input" readOnly value={url} aria-label="Link de agendamento" onFocus={(e) => e.target.select()} />
@@ -79,6 +107,8 @@ export function BookingSettingsCard({ shop, canEdit, onSaved }: { shop: Shop; ca
         {error && <p className="error full" role="alert">{error}</p>}
         {canEdit && <div className="full form-actions"><button className="btn" disabled={busy}>{busy ? "Salvando..." : "Salvar"}</button></div>}
       </form>
+        </>
+      )}
     </section>
   );
 }

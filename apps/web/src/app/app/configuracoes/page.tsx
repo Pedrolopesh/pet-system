@@ -16,8 +16,12 @@ import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
+/** PET-94: os quatro grupos do acordeão, um aberto por vez; o hash #plano abre o plano. */
+type Group = "loja" | "agendamento" | "plano" | "pessoas";
+
 export default function SettingsPage() {
   const { me, can, reload } = useSession();
+  const [open, setOpen] = useState<Group>("loja");
   const toast = useToast();
   const owner = can("manageAccount");
   const manager = can("manageShop");
@@ -38,6 +42,11 @@ export default function SettingsPage() {
     }, (e) => toast(friendly(e), "error"));
   }, [toast]);
   useEffect(load, [load]);
+  // Um hash conhecido abre o grupo; um hash desconhecido deixa o primeiro grupo (sua loja) aberto.
+  useEffect(() => {
+    const h = window.location.hash.replace("#", "");
+    if (h === "plano") setOpen("plano");
+  }, []);
   useEffect(() => {
     if (!creche) return;
     instagramApi.settings().then(setInstagram, () => undefined);
@@ -109,7 +118,13 @@ export default function SettingsPage() {
     <div className="settings">
       <PageHeader title="Configurações" subtitle="Dados da loja, marca, plano e quem tem acesso." />
       <section className="card panel rise">
-        <header><h3>Sua loja</h3></header>
+        <header>
+          <button type="button" className="acc-head" aria-expanded={open === "loja"} onClick={() => setOpen("loja")}>
+            <h3>Sua loja</h3>
+            <Icon name="chevron" size={18} />
+          </button>
+        </header>
+        {open === "loja" && (
         <form className="form-grid" onSubmit={saveShop}>
           <label className="field full"><span>Nome</span><input className="input" required maxLength={80} disabled={!manager} value={shop.name} onChange={(e) => setShop({ ...shop, name: e.target.value })} /></label>
           <div className="field full">
@@ -124,11 +139,18 @@ export default function SettingsPage() {
           <label className="field"><span>Fecha às</span><input className="input" type="time" disabled={!manager} value={shop.closesAt} onChange={(e) => setShop({ ...shop, closesAt: e.target.value })} /></label>
           {manager && <div className="full form-actions"><button className="btn" disabled={saving}>{saving ? "Salvando..." : "Salvar"}</button></div>}
         </form>
+        )}
       </section>
 
       {can("editBrand") && <BrandSettingsCard shop={account.shop} canEdit={!me.shop.isDemo} onSaved={async () => (await reload(), load())} />}
 
-      <BookingSettingsCard shop={account.shop} canEdit={manager && !me.shop.isDemo} onSaved={async () => (await reload(), load())} />
+      <BookingSettingsCard
+        shop={account.shop}
+        canEdit={manager && !me.shop.isDemo}
+        onSaved={async () => (await reload(), load())}
+        open={open === "agendamento"}
+        onToggle={() => setOpen("agendamento")}
+      />
 
       {creche && instagram && (
         <InstagramSettingsCard
@@ -140,17 +162,22 @@ export default function SettingsPage() {
 
       <section className="card panel rise" id="plano">
         <header>
-          <h3>Plano</h3>
-          <span className={`badge ${plan === "teste" ? "warn" : "ok"}`}>
-            {me.shop.isDemo
-              ? "Demonstração: tudo liberado"
-              : plan === "teste"
-                ? trialDays === null || trialDays > 0
-                  ? `Teste grátis${trialDays ? `: ${trialDays} dias` : ""}`
-                  : "Teste encerrado"
-                : `Plano ${PLAN_INFO[plan].name}`}
-          </span>
+          <button type="button" className="acc-head" aria-expanded={open === "plano"} onClick={() => setOpen("plano")}>
+            <h3>Plano</h3>
+            <span className={`badge ${plan === "teste" ? "warn" : "ok"}`}>
+              {me.shop.isDemo
+                ? "Demonstração: tudo liberado"
+                : plan === "teste"
+                  ? trialDays === null || trialDays > 0
+                    ? `Teste grátis${trialDays ? `: ${trialDays} dias` : ""}`
+                    : "Teste encerrado"
+                  : `Plano ${PLAN_INFO[plan].name}`}
+            </span>
+            <Icon name="chevron" size={18} />
+          </button>
         </header>
+        {open === "plano" && (
+        <>
         <p className="muted small">
           Em uso: {account.usage.users} {account.usage.users === 1 ? "usuário" : "usuários"} e {account.usage.professionals} profissionais ativos.
           {me.shop.isDemo && " Na demonstração, a troca de plano fica desligada."}
@@ -171,10 +198,19 @@ export default function SettingsPage() {
           })}
         </div>
         <p className="muted small">A cobrança ainda não está ativa: nesta fase, a escolha de plano é liberada sem pagamento.</p>
+        </>
+        )}
       </section>
 
       <section className="card panel rise">
-        <header><h3>Pessoas com acesso</h3></header>
+        <header>
+          <button type="button" className="acc-head" aria-expanded={open === "pessoas"} onClick={() => setOpen("pessoas")}>
+            <h3>Pessoas com acesso</h3>
+            <Icon name="chevron" size={18} />
+          </button>
+        </header>
+        {open === "pessoas" && (
+        <>
         <ul className="members">
           {account.members.map((m) => (
             <li key={m.id}>
