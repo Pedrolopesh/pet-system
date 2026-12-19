@@ -75,7 +75,7 @@ SaaS de gestão para pet shops, creches e clínicas veterinárias, em evolução
 Rodado local (`pnpm run hygiene` ou `pnpm run verify`) e no CI. Ele barra:
 
 - **Nome de arquivo versionado:** `.env` (liberando `.env.example` e `.env.production`), chaves (`.pem`, `.p12`, `id_rsa`, `id_ed25519`, `credentials`), dump ou backup (`.sql`, `.sqlite`, `.dump`), exportação (`.csv`, `.xlsx`) e print (screenshot/captura/print). Exceção de `.sql`: as migrations do Prisma (`apps/api/prisma/migrations/*/*/migration.sql`) e o `docker/initdb/*.sql` são SQL de infraestrutura versionado por desenho.
-- **Conteúdo:** CPF com dígito verificador válido (com ou sem máscara) e telefone por extenso no formato `(48) 99999-1111`. Telefone de 11 dígitos sem máscara não é barrado (os testes usam números nesse formato).
+- **Conteúdo:** CPF com dígito verificador válido (com ou sem máscara) e telefone por extenso no formato `(48) 99999-1111` <!-- scan-allow: exemplo do formato que a regra barra -->. Telefone de 11 dígitos sem máscara não é barrado (os testes usam números nesse formato).
 - **Escape:** linha com o marcador `scan-allow` é ignorada (mesmo padrão do `security-scan.sh`). Use só para dado claramente falso de teste, com o motivo na linha.
 - O `security-scan.sh` (segredos + `pnpm audit`) e o gitleaks do histórico continuam valendo; os dois convivem com a higiene.
 
