@@ -3447,6 +3447,24 @@ button.nav-title[aria-expanded="true"] svg {
     min-height: 40px;
   }
 }
+/* PET-61: no drawer o menu da creche tem 7 itens à vista mais 2 títulos de grupo, todos de 40 px.
+   Com o espaçamento de desktop isso não cabe em 320 px de largura, então os vãos encurtam e o
+   menu fecha sem rolagem. */
+@media (max-width: 960px) {
+  .shell.creche .side {
+    gap: 14px;
+    padding: 16px 12px;
+  }
+  .shell.creche nav {
+    gap: 4px;
+  }
+  .shell.creche .nav-group {
+    gap: 2px;
+  }
+  .shell.creche button.nav-title {
+    margin: 0;
+  }
+}
 .shell.creche .who {
   background: var(--theme-dark-soft);
 }
@@ -3870,9 +3888,10 @@ button.nav-title[aria-expanded="true"] svg {
 }
 
 /* ---------- PET-55: painel da creche com os números da V1 ---------- */
-/* "Atendimentos hoje" é o KPI de destaque; os outros cartões ficam menores. */
+/* "Atendimentos hoje" é o KPI de destaque; os outros cartões ficam menores. PET-61 deixou dois:
+   o destaque mais largo e o cartão de vacinas ao lado. */
 .shell.creche .stats {
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
+  grid-template-columns: 1.4fr 1fr;
 }
 .shell.creche .stat.lead {
   background: var(--brand-mist);

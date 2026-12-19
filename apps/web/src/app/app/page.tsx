@@ -20,11 +20,6 @@ import { useToast } from "@/lib/toast";
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const LONG_DATE = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 
-/** Atendimentos de hoje das linhas creche e hospedagem com status confirmado ("Diárias confirmadas"). */
-const CONFIRMED_STAY_LINES = new Set(["creche", "hospedagem"]);
-const confirmedStay = (a: Appointment): boolean =>
-  a.status === "confirmado" && CONFIRMED_STAY_LINES.has(a.service.serviceLine);
-
 function TutorNoticeCard() {
   const toast = useToast();
   const [notices, setNotices] = useState<TutorNotice[]>([]);
@@ -120,7 +115,6 @@ export default function DashboardPage() {
   const open = today?.filter((a) => a.status !== "cancelado") ?? [];
   const upcoming = open.filter((a) => new Date(a.endsAt).getTime() >= now && a.status !== "concluido" && a.status !== "faltou");
   const inShop = open.filter((a) => a.status === "em_atendimento" || a.status === "pronto").length;
-  const stays = today?.filter(confirmedStay).length;
   const overdue = due?.filter((d) => d.overdue).length;
 
   async function addNote(e: FormEvent) {
@@ -177,11 +171,12 @@ export default function DashboardPage() {
       <div className="stats">
         {data && today ? (
           creche ? (
+            /* PET-61: dois números, um de cada fonte. "Atendimentos hoje" vem da agenda e é o
+               destaque; "Vacinas em dia" vem de /v1/vaccinations/due?days=30 e fica menor. O cartão
+               de diárias e o de vagas esperam a tela que os entrega (PET-3, PET-4 e PET-5). */
             <>
               <StatCard lead index={0} icon="calendar" label="Atendimentos hoje" value={String(open.length)} hint={inShop ? `${inShop} na loja agora` : `${upcoming.length} ainda por vir`} />
-              <StatCard index={1} icon="home2" label="Diárias confirmadas" value={String(stays)} hint="creche e hospedagem de hoje" />
-              <StatCard index={2} icon="stethoscope" tone="ok" label="Vacinas em dia" value={due ? String(due.length) : "—"} hint={due ? (overdue ? `${overdue} ${overdue === 1 ? "vencida" : "vencidas"}` : "nenhuma vencida") : "próximos 30 dias"} />
-              <StatCard index={3} icon="chart" tone="info" label="Receita no mês" value={kpiBrl(data.month.revenue)} hint={`ticket médio ${brl(data.month.averageTicket)}`} />
+              <StatCard index={1} icon="stethoscope" tone="ok" label="Vacinas em dia" value={due ? String(due.length) : "—"} hint={due ? (overdue ? `${overdue} ${overdue === 1 ? "vencida" : "vencidas"}` : "nenhuma vencida") : "próximos 30 dias"} />
             </>
           ) : (
             <>
@@ -192,7 +187,7 @@ export default function DashboardPage() {
             </>
           )
         ) : (
-          <Skeletons count={4} height={142} />
+          <Skeletons count={creche ? 2 : 4} height={142} />
         )}
       </div>
 
