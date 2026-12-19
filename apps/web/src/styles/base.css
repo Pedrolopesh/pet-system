@@ -26,6 +26,13 @@
   --shadow-sm: 0 1px 2px rgba(60, 20, 80, 0.06), 0 2px 8px rgba(60, 20, 80, 0.04);
   --shadow: 0 2px 4px rgba(60, 20, 80, 0.04), 0 18px 40px -18px rgba(90, 20, 120, 0.25);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* PET-85: tema do painel que abre sobre a tela. Largura, película, fundo e texto; por padrão
+     pegam os valores de marca, para a tela "Marca" poder trocar depois sem mexer no componente. */
+  --panel-width: 960px;
+  --panel-scrim: rgba(36, 27, 43, 0.35);
+  --panel-bg: var(--surface);
+  --panel-ink: var(--ink);
+  --panel-muted: var(--muted);
   color-scheme: light;
 }
 *,

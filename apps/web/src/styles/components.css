@@ -415,3 +415,129 @@ textarea.input {
     flex: none;
   }
 }
+
+/* ---------- PET-85: painel que abre sobre a tela, ancorado à direita, com película leve ----------
+   É um <dialog> nativo (Overlay.tsx): position fixed tira o painel do fluxo, então a largura da
+   agenda e dos KPIs atrás não muda. Largura, película, fundo e texto vêm dos tokens --panel-*. */
+.overlay {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(var(--panel-width), 100vw);
+  height: 100dvh;
+  max-height: none;
+  background: var(--panel-bg);
+  color: var(--panel-ink);
+  box-shadow: var(--shadow);
+}
+.overlay::backdrop {
+  background: var(--panel-scrim);
+  backdrop-filter: blur(3px);
+  animation: fade 0.25s ease;
+}
+.overlay[open] {
+  animation: panel-in 0.3s var(--ease);
+}
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+.overlay-box {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  outline: none;
+}
+.overlay-box > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 22px 6px;
+}
+.overlay-box > header h2 {
+  font-size: 22px;
+}
+.overlay-body {
+  padding: 8px 16px 24px;
+}
+.overlay-body nav {
+  display: grid;
+  gap: 4px;
+}
+.overlay-body .nav-group {
+  display: grid;
+  gap: 2px;
+}
+/* Linhas do menu: 40 px de toque (mesma régua do drawer do PET-61) e rótulo em uma linha só. */
+.overlay-body .item,
+.overlay-body button.nav-title {
+  min-height: 40px;
+}
+.overlay-body .item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  color: var(--panel-ink);
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.overlay-body .item span {
+  white-space: nowrap;
+}
+.overlay-body .item:hover {
+  background: color-mix(in srgb, var(--panel-ink) 7%, transparent);
+}
+.overlay-body .item.active {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+.overlay-body button.nav-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 6px 12px;
+  border: 0;
+  background: none;
+  color: var(--panel-muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.overlay-body button.nav-title:hover {
+  color: var(--panel-ink);
+}
+.overlay-body button.nav-title svg {
+  transition: transform 0.2s var(--ease);
+}
+.overlay-body button.nav-title[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+/* PET-85: quem pede menos movimento não recebe a entrada do painel nem da película. */
+@media (prefers-reduced-motion: reduce) {
+  .overlay[open],
+  .overlay::backdrop {
+    animation: none;
+  }
+  .overlay-body button.nav-title svg {
+    transition: none;
+  }
+}

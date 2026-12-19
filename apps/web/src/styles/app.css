@@ -124,9 +124,8 @@ nav {
   font-size: 22px;
   margin-right: auto;
 }
-.menu {
-  display: none;
-}
+/* PET-85: o botão de menu aparece nas duas larguras. No desktop ele abre o painel da direita
+   (.overlay); no celular, o drawer de sempre (abaixo de 960 px nada muda). */
 .content {
   padding: 26px 28px 60px;
   max-width: 1280px;
