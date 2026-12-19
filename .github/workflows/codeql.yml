@@ -43,4 +43,4 @@ jobs:
         uses: github/codeql-action/analyze@v3
       - name: Anotar o motivo quando falhar
         if: steps.init.outcome != 'success' || steps.analyze.outcome == 'failure'
-        run: echo "CodeQL ignorado: sem Advanced Security (ou falha na análise). Aviso, não bloqueia o PR."
+        run: 'echo "CodeQL ignorado: sem Advanced Security (ou falha na análise). Aviso, não bloqueia o PR."'
