@@ -52,11 +52,10 @@ const client = (id: string, name: string, pets: Client["pets"]): Client => ({
   pets,
   createdAt: "2026-11-01T12:00:00.000Z",
 });
-const CLIENTES: Client[] = [
-  client("c1", "Ana Souza", [pet("p1", "Thor"), pet("p2", "Mel", "gato")]),
-  client("c2", "Beto Lima", []),
-];
-const DETALHE: ClientDetail = { ...CLIENTES[0], stats: { purchases: 2, spent: 15_000, lastPurchaseAt: "2026-12-01T10:00:00.000Z" } };
+const ANA = client("c1", "Ana Souza", [pet("p1", "Thor"), pet("p2", "Mel", "gato")]);
+const BETO = client("c2", "Beto Lima", []);
+const CLIENTES: Client[] = [ANA, BETO];
+const DETALHE: ClientDetail = { ...ANA, stats: { purchases: 2, spent: 15_000, lastPurchaseAt: "2026-12-01T10:00:00.000Z" } };
 const VENDAS: Sale[] = [
   {
     id: "v1",
@@ -78,7 +77,7 @@ const ATENDIMENTO = {
   notes: "",
   client: { id: "c3", name: "Caio Martins", phone: "" },
   pet: { id: "p9", name: "João Pedro Moreira", species: "cao", breed: "" },
-  service: { id: "s1", name: "Banho", serviceLine: "estética", occupiesSlot: true },
+  service: { id: "s1", name: "Banho", serviceLine: "creche", occupiesSlot: true },
   employee: null,
   saleId: null,
   source: "balcao",
@@ -97,8 +96,8 @@ const mocks = vi.hoisted(() => ({
 }));
 mocks.clientsApi.list.mockImplementation(async (_q?: string) => CLIENTES);
 mocks.clientsApi.get.mockImplementation(async () => DETALHE);
-mocks.clientsApi.create.mockImplementation(async (body: unknown) => ({ ...body, id: "c9", createdAt: new Date().toISOString(), email: "", notes: "" }) as unknown as Client);
-mocks.clientsApi.update.mockImplementation(async (id: string, body: unknown) => ({ ...body, id, createdAt: "", phone: "", email: "" }) as unknown as Client);
+mocks.clientsApi.create.mockImplementation(async (body: Record<string, unknown>) => ({ ...body, id: "c9", createdAt: new Date().toISOString(), email: "", notes: "" }) as unknown as Client);
+mocks.clientsApi.update.mockImplementation(async (id: string, body: Record<string, unknown>) => ({ ...body, id, createdAt: "", phone: "", email: "" }) as unknown as Client);
 mocks.clientsApi.remove.mockImplementation(async () => undefined);
 mocks.clientsApi.supportCount.mockImplementation(async () => ({ conversations: 0 }));
 mocks.agendaApi.list.mockImplementation(async () => [ATENDIMENTO]);
@@ -140,7 +139,7 @@ describe("PET-90: a tela de clientes é uma busca com uma lista só de pets", ()
     expect(rows).toHaveLength(3);
     expect(document.querySelectorAll(".client")).toHaveLength(0);
     // a linha do pet mostra o pet, o tutor e o telefone mascarado
-    const linhaThor = rows[0].closest(".client-row")!;
+    const linhaThor = rows[0]!.closest(".client-row")!;
     expect(linhaThor.textContent).toContain("Thor");
     expect(linhaThor.textContent).toContain("Ana Souza");
     expect(linhaThor.textContent).toContain("(48) 99100-7190");
