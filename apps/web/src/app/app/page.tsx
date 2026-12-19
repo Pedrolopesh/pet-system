@@ -229,7 +229,7 @@ export default function DashboardPage() {
           {/* PET-82: o campo em linha própria com a largura toda do cartão; embaixo, o seletor de
               prioridade com rótulo visível e o botão nomeado "+ Aviso". */}
           <form className="add-note" onSubmit={addNote}>
-            <input className="input" maxLength={200} placeholder="Ex.: ligar ao fornecedor" aria-label="Novo aviso" value={text} onChange={(e) => setText(e.target.value)} />
+            <input className="input" maxLength={200} placeholder="Ex.: ligar para o fornecedor" aria-label="Novo aviso" value={text} onChange={(e) => setText(e.target.value)} />
             <div className="add-note-row">
               <label className="add-note-priority">
                 <span>Prioridade</span>
