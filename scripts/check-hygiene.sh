@@ -37,7 +37,7 @@ scan_files() {
 echo "==> Arquivos com nome de dado sensível"
 # Exceções de .sql: as migrations do Prisma e o initdb do Docker são SQL de
 # infraestrutura versionado por desenho (não são dump nem backup de dado de cliente).
-name_hits=$(echo "$files" | grep -iE '(^|/)\.env(\.[^/]*)?$|\.(pem|p12)$|id_rsa|id_ed25519|credentials|\.(sql|sqlite|dump|csv|xlsx)$|(^|/)(screenshots?|capturas?|prints?)(/|$)|(^|/)[^/]*(screenshot|captura|print)[^/]*\.(png|jpe?g|jpeg|gif|webp)$' | grep -v -E '\.env\.(example|production)$' | grep -v -E '^apps/api/prisma/migrations/[^/]+/migration\.sql$|^docker/initdb/[^/]+\.sql$')
+name_hits=$(echo "$files" | grep -iE '(^|/)\.env(\.[^/]*)?$|\.(pem|p12)$|id_rsa|id_ed25519|credentials|\.(sql|sqlite|dump|csv|xlsx)$|(^|/)(screenshots?|capturas?|prints?)(/|$)|(^|/)[^/]*(screenshot|captura|print)[^/]*\.(png|jpe?g|jpeg|gif|webp)$' | grep -v -E '\.env\.(example|production)$' | grep -v -E '^apps/api/prisma/migrations/[^/]+/migration\.sql$|^apps/infra/docker-initdb/[^/]+\.sql$')
 if [ -n "$name_hits" ]; then
   echo "$name_hits"
   echo "   -> arquivo com nome de dado sensível versionado. Tire do versionamento (git rm --cached) ou use outro nome."
