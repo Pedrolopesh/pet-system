@@ -20,17 +20,25 @@ export const NAV: NavItem[] = [
 ];
 
 /**
- * Menu da creche (PET-55, critério 7): no topo, no máximo 7 itens visíveis; o resto em grupos que
- * abrem e fecham. Vender, Clínica e as áreas sem tela (Serviços e preços, Pacotes, Vagas, Vacinas,
- * Marca, Permissões) ficam fora do menu — as rotas continuam existindo e cada item volta ao menu no
- * card que entregar a tela correspondente.
+ * Menu da creche (PET-61, refinamento do PET-55): sete itens à vista, o resto em grupos que abrem e
+ * fecham, com o grupo da área atual sempre aberto. Vender, Clínica e as áreas sem tela (Serviços e
+ * preços, Pacotes, Vagas, Vacinas, Marca, Permissões) saem do menu — as rotas continuam existindo e
+ * cada item volta ao menu no card que entregar a tela correspondente.
  */
-const CRECHE_TOP_HREFS = ["/app/", "/app/agenda/", "/app/clientes/"];
-const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  { title: "Creche", hrefs: ["/app/diario/", "/app/vendas/", "/app/produtos/", "/app/relatorios/"] },
-  { title: "Gestão", hrefs: ["/app/equipe/", "/app/configuracoes/"] },
+const CRECHE_TOP_HREFS = [
+  "/app/",
+  "/app/agenda/",
+  "/app/vendas/",
+  "/app/clientes/",
+  "/app/produtos/",
+  "/app/equipe/",
+  "/app/relatorios/",
 ];
-/** Limite do critério 7: itens do topo mais o maior grupo aberto. */
+const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
+  { title: "Creche", hrefs: ["/app/diario/"] },
+  { title: "Administração", hrefs: ["/app/configuracoes/"] },
+];
+/** Limite do critério: itens à vista com todos os grupos fechados. */
 export const CRECHE_MAX_VISIBLE = 7;
 
 export type CrecheGroup = { title: string; items: NavItem[] };
