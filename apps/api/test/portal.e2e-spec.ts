@@ -83,7 +83,7 @@ async function tutorLogin(
         .set('Authorization', `Bearer ${session.token}`)
         .send({
           name: 'Rita Tutora',
-          phone: '(48) 99999-1111',
+          phone: '(48) 99999-1111', // scan-allow: telefone falso de teste
           pet: { name: 'Bidu', species: 'cao' },
         })
         .expect(200)

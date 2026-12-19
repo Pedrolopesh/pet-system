@@ -19,8 +19,8 @@ describe("format", () => {
     expect(kpiBrl(500000)).not.toContain(" ");
   });
   it("telefone com DDD", () => {
-    expect(phone("48999990000")).toBe("(48) 99999-0000");
-    expect(phone("4833334444")).toBe("(48) 3333-4444");
+    expect(phone("48999990000")).toBe("(48) 99999-0000"); // scan-allow: telefone falso de teste
+    expect(phone("4833334444")).toBe("(48) 3333-4444"); // scan-allow: telefone falso de teste
   });
   it("iniciais", () => {
     expect(initials("ana beatriz souza")).toBe("AB");

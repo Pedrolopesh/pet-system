@@ -211,7 +211,7 @@ describe('clientes e relatórios', () => {
       .set(...bearer(owner))
       .send({
         name: 'Caio',
-        phone: '(48) 99999-1234',
+        phone: '(48) 99999-1234', // scan-allow: telefone falso de teste
         pets: [
           { name: 'Mel', species: 'gato' },
           { name: 'Bob', species: 'cao' },

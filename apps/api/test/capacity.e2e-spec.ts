@@ -142,7 +142,7 @@ const tutorLogin = async (email = uniqueEmail('tutor')): Promise<{ token: string
         .http()
         .post('/v1/tutor/profile')
         .set('Authorization', `Bearer ${session.token}`)
-        .send({ name: 'Rita Tutora', phone: '(48) 99999-1111', pet: { name: 'Bidu', species: 'cao' } })
+        .send({ name: 'Rita Tutora', phone: '(48) 99999-1111', pet: { name: 'Bidu', species: 'cao' } }) // scan-allow: telefone falso de teste
         .expect(200)
     ).body;
   }
