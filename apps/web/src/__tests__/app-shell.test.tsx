@@ -97,3 +97,43 @@ describe("menu lateral", () => {
     expect(css).toMatch(/@media \(max-width: 960px\) \{\s*\.shell nav \.item,\s*\.shell button\.nav-title \{\s*min-height: 40px;\s*\}/);
   });
 });
+
+describe("correção de UX desktop/notebook (PET-65)", () => {
+  it("em /app/relatorios/ a casca marca reports-route; nas outras rotas não", () => {
+    types = ["creche"];
+    path = "/app/relatorios/";
+    const a = render(<AppShell>conteúdo</AppShell>);
+    expect(a.container.querySelector(".shell.reports-route")).not.toBeNull();
+    a.unmount();
+    path = "/app/";
+    const b = render(<AppShell>conteúdo</AppShell>);
+    expect(b.container.querySelector(".shell.reports-route")).toBeNull();
+  });
+
+  it("rótulos do menu e do cabeçalho ficam em uma linha (bloco da loja com texto real)", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(css).toMatch(
+      /\.item span,\s*\.creche-brand strong,\s*\.creche-brand small,\s*\.topbar h1 \{[^}]*white-space: nowrap;/,
+    );
+  });
+
+  it("à 1024 px o formulário de novo aviso empilha e o placeholder aparece inteiro", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(css).toMatch(
+      /@media \(max-width: 1100px\) \{\s*\.dash \.add-note \{\s*grid-template-columns: 1fr auto;\s*\}\s*\.dash \.add-note \.input \{\s*grid-column: 1 \/ -1;/,
+    );
+  });
+
+  it("em /app/relatorios/ todo alvo de clique tem pelo menos 40 px de altura", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(css).toMatch(
+      /\.shell\.reports-route button\.nav-title,\s*\.shell\.reports-route \.topbar \.btn,\s*\.shell\.reports-route \.topbar a\.badge,\s*\.reports \.toolbar \.btn,\s*\.reports \.toolbar \.chip \{\s*min-height: 40px;/,
+    );
+    expect(css).toMatch(/\.shell\.reports-route \.icon-btn \{\s*width: 40px;\s*height: 40px;/);
+  });
+
+  it("o valor do KPI fica em uma linha (nowrap no stat-value)", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/components.css"), "utf8");
+    expect(css).toMatch(/\.stat-value \{[^}]*white-space: nowrap;/);
+  });
+});

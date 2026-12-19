@@ -2170,13 +2170,6 @@ tr.off td {
   .hide-sm {
     display: none;
   }
-  .dash .add-note {
-    grid-template-columns: 1fr auto;
-  }
-  .dash .add-note .select {
-    grid-column: 1 / 2;
-    grid-row: 2;
-  }
   .two-inline,
   .appt-detail dl {
     grid-template-columns: 1fr 1fr;
@@ -3909,4 +3902,40 @@ button.nav-title[aria-expanded="true"] svg {
 }
 .more-panel .more-toggle {
   justify-self: start;
+}
+
+/* ---------- PET-65: desktop e notebook sem quebra de rótulo nem alvo de clique miúdo ---------- */
+/* O bloco da loja no menu e os rótulos do menu e do cabeçalho ficam em uma linha na largura
+   real (1024 px); texto longo demais recebia reticências em vez de quebrar. */
+.item span,
+.creche-brand strong,
+.creche-brand small,
+.topbar h1 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* À 1024 px o formulário de novo aviso empilha: o campo em uma linha (placeholder inteiro)
+   e o seletor com o botão embaixo. */
+@media (max-width: 1100px) {
+  .dash .add-note {
+    grid-template-columns: 1fr auto;
+  }
+  .dash .add-note .input {
+    grid-column: 1 / -1;
+  }
+}
+/* Em /app/relatorios/ todo alvo de clique tem pelo menos 40 px de altura em todas as larguras
+   (a medição da 33b66ba marcava alvos com 30 a 34 px). */
+.shell.reports-route button.nav-title,
+.shell.reports-route .topbar .btn,
+.shell.reports-route .topbar a.badge,
+.reports .toolbar .btn,
+.reports .toolbar .chip {
+  min-height: 40px;
+}
+.shell.reports-route .icon-btn {
+  width: 40px;
+  height: 40px;
 }
