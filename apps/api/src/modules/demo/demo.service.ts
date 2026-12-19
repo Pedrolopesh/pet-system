@@ -73,6 +73,8 @@ export class DemoService {
       this.prisma.product.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.client.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.employee.deleteMany({ where: { shopId: shop.id } }),
+      // Atendimento (PET-14): as conversas da demo somam junto com a restauração das 4h.
+      this.prisma.supportConversation.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.note.deleteMany({ where: { shopId: shop.id } }),
     ]);
     await this.samples.fill(shop.id, this.clock.now());

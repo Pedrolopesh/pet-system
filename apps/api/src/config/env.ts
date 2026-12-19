@@ -69,6 +69,15 @@ const envSchema = z.object({
    */
   VAPID_PUBLIC_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   VAPID_PRIVATE_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /**
+   * Agente de modelo do atendimento "Fale com a creche" (PET-14). Adaptador genérico de API de
+   * modelo por token: URL e chave andam juntas e vêm do cofre (OpenBao), nunca do repositório.
+   * Sem as duas, o agente é pulado: o tutor recebe o acuse fixo e a mensagem vai para a fila.
+   */
+  SUPPORT_AGENT_API_URL: z.preprocess(emptyToUndefined, z.url().optional()),
+  SUPPORT_AGENT_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /** Nome do modelo no provedor; padrão do adaptador quando vazio. */
+  SUPPORT_AGENT_MODEL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
 });
 
 const R2_KEYS = [
@@ -111,6 +120,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     if (account.length > 0) {
       throw new Error(`Ambiente inválido: faltam ${account.join(', ')} para o R2 de mídia`);
     }
+  }
+  // O agente de atendimento vale com a URL e a chave juntas ou sem nenhuma: só a chave não liga nada.
+  const agentMissing = (['SUPPORT_AGENT_API_URL', 'SUPPORT_AGENT_API_KEY'] as const).filter(
+    (key) => !result.data[key],
+  );
+  if (agentMissing.length === 1) {
+    throw new Error(
+      `Ambiente inválido: faltam ${agentMissing.join(', ')} para o agente de atendimento`,
+    );
   }
   return result.data;
 }

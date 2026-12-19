@@ -1,5 +1,6 @@
 import type {
   PublicShop,
+  TutorConversation,
   TutorDiaryPost,
   Slots,
   TutorBookingInput,
@@ -62,4 +63,10 @@ export const tutorApi = {
     call<TutorMe>("/tutor/pets", { ...post(body), slug }),
   book: (slug: string, body: TutorBookingInput) => call<TutorMe>("/tutor/appointments", { ...post(body), slug }),
   cancel: (slug: string, id: string) => call<TutorMe>(`/tutor/appointments/${id}/cancel`, { ...post(), slug }),
+  /** "Fale com a creche" (PET-14): a conversa do tutor com a creche, no canal do portal. */
+  support: {
+    thread: (slug: string) => call<TutorConversation>("/tutor/support", { slug }),
+    send: (slug: string, body: string) =>
+      call<TutorConversation>("/tutor/support/messages", { ...post({ body }), slug }),
+  },
 };

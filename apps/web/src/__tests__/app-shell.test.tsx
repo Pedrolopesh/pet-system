@@ -95,7 +95,8 @@ describe("menu lateral", () => {
     types = ["petshop"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     expect(container.querySelector(".shell.creche")).toBeNull();
-    expect(container.querySelectorAll("nav a.item")).toHaveLength(10);
+    // 10 de sempre + Atendimento (PET-14), que quem gerencia a loja também tem.
+    expect(container.querySelectorAll("nav a.item")).toHaveLength(11);
     expect(container.querySelector("nav button.nav-title")).toBeNull();
     expect(screen.queryByText("Outras áreas")).toBeNull();
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("");

@@ -17,3 +17,4 @@ export * from './portal.js';
 export * from './reports.js';
 export * from './saas.js';
 export * from './sales.js';
+export * from './support.js';

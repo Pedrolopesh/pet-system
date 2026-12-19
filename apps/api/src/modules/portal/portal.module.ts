@@ -29,5 +29,7 @@ import { TutorAuthService } from './tutor-auth.service.js';
   ],
   controllers: [PublicShopController, TutorController],
   providers: [AvailabilityService, TutorAuthService, TutorService, TutorGuard],
+  // O guard do atendimento (PET-14) confere o mesmo token do portal, sem exigir agendamento online.
+  exports: [TutorAuthService],
 })
 export class PortalModule {}

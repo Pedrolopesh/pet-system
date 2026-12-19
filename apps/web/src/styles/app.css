@@ -3923,6 +3923,118 @@ button.nav-title[aria-expanded="true"] svg {
   justify-self: start;
 }
 
+/* ---------- atendimento "Fale com a creche" (PET-14): bolhas no portal e no painel, cores pelos tokens ---------- */
+.tutor-chat {
+  display: grid;
+  gap: 12px;
+}
+.tutor-chat-head h3 {
+  margin: 0 0 4px;
+}
+.tutor-chat-list,
+.support-messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  max-height: 420px;
+  overflow-y: auto;
+  align-content: start;
+}
+.chat-msg {
+  display: flex;
+}
+.chat-msg .bubble {
+  max-width: min(78%, 520px);
+  background: var(--brand-mist);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+}
+.chat-msg .bubble small {
+  display: block;
+  margin-bottom: 2px;
+}
+.chat-msg .bubble p {
+  margin: 0;
+  white-space: pre-line;
+}
+.chat-msg.tutor {
+  justify-content: flex-end;
+}
+.chat-msg.tutor .bubble {
+  background: var(--surface);
+  border-color: var(--line-strong);
+}
+.chat-msg.agente .bubble,
+.chat-msg.acuse .bubble {
+  background: var(--sun-soft);
+  border-color: transparent;
+}
+.tutor-chat-empty {
+  margin: 0;
+}
+.tutor-chat-form {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.tutor-chat-form .grow {
+  display: grid;
+  flex: 1;
+}
+.chat-anchor {
+  height: 0;
+}
+
+/* O painel da creche: a caixa de entrada à esquerda e a conversa aberta à direita. */
+.support-layout {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(260px, 340px) 1fr;
+  align-items: start;
+}
+.support-layout .support-list h3 {
+  margin: 0 0 10px;
+}
+.support-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.support-item {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.support-item:hover {
+  border-color: var(--line-strong);
+  background: var(--brand-mist);
+}
+.support-item.open {
+  border-color: var(--brand);
+  background: var(--brand-mist);
+}
+.support-item .who {
+  display: grid;
+}
+.support-item .who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------- PET-65: desktop e notebook sem quebra de rótulo nem alvo de clique miúdo ---------- */
 /* O bloco da loja no menu e os rótulos do menu e do cabeçalho ficam em uma linha na largura
    real (1024 px); texto longo demais recebia reticências em vez de quebrar. */
@@ -3935,6 +4047,32 @@ button.nav-title[aria-expanded="true"] svg {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.support-thread {
+  display: grid;
+  gap: 12px;
+}
+.support-thread-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.support-thread-head .back {
+  display: none;
+}
+@media (max-width: 900px) {
+  .support-layout {
+    grid-template-columns: 1fr;
+  }
+  /* No celular uma conversa por vez: a lista some e a conversa traz o botão de voltar. */
+  .support-layout.with-open .support-list {
+    display: none;
+  }
+  .support-thread-head .back {
+    display: inline-flex;
+  }
+}
+
 /* À 1024 px o formulário de novo aviso empilha: o campo em uma linha (placeholder inteiro)
    e o seletor com o botão embaixo. */
 @media (max-width: 1100px) {

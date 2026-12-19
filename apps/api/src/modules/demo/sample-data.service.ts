@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
-import type { AppointmentStatus, BusinessType } from '@petsystem/contracts';
+import { type AppointmentStatus, brl, type BusinessType, SUPPORT_ACK_TEXT } from '@petsystem/contracts';
 
 import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
@@ -322,6 +322,76 @@ export class SampleDataService {
       }
     }
 
+    // ---------- atendimento (PET-14): a demo entra no fluxo com uma conversa respondida
+    // pelo agente e outra na fila do gestor (problema do tutor, com acuse fixo) ----------
+    const atende = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000);
+    const [conversou, naFila] = [clients[0]!, clients[1]!];
+    const diaria = servicesOf('creche').find((p) => p.name === 'Diária de Creche');
+    const conversaRespondida = randomUUID();
+    const conversaFila = randomUUID();
+    const conversations: Prisma.SupportConversationCreateManyInput[] = [
+      {
+        id: conversaRespondida,
+        shopId,
+        clientId: conversou.id,
+        tutorEmail: conversou.email,
+        canal: 'portal',
+        lastMessageAt: atende(120),
+      },
+      {
+        id: conversaFila,
+        shopId,
+        clientId: naFila.id,
+        tutorEmail: naFila.email,
+        canal: 'portal',
+        lastMessageAt: atende(24),
+      },
+    ];
+    const supportMessages: Prisma.SupportMessageCreateManyInput[] = [
+      {
+        id: randomUUID(),
+        conversationId: conversaRespondida,
+        shopId,
+        sender: 'tutor',
+        kind: 'mensagem',
+        body: 'Quanto custa a diária de creche?',
+        needsReply: true,
+        createdAt: atende(126),
+      },
+      {
+        id: randomUUID(),
+        conversationId: conversaRespondida,
+        shopId,
+        sender: 'agente',
+        kind: 'resposta',
+        body: diaria
+          ? `A ${diaria.name} sai por ${brl(diaria.price)} (${diaria.durationMinutes ? `${Math.round(diaria.durationMinutes / 60)} horas por dia.` : 'consulte a creche.'})`
+          : 'Nossas diárias de creche estão nos serviços e preços da loja.',
+        needsReply: false,
+        createdAt: atende(120),
+      },
+      {
+        id: randomUUID(),
+        conversationId: conversaFila,
+        shopId,
+        sender: 'tutor',
+        kind: 'mensagem',
+        body: 'O Thor ficou agitado ontem à noite, podiam dar mais atenção a ele hoje?',
+        needsReply: true,
+        createdAt: atende(25),
+      },
+      {
+        id: randomUUID(),
+        conversationId: conversaFila,
+        shopId,
+        sender: 'agente',
+        kind: 'acuse',
+        body: SUPPORT_ACK_TEXT,
+        needsReply: false,
+        createdAt: atende(24),
+      },
+    ];
+
     // Estoque atual com alguns itens abaixo do mínimo de propósito, para o alerta aparecer.
     const lowOnPurpose = new Set(
       products
@@ -409,6 +479,8 @@ export class SampleDataService {
             createdAt: new Date(now.getTime() - DAYS * 86_400_000),
           })),
       }),
+      this.prisma.supportConversation.createMany({ data: conversations }),
+      this.prisma.supportMessage.createMany({ data: supportMessages }),
       this.prisma.shop.update({ where: { id: shopId }, data: { nextSaleNumber: number } }),
     ]);
   }
