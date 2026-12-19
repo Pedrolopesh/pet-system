@@ -9,7 +9,7 @@ SaaS de gestão para pet shops, creches e clínicas veterinárias, em evolução
 - `apps/api`: NestJS + Prisma + PostgreSQL
 - `apps/web`: Next.js (painel da equipe, portal do tutor, páginas de venda)
 - `apps/mobile`: Expo + React Native (alvo; ver a arquitetura)
-- `apps/infra`: Docker, Compose, nginx e IaC (alvo; hoje em `deploy/` e `docker/`)
+- `apps/infra`: Docker, Compose, nginx e IaC de produção (só uma pasta de arquivos: sem `package.json`, fora do workspace pnpm e do turbo)
 - `packages/contracts`: schemas Zod compartilhados (API, web, app)
 - `packages/tsconfig`, `packages/eslint-config`: configuração compartilhada
 
@@ -26,6 +26,7 @@ SaaS de gestão para pet shops, creches e clínicas veterinárias, em evolução
 - `pnpm --filter @petsystem/<pacote> <script>`: um pacote só
 - `pnpm run security`: varredura rápida de dados sensíveis e `pnpm audit`
 - `pnpm run hygiene`: higiene do repositório (dado sensível versionado); `pnpm run test:hygiene` roda os testes do próprio script
+- `pnpm run test:virada`: roda os testes do `apps/infra/virada-vps.sh` em falso `/opt` (não toca no servidor)
 - `pnpm run verify`: tudo o que o CI roda, antes de abrir o PR
 
 ### O que o CI confere em todo PR
@@ -76,7 +77,7 @@ SaaS de gestão para pet shops, creches e clínicas veterinárias, em evolução
 
 Rodado local (`pnpm run hygiene` ou `pnpm run verify`; o passo no CI está pendente, ver acima). Ele barra:
 
-- **Nome de arquivo versionado:** `.env` (liberando `.env.example` e `.env.production`), chaves (`.pem`, `.p12`, `id_rsa`, `id_ed25519`, `credentials`), dump ou backup (`.sql`, `.sqlite`, `.dump`), exportação (`.csv`, `.xlsx`) e print (screenshot/captura/print). Exceção de `.sql`: as migrations do Prisma (`apps/api/prisma/migrations/*/*/migration.sql`) e o `docker/initdb/*.sql` são SQL de infraestrutura versionado por desenho.
+- **Nome de arquivo versionado:** `.env` (liberando `.env.example` e `.env.production`), chaves (`.pem`, `.p12`, `id_rsa`, `id_ed25519`, `credentials`), dump ou backup (`.sql`, `.sqlite`, `.dump`), exportação (`.csv`, `.xlsx`) e print (screenshot/captura/print). Exceção de `.sql`: as migrations do Prisma (`apps/api/prisma/migrations/*/*/migration.sql`) e o `apps/infra/docker-initdb/*.sql` são SQL de infraestrutura versionado por desenho.
 - **Conteúdo:** CPF com dígito verificador válido (com ou sem máscara) e telefone por extenso no formato `(48) 99999-1111` <!-- scan-allow: exemplo do formato que a regra barra -->. Telefone de 11 dígitos sem máscara não é barrado (os testes usam números nesse formato).
 - **Escape:** linha com o marcador `scan-allow` é ignorada (mesmo padrão do `security-scan.sh`). Use só para dado claramente falso de teste, com o motivo na linha.
 - O `security-scan.sh` (segredos + `pnpm audit`) e o gitleaks do histórico continuam valendo; os dois convivem com a higiene.

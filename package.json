@@ -21,6 +21,7 @@
     "security": "bash scripts/security-scan.sh",
     "hygiene": "bash scripts/check-hygiene.sh",
     "test:hygiene": "bash scripts/check-hygiene.test.sh",
+    "test:virada": "bash scripts/test-virada-vps.sh",
     "verify": "turbo run lint typecheck test build && pnpm --filter @petsystem/api test:e2e && bash scripts/security-scan.sh && bash scripts/check-hygiene.sh"
   },
   "devDependencies": {

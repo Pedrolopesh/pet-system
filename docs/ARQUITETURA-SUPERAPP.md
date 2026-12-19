@@ -9,7 +9,7 @@ apps/
   api/        NestJS + Prisma + Postgres (módulos de negócio e o módulo marketing)
   web/        Next.js: painel da equipe, portal do tutor, páginas de venda; desktop e responsivo
   mobile/     Expo + React Native: app da equipe e do tutor (mesmos contratos da API)
-  infra/      Docker, Compose, nginx, scripts de deploy e IaC (hoje em deploy/ e docker/)
+  infra/      Docker, Compose, nginx, scripts de deploy e IaC (movido de deploy/ e docker/ no PET-69)
   smoke/      testes de fumaça contra o ambiente publicado
 packages/
   contracts/  schemas Zod compartilhados (fonte da verdade da API)
@@ -33,7 +33,7 @@ scripts/      segurança, higiene, verificação
 
 1. **Fundação de regras:** CONTRIBUTING, AGENTS, ADRs, docs de processo (este PR).
 2. **Higiene e CI:** `scripts/check-hygiene.sh`, CodeQL, commitlint, `pnpm run verify`; cache do Turbo.
-3. **Infra em `apps/infra`:** mover `deploy/` e `docker/` com os caminhos do CI e do servidor ajustados e testados.
+3. **Infra em `apps/infra` (feito no PET-69):** `deploy/` e `docker/` foram movidos para `apps/infra/`, com os caminhos ajustados e testados.
 4. **Contratos completos:** todo endpoint tem schema em `packages/contracts`; web só importa de lá.
 5. **Responsivo de ponta a ponta:** todas as telas do web em desktop e celular, com tema trocável por loja.
 6. **Mobile (Expo):** esqueleto com login, agenda do dia e tutor; usa a mesma API e os mesmos contratos.
