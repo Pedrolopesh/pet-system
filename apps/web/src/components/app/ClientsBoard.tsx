@@ -157,7 +157,7 @@ export function ClientsBoard() {
           <div className="client-thead" aria-hidden="true">
             <span>Pet</span>
             <span>Tutor</span>
-            <span className="sr-only">Abrir</span>
+            <span />
           </div>
           {rows.map(({ key, client: c, pet }) => (
             <div key={key} className="client-row">
