@@ -1617,7 +1617,8 @@ tr.off td {
 .grid-head,
 .grid-body {
   display: grid;
-  grid-template-columns: 56px repeat(var(--cols), minmax(170px, 1fr));
+  /* PET-94: coluna com no mínimo 240 px; a grade rola de lado (overflow-x do .day-grid). */
+  grid-template-columns: 56px repeat(var(--cols), minmax(240px, 1fr));
 }
 .grid-head {
   position: sticky;
@@ -1679,6 +1680,8 @@ tr.off td {
 .appt {
   position: absolute;
   z-index: 1;
+  /* PET-94: nenhum alvo de toque abaixo de 40 px; cartões curtos ganham a altura mínima. */
+  min-height: 44px;
   display: grid;
   align-content: start;
   gap: 1px;

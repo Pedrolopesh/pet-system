@@ -1,0 +1,77 @@
+import type { Appointment, AppointmentStatus, ServiceLine } from "@petsystem/contracts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => ({ get: () => null }),
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
+vi.mock("@/lib/session", () => ({
+  useSession: () => ({
+    me: { user: { name: "Marina", role: "dono" }, shop: { name: "CTD", isDemo: false, businessTypes: ["creche"], opensAt: "08:00", closesAt: "19:00" } },
+    can: () => true,
+  }),
+}));
+vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
+
+const line: ServiceLine = { line: "creche", occupiesSlot: true };
+const appt = (id: string, start: string): Appointment => ({
+  id,
+  status: "confirmado" as AppointmentStatus,
+  startsAt: start,
+  endsAt: new Date(new Date(start).getTime() + 3_600_000).toISOString(),
+  price: 0,
+  notes: "",
+  client: { id: "c1", name: "Ana Souza", phone: "" },
+  pet: { id: "p1", name: "Thor", species: "cao", breed: "" },
+  service: { id: "s1", name: "Banho e tosa", serviceLine: line, occupiesSlot: true },
+  employee: null,
+  saleId: null,
+  source: "balcao",
+  withTransport: false,
+  transportPrice: null,
+  overCapacity: false,
+  overCapacityBy: null,
+  overCapacityAt: null,
+});
+const TODAY = new Date();
+const at = (h: number) => new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate(), h, 0).toISOString();
+const LIST = [appt("1", at(9)), appt("2", at(10)), appt("3", at(11)), appt("4", at(12))];
+
+vi.mock("@/lib/api", () => ({
+  agendaApi: { list: vi.fn(async () => LIST) },
+  employeesApi: { list: vi.fn(async () => []) },
+  productsApi: { list: vi.fn(async () => []) },
+  clientsApi: { list: vi.fn(async () => []) },
+}));
+
+import { AgendaBoard } from "@/components/app/AgendaBoard";
+
+afterEach(cleanup);
+
+describe("PET-94 agenda /app/agenda/", () => {
+  it("coluna com mais de dois atendimentos vira lista empilhada em ordem de horário", async () => {
+    render(<AgendaBoard />);
+    const cards = await screen.findAllByRole("button", { name: /Thor/ });
+    expect(cards.length).toBe(4);
+    // todos na largura toda da coluna (lista empilhada), não lado a lado
+    for (const c of cards) expect((c as HTMLElement).style.left).toBe("3px");
+    // ordem de horário: o das 09h fica acima do das 10h
+    const tops = cards.map((c) => parseInt((c as HTMLElement).style.top));
+    expect(tops[0]).toBeLessThan(tops[1]);
+  });
+
+  it("a grade tem espaço no topo para o 08:00 e coluna de 240 px com alvos de 44 px", async () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(css).toMatch(/grid-template-columns: 56px repeat\(var\(--cols\), minmax\(240px, 1fr\)\)/);
+    expect(css).toMatch(/\.appt \{[^}]*min-height: 44px/);
+    expect(css).toMatch(/\.agenda \.icon-btn \{\s*width: 44px;\s*height: 44px;\s*\}/);
+    render(<AgendaBoard />);
+    await screen.findByText("Sem profissional");
+    // o rótulo 08:00 sai a 14 px do topo da grade (TOP), abaixo do cabeçalho fixo
+    const label = screen.getByText("08:00");
+    expect((label as HTMLElement).style.top).toBe("14px");
+  });
+});
