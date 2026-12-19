@@ -112,6 +112,9 @@ export default function DashboardPage() {
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  /** PET-82: a saudação é montada numa string só, com espaço depois da vírgula (nunca "Bom dia,Ana"). */
+  const firstName = me?.user.name.split(" ")[0] ?? "";
+  const saudacao = `${greeting}, ${firstName}`;
   const open = today?.filter((a) => a.status !== "cancelado") ?? [];
   const upcoming = open.filter((a) => new Date(a.endsAt).getTime() >= now && a.status !== "concluido" && a.status !== "faltou");
   const inShop = open.filter((a) => a.status === "em_atendimento" || a.status === "pronto").length;
@@ -158,10 +161,10 @@ export default function DashboardPage() {
   return (
     <div className="dash">
       {creche ? (
-        <PageHeader title={`${greeting}, ${me?.user.name.split(" ")[0]}`} subtitle={LONG_DATE.format(new Date(now))} />
+        <PageHeader title={saudacao} subtitle={LONG_DATE.format(new Date(now))} />
       ) : (
         <section className="hello rise">
-          <h2>{greeting}, {me?.user.name.split(" ")[0]}!</h2>
+          <h2>{saudacao}!</h2>
           <p className="muted">Este é o resumo de {me?.shop.name}.</p>
         </section>
       )}
@@ -221,12 +224,19 @@ export default function DashboardPage() {
 
         <section className="card panel rise" style={{ ["--i" as string]: 3 }}>
           <header><h3>Avisos da equipe</h3></header>
+          {/* PET-82: o campo em linha própria com a largura toda do cartão; embaixo, o seletor de
+              prioridade com rótulo visível e o botão nomeado "+ Aviso". */}
           <form className="add-note" onSubmit={addNote}>
-            <input className="input" maxLength={200} placeholder="Ex.: ligar para o fornecedor" aria-label="Novo aviso" value={text} onChange={(e) => setText(e.target.value)} />
-            <select className="select" aria-label="Prioridade" value={priority} onChange={(e) => setPriority(e.target.value as Note["priority"])}>
-              {NOTE_PRIORITIES.map((p) => <option key={p} value={p}>{LABELS.priority[p]}</option>)}
-            </select>
-            <button className="btn" aria-label="Adicionar aviso"><Icon name="plus" size={18} /></button>
+            <input className="input" maxLength={200} placeholder="Ex.: ligar ao fornecedor" aria-label="Novo aviso" value={text} onChange={(e) => setText(e.target.value)} />
+            <div className="add-note-row">
+              <label className="add-note-priority">
+                <span>Prioridade</span>
+                <select className="select" value={priority} onChange={(e) => setPriority(e.target.value as Note["priority"])}>
+                  {NOTE_PRIORITIES.map((p) => <option key={p} value={p}>{LABELS.priority[p]}</option>)}
+                </select>
+              </label>
+              <button className="btn" type="submit">+ Aviso</button>
+            </div>
           </form>
           {notes.length ? (
             <ul className="notes">

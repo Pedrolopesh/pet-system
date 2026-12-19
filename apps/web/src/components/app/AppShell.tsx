@@ -44,6 +44,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const menu = menuFor(me?.shop.businessTypes ?? [], can);
   /** PET-65: a rota de relatórios marca a casca para os alvos de clique medirem 40 px. */
   const onReports = path.startsWith("/app/relatorios");
+  /** PET-82: a rota de configurações marca a casca para os alvos medirem 40 px em 1440 e 1024 px. */
+  const onSettings = path.startsWith("/app/configuracoes");
   /** Título do grupo que contém a tela em uso; null quando a tela está no topo do menu. */
   const pathGroup =
     menu.creche && me
@@ -92,7 +94,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className={`shell${open ? " open" : ""}${menu.creche ? " creche" : ""}${onReports ? " reports-route" : ""}`}>
+    <div className={`shell${open ? " open" : ""}${menu.creche ? " creche" : ""}${onReports ? " reports-route" : ""}${onSettings ? " settings-route" : ""}`}>
       <aside className="side" aria-label="Menu do sistema">
         {menu.creche ? (
           <Link href="/app/" className="brand creche-brand">

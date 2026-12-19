@@ -178,3 +178,27 @@ describe("correção de UX desktop/notebook (PET-65)", () => {
     expect(css).toMatch(/\.stat-value \{[^}]*white-space: nowrap;/);
   });
 });
+
+describe("correção de UX da revisão 95ec640 (PET-82)", () => {
+  it("em /app/configuracoes/ a casca marca settings-route; nas outras rotas não", () => {
+    types = ["creche"];
+    path = "/app/configuracoes/";
+    const a = render(<AppShell>conteúdo</AppShell>);
+    expect(a.container.querySelector(".shell.settings-route")).not.toBeNull();
+    a.unmount();
+    path = "/app/";
+    const b = render(<AppShell>conteúdo</AppShell>);
+    expect(b.container.querySelector(".shell.settings-route")).toBeNull();
+  });
+
+  it("nas configurações todo alvo de clique mede 40 px ou mais (chips, botões, seletor, segmento e interruptor)", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(css).toMatch(
+      /\.shell\.settings-route \.chip,\s*\.shell\.settings-route \.btn\.sm,\s*\.shell\.settings-route \.select\.sm,\s*\.shell\.settings-route \.segmented button \{\s*min-height: 40px;/,
+    );
+    expect(css).toMatch(/\.shell\.settings-route \.icon-btn \{\s*width: 40px;\s*height: 40px;/);
+    // a linha do interruptor inteira com 40 px de altura e a caixa de seleção maior
+    expect(css).toMatch(/\.shell\.settings-route \.check-row \{\s*min-height: 40px;/);
+    expect(css).toMatch(/\.shell\.settings-route \.check-row input \{\s*width: 20px;\s*height: 20px;/);
+  });
+});

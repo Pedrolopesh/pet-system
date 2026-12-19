@@ -1,4 +1,6 @@
 import type { Appointment, AppointmentStatus, Dashboard, DueVaccine, ServiceLine, Shop } from "@petsystem/contracts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -68,7 +70,7 @@ vi.mock("@/lib/api", () => ({
   salesApi: { list: vi.fn(async () => ({ items: [], total: 0, page: 1, pageSize: 15 })) },
 }));
 
-import { clinicApi } from "@/lib/api";
+import { clinicApi, notesApi } from "@/lib/api";
 import DashboardPage from "@/app/app/page";
 
 const stat = (container: HTMLElement, label: string): string | null => {
@@ -190,5 +192,73 @@ describe("painel de quem não tem creche", () => {
       expect(stat(container, "Receita no mês")).toContain("R$");
       unmount();
     }
+  });
+});
+
+describe("correção de UX da revisão 95ec640 (PET-82)", () => {
+  it("a saudação tem espaço depois da vírgula no painel da creche, em todas as larguras", async () => {
+    types = ["creche"];
+    render(<DashboardPage />);
+    const heading = await screen.findByRole("heading", { name: /Marina/ });
+    expect(heading.textContent).toMatch(/^(Bom dia|Boa tarde|Boa noite), Marina$/);
+  });
+
+  it("a saudação tem espaço depois da vírgula no painel de quem não tem creche", async () => {
+    types = ["petshop"];
+    render(<DashboardPage />);
+    const heading = await screen.findByRole("heading", { name: /Marina/ });
+    expect(heading.textContent).toMatch(/^(Bom dia|Boa tarde|Boa noite), Marina!$/);
+  });
+
+  it("a linha de avisos: campo em linha própria, seletor com rótulo visível e botão '+ Aviso'", async () => {
+    types = ["creche"];
+    const { container } = render(<DashboardPage />);
+    await screen.findByText("Avisos da equipe");
+    // placeholder curto que cabe no campo
+    expect(container.querySelector('input[aria-label="Novo aviso"]')?.getAttribute("placeholder")).toBe("Ex.: ligar ao fornecedor");
+    // rótulo visível no seletor de prioridade (não só aria-label)
+    const rotulo = screen.getByText("Prioridade");
+    expect(rotulo.tagName).toBe("SPAN");
+    expect(rotulo.closest("label")?.querySelector("select")).toBeTruthy();
+    // botão nomeado, com o texto visível
+    expect(screen.getByRole("button", { name: "+ Aviso" })).toBeTruthy();
+  });
+
+  it("o botão '+ Aviso' continua criando o aviso com a prioridade escolhida", async () => {
+    types = ["creche"];
+    vi.mocked(notesApi.create).mockResolvedValueOnce({ id: "n1", text: "ligar ao fornecedor", priority: "urgente", done: false, createdAt: new Date().toISOString() });
+    render(<DashboardPage />);
+    const campo = (await screen.findByLabelText("Novo aviso")) as HTMLInputElement;
+    fireEvent.change(campo, { target: { value: "ligar ao fornecedor" } });
+    fireEvent.change(screen.getByLabelText("Prioridade"), { target: { value: "urgente" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ Aviso" }));
+    expect(notesApi.create).toHaveBeenCalledWith("ligar ao fornecedor", "urgente");
+  });
+
+  it("no celular os KPIs entram em grade 2x2 com cartões compactos e nunca um abaixo do outro", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    // a grade de 420 px era 1 coluna (cartões empilhados); passa a 2 colunas com vão curto
+    expect(css).toMatch(
+      /@media \(max-width: 420px\) \{\s*\.shell\.creche \.stats \{\s*grid-template-columns: repeat\(2, 1fr\);\s*gap: 10px;/,
+    );
+    // cartão compacto: só valor e rótulo (a dica some e o número encolhe)
+    expect(css).toMatch(/\.shell\.creche \.stats \.stat-hint \{\s*display: none;\s*\}/);
+    expect(css).toMatch(/\.shell\.creche \.stats \.stat-value \{\s*font-size: 26px;/);
+    expect(css).toMatch(/\.shell\.creche \.stat\.lead \.stat-value \{\s*font-size: 30px;/);
+    // a base em telas maiores continua a grade de sempre
+    expect(css).toMatch(/\.shell\.creche \.stats \{\s*grid-template-columns: 1\.4fr 1fr;\s*\}/);
+  });
+
+  it("o formulário de aviso nasce em grade: o campo na linha toda e a linha de prioridade e botão", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(css).toMatch(/\.add-note \{\s*display: grid;\s*gap: 8px;\s*margin-bottom: 12px;/);
+    expect(css).toMatch(/\.add-note-row \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\) auto;/);
+    expect(css).toMatch(/\.add-note-priority span \{[^}]*font-weight: 700;/);
+  });
+
+  it("a saudação do painel fica em uma linha e o 'Ver mais' garante 40 px de altura", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(css).toMatch(/\.dash \.page-head h2,\s*\.dash \.hello h2 \{\s*white-space: nowrap;\s*\}/);
+    expect(css).toMatch(/\.more-panel \.more-toggle \{\s*justify-self: start;\s*min-height: 40px;/);
   });
 });
