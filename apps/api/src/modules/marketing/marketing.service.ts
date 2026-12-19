@@ -26,13 +26,12 @@ import { BrandStorage } from '../brand/brand-storage.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { MarketingArtService } from './marketing-art.service.js';
 import { MarketingPhotoError, processMarketingPhoto } from './marketing-photo.js';
-import { marketingTemplate } from './marketing-templates.js';
-
 import {
   MARKETING_POST_SELECT as SELECT,
   marketingFolder,
   type MarketingPostRow,
 } from './marketing-post-row.js';
+import { marketingTemplate } from './marketing-templates.js';
 
 const invalidImage = (message: string): AppError =>
   new AppError(400, ERROR_CODES.INVALID_IMAGE, message);

@@ -4,8 +4,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { BrandStorage } from '../brand/brand-storage.js';
-import { marketingFolder, type MarketingPostRow } from './marketing-post-row.js';
 import { renderMarketingArt } from './marketing-art.js';
+import { marketingFolder, type MarketingPostRow } from './marketing-post-row.js';
 
 /**
  * A arte do post, gerada no servidor com a marca da creche (PET-2): a arte é sempre a versão

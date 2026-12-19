@@ -1,5 +1,6 @@
 import { type INestApplication } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { ERROR_CODES, type UserRole } from '@petsystem/contracts';
 import type { Logger as PinoLogger } from 'nestjs-pino';
@@ -8,17 +9,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { FAKE_PUBLIC_URL, FakeBrandStorage } from '../../../test/fake-brand-storage.js';
 import { AllExceptionsFilter } from '../../common/all-exceptions.filter.js';
-import { JwtAuthGuard } from '../../common/jwt-auth.guard.js';
-import { JwtService } from '@nestjs/jwt';
 import { Clock } from '../../common/clock.js';
+import { JwtAuthGuard } from '../../common/jwt-auth.guard.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PlansService } from '../account/plans.service.js';
 import { TokensService } from '../auth/tokens.service.js';
 import { BrandStorage } from '../brand/brand-storage.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
-import { MarketingArtService } from './marketing-art.service.js';
 import { MarketingController } from './marketing.controller.js';
 import { MarketingService } from './marketing.service.js';
+import { MarketingArtService } from './marketing-art.service.js';
 import { MarketingUploadInterceptor } from './marketing-upload.interceptor.js';
 
 /**
@@ -105,14 +105,15 @@ class FakePrisma {
         brandColor: '#047857',
       };
       return Promise.resolve(
-        Object.fromEntries(Object.entries(select).filter(([k]) => k in full)),
+        Object.fromEntries(Object.entries(full).filter(([k]) => k in select)),
       );
     },
   };
   marketingPost = {
     create: ({ data }: { data: Record<string, unknown> }) => {
       const created = row({
-        id: `post-${this.nextId++}`,
+        // ParseUUIDPipe exige id UUID na rota; o fake também.
+        id: `00000000-0000-4000-8000-${String(this.nextId++).padStart(12, '0')}`,
         ...(data as Partial<PostRow>),
       });
       this.posts.push(created);
@@ -165,10 +166,7 @@ const tokens = { verifyAccessToken: (token: string) => Promise.resolve({ userId:
 const as = (role: UserRole): [string, string] => ['Authorization', `Bearer ${USERS[role]}`];
 
 beforeAll(async () => {
-  const silent = {
-    error: (obj: unknown) => console.error('FALHA NA ROTA', obj),
-    warn: () => undefined,
-  } as unknown as PinoLogger;
+  const silent = { error: () => undefined } as unknown as PinoLogger;
   const moduleRef = await Test.createTestingModule({
     controllers: [MarketingController],
     providers: [
@@ -206,8 +204,6 @@ describe('rotas de marketing (HTTP, banco em memória)', () => {
   });
 
   it('montar post: 201 com o modelo do tipo, lembrete de consentimento e carimbo de preview', async () => {
-    const bad = await create('dono');
-    if (bad.status !== 201) console.error('RESPOSTA', bad.status, JSON.stringify(bad.body));
     const res = await create('dono').expect(201);
     expect(res.body).toMatchObject({ type: 'aviso', typeLabel: 'Aviso', status: 'rascunho' });
     expect(res.body.consentNote).toBe(

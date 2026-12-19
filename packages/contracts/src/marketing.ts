@@ -88,8 +88,8 @@ export type MarketingPostUpdate = z.infer<typeof marketingPostUpdateSchema>;
  * ainda é igual ao que foi visto) antes de marcar a hora.
  */
 export const marketingScheduleSchema = z.object({
-  /** carimbo do preview que a pessoa confirmou (ver `previewToken`). */
-  preview: z.string().min(16).max(64),
+  /** carimbo do preview que a pessoa confirmou (ver `previewToken`); o token é um JWT curto. */
+  preview: z.string().min(16).max(2048),
   /** Hora da publicação no fuso da creche (AAAA-MM-DDTHH:MM). */
   scheduledAt: z.iso.datetime({ offset: true }),
 });
