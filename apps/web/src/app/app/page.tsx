@@ -12,7 +12,7 @@ import { Avatar, EmptyState, Skeletons, StatCard } from "@/components/ui";
 import { agendaApi, clinicApi, noticesApi, notesApi, reportsApi } from "@/lib/api";
 import { brDate } from "@/lib/clinic";
 import { toDay } from "@/lib/dates";
-import { brl, when } from "@/lib/format";
+import { brl, kpiBrl, when } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
@@ -181,13 +181,13 @@ export default function DashboardPage() {
               <StatCard lead index={0} icon="calendar" label="Atendimentos hoje" value={String(open.length)} hint={inShop ? `${inShop} na loja agora` : `${upcoming.length} ainda por vir`} />
               <StatCard index={1} icon="home2" label="Diárias confirmadas" value={String(stays)} hint="creche e hospedagem de hoje" />
               <StatCard index={2} icon="stethoscope" tone="ok" label="Vacinas em dia" value={due ? String(due.length) : "—"} hint={due ? (overdue ? `${overdue} ${overdue === 1 ? "vencida" : "vencidas"}` : "nenhuma vencida") : "próximos 30 dias"} />
-              <StatCard index={3} icon="chart" tone="info" label="Receita no mês" value={brl(data.month.revenue)} hint={`ticket médio ${brl(data.month.averageTicket)}`} />
+              <StatCard index={3} icon="chart" tone="info" label="Receita no mês" value={kpiBrl(data.month.revenue)} hint={`ticket médio ${brl(data.month.averageTicket)}`} />
             </>
           ) : (
             <>
               <StatCard index={0} icon="calendar" label="Atendimentos hoje" value={String(open.length)} hint={inShop ? `${inShop} na loja agora` : `${upcoming.length} ainda por vir`} />
-              <StatCard index={1} icon="cart" tone="ok" label="Vendas hoje" value={brl(data.today.revenue)} hint={`${data.today.sales} ${data.today.sales === 1 ? "venda" : "vendas"}`} />
-              <StatCard index={2} icon="chart" tone="info" label="Receita no mês" value={brl(data.month.revenue)} hint={`ticket médio ${brl(data.month.averageTicket)}`} />
+              <StatCard index={1} icon="cart" tone="ok" label="Vendas hoje" value={kpiBrl(data.today.revenue)} hint={`${data.today.sales} ${data.today.sales === 1 ? "venda" : "vendas"}`} />
+              <StatCard index={2} icon="chart" tone="info" label="Receita no mês" value={kpiBrl(data.month.revenue)} hint={`ticket médio ${brl(data.month.averageTicket)}`} />
               <StatCard index={3} icon="alert" tone="sun" label="Estoque baixo" value={String(data.lowStock.length)} hint={data.lowStock.length ? "produtos para repor" : "tudo em dia"} />
             </>
           )
@@ -254,49 +254,56 @@ export default function DashboardPage() {
         {!creche && revenueChart}
         {!creche && tutorNotice}
 
-        <section className="card panel rise" style={{ ["--i" as string]: 5 }}>
-          <header>
-            <h3>Repor estoque</h3>
-            <Link className="btn sm quiet" href="/app/produtos/?baixo=1">Ver todos</Link>
-          </header>
-          {data?.lowStock.length ? (
-            <ul className="low">
-              {data.lowStock.slice(0, 5).map((p) => (
-                <li key={p.id}>
-                  <span className="name">{p.name}</span>
-                  <span className={`badge ${p.stock === 0 ? "danger" : "warn"}`}>{p.stock} / mín. {p.minStock}</span>
-                </li>
-              ))}
-            </ul>
-          ) : data ? (
-            <EmptyState icon="check" title="Estoque em dia" text="Nenhum produto abaixo do mínimo." />
-          ) : null}
-        </section>
+        {/* PET-65: estoque é fora do escopo da V1 (critério 5): os blocos de produto saem do
+            painel da creche, com a mesma trava !creche de receita e avisos. Estoque continua
+            em /app/produtos/. */}
+        {!creche && (
+          <section className="card panel rise" style={{ ["--i" as string]: 5 }}>
+            <header>
+              <h3>Repor estoque</h3>
+              <Link className="btn sm quiet" href="/app/produtos/?baixo=1">Ver todos</Link>
+            </header>
+            {data?.lowStock.length ? (
+              <ul className="low">
+                {data.lowStock.slice(0, 5).map((p) => (
+                  <li key={p.id}>
+                    <span className="name">{p.name}</span>
+                    <span className={`badge ${p.stock === 0 ? "danger" : "warn"}`}>{p.stock} / mín. {p.minStock}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : data ? (
+              <EmptyState icon="check" title="Estoque em dia" text="Nenhum produto abaixo do mínimo." />
+            ) : null}
+          </section>
+        )}
 
-        <section className="card panel rise wide-panel" style={{ ["--i" as string]: 6 }}>
-          <header>
-            <h3>Últimas vendas</h3>
-            <Link className="btn sm quiet" href="/app/vendas/">Ver todas</Link>
-          </header>
-          {data?.recentSales.length ? (
-            <ul className="sales-list">
-              {data.recentSales.map((s) => (
-                <li key={s.id}>
-                  <Avatar name={s.client?.name ?? "Cliente avulso"} size={34} />
-                  <div className="who">
-                    <strong>{s.client?.name ?? "Cliente avulso"}</strong>
-                    <small>#{s.number} · {when(s.at)} · {LABELS.payment[s.payment]}</small>
-                  </div>
-                  <strong className="num">{brl(s.total)}</strong>
-                </li>
-              ))}
-            </ul>
-          ) : data ? (
-            <EmptyState icon="cart" title="Nenhuma venda ainda" text="As vendas aparecem aqui assim que você fechar a primeira.">
-              <Link className="btn sm" href="/app/vender/">Fazer uma venda</Link>
-            </EmptyState>
-          ) : null}
-        </section>
+        {!creche && (
+          <section className="card panel rise wide-panel" style={{ ["--i" as string]: 6 }}>
+            <header>
+              <h3>Últimas vendas</h3>
+              <Link className="btn sm quiet" href="/app/vendas/">Ver todas</Link>
+            </header>
+            {data?.recentSales.length ? (
+              <ul className="sales-list">
+                {data.recentSales.map((s) => (
+                  <li key={s.id}>
+                    <Avatar name={s.client?.name ?? "Cliente avulso"} size={34} />
+                    <div className="who">
+                      <strong>{s.client?.name ?? "Cliente avulso"}</strong>
+                      <small>#{s.number} · {when(s.at)} · {LABELS.payment[s.payment]}</small>
+                    </div>
+                    <strong className="num">{brl(s.total)}</strong>
+                  </li>
+                ))}
+              </ul>
+            ) : data ? (
+              <EmptyState icon="cart" title="Nenhuma venda ainda" text="As vendas aparecem aqui assim que você fechar a primeira.">
+                <Link className="btn sm" href="/app/vender/">Fazer uma venda</Link>
+              </EmptyState>
+            ) : null}
+          </section>
+        )}
       </div>
 
       {creche && (
