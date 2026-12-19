@@ -200,7 +200,7 @@ describe("correção de UX da revisão 95ec640 (PET-82)", () => {
     types = ["creche"];
     render(<DashboardPage />);
     const heading = await screen.findByRole("heading", { name: /Marina/ });
-    expect(heading.textContent).toMatch(/^(Bom dia|Boa tarde|Boa noite), Marina$/);
+    expect(heading.textContent).toMatch(/^(Bom dia|Boa tarde|Boa noite), Marina!$/);
   });
 
   it("a saudação tem espaço depois da vírgula no painel de quem não tem creche", async () => {

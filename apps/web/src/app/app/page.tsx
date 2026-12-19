@@ -161,7 +161,7 @@ export default function DashboardPage() {
   return (
     <div className="dash">
       {creche ? (
-        <PageHeader title={saudacao} subtitle={LONG_DATE.format(new Date(now))} />
+        <PageHeader title={`${saudacao}!`} subtitle={LONG_DATE.format(new Date(now))} />
       ) : (
         <section className="hello rise">
           <h2>{saudacao}!</h2>
