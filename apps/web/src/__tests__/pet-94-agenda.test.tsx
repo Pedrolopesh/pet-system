@@ -53,13 +53,15 @@ afterEach(cleanup);
 
 describe("PET-94 agenda /app/agenda/", () => {
   it("coluna com mais de dois atendimentos vira lista empilhada em ordem de horário", async () => {
-    render(<AgendaBoard />);
-    const cards = await screen.findAllByRole("button", { name: /Thor/ });
+    const { container } = render(<AgendaBoard />);
+    await screen.findByText("Sem profissional");
+    // só os cartões da grade (a lista do dia abaixo também nomeia os pets)
+    const cards = Array.from(container.querySelectorAll(".col .appt")) as HTMLElement[];
     expect(cards.length).toBe(4);
     // todos na largura toda da coluna (lista empilhada), não lado a lado
-    for (const c of cards) expect((c as HTMLElement).style.left).toBe("3px");
+    for (const c of cards) expect(c.style.left).toBe("3px");
     // ordem de horário: o das 09h fica acima do das 10h
-    const tops = cards.map((c) => parseInt((c as HTMLElement).style.top));
+    const tops = cards.map((c) => parseInt(c.style.top));
     expect(tops[0]).toBeLessThan(tops[1]);
   });
 
