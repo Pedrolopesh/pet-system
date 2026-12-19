@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
+import { Overlay } from "@/components/Overlay";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
 import { menuFor, NAV, type NavItem } from "@/lib/menu";
@@ -37,6 +38,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  /** PET-85: painel de desktop (abre sobre a tela, ancorado à direita); no celular quem abre é o drawer. */
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const menuBtn = useRef<HTMLButtonElement>(null);
   const [now] = useState(() => Date.now());
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   useBrandTheme(me?.shop.brandColor, me?.shop.businessTypes);
@@ -86,14 +90,49 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? Math.ceil((new Date(me.shop.trialEndsAt).getTime() - now) / 86_400_000)
       : null;
 
+  // PET-85: navegar fecha o painel (além do clique no item, cobre voltar/avançar do navegador).
+  useEffect(() => {
+    setOverlayOpen(false);
+  }, [path]);
+
   const link = (item: NavItem) => (
-    <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={`item${path === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>
+    <Link key={item.href} href={item.href} onClick={() => { setOpen(false); setOverlayOpen(false); }} className={`item${path === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>
       <Icon name={item.icon} size={20} />
       <span>{item.label}</span>
     </Link>
   );
 
+  /** PET-85: a mesma lista de itens (menuFor) alimenta o drawer do celular e o painel do desktop. */
+  const menuItems = menu.creche ? (
+    <>
+      {menu.top.map(link)}
+      {menu.groups.map((g) => (
+        <div key={g.title} className="nav-group" role="group" aria-label={g.title}>
+          <button
+            type="button"
+            className="nav-title group-toggle"
+            aria-expanded={openGroup === g.title}
+            onClick={() => setOpenGroup((o) => (o === g.title ? null : g.title))}
+          >
+            <span>{g.title}</span>
+            <Icon name="right" size={14} />
+          </button>
+          {openGroup === g.title && g.items.map(link)}
+        </div>
+      ))}
+    </>
+  ) : (
+    menu.items.map(link)
+  );
+
+  /** No celular (<960px) o botão abre o drawer de sempre; no desktop, o painel da PET-85. */
+  const toggleMenu = () => {
+    if ((window.matchMedia?.("(max-width: 960px)").matches ?? true)) setOpen((o) => !o);
+    else setOverlayOpen(true);
+  };
+
   return (
+    <>
     <div className={`shell${open ? " open" : ""}${menu.creche ? " creche" : ""}${onReports ? " reports-route" : ""}${onSettings ? " settings-route" : ""}`}>
       <aside className="side" aria-label="Menu do sistema">
         {menu.creche ? (
@@ -109,29 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {me.shop.logoUrl ? <img className="shop-logo" src={me.shop.logoUrl} alt={me.shop.name} /> : <Logo light />}
           </Link>
         )}
-        <nav>
-          {menu.creche ? (
-            <>
-              {menu.top.map(link)}
-              {menu.groups.map((g) => (
-                <div key={g.title} className="nav-group" role="group" aria-label={g.title}>
-                  <button
-                    type="button"
-                    className="nav-title group-toggle"
-                    aria-expanded={openGroup === g.title}
-                    onClick={() => setOpenGroup((o) => (o === g.title ? null : g.title))}
-                  >
-                    <span>{g.title}</span>
-                    <Icon name="right" size={14} />
-                  </button>
-                  {openGroup === g.title && g.items.map(link)}
-                </div>
-              ))}
-            </>
-          ) : (
-            menu.items.map(link)
-          )}
-        </nav>
+        <nav>{menuItems}</nav>
         <div className="who">
           <Avatar name={me.user.name} size={36} />
           <div className="who-text">
@@ -155,7 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="main">
         <header className="topbar">
-          <button className="icon-btn menu" aria-label="Abrir menu" onClick={() => setOpen((o) => !o)}>
+          <button ref={menuBtn} className="icon-btn menu" aria-label="Abrir menu" aria-expanded={overlayOpen || open} onClick={toggleMenu}>
             <Icon name="menu" />
           </button>
           <h1>{TITLES[path] ?? "Pet System"}</h1>
@@ -180,5 +197,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
     </div>
+    <Overlay open={overlayOpen} onClose={() => setOverlayOpen(false)} title="Menu" returnFocus={menuBtn}>
+      <nav>{menuItems}</nav>
+    </Overlay>
+    </>
   );
 }
