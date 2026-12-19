@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Higiene do repositório (PET-68): barra dado sensível versionado.
-# Roda local (pnpm run hygiene / pnpm verify) e no CI. Falha (exit 1) se achar algo.
+# Roda local (pnpm run hygiene / pnpm verify). Falha (exit 1) se achar algo.
 #
 # Duas famílias de regra:
 #   1. Nomes de arquivo: .env (liberando .env.example e .env.production), chaves

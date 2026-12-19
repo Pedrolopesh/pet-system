@@ -13,49 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  commitlint:
-    name: commits no padrão
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: Commitlint no intervalo do PR
-        if: github.event_name == 'pull_request'
-        run: pnpm exec commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
-      # No push direto: confere os commits novos; em branch recém-criada (before zero) só o HEAD.
-      - name: Commitlint no push
-        if: github.event_name == 'push'
-        run: |
-          if [ "${{ github.event.before }}" = "0000000000000000000000000000000000000000" ]; then
-            pnpm exec commitlint --from "${{ github.event.after }}~1" --to "${{ github.event.after }}" --verbose
-          else
-            pnpm exec commitlint --from "${{ github.event.before }}" --to "${{ github.event.after }}" --verbose
-          fi
-
-  hygiene:
-    name: higiene do repositório
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-      # Os testes do próprio check-hygiene (repo temporário com fake.sql, .env, dump etc.)
-      - run: pnpm run test:hygiene
-      - run: pnpm run hygiene
-
   check:
-    name: lint, tipos, testes, e2e, build e higiene
+    name: lint, tipos, testes, e2e e build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -69,15 +28,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Cache do Turborepo por lockfile: a segunda execução do mesmo commit
-      # reaproveita os tasks (CACHE HIT) em vez de refazer lint/build.
-      - name: Cache do Turborepo
-        uses: actions/cache@v4
-        with:
-          path: .turbo
-          key: turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
-          restore-keys: |
-            turbo-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       # Postgres do próprio runner, só para os testes e2e (descartado no fim do job).
       - name: Banco de teste
         run: |
@@ -88,7 +38,6 @@ jobs:
       - name: Testes e2e da API
         run: pnpm --filter @petsystem/api test:e2e
       - run: bash scripts/security-scan.sh
-      - run: bash scripts/check-hygiene.sh
 
   secrets:
     name: segredos no histórico

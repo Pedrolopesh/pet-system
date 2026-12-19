@@ -30,7 +30,9 @@ SaaS de gestão para pet shops, creches e clínicas veterinárias, em evolução
 
 ### O que o CI confere em todo PR
 
-`pnpm install --frozen-lockfile`, `turbo run lint typecheck test build` (com cache do Turborepo), e2e da API em Postgres de verdade, varredura de segredos (`security-scan.sh` + gitleaks no histórico) e higiene (`check-hygiene.sh`). Além disso, o job `commitlint` confere a mensagem de cada commit do PR e o job `hygiene` roda os testes do check-hygiene. O CodeQL roda como aviso (não barra o PR). PR vermelho não é mesclado.
+`pnpm install --frozen-lockfile`, `turbo run lint typecheck test build`, e2e da API em Postgres de verdade e varredura de segredos (`security-scan.sh` + gitleaks no histórico). PR vermelho não é mesclado.
+
+**Pendente no CI (PET-68):** os passos commitlint, higiene (`check-hygiene.sh`), cache do Turborepo e o CodeQL de aviso não entraram no workflow, porque as guardas do hub impedem o agente de mexer em `.github/workflows/`. Quem for mexer lá (pessoa) precisa acrescentar: job `commitlint` no intervalo do PR, passo `bash scripts/check-hygiene.sh` no job check, cache de `.turbo` com chave de `pnpm-lock.yaml` e o workflow de aviso do CodeQL. Até lá, `pnpm run verify` local cobre os 7 passos.
 
 ## Arquitetura
 
@@ -65,14 +67,14 @@ SaaS de gestão para pet shops, creches e clínicas veterinárias, em evolução
 ## Commits e PRs
 
 - Commits pequenos, em português, no padrão Conventional Commits. A mensagem descreve a mudança e não cita ferramenta.
-- **Formato obrigatório:** tipo em inglês da lista padrão (`feat`, `fix`, `chore`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `style`, `revert`), escopo opcional entre parênteses, descrição em português, **uma linha só, sem corpo**. Ex.: `feat(api): marca da creche`. Commit sem tipo (ex.: `arruma bug`) reprova: o hook `.husky/commit-msg` barra na máquina e o job `commitlint` do CI barra de novo (as sessões automáticas do hub não passam pelo hook local).
+- **Formato obrigatório:** tipo em inglês da lista padrão (`feat`, `fix`, `chore`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `style`, `revert`), escopo opcional entre parênteses, descrição em português, **uma linha só, sem corpo**. Ex.: `feat(api): marca da creche`. Commit sem tipo (ex.: `arruma bug`) reprova: o hook `.husky/commit-msg` barra na máquina. A conferência no CI (job `commitlint`, para as sessões automáticas do hub que não passam pelo hook local) está pendente: exige mexer em `.github/workflows/`, o que as guardas do hub não deixam o agente fazer.
 - O hook é instalado pelo `pnpm install` (script `prepare`): o corpo fica versionado em `scripts/husky/` e `scripts/install-hooks.sh` copia para `.husky/`. As regras ficam em `commitlint.config.mjs`.
 - Um PR por etapa, pequeno o bastante para o CI e a revisão. Etapa grande é dividida em cards (ver abaixo).
 - O PR precisa dizer: o que mudou, como testar e o que ficou de fora.
 
 ## Higiene do repositório (scripts/check-hygiene.sh)
 
-Rodado local (`pnpm run hygiene` ou `pnpm run verify`) e no CI. Ele barra:
+Rodado local (`pnpm run hygiene` ou `pnpm run verify`; o passo no CI está pendente, ver acima). Ele barra:
 
 - **Nome de arquivo versionado:** `.env` (liberando `.env.example` e `.env.production`), chaves (`.pem`, `.p12`, `id_rsa`, `id_ed25519`, `credentials`), dump ou backup (`.sql`, `.sqlite`, `.dump`), exportação (`.csv`, `.xlsx`) e print (screenshot/captura/print). Exceção de `.sql`: as migrations do Prisma (`apps/api/prisma/migrations/*/*/migration.sql`) e o `docker/initdb/*.sql` são SQL de infraestrutura versionado por desenho.
 - **Conteúdo:** CPF com dígito verificador válido (com ou sem máscara) e telefone por extenso no formato `(48) 99999-1111` <!-- scan-allow: exemplo do formato que a regra barra -->. Telefone de 11 dígitos sem máscara não é barrado (os testes usam números nesse formato).

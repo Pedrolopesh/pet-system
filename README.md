@@ -62,7 +62,7 @@ pnpm --filter @petsystem/api db:seed   # cria a loja de demonstração
 pnpm dev                           # API em :3340 e web em :8082
 ```
 
-Verificação completa, **rode antes de abrir PR** (os mesmos 7 passos do CI):
+Verificação completa, **rode antes de abrir PR**:
 
 ```bash
 pnpm verify    # lint + tipos + testes + build + e2e da API + varredura de segurança + higiene do repositório
@@ -78,7 +78,7 @@ pnpm verify    # lint + tipos + testes + build + e2e da API + varredura de segur
 - Rate limit por IP (geral e mais rígido no login), helmet, CORS por lista, logs sem corpo de requisição e com dados sensíveis mascarados.
 - Ambiente validado na subida (a API não sobe sem segredo forte); varredura de segredos e `pnpm audit` no CI, gitleaks no histórico.
 - Higiene do repositório (`pnpm run hygiene`): barra dado sensível versionado (arquivo `.env`/chaves/dump/export/prints e CPF válido ou telefone por extenso no conteúdo; linha com `scan-allow` passa). Regras em `CONTRIBUTING.md`.
-- Commits conferidos no padrão Conventional Commits (hook local + job `commitlint` no CI); CodeQL roda como aviso.
+- Commits conferidos no padrão Conventional Commits pelo hook local (husky); os jobs de CI (commitlint, higiene e CodeQL) estão pendentes de uma pessoa mexer em `.github/workflows/` (regras em `CONTRIBUTING.md`).
 
 ## Deploy
 

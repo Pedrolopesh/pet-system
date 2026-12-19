@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Testes do scripts/check-hygiene.sh (PET-68): cada caso monta um repositório git
 # temporário, versiona um arquivo e espera o código de saída do check.
-# Roda no CI (job hygiene) e local com `pnpm run test:hygiene`.
+# Roda local com `pnpm run test:hygiene`.
 set -u
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 SCRIPT="$SCRIPT_DIR/check-hygiene.sh"
