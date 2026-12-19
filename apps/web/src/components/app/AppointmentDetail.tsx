@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
+import { Overlay } from "@/components/Overlay";
+import { hasCreche } from "@/lib/theme";
 import { agendaApi } from "@/lib/api";
 import { hhmm, localIso, minuteOfDay, minutesOf, toDay } from "@/lib/dates";
 import { brl, phone } from "@/lib/format";
@@ -34,6 +36,8 @@ export function AppointmentDetail({
 }) {
   const { me } = useSession();
   const clinic = me?.shop.businessTypes.includes("clinica") ?? false;
+  // PET-56 (PET-23): na creche o detalhe abre como painel sobre a tela, com película; sem creche fica o modal de sempre.
+  const creche = hasCreche(me?.shop.businessTypes);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [moving, setMoving] = useState(false);
@@ -83,10 +87,9 @@ export function AppointmentDetail({
     onClose();
   };
 
-  return (
-    <Modal open={a !== null} title={a ? `${a.pet.name} · ${a.service.name}` : ""} onClose={close}>
-      {a && (
-        <div className="appt-detail">
+  const title = a ? `${a.pet.name} · ${a.service.name}` : "";
+  const body = a && (
+    <div className="appt-detail">
           <div className="pills-row">
             <div className={`status-pill st-${a.status}`}>{LABELS.status[a.status]}</div>
             {a.source === "online" && <span className="badge"><Icon name="link" size={12} /> Agendado pelo tutor</span>}
@@ -144,8 +147,18 @@ export function AppointmentDetail({
               </>
             )}
           </div>
-        </div>
-      )}
+    </div>
+  );
+
+  if (creche)
+    return (
+      <Overlay open={a !== null} title={title} onClose={close}>
+        {body}
+      </Overlay>
+    );
+  return (
+    <Modal open={a !== null} title={title} onClose={close}>
+      {body}
     </Modal>
   );
 }
