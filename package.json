@@ -17,7 +17,7 @@
     "dev": "turbo dev",
     "format": "prettier --write .",
     "db:up": "docker compose up -d --wait",
-    "prepare": "husky && bash scripts/install-hooks.sh",
+    "prepare": "husky && bash scripts/install-hooks.sh || true",
     "security": "bash scripts/security-scan.sh",
     "hygiene": "bash scripts/check-hygiene.sh",
     "test:hygiene": "bash scripts/check-hygiene.test.sh",
