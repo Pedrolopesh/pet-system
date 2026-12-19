@@ -4,7 +4,7 @@ import type { Client, ClientDetail, Pet, Sale } from "@petsystem/contracts";
 import { LABELS, SPECIES } from "@petsystem/contracts";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Avatar, EmptyState, Skeletons } from "@/components/ui";
@@ -132,39 +132,68 @@ export function ClientsBoard() {
   const setPet = (key: string, patch: Partial<PetForm>) =>
     setForm((f) => ({ ...f, pets: f.pets.map((p) => (p.key === key ? { ...p, ...patch } : p)) }));
 
+  // PET-90: uma linha por pet (tutor com vários pets aparece uma vez por pet); tutor sem pet fica na lista.
+  const rows = (list ?? []).flatMap((c) =>
+    c.pets.length
+      ? c.pets.map((p) => ({ key: p.id, client: c, pet: p as Pet | null }))
+      : [{ key: c.id, client: c, pet: null as Pet | null }],
+  );
+  const petCount = (list ?? []).reduce((n, c) => n + c.pets.length, 0);
+
   return (
     <div className="stack-page">
       <div className="toolbar">
         <div className="search">
           <Icon name="search" size={18} />
-          <input className="input" type="search" placeholder="Buscar por nome, telefone ou pet" aria-label="Buscar cliente" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input" type="search" placeholder="Buscar por pet, tutor ou telefone" aria-label="Buscar cliente" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <button className="btn" onClick={() => openForm()}><Icon name="plus" size={18} /> Novo cliente</button>
       </div>
 
       {!list ? (
-        <div className="client-cards"><Skeletons count={6} height={120} /></div>
+        <div className="card client-table"><Skeletons count={6} height={52} /></div>
       ) : list.length ? (
-        <div className="client-cards">
-          {list.map((c, i) => (
-            <button key={c.id} className="client card rise" style={{ "--i": Math.min(i, 12) } as CSSProperties} onClick={() => openDetail(c)}>
-              <div className="head">
-                <Avatar name={c.name} size={42} />
-                <div><strong>{c.name}</strong><small className="muted">{c.phone ? phone(c.phone) : "sem telefone"}</small></div>
+        <section className="card client-table" aria-label="Pets e tutores">
+          <div className="client-thead" aria-hidden="true">
+            <span>Pet</span>
+            <span>Tutor</span>
+            <span />
+          </div>
+          {rows.map(({ key, client: c, pet }) => (
+            <div key={key} className="client-row">
+              <div className="cell-pet">
+                {pet ? (
+                  <>
+                    <Avatar name={pet.name} size={40} />
+                    <span className="pname">
+                      <strong><span aria-hidden="true">{SPECIES_ICON[pet.species]}</span> {pet.name}</strong>
+                      <small className="muted">{LABELS.species[pet.species]}{pet.breed ? ` · ${pet.breed}` : ""}</small>
+                    </span>
+                  </>
+                ) : (
+                  <span className="muted" aria-hidden="true">—</span>
+                )}
               </div>
-              <div className="pets">
-                {c.pets.map((p) => <span key={p.id} className="pet"><span aria-hidden="true">{SPECIES_ICON[p.species]}</span> {p.name}</span>)}
-                {!c.pets.length && <span className="muted small">Sem pets cadastrados</span>}
+              <div className="cell-tutor">
+                <strong>{c.name}</strong>
+                <small className="muted num">{c.phone ? phone(c.phone) : "sem telefone"}</small>
               </div>
-            </button>
+              {/* O rótulo nomeia tutor e pet: com dois pets o mesmo tutor não deixa dois botões iguais. */}
+              <button type="button" className="btn quiet abrir" aria-label={pet ? `Abrir ${c.name}, pet ${pet.name}` : `Abrir ${c.name}`} onClick={() => openDetail(c)}>Abrir</button>
+            </div>
           ))}
-        </div>
+        </section>
       ) : q ? (
         <EmptyState icon="search" title="Ninguém encontrado" text={`Nenhum cliente ou pet com “${q}”.`} />
       ) : (
         <EmptyState icon="paw" title="Nenhum cliente ainda" text="Cadastre o tutor e os pets para agendar e ver o histórico de cada um.">
           <button className="btn sm" onClick={() => openForm()}>Cadastrar cliente</button>
         </EmptyState>
+      )}
+
+      {/* PET-90: a contagem no desenho aprovado é "X pets de Y tutores"; sem paginação a lista traz todos. */}
+      {list && list.length > 0 && (
+        <p className="muted small">{`Mostrando ${petCount} ${petCount === 1 ? "pet" : "pets"} de ${list.length} ${list.length === 1 ? "tutor" : "tutores"}`}</p>
       )}
 
       <Modal
