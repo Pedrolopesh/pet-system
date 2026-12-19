@@ -22,6 +22,7 @@ import { DiaryModule } from './modules/diary/diary.module.js';
 import { HealthModule } from './modules/health/health.controller.js';
 import { InstagramModule } from './modules/instagram/instagram.module.js';
 import { MaintenanceModule } from './modules/maintenance.module.js';
+import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { NotesModule } from './modules/notes/notes.controller.js';
 import { NoticesModule } from './modules/notices/notices.controller.js';
 import { NotificationsModule } from './modules/notifications/notifications.controller.js';
@@ -109,6 +110,7 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     NoticesModule,
     ReportsModule,
     HealthModule,
+    MarketingModule,
     InstagramModule,
     SupportModule,
     MaintenanceModule,

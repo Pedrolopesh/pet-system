@@ -115,6 +115,21 @@ enum StockReason {
   venda
 }
 
+/// Modelo do post de marketing (PET-16)
+enum MarketingPostType {
+  aviso
+  criativo
+  momento
+}
+
+/// Estado do post. Sem integração Meta na V1: o agendado vira "pronto" no horário.
+enum MarketingPostStatus {
+  rascunho
+  agendado
+  pronto
+  publicado
+}
+
 /// Canal da conversa do atendimento: portal (V1), e-mail (PET-14b) e WhatsApp (entrega 3).
 enum SupportChannel {
   portal
@@ -187,12 +202,13 @@ model Shop {
   notificationItems   NotificationItem[]
   notificationEvents  NotificationEvent[]
   notificationOutbox  NotificationOutbox[]
-  diaryPosts          DiaryPost[]
-  diaryPostPets       DiaryPostPet[]
-  calendarItems       CalendarItem[]
-  mediaSettings       ShopMediaSettings?
-  instagramConnection InstagramConnection?
-  instagramImports    InstagramImport[]
+  marketingPosts       MarketingPost[]
+  diaryPosts           DiaryPost[]
+  diaryPostPets         DiaryPostPet[]
+  calendarItems         CalendarItem[]
+  mediaSettings        ShopMediaSettings?
+  instagramConnection  InstagramConnection?
+  instagramImports     InstagramImport[]
   supportConversations SupportConversation[]
   supportMessages      SupportMessage[]
 
@@ -655,6 +671,39 @@ model NotificationOutbox {
 
   @@index([status, attempts])
   @@map("notification_outbox")
+}
+
+/// Post de marketing montado pela creche (PET-16). O banco guarda só a URL da arte e da foto;
+/// os arquivos ficam no bucket de mídia. Nada é publicado pelo sistema: exportar ou agendar.
+model MarketingPost {
+  id           String              @id @default(uuid()) @db.Uuid
+  shopId       String              @map("shop_id") @db.Uuid
+  type         MarketingPostType
+  status       MarketingPostStatus @default(rascunho)
+  /// Título da arte (do modelo, editável)
+  headline     String              @db.VarChar(60)
+  /// Linha de apoio da arte (do modelo, editável)
+  text         String              @default("") @db.VarChar(300)
+  /// Legenda do Instagram (editável)
+  caption      String              @default("") @db.VarChar(2200)
+  /// Lembrete de consentimento de imagem, editável pela creche
+  consentNote  String              @db.VarChar(300)
+  /// URL pública da foto no bucket (null quando o post foi montado sem foto)
+  photoUrl     String?             @map("photo_url") @db.VarChar(500)
+  /// URL pública da arte gerada no bucket (null até a primeira montagem/exportação)
+  artUrl       String?             @map("art_url") @db.VarChar(500)
+  /// Hora confirmada pelo dono ou gerente (só com status agendado)
+  scheduledAt  DateTime?           @map("scheduled_at") @db.Timestamptz
+  /// Quando a creche marcou como publicado no Instagram
+  publishedAt  DateTime?           @map("published_at") @db.Timestamptz
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, status])
+  @@index([status, scheduledAt])
+  @@map("marketing_posts")
 }
 
 /// Código de 6 dígitos para o tutor entrar no portal. Só o hash fica salvo; vale 10 minutos e 5 tentativas.

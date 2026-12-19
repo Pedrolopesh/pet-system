@@ -61,8 +61,23 @@ export type NotificationList = z.infer<typeof notificationListSchema>;
 export const NOTIFICATION_EVENTS = {
   TUTOR_EMAIL_RECEIVED: 'e-mail recebido de tutor',
   RESPONSE_SENT: 'resposta enviada',
+  /** O post agendado do PET-16 chegou na hora: está pronto para a creche exportar. */
+  READY_POST: 'post pronto para publicar',
 } as const;
 export type NotificationEventName = (typeof NOTIFICATION_EVENTS)[keyof typeof NOTIFICATION_EVENTS];
+
+/**
+ * Chamada do PET-16 ao serviço de itens: o post agendado chegou na hora e virou
+ * "pronto para publicar". Aparece na aba do Instagram (a que espera aprovação da Meta) para a
+ * creche exportar. Nada é publicado pelo sistema.
+ */
+export const readyPostSchema = z.object({
+  shopId: z.uuid(),
+  postId: z.uuid(),
+  headline: requiredText(60),
+  readyAt: z.iso.datetime({ offset: true }),
+});
+export type ReadyPost = z.infer<typeof readyPostSchema>;
 
 /** Chamada do PET-14b ao serviço de itens, dentro do processo do API. */
 export const tutorEmailReceivedSchema = z.object({

@@ -22,11 +22,11 @@ export const TRIAL_DAYS = 14;
  */
 export const PLAN_LIMITS: Record<
   Plan,
-  { users: number | null; professionals: number | null; reports: boolean }
+  { users: number | null; professionals: number | null; reports: boolean; marketing: boolean }
 > = {
-  teste: { users: null, professionals: null, reports: true },
-  basico: { users: 2, professionals: 3, reports: false },
-  pro: { users: null, professionals: null, reports: true },
+  teste: { users: null, professionals: null, reports: true, marketing: true },
+  basico: { users: 2, professionals: 3, reports: false, marketing: true },
+  pro: { users: null, professionals: null, reports: true, marketing: true },
 };
 
 export const PLAN_INFO: Record<
@@ -63,6 +63,11 @@ export const PERMISSIONS = {
   overbook: ['dono', 'gerente'],
   /** Trocar logo, capa e cor da loja. A liberação por pessoa vem no card de Permissões. */
   editBrand: ['dono'],
+  /**
+   * Montar, editar, publicar, agendar e marcar como publicado. Atendente só monta e exporta:
+   * essas duas ficam sem permissão (qualquer pessoa logada da loja).
+   */
+  publishMarketing: ['dono', 'gerente'],
   /** Conectar e desconectar a conta do Instagram da creche. Liberação por pessoa vem no PET-22. */
   connectInstagram: ['dono'],
 } as const satisfies Record<string, readonly UserRole[]>;

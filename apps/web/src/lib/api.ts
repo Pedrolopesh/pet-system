@@ -27,6 +27,11 @@ import type {
   InviteAccept,
   InviteLink,
   LoginInput,
+  MarketingList,
+  MarketingPhotoPolicy,
+  MarketingPost,
+  MarketingPostCreateInput,
+  MarketingPostUpdate,
   Me,
   Note,
   Page,
@@ -52,7 +57,7 @@ import type {
   InstagramStatus,
 } from "@petsystem/contracts";
 import type { NoticeInput } from "@petsystem/contracts";
-import { json, request } from "./http";
+import { API_URL, ApiError, json, request, tokens } from "./http";
 
 const qs = (params: Record<string, string | number | boolean | undefined>) => {
   const s = new URLSearchParams();
@@ -186,6 +191,45 @@ export const notesApi = {
 export const noticesApi = {
   list: () => request<TutorNotice[]>("/notices"),
   send: (body: NoticeInput) => request<TutorNotice>("/notices", json("POST", body)),
+};
+
+export const marketingApi = {
+  list: () => request<MarketingList>("/marketing/posts"),
+  create: (body: MarketingPostCreateInput) => request<MarketingPost>("/marketing/posts", json("POST", body)),
+  update: (id: string, body: MarketingPostUpdate) =>
+    request<MarketingPost>(`/marketing/posts/${id}`, json("PATCH", body)),
+  render: (id: string) => request<MarketingPost>(`/marketing/posts/${id}/render`, json("POST")),
+  /** A foto opcional do post (multipart, campo "file"). */
+  photo: (id: string, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<MarketingPost>(`/marketing/posts/${id}/photo`, { method: "POST", body });
+  },
+  removePhoto: (id: string) => request<MarketingPost>(`/marketing/posts/${id}/photo`, json("DELETE")),
+  /**
+   * Exportação: baixa a imagem (PNG) e lê a legenda dos cabeçalhos (base64) para copiar.
+   * A API manda a legenda em base64 porque cabeçalho HTTP só leva ASCII.
+   */
+  exportPost: async (id: string): Promise<{ image: Blob; caption: string }> => {
+    const headers = new Headers();
+    const token = tokens.access();
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+    const res = await fetch(`${API_URL}/v1/marketing/posts/${id}/export`, { headers });
+    if (!res.ok) throw new ApiError(res.status, "UNKNOWN", "Não foi possível exportar o post.");
+    const caption = decodeBase64(res.headers.get("x-marketing-caption") ?? "");
+    return { image: await res.blob(), caption };
+  },
+  markPublished: (id: string) => request<MarketingPost>(`/marketing/posts/${id}/published`, json("POST")),
+  schedule: (id: string, preview: string, scheduledAt: string) =>
+    request<MarketingPost>(`/marketing/posts/${id}/schedule`, json("POST", { preview, scheduledAt })),
+  photoPolicy: () => request<MarketingPhotoPolicy>("/marketing/posts/photo-policy"),
+};
+
+const decodeBase64 = (value: string): string => {
+  if (!value) return "";
+  const binary = atob(value);
+  const bytes = Uint8Array.from(binary, (c) => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
 };
 
 /**

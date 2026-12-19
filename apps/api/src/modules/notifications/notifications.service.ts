@@ -8,6 +8,7 @@ import {
   type NotificationChannel,
   type NotificationItem,
   type NotificationList,
+  readyPostSchema,
   responseSentSchema,
   tutorEmailReceivedSchema,
 } from '@petsystem/contracts';
@@ -95,6 +96,34 @@ export class NotificationsService {
         name: NOTIFICATION_EVENTS.TUTOR_EMAIL_RECEIVED,
         itemId: item.id,
         createdAt: new Date(data.receivedAt),
+      },
+    });
+    return toItem(item);
+  }
+
+  /**
+   * Chamada do PET-16: o post agendado chegou na hora e virou "pronto para publicar". O item
+   * fica na aba do Instagram (a que espera aprovação da Meta) para a creche exportar.
+   */
+  async recordReadyPost(payload: unknown): Promise<NotificationItem> {
+    const parsed = readyPostSchema.safeParse(payload);
+    if (!parsed.success) throw invalidPayload(parsed.error);
+    const data = parsed.data;
+    const item = await this.prisma.notificationItem.create({
+      data: {
+        shopId: data.shopId,
+        channel: 'instagram',
+        subject: `Post pronto para publicar: ${data.headline}`.slice(0, 120),
+        createdAt: new Date(data.readyAt),
+      },
+      select: SELECT,
+    });
+    await this.prisma.notificationEvent.create({
+      data: {
+        shopId: data.shopId,
+        name: NOTIFICATION_EVENTS.READY_POST,
+        itemId: item.id,
+        createdAt: new Date(data.readyAt),
       },
     });
     return toItem(item);
