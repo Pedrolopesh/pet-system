@@ -117,9 +117,11 @@ export class SupportService {
   }
 
   private async messages(conversationId: string): Promise<SupportMessage[]> {
+    // A ordem é a sequência de inserção (`seq`), não a data: `created_at` pode empatar e a
+    // resposta do agente nunca pode vir antes da pergunta do tutor.
     const rows = await this.prisma.supportMessage.findMany({
       where: { conversationId },
-      orderBy: { createdAt: 'asc' },
+      orderBy: { seq: 'asc' },
       take: 200,
       select: { id: true, sender: true, body: true, needsReply: true, createdAt: true },
     });
@@ -235,7 +237,7 @@ export class SupportService {
       rows.map((r) =>
         this.prisma.supportMessage.findFirst({
           where: { conversationId: r.id },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { seq: 'desc' },
           select: { sender: true, body: true, createdAt: true },
         }),
       ),

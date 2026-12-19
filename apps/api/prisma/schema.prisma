@@ -960,6 +960,9 @@ model SupportMessage {
   body           String        @db.VarChar(2000)
   needsReply     Boolean       @default(false) @map("needs_reply")
   createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  /// Ordem fixa da conversa: `created_at` pode empatar (mesmo milissegundo ou relógio parado nos
+  /// testes) e a ordem só por data podia deixar a resposta antes da pergunta.
+  seq            Int            @default(autoincrement())
 
   conversation SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   shop         Shop                @relation(fields: [shopId], references: [id], onDelete: Cascade)
