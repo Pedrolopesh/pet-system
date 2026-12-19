@@ -78,7 +78,7 @@ describe("painel sobre a tela (PET-85)", () => {
     const doLado = within(container.querySelector(".shell aside")!.querySelector("nav")!);
     const doPainel = within(painel.querySelector("nav")!);
     const rotulos = (escopo: ReturnType<typeof within>) =>
-      escopo.getAllByRole("link").map((a) => a.textContent);
+      escopo.getAllByRole("link").map((a: HTMLAnchorElement) => a.textContent);
     expect(rotulos(doPainel)).toEqual(rotulos(doLado));
   });
 

@@ -65,6 +65,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (lastPath !== path || !!me !== hadMe) {
     setLastPath(path);
     setHadMe(!!me);
+    // PET-85: navegar fecha o painel (além do clique no item, cobre voltar/avançar do navegador)
+    setOverlayOpen(false);
     if (pathGroup) setOpenGroup(pathGroup);
   }
 
@@ -89,11 +91,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     me.shop.plan === "teste" && me.shop.trialEndsAt
       ? Math.ceil((new Date(me.shop.trialEndsAt).getTime() - now) / 86_400_000)
       : null;
-
-  // PET-85: navegar fecha o painel (além do clique no item, cobre voltar/avançar do navegador).
-  useEffect(() => {
-    setOverlayOpen(false);
-  }, [path]);
 
   const link = (item: NavItem) => (
     <Link key={item.href} href={item.href} onClick={() => { setOpen(false); setOverlayOpen(false); }} className={`item${path === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>
