@@ -4,6 +4,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
+// O servidor não tem as libs do Chromium (libatk etc.); os .deb foram extraídos em libs/.
+process.env.LD_LIBRARY_PATH = `${import.meta.dirname}/libs/root/usr/lib/x86_64-linux-gnu`;
+
 const BASE = process.env.BASE ?? "http://localhost:3000";
 // /home/sessions/work/ux é do root (755) e esta sessão não escreve lá: a captura fica em
 // .uxmed/out e quem publicar copia para /home/sessions/work/ux/pet-100/.
@@ -25,7 +28,8 @@ const medir = (page) =>
     return { alvosPequenos: alvos.length };
   });
 
-const browser = await chromium.launch();
+// O headless shell morre com SIGSYS neste servidor (seccomp); o chromium completo sobe.
+const browser = await chromium.launch({ channel: "chromium" });
 const medicoes = [];
 for (const vp of VIEWPORTS) {
   const ctx = await browser.newContext({ viewport: { width: vp.largura, height: vp.altura } });
