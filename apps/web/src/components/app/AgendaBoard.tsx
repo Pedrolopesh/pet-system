@@ -170,7 +170,7 @@ export function AgendaBoard() {
                       <button
                         key={m}
                         className="slot"
-                        style={{ top: TOP + (m - opens) * px, height: ROW * px }}
+                        style={{ top: TOP + (m - opens) * px, height: Math.max(40, ROW * px) }}
                         aria-label={`Agendar às ${hhmm(m)} com ${c.name}`}
                         onClick={() => setDraft({ day, minute: m, employeeId: c.id === NONE ? null : c.id })}
                       />
@@ -178,7 +178,7 @@ export function AgendaBoard() {
                     {laid.map(({ a, start, end, col, cols }, i) =>
                       card(a, {
                         top: TOP + (Math.max(start, opens) - opens) * px,
-                        height: Math.max(26, (Math.min(end, closes) - Math.max(start, opens)) * px - 3),
+                        height: Math.max(40, (Math.min(end, closes) - Math.max(start, opens)) * px - 3),
                         left: `calc(${(col / cols) * 100}% + 3px)`,
                         width: `calc(${100 / cols}% - 6px)`,
                         animationDelay: `${i * 30}ms`,
