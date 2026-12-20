@@ -69,7 +69,9 @@ export function AgendaBoard() {
   useEffect(() => {
     const fit = () => {
       const avail = window.innerHeight - 240;
-      setPx(Math.max(0.8, Math.min(PX_MAX, avail / ((closes - opens) * 60))));
+      // Revisão de experiência: linha de hora com no mínimo 40 px (ROW é 30 minutos); abaixo
+      // disso a grade rola dentro do cartão em vez de comprimir os slots.
+      setPx(Math.max(4 / 3, Math.min(PX_MAX, avail / ((closes - opens) * 60))));
     };
     fit();
     window.addEventListener("resize", fit);
@@ -197,6 +199,19 @@ export function AgendaBoard() {
               })}
               {isToday && nowMinute >= opens && nowMinute <= closes && (
                 <div className="now-line" style={{ top: TOP + (nowMinute - opens) * px }} aria-hidden="true"><span /></div>
+              )}
+              {/* Revisão de experiência: o dia sem atendimentos diz isso sobre a grade, com o botão
+                  Agendar, igual ao estado vazio do painel. */}
+              {items !== null && visible.length === 0 && (
+                <div className="grid-empty">
+                  <strong>Nenhum atendimento hoje</strong>
+                  <button
+                    className="btn sm"
+                    onClick={() => setDraft({ day, minute: Math.max(opens, Math.min(closes - ROW, Math.ceil(nowMinute / ROW) * ROW)), employeeId: null })}
+                  >
+                    <Icon name="plus" size={16} /> Agendar
+                  </button>
+                </div>
               )}
             </div>
             {!items && <div className="grid-loading skeleton" />}

@@ -1594,6 +1594,18 @@ tr.off td {
 .dash .card-foot .btn {
   min-height: 40px;
 }
+/* Revisão de experiência: a lista de avisos rola dentro do cartão (2–3 itens à vista) e o
+   "Ver mais" fica sempre visível no rodapé, sem empurrar a ação para fora da dobra. */
+.dash .notes {
+  max-height: 168px;
+  overflow-y: auto;
+}
+/* Revisão de experiência: na tela de configurações a lixeira da lista de pessoas também tem
+   área de clique de 40 px, como no painel. */
+.settings .icon-btn {
+  min-width: 40px;
+  min-height: 40px;
+}
 .dash .notes li.p-urgente:not(.done) {
   background: var(--danger-soft);
 }
@@ -1678,6 +1690,23 @@ tr.off td {
 }
 .grid-body {
   position: relative;
+  /* Revisão de experiência: a linha de hora nunca fica abaixo de 40 px, então quando o dia não
+     cabe na altura livre a grade rola dentro do cartão em vez de comprimir as linhas. */
+  overflow-y: auto;
+}
+/* Revisão de experiência: dia sem atendimentos ganha estado vazio sobre a grade, como no painel. */
+.grid-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 20px;
+  background: var(--surface);
+  color: var(--muted);
+  text-align: center;
 }
 .hours {
   position: relative;
@@ -3473,9 +3502,11 @@ tr.off td {
 }
 
 /* ---------- tema da creche (CTD): só vale com a classe .creche; as cores vêm dos tokens ---------- */
+/* Revisão de experiência: o menu cabe em 768 px sem barra própria — por isso o espaço entre os
+   grupos é enxuto e o rótulo da marca fica em uma linha só. */
 .shell.creche .side {
   background: var(--theme-dark);
-  gap: 18px;
+  gap: 12px;
   overflow-y: auto;
 }
 .creche-brand {
@@ -3484,7 +3515,9 @@ tr.off td {
   gap: 12px;
 }
 .creche-brand span:last-child {
-  display: grid;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   min-width: 0;
 }
 .creche-brand strong {
@@ -3512,7 +3545,7 @@ span.creche-mark {
   background: var(--brand);
 }
 .shell.creche nav {
-  gap: 14px;
+  gap: 6px;
 }
 .nav-group {
   display: grid;
