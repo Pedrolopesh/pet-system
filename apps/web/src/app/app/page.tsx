@@ -256,6 +256,14 @@ export default function DashboardPage() {
           ) : (
             <p className="muted small">Nenhum aviso. Anote o que a equipe não pode esquecer.</p>
           )}
+          {/* PET-94: o "Ver mais" fica no rodapé do cartão de avisos, como botão de 40 px. */}
+          {creche && (
+            <div className="card-foot">
+              <button type="button" className="btn ghost" aria-expanded={more} onClick={() => setMore((m) => !m)}>
+                {more ? "Ver menos" : "Ver mais"}
+              </button>
+            </div>
+          )}
         </section>
 
         {!creche && revenueChart}
@@ -313,18 +321,11 @@ export default function DashboardPage() {
         )}
       </div>
 
-      {creche && (
-        <div className="more-panel">
-          {more ? (
-            <>
-              {revenueChart}
-              {tutorNotice}
-              <button type="button" className="btn quiet" aria-expanded onClick={() => setMore(false)}>Ver menos</button>
-            </>
-          ) : (
-            <button type="button" className="btn quiet more-toggle" aria-expanded={false} onClick={() => setMore(true)}>Ver mais</button>
-          )}
-        </div>
+      {creche && more && (
+        <>
+          {revenueChart}
+          {tutorNotice}
+        </>
       )}
     </div>
   );

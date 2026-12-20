@@ -27,18 +27,18 @@ export const NAV: NavItem[] = [
  * preços, Pacotes, Vagas, Vacinas, Marca, Permissões) saem do menu — as rotas continuam existindo e
  * cada item volta ao menu no card que entregar a tela correspondente.
  */
+/* PET-94 (revisão de experiência): no máximo sete linhas à vista com todos os grupos fechados;
+   Equipe e Produtos e serviços vão para o grupo Administração, que abre na área em uso. */
 const CRECHE_TOP_HREFS = [
   "/app/",
   "/app/agenda/",
   "/app/vendas/",
   "/app/clientes/",
-  "/app/produtos/",
-  "/app/equipe/",
   "/app/relatorios/",
 ];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
   { title: "Creche", hrefs: ["/app/diario/"] },
-  { title: "Administração", hrefs: ["/app/atendimento/", "/app/marketing/", "/app/configuracoes/"] },
+  { title: "Administração", hrefs: ["/app/equipe/", "/app/produtos/", "/app/atendimento/", "/app/marketing/", "/app/configuracoes/"] },
 ];
 /** Limite do critério: itens à vista com todos os grupos fechados. */
 export const CRECHE_MAX_VISIBLE = 7;

@@ -4,7 +4,8 @@
 
 & {
   display: grid;
-  grid-template-columns: 248px 1fr;
+  /* PET-94: largura do menu pelo maior rótulo do projeto ("Produtos e serviços"), nunca menos. */
+  grid-template-columns: 264px 1fr;
   min-height: 100svh;
 }
 .side {
@@ -36,6 +37,23 @@
 nav {
   display: grid;
   gap: 4px;
+}
+/* PET-94: rótulo do menu em uma linha só; o nome da loja não quebra (ellipsis quando não couber). */
+.side .item span,
+.side .nav-title span {
+  white-space: nowrap;
+}
+.side .brand strong,
+.side .brand small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* PET-94: no desktop o menu lateral já está exposto; o hambúrguer só aparece com ele recolhido. */
+@media (min-width: 961px) {
+  .topbar .icon-btn.menu {
+    display: none;
+  }
 }
 .item {
   position: relative;
@@ -1554,6 +1572,27 @@ tr.off td {
 }
 .dash .notes li {
   min-height: 44px;
+}
+/* PET-94: o alvo do checkbox tem 40x40 mesmo com a caixa desenhada menor; o rodapé do cartão
+   guarda o "Ver mais" como botão de texto de 40 px. */
+.dash .notes label {
+  min-height: 40px;
+}
+.dash .notes input {
+  width: 20px;
+  height: 20px;
+  padding: 10px;
+  margin: -10px;
+}
+.dash .card-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.dash .card-foot .btn {
+  min-height: 40px;
 }
 .dash .notes li.p-urgente:not(.done) {
   background: var(--danger-soft);
@@ -4024,16 +4063,6 @@ button.nav-title[aria-expanded="true"] svg {
   .shell.creche .stat.lead .stat-value {
     font-size: 30px;
   }
-}
-/* Primeiro rolagem curto: "Ver mais" traz a receita de 14 dias e o aviso aos tutores. */
-.more-panel {
-  display: grid;
-  gap: 16px;
-}
-/* PET-82: "Ver mais" continua sendo o botão do PET-61 e ganha a garantia explícita de 40 px. */
-.more-panel .more-toggle {
-  justify-self: start;
-  min-height: 40px;
 }
 
 /* ---------- atendimento "Fale com a creche" (PET-14): bolhas no portal e no painel, cores pelos tokens ---------- */

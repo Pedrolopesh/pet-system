@@ -259,6 +259,7 @@ describe("correção de UX da revisão 95ec640 (PET-82)", () => {
   it("a saudação do painel fica em uma linha e o 'Ver mais' garante 40 px de altura", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
     expect(css).toMatch(/\.dash \.page-head h2,\s*\.dash \.hello h2 \{\s*white-space: nowrap;\s*\}/);
-    expect(css).toMatch(/\.more-panel \.more-toggle \{\s*justify-self: start;\s*min-height: 40px;/);
+    // PET-94: o "Ver mais" mora no rodapé do cartão de avisos, como botão de 40 px
+    expect(css).toMatch(/\.dash \.card-foot \.btn \{\s*min-height: 40px;/);
   });
 });
