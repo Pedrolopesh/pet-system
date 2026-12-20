@@ -55,7 +55,7 @@ export default function TeamPage() {
   }
 
   return (
-    <div className="stack-page">
+    <div className="stack-page equipe">
       <div className="toolbar">
         <p className="muted">Profissionais que atendem e vendem. Ranking de {month}. Quem está inativo não aparece no caixa nem na agenda.</p>
         {manage && <button className="btn" onClick={() => openForm()}><Icon name="plus" size={18} /> Adicionar profissional</button>}

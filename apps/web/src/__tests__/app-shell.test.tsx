@@ -28,16 +28,17 @@ afterEach(() => {
 });
 
 describe("menu lateral", () => {
-  const A_VISTA = ["Painel", "Agenda", "Vendas", "Clientes e pets", "Produtos e serviços", "Equipe", "Relatórios"];
+  // PET-94 (revisão de experiência): cinco itens diretos; Equipe e Produtos e serviços vão para o grupo.
+  const A_VISTA = ["Painel", "Agenda", "Vendas", "Clientes e pets", "Relatórios"];
 
-  it("creche: sete itens à vista e o resto em grupos fechados (PET-61)", () => {
+  it("creche: cinco itens à vista e o resto em grupos fechados (PET-94)", () => {
     types = ["creche", "petshop"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     expect(container.querySelector(".shell.creche")).not.toBeNull();
     const nav = within(container.querySelector("nav")!);
     for (const l of A_VISTA) expect(nav.getByRole("link", { name: l })).toBeTruthy();
-    // no máximo 7 itens à vista com todos os grupos fechados
-    expect(nav.getAllByRole("link")).toHaveLength(7);
+    // no máximo 7 linhas à vista com todos os grupos fechados (5 links + 2 títulos de grupo)
+    expect(nav.getAllByRole("link")).toHaveLength(5);
     // Vender, Clínica e as pílulas "em breve" saíram do menu
     for (const l of ["Vender", "Clínica", "em breve", "Serviços e preços", "Pacotes", "Vagas", "Vacinas", "Marca", "Permissões"]) {
       expect(nav.queryByText(new RegExp(l))).toBeNull();

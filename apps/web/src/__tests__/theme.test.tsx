@@ -76,10 +76,10 @@ describe("menu por tipo de negócio", () => {
     expect(m.creche).toBe(true);
     if (!m.creche) return;
     expect(m.top.map((i) => i.label)).toEqual([
-      "Painel", "Agenda", "Vendas", "Clientes e pets", "Produtos e serviços", "Equipe", "Relatórios",
+      "Painel", "Agenda", "Vendas", "Clientes e pets", "Relatórios",
     ]);
     const grupos = Object.fromEntries(m.groups.map((g) => [g.title, g.items.map((i) => i.label)]));
-    expect(grupos["Administração"]).toEqual(["Atendimento", "Marketing", "Configurações"]);
+    expect(grupos["Administração"]).toEqual(["Equipe", "Produtos e serviços", "Atendimento", "Marketing", "Configurações"]);
     expect(grupos["Creche"]).toEqual(["Diário"]);
   });
 

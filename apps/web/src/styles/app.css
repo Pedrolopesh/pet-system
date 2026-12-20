@@ -4304,6 +4304,11 @@ button.nav-title[aria-expanded="true"] svg {
 .reports .tabs button[aria-selected="true"] {
   background: var(--surface);
 }
+/* PET-94: na equipe o único alvo pequeno é o lápis de editar; ganha 40 px de área de toque. */
+.equipe .head .icon-btn {
+  width: 40px;
+  height: 40px;
+}
 /* PET-94: na agenda os alvos pequenos (setas, "Hoje", botões do segmento) também medem 44 px;
    a regra fica só nessa tela, como no painel, nos relatórios e nas configurações. */
 .agenda .icon-btn {

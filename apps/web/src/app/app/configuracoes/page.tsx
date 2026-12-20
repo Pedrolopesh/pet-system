@@ -17,7 +17,7 @@ import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 /** PET-94: os quatro grupos do acordeão, um aberto por vez; o hash #plano abre o plano. */
-type Group = "loja" | "agendamento" | "plano" | "pessoas";
+type Group = "loja" | "agendamento" | "plano" | "pessoas" | "marca" | "instagram";
 
 export default function SettingsPage() {
   const { me, can, reload } = useSession();
@@ -140,7 +140,15 @@ export default function SettingsPage() {
         )}
       </section>
 
-      {can("editBrand") && <BrandSettingsCard shop={account.shop} canEdit={!me.shop.isDemo} onSaved={async () => (await reload(), load())} />}
+      {can("editBrand") && (
+        <BrandSettingsCard
+          shop={account.shop}
+          canEdit={!me.shop.isDemo}
+          onSaved={async () => (await reload(), load())}
+          open={open === "marca"}
+          onToggle={() => setOpen("marca")}
+        />
+      )}
 
       <BookingSettingsCard
         shop={account.shop}
@@ -155,6 +163,8 @@ export default function SettingsPage() {
           connection={instagram.connection}
           canEdit={instagram.connection.canEdit}
           onSaved={() => instagramApi.settings().then(setInstagram, () => undefined)}
+          open={open === "instagram"}
+          onToggle={() => setOpen("instagram")}
         />
       )}
 
