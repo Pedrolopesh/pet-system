@@ -29,6 +29,9 @@
   gap: 8px;
 }
 .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   padding: 8px 12px;
   font-weight: 700;
   color: var(--muted);

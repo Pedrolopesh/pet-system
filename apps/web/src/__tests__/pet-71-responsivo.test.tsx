@@ -44,6 +44,24 @@ describe("alvos de toque de 44 px em toda a interface (PET-71)", () => {
     expect(app).toMatch(/\.equipe \.head \.icon-btn \{\s*width: 44px;\s*height: 44px;/);
   });
 
+  it("itens de menu, títulos de grupo e linhas de opção medem no mínimo 44 px", () => {
+    const app = css("app.css");
+    expect(app).toMatch(/\.item \{\s*position: relative;\s*display: flex;\s*align-items: center;\s*gap: 12px;\s*min-height: 44px;/);
+    expect(app).toMatch(/button\.nav-title \{\s*display: flex;[\s\S]*?min-height: 44px;/);
+    expect(app).toMatch(/\.option \{\s*display: grid;\s*min-height: 44px;/);
+    expect(app).toMatch(/\.link-btn \{\s*display: inline-flex;\s*align-items: center;\s*min-height: 44px;/);
+    expect(app).toMatch(/\.link-note \{\s*display: inline-flex;\s*align-items: center;\s*min-height: 44px;/);
+    // stepper do carrinho herda o .icon-btn de 44 px (sem encolhimento de 28 px)
+    expect(app).not.toMatch(/\.stepper \.icon-btn/);
+    // elementos densos mantêm o desenho e ampliam a área clicável para 44 px
+    expect(app).toMatch(/\.diary-pets \.icon-btn::after \{\s*content: "";\s*position: absolute;\s*inset: -11px;/);
+    expect(app).toMatch(/\.swatch::after \{\s*content: "";\s*position: absolute;\s*inset: -4px;/);
+    const comp = css("components.css");
+    expect(comp).toMatch(/\.check-row \{\s*display: flex;\s*align-items: center;\s*gap: 10px;\s*min-height: 44px;/);
+    const mkt = css("marketing.css");
+    expect(mkt).toMatch(/\.link \{\s*display: inline-flex;\s*align-items: center;\s*min-height: 44px;/);
+  });
+
   it("nenhum alvo interativo sobra abaixo de 44 px nos arquivos de estilo", () => {
     // varredura: nenhuma regra de botão/chip/ícone/aba com min-height ou height abaixo de 44 px
     const padrao = /(min-height|height): (3[0-9]|4[0-3])px;/;

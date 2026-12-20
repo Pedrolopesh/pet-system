@@ -390,6 +390,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   font-weight: 600;
 }
 .check-row input {

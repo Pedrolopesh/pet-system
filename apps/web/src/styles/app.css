@@ -60,6 +60,7 @@ nav {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: 44px;
   padding: 11px 12px;
   border-radius: 12px;
   color: rgba(255, 255, 255, 0.72);
@@ -666,10 +667,6 @@ h1 {
   padding: 2px;
   border-radius: 10px;
   background: var(--brand-mist);
-}
-.stepper .icon-btn {
-  width: 28px;
-  height: 28px;
 }
 .stepper span {
   min-width: 22px;
@@ -1877,9 +1874,12 @@ tr.off td {
   position: static;
 }
 .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   border: 0;
   background: none;
-  padding: 0;
+  padding: 0 8px;
   font-weight: 800;
   color: var(--brand-deep);
   cursor: pointer;
@@ -1891,6 +1891,7 @@ tr.off td {
 }
 .option {
   display: grid;
+  min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -2043,12 +2044,19 @@ tr.off td {
   gap: 10px;
 }
 .swatch {
+  position: relative;
   width: 36px;
   height: 36px;
   border: 3px solid #fff;
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--line-strong);
   cursor: pointer;
+}
+/* PET-71: o círculo mantém o desenho de 36 px e a área de toque sobe para 44 px. */
+.swatch::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 .swatch[aria-checked="true"] {
   box-shadow: 0 0 0 3px var(--ink);
@@ -3284,6 +3292,9 @@ tr.off td {
   white-space: nowrap;
 }
 .link-note {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--brand-deep);
   font-weight: 700;
   text-decoration: none;
@@ -3397,8 +3408,15 @@ tr.off td {
   font-size: 13px;
 }
 .diary-pets .icon-btn {
+  position: relative;
   width: 22px;
   height: 22px;
+}
+/* PET-71: o "x" do pet marcado mantém o desenho de 22 px e amplia a área de toque para 44 px. */
+.diary-pets .icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
 }
 .diary-foot {
   display: flex;
@@ -3567,6 +3585,7 @@ button.nav-title {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
+  min-height: 44px;
   border: 0;
   background: none;
   font: inherit;
