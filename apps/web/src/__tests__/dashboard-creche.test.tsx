@@ -256,10 +256,10 @@ describe("correção de UX da revisão 95ec640 (PET-82)", () => {
     expect(css).toMatch(/\.add-note-priority span \{[^}]*font-weight: 700;/);
   });
 
-  it("a saudação do painel fica em uma linha e o 'Ver mais' garante 40 px de altura", () => {
+  it("a saudação do painel fica em uma linha e o 'Ver mais' garante 44 px de altura", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
     expect(css).toMatch(/\.dash \.page-head h2,\s*\.dash \.hello h2 \{\s*white-space: nowrap;\s*\}/);
-    // PET-94: o "Ver mais" mora no rodapé do cartão de avisos, como botão de 40 px
-    expect(css).toMatch(/\.dash \.card-foot \.btn \{\s*min-height: 40px;/);
+    // PET-71: o "Ver mais" mora no rodapé do cartão de avisos, como botão de 44 px
+    expect(css).toMatch(/\.dash \.card-foot \.btn \{\s*min-height: 44px;/);
   });
 });

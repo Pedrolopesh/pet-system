@@ -10,9 +10,9 @@ describe("PET-94 revisão de experiência (menu, painel, equipe)", () => {
     expect(css).toMatch(/@media \(min-width: 961px\) \{\s*\.topbar \.icon-btn\.menu \{\s*display: none;\s*\}/);
   });
 
-  it("alvos do cartão de avisos e do editar da equipe com 40 px de área de toque", () => {
+  it("alvos do cartão de avisos e do editar da equipe com 44 px de área de toque", () => {
     expect(css).toMatch(/\.dash \.notes input \{[^}]*padding: 10px;\s*margin: -10px;/);
-    expect(css).toMatch(/\.dash \.notes label \{\s*min-height: 40px;\s*\}/);
-    expect(css).toMatch(/\.equipe \.head \.icon-btn \{\s*width: 40px;\s*height: 40px;\s*\}/);
+    expect(css).toMatch(/\.dash \.notes label \{\s*min-height: 44px;\s*\}/);
+    expect(css).toMatch(/\.equipe \.head \.icon-btn \{\s*width: 44px;\s*height: 44px;\s*\}/);
   });
 });

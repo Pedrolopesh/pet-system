@@ -103,22 +103,22 @@ describe("menu lateral", () => {
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("");
   });
 
-  it("no drawer do celular, todo item do menu tem área de toque de pelo menos 40 px", () => {
+  it("no drawer do celular, todo item do menu tem área de toque de pelo menos 44 px", () => {
     // no jsdom o import.meta.url não é file://, então lemos do cwd do projeto (apps/web)
     const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
-    // regra dentro da media do drawer (960 px) com min-height de 40 px para os itens e os grupos
-    expect(css).toMatch(/@media \(max-width: 960px\) \{\s*\.shell nav \.item,\s*\.shell button\.nav-title \{\s*min-height: 40px;\s*\}/);
+    // regra dentro da media do drawer (960 px) com min-height de 44 px para os itens e os grupos
+    expect(css).toMatch(/@media \(max-width: 960px\) \{\s*\.shell nav \.item,\s*\.shell button\.nav-title \{\s*min-height: 44px;\s*\}/);
   });
 });
 
 describe("menu da creche (PET-61)", () => {
-  it("no drawer de 768 e 320 px todo item tem 40 px de toque e o menu fecha sem rolagem", () => {
+  it("no drawer de 768 e 320 px todo item tem 44 px de toque e o menu fecha sem rolagem", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
     // área de toque: itens e títulos de grupo, dentro da media do drawer
     expect(css).toMatch(
-      /@media \(max-width: 960px\) \{\s*\.shell nav \.item,\s*\.shell button\.nav-title \{\s*min-height: 40px;\s*\}/,
+      /@media \(max-width: 960px\) \{\s*\.shell nav \.item,\s*\.shell button\.nav-title \{\s*min-height: 44px;\s*\}/,
     );
-    // caber sem rolagem: vãos curtos no drawer da creche (9 linhas de 40 px em 320 px de largura)
+    // caber sem rolagem: vãos curtos no drawer da creche (9 linhas de 44 px em 320 px de largura)
     expect(css).toMatch(
       /@media \(max-width: 960px\) \{\s*\.shell\.creche \.side \{\s*gap: 14px;\s*padding: 16px 12px;\s*\}\s*\.shell\.creche nav \{\s*gap: 4px;\s*\}\s*\.shell\.creche \.nav-group \{\s*gap: 2px;\s*\}\s*\.shell\.creche button\.nav-title \{\s*margin: 0;\s*\}/,
     );
