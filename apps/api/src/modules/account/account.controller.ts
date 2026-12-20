@@ -15,6 +15,7 @@ import {
   bookingSettingsSchema,
   inviteCreateSchema,
   type InviteLink,
+  memberRoleSchema,
   planChangeSchema,
   type Shop,
   shopSettingsSchema,
@@ -26,8 +27,6 @@ import { RequiresPermission } from '../../common/permission.decorator.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { AccountService } from './account.service.js';
-
-const roleSchema = z.object({ role: z.enum(['gerente', 'atendente']) });
 
 @Controller('account')
 export class AccountController {
@@ -91,7 +90,7 @@ export class AccountController {
   changeRole(
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodValidationPipe(roleSchema)) body: z.infer<typeof roleSchema>,
+    @Body(new ZodValidationPipe(memberRoleSchema)) body: z.infer<typeof memberRoleSchema>,
   ): Promise<void> {
     return this.account.changeRole(p, id, body.role);
   }

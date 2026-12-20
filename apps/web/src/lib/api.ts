@@ -21,11 +21,13 @@ import type {
   ClientInput,
   ClientSupportCount,
   Dashboard,
+  DiaryUntagResult,
   Financial,
   Employee,
   EmployeeInput,
   InviteAccept,
   InviteLink,
+  InvitePreview,
   LoginInput,
   MarketingList,
   MarketingPhotoPolicy,
@@ -73,7 +75,7 @@ export const authApi = {
   me: () => request<Me>("/auth/me"),
   logout: () => request<void>("/auth/logout", json("POST")),
   invitePreview: (token: string) =>
-    request<{ shopName: string; role: string }>(`/auth/invites/${encodeURIComponent(token)}`),
+    request<InvitePreview>(`/auth/invites/${encodeURIComponent(token)}`),
   acceptInvite: (body: InviteAccept) => request<AuthResponse>("/auth/invites/accept", json("POST", body)),
 };
 
@@ -116,7 +118,7 @@ export const diaryApi = {
   remove: (id: string) => request<void>(`/diary/${id}`, json("DELETE")),
   /** Tira um pet do post; com o último pet, o post e os arquivos saem. */
   removePet: (id: string, petId: string) =>
-    request<{ postDeleted: boolean }>(`/diary/${id}/pets/${petId}`, json("DELETE")),
+    request<DiaryUntagResult>(`/diary/${id}/pets/${petId}`, json("DELETE")),
 };
 
 /**

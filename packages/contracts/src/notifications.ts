@@ -47,6 +47,11 @@ export const notificationTabSchema = z.object({
 });
 export type NotificationTab = z.infer<typeof notificationTabSchema>;
 
+/** Query de GET /notifications: filtra a central por canal. */
+export const notificationListQuerySchema = z.object({
+  channel: notificationChannelSchema.optional(),
+});
+
 export const notificationListSchema = z.object({
   items: z.array(notificationItemSchema),
   tabs: z.array(notificationTabSchema),

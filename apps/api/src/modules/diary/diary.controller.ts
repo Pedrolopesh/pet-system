@@ -15,9 +15,11 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import {
+  diaryPetQuerySchema,
   type DiaryPost,
   diaryPostInputSchema,
   type DiarySettings,
+  type DiaryUntagResult,
 } from '@petsystem/contracts';
 import { z } from 'zod';
 
@@ -26,8 +28,6 @@ import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { DiaryService, type UploadedMedia } from './diary.service.js';
 import { DiaryUploadInterceptor, invalidMedia } from './diary-upload.interceptor.js';
-
-const petQuery = z.object({ petId: z.uuid().optional() });
 
 /** petIds chega como lista JSON ou como o campo repetido do formulário. */
 export function parsePetIds(raw: unknown): unknown {
@@ -57,7 +57,7 @@ export class DiaryController {
   @Get()
   list(
     @CurrentPrincipal() p: Principal,
-    @Query(new ZodValidationPipe(petQuery)) q: z.infer<typeof petQuery>,
+    @Query(new ZodValidationPipe(diaryPetQuerySchema)) q: z.infer<typeof diaryPetQuerySchema>,
   ): Promise<DiaryPost[]> {
     return this.diary.list(p.shopId, q.petId);
   }
@@ -97,7 +97,7 @@ export class DiaryController {
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Param('petId', ParseUUIDPipe) petId: string,
-  ): Promise<{ postDeleted: boolean }> {
+  ): Promise<DiaryUntagResult> {
     return this.diary.removePet(p, id, petId);
   }
 }

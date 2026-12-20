@@ -1,6 +1,6 @@
 "use client";
 
-import { LABELS, type UserRole } from "@petsystem/contracts";
+import { LABELS, type InvitePreview, type UserRole } from "@petsystem/contracts";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
@@ -14,7 +14,7 @@ export function InviteForm() {
   const router = useRouter();
   const { start } = useSession();
   const token = params.get("t") ?? "";
-  const [preview, setPreview] = useState<{ shopName: string; role: string } | null>(null);
+  const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [failure, setFailure] = useState("");
   const invalid = token ? failure : "Link de convite incompleto.";
   const [form, setForm] = useState({ name: "", email: "", password: "" });
