@@ -64,6 +64,6 @@ describe("PET-94 relatórios /app/relatorios/", () => {
       (b) => !b.className.includes("ghost") && !b.className.includes("quiet"),
     );
     expect(primaries.length).toBe(1);
-    expect(primaries[0].textContent).toContain("Exportar CSV");
+    expect(primaries[0]?.textContent).toContain("Exportar CSV");
   });
 });

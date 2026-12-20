@@ -16,7 +16,7 @@ vi.mock("@/lib/session", () => ({
 }));
 vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
 
-const line: ServiceLine = { line: "creche", occupiesSlot: true };
+const line: ServiceLine = "creche";
 const appt = (id: string, start: string): Appointment => ({
   id,
   status: "confirmado" as AppointmentStatus,
@@ -62,7 +62,7 @@ describe("PET-94 agenda /app/agenda/", () => {
     for (const c of cards) expect(c.style.left).toBe("3px");
     // ordem de horário: o das 09h fica acima do das 10h
     const tops = cards.map((c) => parseInt(c.style.top));
-    expect(tops[0]).toBeLessThan(tops[1]);
+    expect(tops[0]!).toBeLessThan(tops[1]!);
   });
 
   it("a grade tem espaço no topo para o 08:00 e coluna de 240 px com alvos de 44 px", async () => {

@@ -58,7 +58,7 @@ describe("PET-94 painel /app/", () => {
 
   it("todo texto do cartão de próximos atendimentos tem contraste de 4,5:1 com o fundo", () => {
     const base = readFileSync(join(process.cwd(), "src/styles/base.css"), "utf8");
-    const token = (name: string) => base.match(new RegExp(`${name}:\\s*(#[0-9a-f]{6})`))![1];
+    const token = (name: string): string => base.match(new RegExp(`${name}:\\s*(#[0-9a-f]{6})`))?.[1] ?? "";
     const surface = token("--surface");
     const mist = token("--brand-mist");
     const muted = token("--muted");
