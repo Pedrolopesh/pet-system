@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
+import { type DayPoint } from "@petsystem/contracts";
 import { brl, dayLabel } from "@/lib/format";
 
-type Point = { day: string; revenue: number; sales: number };
-
 /** Barras de receita por dia. Passe o mouse (ou toque) para ver o valor. */
-export function BarChart({ points, height = 200 }: { points: Point[]; height?: number }) {
+export function BarChart({ points, height = 200 }: { points: DayPoint[]; height?: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...points.map((p) => p.revenue));
   const step = Math.max(1, Math.ceil(points.length / 8));

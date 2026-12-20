@@ -94,6 +94,9 @@ export type ShopSettings = z.infer<typeof shopSettingsSchema>;
 export const planChangeSchema = z.object({ plan: z.enum(['basico', 'pro']) });
 
 export const inviteCreateSchema = z.object({ role: z.enum(['gerente', 'atendente']) });
+
+/** Troca de papel de um membro (PATCH /account/members/:id): mesmos papéis do convite. */
+export const memberRoleSchema = z.object({ role: z.enum(['gerente', 'atendente']) });
 export const inviteAcceptSchema = z.object({
   token: z.string().min(20).max(100),
   name: z.string().trim().min(1).max(80),

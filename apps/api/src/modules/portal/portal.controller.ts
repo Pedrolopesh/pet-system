@@ -13,6 +13,7 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import {
   type CalendarItem,
+  type CodeRequested,
   type PublicShop,
   type Slots,
   slotsQuerySchema,
@@ -20,6 +21,7 @@ import {
   tutorCodeRequestSchema,
   tutorCodeVerifySchema,
   type TutorDiaryPost,
+  tutorDiaryQuerySchema,
   type TutorMe,
   tutorPetSchema,
   tutorProfileSchema,
@@ -40,8 +42,6 @@ import { TutorAuthService,type TutorClaims } from './tutor-auth.service.js';
 const codeLimit = {
   default: { limit: () => Number(process.env.THROTTLE_AUTH_LIMIT ?? 10), ttl: 60_000 },
 };
-
-const diaryQuerySchema = z.object({ petId: z.uuid().optional() });
 
 const slugParam = (slug: string): string => slug.slice(0, 40).toLowerCase();
 
@@ -75,7 +75,7 @@ export class PublicShopController {
     @Param('slug') slug: string,
     @Body(new ZodValidationPipe(tutorCodeRequestSchema))
     body: z.infer<typeof tutorCodeRequestSchema>,
-  ): Promise<{ ok: true }> {
+  ): Promise<CodeRequested> {
     await this.auth.requestCode(slugParam(slug), body.email);
     return { ok: true };
   }
@@ -116,7 +116,7 @@ export class TutorController {
   @Get('diary')
   diary(
     @CurrentTutor() t: TutorClaims,
-    @Query(new ZodValidationPipe(diaryQuerySchema)) q: z.infer<typeof diaryQuerySchema>,
+    @Query(new ZodValidationPipe(tutorDiaryQuerySchema)) q: z.infer<typeof tutorDiaryQuerySchema>,
   ): Promise<TutorDiaryPost[]> {
     return this.diaryService.listForTutor(t, q.petId);
   }

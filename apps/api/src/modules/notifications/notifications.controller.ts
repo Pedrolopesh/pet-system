@@ -11,9 +11,9 @@ import {
 } from '@nestjs/common';
 import {
   ERROR_CODES,
-  notificationChannelSchema,
   type NotificationItem,
   type NotificationList,
+  notificationListQuerySchema,
   type PushKey,
 } from '@petsystem/contracts';
 import { z } from 'zod';
@@ -27,8 +27,6 @@ import { ENV, type Env } from '../../config/env.js';
 import { NotificationsService } from './notifications.service.js';
 import { NotificationOutboxService } from './outbox.service.js';
 import { NotificationPushService } from './push.service.js';
-
-const listQuerySchema = z.object({ channel: notificationChannelSchema.optional() });
 
 /**
  * Central de notificações da creche: dono e gerente veem e marcam o que espera resposta
@@ -46,7 +44,8 @@ export class NotificationsController {
   @Get()
   list(
     @CurrentPrincipal() p: Principal,
-    @Query(new ZodValidationPipe(listQuerySchema)) query: z.infer<typeof listQuerySchema>,
+    @Query(new ZodValidationPipe(notificationListQuerySchema))
+    query: z.infer<typeof notificationListQuerySchema>,
   ): Promise<NotificationList> {
     return this.notifications.list(p.shopId, query.channel);
   }

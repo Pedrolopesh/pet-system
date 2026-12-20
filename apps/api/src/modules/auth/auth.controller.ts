@@ -3,6 +3,7 @@ import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import {
   type AuthResponse,
   inviteAcceptSchema,
+  type InvitePreview,
   loginSchema,
   type Me,
   refreshSchema,
@@ -48,7 +49,7 @@ export class AuthController {
 
   @Public()
   @Get('invites/:token')
-  invitePreview(@Param('token') token: string): Promise<{ shopName: string; role: string }> {
+  invitePreview(@Param('token') token: string): Promise<InvitePreview> {
     return this.auth.invitePreview(token.slice(0, 100));
   }
 

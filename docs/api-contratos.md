@@ -1,0 +1,204 @@
+# Contratos da API (PET-70)
+
+Toda rota da API tem contrato em `packages/contracts`: a entrada (body e query) é validada por
+`ZodValidationPipe` com schema do pacote e a saída é um tipo exportado pelo pacote (sem validação
+em runtime na resposta). Parâmetros de rota (`:id`, `:slug`, `:token`) não ganham rejeição nova:
+`:id` segue `ParseUUIDPipe` e `:slug`/`:token` seguem a normalização atual.
+
+Uma linha por rota. A coluna "Entrada" traz o schema Zod de `packages/contracts` (ou "nenhuma
+entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O teste
+`apps/api/src/common/contracts-coverage.spec.ts` confere esta lista contra os controllers no CI.
+
+## Auth (`/auth`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `POST` | `/auth/signup` | `signupSchema` | `AuthResponse` |
+| `POST` | `/auth/login` | `loginSchema` | `AuthResponse` |
+| `POST` | `/auth/demo` | nenhuma entrada | `AuthResponse` |
+| `GET` | `/auth/invites/:token` | nenhuma entrada (`:token` normalizado) | `InvitePreview` |
+| `POST` | `/auth/invites/accept` | `inviteAcceptSchema` | `AuthResponse` |
+| `POST` | `/auth/refresh` | `refreshSchema` | `AuthResponse` |
+| `POST` | `/auth/logout` | nenhuma entrada | `void` |
+| `GET` | `/auth/me` | nenhuma entrada | `Me` |
+
+## Conta e marca (`/account`, `/account/brand`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/account` | nenhuma entrada | `Account` |
+| `PATCH` | `/account/shop` | `shopSettingsSchema` | `Shop` |
+| `PATCH` | `/account/booking` | `bookingSettingsSchema` | `Shop` |
+| `POST` | `/account/plan` | `planChangeSchema` | `Shop` |
+| `POST` | `/account/invites` | `inviteCreateSchema` | `InviteLink` |
+| `DELETE` | `/account/invites/:id` | nenhuma entrada | `void` |
+| `PATCH` | `/account/members/:id` | `memberRoleSchema` | `void` |
+| `DELETE` | `/account/members/:id` | nenhuma entrada | `void` |
+| `PATCH` | `/account/brand/color` | `brandColorInputSchema` | `Shop` |
+| `POST` | `/account/brand/:kind` | multipart (campo `file`); `:kind` por `brandImageKindSchema` | `Shop` |
+| `DELETE` | `/account/brand/:kind` | nenhuma entrada (`:kind` por `brandImageKindSchema`) | `Shop` |
+
+## Agenda (`/appointments`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/appointments` | `agendaQuerySchema` | `Appointment[]` |
+| `GET` | `/appointments/:id` | nenhuma entrada | `Appointment` |
+| `POST` | `/appointments` | `appointmentInputSchema` | `Appointment` |
+| `PATCH` | `/appointments/:id` | `appointmentUpdateSchema` | `Appointment` |
+| `POST` | `/appointments/:id/status` | `appointmentStatusInputSchema` | `Appointment` |
+
+## Vendas (`/sales`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/sales` | `saleQuerySchema` | `Page<Sale>` |
+| `GET` | `/sales/:id` | nenhuma entrada | `Sale` |
+| `POST` | `/sales` | `saleInputSchema` | `Sale` |
+
+## Produtos (`/products`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/products` | `productQuerySchema` | `Product[]` |
+| `POST` | `/products` | `productInputSchema` | `Product` |
+| `PATCH` | `/products/:id` | `productUpdateSchema` | `Product` |
+| `POST` | `/products/:id/stock` | `stockAdjustSchema` | `Product` |
+
+## Clientes e equipe (`/clients`, `/employees`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/clients` | `searchSchema` | `Client[]` |
+| `GET` | `/clients/:id` | nenhuma entrada | `ClientDetail` |
+| `POST` | `/clients` | `clientInputSchema` | `Client` |
+| `PUT` | `/clients/:id` | `clientInputSchema` | `Client` |
+| `GET` | `/clients/:id/support-count` | nenhuma entrada | `ClientSupportCount` |
+| `DELETE` | `/clients/:id` | `clientRemoveQuerySchema` | `void` |
+| `GET` | `/employees` | nenhuma entrada | `Employee[]` |
+| `POST` | `/employees` | `employeeInputSchema` | `Employee` |
+| `PUT` | `/employees/:id` | `employeeInputSchema` | `Employee` |
+
+## Clínica
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/pets/:id/clinical` | nenhuma entrada | `ClinicalFile` |
+| `PATCH` | `/pets/:id/health` | `petHealthSchema` | `ClinicalPet` |
+| `POST` | `/pets/:id/records` | `recordInputSchema` | `MedicalRecord` |
+| `PUT` | `/records/:id` | `recordInputSchema` | `MedicalRecord` |
+| `GET` | `/records/:id/prescription` | nenhuma entrada | `PrescriptionDoc` |
+| `POST` | `/pets/:id/vaccinations` | `vaccinationInputSchema` | `Vaccination` |
+| `DELETE` | `/vaccinations/:id` | nenhuma entrada | `void` |
+| `GET` | `/vaccinations/due` | `dueQuerySchema` | `DueVaccine[]` |
+
+## Calendário (`/calendario`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/calendario` | nenhuma entrada | `CalendarItem[]` |
+| `POST` | `/calendario` | `calendarItemSchema` | `CalendarItem` |
+| `PATCH` | `/calendario/:id` | `calendarItemSchema` | `CalendarItem` |
+| `DELETE` | `/calendario/:id` | nenhuma entrada | `void` |
+
+## Relatórios
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/reports` | `reportQuerySchema` | `Report` |
+| `GET` | `/financial` | `financialQuerySchema` | `Financial` |
+| `GET` | `/dashboard` | nenhuma entrada | `Dashboard` |
+
+## Notas (`/notes`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/notes` | nenhuma entrada | `Note[]` |
+| `POST` | `/notes` | `noteInputSchema` | `Note` |
+| `PATCH` | `/notes/:id` | `noteUpdateSchema` | `Note` |
+| `DELETE` | `/notes/:id` | nenhuma entrada | `void` |
+
+## Avisos (`/notices`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/notices` | nenhuma entrada | `TutorNotice[]` |
+| `POST` | `/notices` | `noticeInputSchema` | `TutorNotice` |
+
+## Notificações (`/notifications`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/notifications` | `notificationListQuerySchema` | `NotificationList` |
+| `POST` | `/notifications/:id/answer` | nenhuma entrada | `NotificationItem` |
+| `GET` | `/notifications/push-key` | nenhuma entrada | `PushKey` |
+
+## Suporte (`/tutor/support`, `/support`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/tutor/support` | nenhuma entrada | `TutorConversation` |
+| `POST` | `/tutor/support/messages` | `tutorSupportMessageSchema` | `TutorConversation` |
+| `GET` | `/support/conversations` | nenhuma entrada | `SupportConversation[]` |
+| `GET` | `/support/conversations/:id` | nenhuma entrada | `SupportThread` |
+| `POST` | `/support/conversations/:id/reply` | `supportReplySchema` | `SupportThread` |
+
+## Diário (`/diary`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/diary/settings` | nenhuma entrada | `DiarySettings` |
+| `GET` | `/diary` | `diaryPetQuerySchema` | `DiaryPost[]` |
+| `POST` | `/diary` | multipart; corpo validado por `diaryPostInputSchema` | `DiaryPost` |
+| `DELETE` | `/diary/:id` | nenhuma entrada | `void` |
+| `DELETE` | `/diary/:id/pets/:petId` | nenhuma entrada | `DiaryUntagResult` |
+
+## Instagram (`/instagram`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/instagram/status` | nenhuma entrada | `InstagramStatus` |
+| `GET` | `/instagram/settings` | nenhuma entrada | `InstagramSettings` |
+| `PATCH` | `/instagram/settings` | `instagramSettingsInputSchema` | `InstagramSettings` |
+| `POST` | `/instagram/connect` | `instagramConnectInputSchema` | `InstagramConnectResult` |
+| `DELETE` | `/instagram/connection` | nenhuma entrada | `InstagramActionResult` |
+| `POST` | `/instagram/queue/:id/mark` | `instagramMarkSchema` | `InstagramActionResult` |
+| `DELETE` | `/instagram/queue/:id` | nenhuma entrada | `InstagramActionResult` |
+
+## Marketing (`/marketing/posts`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/marketing/posts` | nenhuma entrada | `MarketingList` |
+| `GET` | `/marketing/posts/photo-policy` | nenhuma entrada | `MarketingPhotoPolicy` |
+| `POST` | `/marketing/posts` | `marketingPostCreateSchema` | `MarketingPost` |
+| `PATCH` | `/marketing/posts/:id` | `marketingPostUpdateSchema` | `MarketingPost` |
+| `POST` | `/marketing/posts/:id/render` | nenhuma entrada | `MarketingPost` |
+| `POST` | `/marketing/posts/:id/photo` | multipart (campo `file`) | `MarketingPost` |
+| `DELETE` | `/marketing/posts/:id/photo` | nenhuma entrada | `MarketingPost` |
+| `GET` | `/marketing/posts/:id/export` | nenhuma entrada | `void` (arquivo) |
+| `POST` | `/marketing/posts/:id/published` | nenhuma entrada | `MarketingPost` |
+| `POST` | `/marketing/posts/:id/schedule` | `marketingScheduleSchema` | `MarketingPost` |
+
+## Portal do tutor (`/public/shops/:slug`, `/tutor`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/public/shops/:slug` | nenhuma entrada (`:slug` normalizado) | `PublicShop` |
+| `GET` | `/public/shops/:slug/slots` | `slotsQuerySchema` | `Slots` |
+| `POST` | `/public/shops/:slug/code` | `tutorCodeRequestSchema` | `CodeRequested` |
+| `POST` | `/public/shops/:slug/verify` | `tutorCodeVerifySchema` | `TutorSession` |
+| `POST` | `/public/shops/:slug/demo` | nenhuma entrada | `TutorSession` |
+| `GET` | `/tutor/me` | nenhuma entrada | `TutorMe` |
+| `GET` | `/tutor/diary` | `tutorDiaryQuerySchema` | `TutorDiaryPost[]` |
+| `GET` | `/tutor/calendar` | nenhuma entrada | `CalendarItem[]` |
+| `POST` | `/tutor/profile` | `tutorProfileSchema` | `TutorSession` |
+| `POST` | `/tutor/pets` | `tutorPetSchema` | `TutorMe` |
+| `POST` | `/tutor/appointments` | `tutorBookingSchema` | `TutorMe` |
+| `POST` | `/tutor/appointments/:id/cancel` | nenhuma entrada | `TutorMe` |
+
+## Fora do contrato
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/health` | **fora do contrato** (infraestrutura; sem schema e sem tipo em contracts) | — |

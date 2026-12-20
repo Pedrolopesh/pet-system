@@ -20,6 +20,12 @@ const optionalEmail = z
   .refine((v) => v === '' || z.email().safeParse(v).success, 'e-mail inválido')
   .default('');
 
+/** Query de GET /clients e GET /employees: busca por nome. */
+export const searchSchema = z.object({ q: z.string().trim().max(80).optional() });
+
+/** Query de DELETE /clients/:id: `confirm=true` apaga o cliente com atendimentos no futuro. */
+export const clientRemoveQuerySchema = z.object({ confirm: z.string().optional() });
+
 export const petInputSchema = z.object({
   id: z.uuid().optional(),
   name: requiredText(40),

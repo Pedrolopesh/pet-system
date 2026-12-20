@@ -4,6 +4,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../../common/public.decorator.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
+/** Infraestrutura: fora do contrato de API (ver docs/api-contratos.md). */
 @Controller('health')
 export class HealthController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}

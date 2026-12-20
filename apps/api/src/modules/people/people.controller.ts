@@ -15,9 +15,11 @@ import {
   type Client,
   type ClientDetail,
   clientInputSchema,
+  clientRemoveQuerySchema,
   type ClientSupportCount,
   type Employee,
   employeeInputSchema,
+  searchSchema,
 } from '@petsystem/contracts';
 import { z } from 'zod';
 
@@ -27,8 +29,6 @@ import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { ClientsService } from './clients.service.js';
 import { EmployeesService } from './employees.service.js';
-
-const searchSchema = z.object({ q: z.string().trim().max(80).optional() });
 
 @Controller('clients')
 export class ClientsController {
@@ -82,9 +82,11 @@ export class ClientsController {
   remove(
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query('confirm') confirm?: string,
+    @Query(new ZodValidationPipe(clientRemoveQuerySchema)) query: z.infer<
+      typeof clientRemoveQuerySchema
+    >,
   ): Promise<void> {
-    return this.clients.remove(p.shopId, id, confirm === 'true');
+    return this.clients.remove(p.shopId, id, query.confirm === 'true');
   }
 }
 

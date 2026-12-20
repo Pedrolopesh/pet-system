@@ -32,3 +32,6 @@ export type Me = {
 };
 
 export type AuthResponse = AuthTokens & Me;
+
+/** Prévia de um convite (GET /auth/invites/:token): a loja e o papel que o convidado terá. */
+export type InvitePreview = { shopName: string; role: string };

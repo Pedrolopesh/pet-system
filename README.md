@@ -47,7 +47,7 @@ packages/
   eslint-config/, tsconfig/
 ```
 
-Os contratos (`packages/contracts`) são a fonte da verdade: a API valida a entrada com os mesmos schemas que o front usa para tipar as chamadas.
+Os contratos (`packages/contracts`) são a fonte da verdade: a API valida a entrada (body e query) com os schemas Zod do pacote e a saída de cada rota é um tipo exportado pelo pacote (tipagem, sem validação em runtime). O web importa os mesmos tipos. A lista rota a rota está em `docs/api-contratos.md`; um teste em `apps/api/src/common/contracts-coverage.spec.ts` quebra o CI se um controlador novo nascer sem contrato.
 
 ## Rodando localmente
 

@@ -27,6 +27,12 @@ export type DiaryMediaKind = (typeof DIARY_MEDIA_KINDS)[number];
 export type DiaryLimits = { maxPhotoBytes: number; maxVideoBytes: number; maxPerPost: number };
 
 /** Campos de texto do envio (o multipart manda tudo como texto; petIds vem como lista JSON). */
+/** Query de GET /diary: filtra o mural por um pet. */
+export const diaryPetQuerySchema = z.object({ petId: z.uuid().optional() });
+
+/** Resposta de DELETE /diary/:id/pets/:petId: se o post foi apagado por ficar sem pets. */
+export type DiaryUntagResult = { postDeleted: boolean };
+
 export const diaryPostInputSchema = z.object({
   petIds: z.array(z.uuid()).min(1, 'Marque pelo menos um pet').max(30),
   caption: z.string().trim().max(300).default(''),

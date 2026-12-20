@@ -59,6 +59,12 @@ export type Slots = { day: string; slots: string[] };
 
 const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 export const tutorCodeRequestSchema = z.object({ email });
+/** Resposta de POST /public/shops/:slug/code: o código foi enviado por e-mail. */
+export type CodeRequested = { ok: true };
+
+/** Query de GET /tutor/diary: filtra o diário por um pet. */
+export const tutorDiaryQuerySchema = z.object({ petId: z.uuid().optional() });
+
 export const tutorCodeVerifySchema = z.object({
   email,
   code: z.string().regex(/^\d{6}$/, 'código de 6 dígitos'),
