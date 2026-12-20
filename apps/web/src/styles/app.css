@@ -4,7 +4,8 @@
 
 & {
   display: grid;
-  grid-template-columns: 248px 1fr;
+  /* PET-94: largura do menu pelo maior rótulo do projeto ("Produtos e serviços"), nunca menos. */
+  grid-template-columns: 264px 1fr;
   min-height: 100svh;
 }
 .side {
@@ -36,6 +37,23 @@
 nav {
   display: grid;
   gap: 4px;
+}
+/* PET-94: rótulo do menu em uma linha só; o nome da loja não quebra (ellipsis quando não couber). */
+.side .item span,
+.side .nav-title span {
+  white-space: nowrap;
+}
+.side .brand strong,
+.side .brand small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* PET-94: no desktop o menu lateral já está exposto; o hambúrguer só aparece com ele recolhido. */
+@media (min-width: 961px) {
+  .topbar .icon-btn.menu {
+    display: none;
+  }
 }
 .item {
   position: relative;
@@ -1509,12 +1527,16 @@ tr.off td {
   color: var(--brand-deep);
 }
 /* PET-90: nomes nunca quebram no meio; no celular a hora encolhe até o mínimo e o item
-   mantém 2 linhas com o status à direita. */
+   mantém 2 linhas com o status à direita. PET-94: o que não coube sai com reticências,
+   nunca cortado sem aviso. */
 .dash .next-list .who strong,
 .dash .next-list .who small {
   overflow-wrap: normal;
   word-break: normal;
   hyphens: manual;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 @media (max-width: 640px) {
   .dash .next-list li {
@@ -1530,12 +1552,47 @@ tr.off td {
   border-left-color: var(--sun);
   background: #fffaf0;
 }
-.dash .add-note {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-}
+/* PET-94: no painel o campo do aviso fica em linha própria com a largura toda do cartão e a
+   linha de prioridade e botão embaixo (a regra geral de .add-note já faz isso; o painel não
+   achata as três colunas numa linha só). */
 .dash .add-note .select {
   width: auto;
+}
+/* PET-94: alvos de toque de 44 px só no painel (agenda, relatórios e configurações têm a
+   mesma regra nas suas telas); caixa, clientes e clínica não mudam. */
+.dash .icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.dash .btn.sm,
+.dash .chip,
+.dash .select.sm,
+.dash .segmented button {
+  min-height: 44px;
+}
+.dash .notes li {
+  min-height: 44px;
+}
+/* PET-94: o alvo do checkbox tem 40x40 mesmo com a caixa desenhada menor; o rodapé do cartão
+   guarda o "Ver mais" como botão de texto de 40 px. */
+.dash .notes label {
+  min-height: 40px;
+}
+.dash .notes input {
+  width: 20px;
+  height: 20px;
+  padding: 10px;
+  margin: -10px;
+}
+.dash .card-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.dash .card-foot .btn {
+  min-height: 40px;
 }
 .dash .notes li.p-urgente:not(.done) {
   background: var(--danger-soft);
@@ -1599,7 +1656,8 @@ tr.off td {
 .grid-head,
 .grid-body {
   display: grid;
-  grid-template-columns: 56px repeat(var(--cols), minmax(170px, 1fr));
+  /* PET-94: coluna com no mínimo 240 px; a grade rola de lado (overflow-x do .day-grid). */
+  grid-template-columns: 56px repeat(var(--cols), minmax(240px, 1fr));
 }
 .grid-head {
   position: sticky;
@@ -1661,6 +1719,8 @@ tr.off td {
 .appt {
   position: absolute;
   z-index: 1;
+  /* PET-94: nenhum alvo de toque abaixo de 40 px; cartões curtos ganham a altura mínima. */
+  min-height: 44px;
   display: grid;
   align-content: start;
   gap: 1px;
@@ -4004,16 +4064,6 @@ button.nav-title[aria-expanded="true"] svg {
     font-size: 30px;
   }
 }
-/* Primeiro rolagem curto: "Ver mais" traz a receita de 14 dias e o aviso aos tutores. */
-.more-panel {
-  display: grid;
-  gap: 16px;
-}
-/* PET-82: "Ver mais" continua sendo o botão do PET-61 e ganha a garantia explícita de 40 px. */
-.more-panel .more-toggle {
-  justify-self: start;
-  min-height: 40px;
-}
 
 /* ---------- atendimento "Fale com a creche" (PET-14): bolhas no portal e no painel, cores pelos tokens ---------- */
 .tutor-chat {
@@ -4175,18 +4225,18 @@ button.nav-title[aria-expanded="true"] svg {
     grid-column: 1 / -1;
   }
 }
-/* Em /app/relatorios/ todo alvo de clique tem pelo menos 40 px de altura em todas as larguras
-   (a medição da 33b66ba marcava alvos com 30 a 34 px). */
+/* Em /app/relatorios/ todo alvo de clique tem pelo menos 44 px de altura em todas as larguras
+   (a medição da 33b66ba marcava alvos com 30 a 34 px; o PET-94 sobe a meta de 40 para 44). */
 .shell.reports-route button.nav-title,
 .shell.reports-route .topbar .btn,
 .shell.reports-route .topbar a.badge,
 .reports .toolbar .btn,
 .reports .toolbar .chip {
-  min-height: 40px;
+  min-height: 44px;
 }
 .shell.reports-route .icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 
 /* ---------- PET-82: painel e configurações da revisão 95ec640 (só o que nenhum outro card cobre) ---------- */
@@ -4202,15 +4252,72 @@ button.nav-title[aria-expanded="true"] svg {
 .shell.settings-route .btn.sm,
 .shell.settings-route .select.sm,
 .shell.settings-route .segmented button {
-  min-height: 40px;
+  min-height: 44px;
 }
 .shell.settings-route .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+/* Os interruptores (check-row) ganham a linha toda com 44 px de altura e a caixa maior. */
+.shell.settings-route .check-row {
+  min-height: 44px;
+}
+/* PET-94: o acordeão de configurações tem um grupo aberto por vez; o cabeçalho do grupo é o
+   botão que abre e fecha, com a seta girando. */
+.settings .acc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.settings .acc-head h3 {
+  font-size: 18px;
+}
+.settings .acc-head .acc-title {
+  display: grid;
+  gap: 2px;
+}
+.settings .acc-head svg {
+  color: var(--muted);
+  transition: transform 0.2s;
+}
+.settings .acc-head[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+/* PET-94: as abas dos relatórios ficam no cabeçalho, uma seção por vez, com 44 px de altura. */
+.reports .tabs {
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+  gap: 4px;
+}
+.reports .tabs button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+}
+.reports .tabs button[aria-selected="true"] {
+  background: var(--surface);
+}
+/* PET-94: na equipe o único alvo pequeno é o lápis de editar; ganha 40 px de área de toque. */
+.equipe .head .icon-btn {
   width: 40px;
   height: 40px;
 }
-/* Os interruptores (check-row) ganham a linha toda com 40 px de altura e a caixa maior. */
-.shell.settings-route .check-row {
-  min-height: 40px;
+/* PET-94: na agenda os alvos pequenos (setas, "Hoje", botões do segmento) também medem 44 px;
+   a regra fica só nessa tela, como no painel, nos relatórios e nas configurações. */
+.agenda .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+.agenda .btn.sm,
+.agenda .segmented button {
+  min-height: 44px;
 }
 .shell.settings-route .check-row input {
   width: 20px;

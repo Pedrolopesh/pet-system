@@ -22,22 +22,49 @@ const TONES = [
 ] as const;
 
 /** Marca da loja: logo, capa e cor principal. Só aparece para quem tem editBrand (o dono). */
-export function BrandSettingsCard({ shop, canEdit, onSaved }: { shop: Shop; canEdit: boolean; onSaved: () => Promise<void> | void }) {
+export function BrandSettingsCard({
+  shop,
+  canEdit,
+  onSaved,
+  open = true,
+  onToggle,
+}: {
+  shop: Shop;
+  canEdit: boolean;
+  onSaved: () => Promise<void> | void;
+  /** PET-94: grupo do acordeão de configurações; sem onToggle o cartão abre sempre. */
+  open?: boolean;
+  onToggle?: () => void;
+}) {
   return (
     <section className="card panel rise brand-card" id="marca">
       <header>
-        <div>
-          <h3>Marca</h3>
-          <p className="muted small">Logo, foto de capa e cor da sua loja no app da equipe e no portal do tutor.</p>
-        </div>
+        {onToggle ? (
+          <button type="button" className="acc-head" aria-expanded={open} onClick={onToggle}>
+            <span className="acc-title">
+              <h3>Marca</h3>
+              <p className="muted small">Logo, foto de capa e cor da sua loja no app da equipe e no portal do tutor.</p>
+            </span>
+            <Icon name="chevron" size={18} />
+          </button>
+        ) : (
+          <div>
+            <h3>Marca</h3>
+            <p className="muted small">Logo, foto de capa e cor da sua loja no app da equipe e no portal do tutor.</p>
+          </div>
+        )}
       </header>
-      {!canEdit && <p className="muted small">Na demonstração a marca fica travada, para todo mundo ver a mesma loja.</p>}
-      <div className="brand-images">
-        {IMAGES.map((img) => (
-          <ImageSlot key={img.kind} {...img} url={shop[img.field]} canEdit={canEdit} onSaved={onSaved} />
-        ))}
-      </div>
-      <ColorPicker current={shop.brandColor} canEdit={canEdit} onSaved={onSaved} />
+      {open && (
+        <>
+          {!canEdit && <p className="muted small">Na demonstração a marca fica travada, para todo mundo ver a mesma loja.</p>}
+          <div className="brand-images">
+            {IMAGES.map((img) => (
+              <ImageSlot key={img.kind} {...img} url={shop[img.field]} canEdit={canEdit} onSaved={onSaved} />
+            ))}
+          </div>
+          <ColorPicker current={shop.brandColor} canEdit={canEdit} onSaved={onSaved} />
+        </>
+      )}
     </section>
   );
 }

@@ -16,8 +16,18 @@ import { friendly } from "@/lib/messages";
 const PAY_COLORS: Record<string, string> = { pix: "#0d9488", credito: "#ba2bd2", debito: "#2563eb", dinheiro: "#d97706" };
 const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
+/** PET-94: uma seção visível por vez; as abas seguem os blocos que já existiam na tela. */
+const TABS = [
+  { id: "resumo", label: "Resumo" },
+  { id: "dia", label: "Receita por dia" },
+  { id: "servicos", label: "Serviços" },
+  { id: "pagamentos", label: "Pagamentos" },
+] as const;
+type Tab = (typeof TABS)[number]["id"];
+
 export default function ReportsPage() {
   const [days, setDays] = useState<7 | 30 | 90>(30);
+  const [tab, setTab] = useState<Tab>("resumo");
   // O resultado guarda o período pedido: trocar o período mostra o carregamento até a resposta chegar.
   const [result, setResult] = useState<{ days: number; report: Report } | null>(null);
   const report = result?.days === days ? result.report : null;
@@ -74,13 +84,20 @@ export default function ReportsPage() {
   return (
     <div className="stack-page reports">
       <div className="toolbar">
-        <Link className="btn sm" href="/app/relatorios/financeiro/"><Icon name="chart" size={16} /> Financeiro por serviço</Link>
+        <Link className="btn sm ghost" href="/app/relatorios/financeiro/"><Icon name="chart" size={16} /> Financeiro por serviço</Link>
         <div className="chips" role="group" aria-label="Período">
           {([7, 30, 90] as const).map((d) => <button key={d} className="chip" aria-pressed={days === d} onClick={() => setDays(d)}>{d} dias</button>)}
         </div>
-        <button className="btn ghost sm" disabled={!report} onClick={exportCsv}><Icon name="download" size={16} /> Exportar CSV</button>
+        {/* PET-94: único botão primário do cabeçalho. */}
+        <button className="btn" disabled={!report} onClick={exportCsv}><Icon name="download" size={16} /> Exportar CSV</button>
+      </div>
+      <div className="tabs" role="tablist" aria-label="Seções do relatório">
+        {TABS.map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>{t.label}</button>
+        ))}
       </div>
       {error && <p className="error">{error}</p>}
+      {tab === "resumo" && (
       <div className="stats">
         {report ? (
           <>
@@ -93,28 +110,34 @@ export default function ReportsPage() {
           <Skeletons count={4} height={142} />
         )}
       </div>
+      )}
+      {tab === "dia" && (
       <section className="card panel rise">
         <h3>Receita por dia</h3>
         {report ? <BarChart key={days} points={report.byDay} height={220} /> : <div className="skeleton" style={{ height: 260 }} />}
       </section>
+      )}
+      {tab === "servicos" && (
+      <section className="card panel rise">
+        <h3>O que mais vendeu</h3>
+        {report?.topProducts.length ? (
+          <ol className="rank">
+            {report.topProducts.map((p, i) => (
+              <li key={p.productId}>
+                <span className="pos">{i + 1}</span>
+                <div className="bar-row">
+                  <div className="label"><span>{p.name}</span><strong className="num">{brl(p.revenue)}</strong></div>
+                  <div className="track"><span style={{ "--w": p.revenue / maxTop, "--i": i } as CSSProperties} /></div>
+                  <small className="muted">{p.qty} un.</small>
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : report ? <p className="muted">Sem vendas no período.</p> : null}
+      </section>
+      )}
+      {tab === "pagamentos" && (
       <div className="cols">
-        <section className="card panel rise">
-          <h3>O que mais vendeu</h3>
-          {report?.topProducts.length ? (
-            <ol className="rank">
-              {report.topProducts.map((p, i) => (
-                <li key={p.productId}>
-                  <span className="pos">{i + 1}</span>
-                  <div className="bar-row">
-                    <div className="label"><span>{p.name}</span><strong className="num">{brl(p.revenue)}</strong></div>
-                    <div className="track"><span style={{ "--w": p.revenue / maxTop, "--i": i } as CSSProperties} /></div>
-                    <small className="muted">{p.qty} un.</small>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ) : report ? <p className="muted">Sem vendas no período.</p> : null}
-        </section>
         <div className="stack">
           <section className="card panel rise">
             <h3>Formas de pagamento</h3>
@@ -143,6 +166,7 @@ export default function ReportsPage() {
           </section>
         </div>
       </div>
+      )}
       {report && (
         <p className="muted small">
           Período: {dayLabel(report.byDay[0]?.day ?? "")} até hoje. Lucro bruto = receita − custo do que foi vendido (descontos já abatidos).

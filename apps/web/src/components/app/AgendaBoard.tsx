@@ -15,8 +15,10 @@ import { AppointmentDetail } from "./AppointmentDetail";
 import { AppointmentForm, type Draft } from "./AppointmentForm";
 
 const ROW = 30; // minutos por linha da grade
-const PX = 2; // pixels por minuto
+const PX_MAX = 2; // pixels por minuto no desktop
 const NONE = "__none";
+const TOP = 14; // PET-94: espaço no topo da grade para o rótulo 08:00 não ficar atrás do cabeçalho fixo
+const STACK_H = 46; // PET-94: altura de cada cartão na lista empilhada de colunas com mais de dois
 
 export function AgendaBoard() {
   const { me } = useSession();
@@ -42,6 +44,9 @@ export function AgendaBoard() {
   });
   const [open, setOpen] = useState<Appointment | null>(null);
   const [now, setNow] = useState(() => new Date());
+  // PET-94: no notebook a grade do dia inteiro precisa caber sem rolar; os pixels por minuto
+  // encolhem até o dia caber na altura livre e voltam a 2 no desktop.
+  const [px, setPx] = useState(PX_MAX);
 
   const opens = minutesOf(me?.shop.opensAt ?? "08:00");
   const closes = minutesOf(me?.shop.closesAt ?? "19:00");
@@ -59,6 +64,17 @@ export function AgendaBoard() {
     const t = setInterval(() => setNow(new Date()), 60_000);
     return () => clearInterval(t);
   }, [toast]);
+
+  // PET-94: a grade do dia cabe na altura livre do notebook (topbar + barra + cabeçalho + folga).
+  useEffect(() => {
+    const fit = () => {
+      const avail = window.innerHeight - 240;
+      setPx(Math.max(0.8, Math.min(PX_MAX, avail / ((closes - opens) * 60))));
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [closes, opens]);
 
   const key = `${view}-${from}-${tick}`;
   const items = loaded?.key === key ? loaded.items : null;
@@ -128,45 +144,59 @@ export function AgendaBoard() {
 
       {view === "dia" ? (
         <>
-          <div className="day-grid card" style={{ "--cols": columns.length, "--px": PX } as CSSProperties}>
+          <div className="day-grid card" style={{ "--cols": columns.length, "--px": px } as CSSProperties}>
             <div className="grid-head">
               <span />
               {columns.map((c) => (
                 <div key={c.id} className="col-head"><strong>{c.name}</strong><small>{c.role}</small></div>
               ))}
             </div>
-            <div className="grid-body" style={{ height: (closes - opens) * PX }}>
+            <div className="grid-body" style={{ height: (closes - opens) * px + TOP }}>
               <div className="hours">
-                {rows.map((m) => <span key={m} style={{ top: (m - opens) * PX }}>{m % 60 === 0 ? hhmm(m) : ""}</span>)}
+                {rows.map((m) => <span key={m} style={{ top: TOP + (m - opens) * px }}>{m % 60 === 0 ? hhmm(m) : ""}</span>)}
               </div>
               {columns.map((c) => {
                 const mine = visible.filter((a) => (c.id === NONE ? !a.employee : a.employee?.id === c.id));
-                const laid = layoutOverlaps(mine.map((a) => ({ a, start: minuteOfDay(a.startsAt), end: minuteOfDay(a.endsAt) })));
+                // PET-94: mais de dois atendimentos na mesma coluna viram lista empilhada, em ordem
+                // de horário; um ou dois continuam lado a lado como no Google Agenda.
+                const stacked = mine.length > 2;
+                const stack = [...mine].sort((x, y) => x.startsAt.localeCompare(y.startsAt));
+                const laid = stacked ? [] : layoutOverlaps(mine.map((a) => ({ a, start: minuteOfDay(a.startsAt), end: minuteOfDay(a.endsAt) })));
                 return (
                   <div key={c.id} className="col">
                     {rows.map((m) => (
                       <button
                         key={m}
                         className="slot"
-                        style={{ top: (m - opens) * PX, height: ROW * PX }}
+                        style={{ top: TOP + (m - opens) * px, height: ROW * px }}
                         aria-label={`Agendar às ${hhmm(m)} com ${c.name}`}
                         onClick={() => setDraft({ day, minute: m, employeeId: c.id === NONE ? null : c.id })}
                       />
                     ))}
                     {laid.map(({ a, start, end, col, cols }, i) =>
                       card(a, {
-                        top: (Math.max(start, opens) - opens) * PX,
-                        height: Math.max(26, (Math.min(end, closes) - Math.max(start, opens)) * PX - 3),
+                        top: TOP + (Math.max(start, opens) - opens) * px,
+                        height: Math.max(26, (Math.min(end, closes) - Math.max(start, opens)) * px - 3),
                         left: `calc(${(col / cols) * 100}% + 3px)`,
                         width: `calc(${100 / cols}% - 6px)`,
                         animationDelay: `${i * 30}ms`,
                       }),
                     )}
+                    {stacked &&
+                      stack.map((a, i) =>
+                        card(a, {
+                          top: TOP + i * STACK_H,
+                          height: STACK_H - 3,
+                          left: "3px",
+                          width: "calc(100% - 6px)",
+                          animationDelay: `${i * 30}ms`,
+                        }),
+                      )}
                   </div>
                 );
               })}
               {isToday && nowMinute >= opens && nowMinute <= closes && (
-                <div className="now-line" style={{ top: (nowMinute - opens) * PX }} aria-hidden="true"><span /></div>
+                <div className="now-line" style={{ top: TOP + (nowMinute - opens) * px }} aria-hidden="true"><span /></div>
               )}
             </div>
             {!items && <div className="grid-loading skeleton" />}

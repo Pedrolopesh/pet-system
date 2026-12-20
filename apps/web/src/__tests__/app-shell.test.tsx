@@ -28,16 +28,17 @@ afterEach(() => {
 });
 
 describe("menu lateral", () => {
-  const A_VISTA = ["Painel", "Agenda", "Vendas", "Clientes e pets", "Produtos e serviços", "Equipe", "Relatórios"];
+  // PET-94 (revisão de experiência): cinco itens diretos; Equipe e Produtos e serviços vão para o grupo.
+  const A_VISTA = ["Painel", "Agenda", "Vendas", "Clientes e pets", "Relatórios"];
 
-  it("creche: sete itens à vista e o resto em grupos fechados (PET-61)", () => {
+  it("creche: cinco itens à vista e o resto em grupos fechados (PET-94)", () => {
     types = ["creche", "petshop"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     expect(container.querySelector(".shell.creche")).not.toBeNull();
     const nav = within(container.querySelector("nav")!);
     for (const l of A_VISTA) expect(nav.getByRole("link", { name: l })).toBeTruthy();
-    // no máximo 7 itens à vista com todos os grupos fechados
-    expect(nav.getAllByRole("link")).toHaveLength(7);
+    // no máximo 7 linhas à vista com todos os grupos fechados (5 links + 2 títulos de grupo)
+    expect(nav.getAllByRole("link")).toHaveLength(5);
     // Vender, Clínica e as pílulas "em breve" saíram do menu
     for (const l of ["Vender", "Clínica", "em breve", "Serviços e preços", "Pacotes", "Vagas", "Vacinas", "Marca", "Permissões"]) {
       expect(nav.queryByText(new RegExp(l))).toBeNull();
@@ -165,12 +166,12 @@ describe("correção de UX desktop/notebook (PET-65)", () => {
     );
   });
 
-  it("em /app/relatorios/ todo alvo de clique tem pelo menos 40 px de altura", () => {
+  it("em /app/relatorios/ todo alvo de clique tem pelo menos 44 px de altura (PET-94 subiu a meta)", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
     expect(css).toMatch(
-      /\.shell\.reports-route button\.nav-title,\s*\.shell\.reports-route \.topbar \.btn,\s*\.shell\.reports-route \.topbar a\.badge,\s*\.reports \.toolbar \.btn,\s*\.reports \.toolbar \.chip \{\s*min-height: 40px;/,
+      /\.shell\.reports-route button\.nav-title,\s*\.shell\.reports-route \.topbar \.btn,\s*\.shell\.reports-route \.topbar a\.badge,\s*\.reports \.toolbar \.btn,\s*\.reports \.toolbar \.chip \{\s*min-height: 44px;/,
     );
-    expect(css).toMatch(/\.shell\.reports-route \.icon-btn \{\s*width: 40px;\s*height: 40px;/);
+    expect(css).toMatch(/\.shell\.reports-route \.icon-btn \{\s*width: 44px;\s*height: 44px;/);
   });
 
   it("o valor do KPI fica em uma linha (nowrap no stat-value)", () => {
@@ -191,14 +192,14 @@ describe("correção de UX da revisão 95ec640 (PET-82)", () => {
     expect(b.container.querySelector(".shell.settings-route")).toBeNull();
   });
 
-  it("nas configurações todo alvo de clique mede 40 px ou mais (chips, botões, seletor, segmento e interruptor)", () => {
+  it("nas configurações todo alvo de clique mede 44 px ou mais (PET-94 subiu a meta de 40)", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
     expect(css).toMatch(
-      /\.shell\.settings-route \.chip,\s*\.shell\.settings-route \.btn\.sm,\s*\.shell\.settings-route \.select\.sm,\s*\.shell\.settings-route \.segmented button \{\s*min-height: 40px;/,
+      /\.shell\.settings-route \.chip,\s*\.shell\.settings-route \.btn\.sm,\s*\.shell\.settings-route \.select\.sm,\s*\.shell\.settings-route \.segmented button \{\s*min-height: 44px;/,
     );
-    expect(css).toMatch(/\.shell\.settings-route \.icon-btn \{\s*width: 40px;\s*height: 40px;/);
-    // a linha do interruptor inteira com 40 px de altura e a caixa de seleção maior
-    expect(css).toMatch(/\.shell\.settings-route \.check-row \{\s*min-height: 40px;/);
+    expect(css).toMatch(/\.shell\.settings-route \.icon-btn \{\s*width: 44px;\s*height: 44px;/);
+    // a linha do interruptor inteira com 44 px de altura e a caixa de seleção maior
+    expect(css).toMatch(/\.shell\.settings-route \.check-row \{\s*min-height: 44px;/);
     expect(css).toMatch(/\.shell\.settings-route \.check-row input \{\s*width: 20px;\s*height: 20px;/);
   });
 });

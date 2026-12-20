@@ -21,10 +21,15 @@ export function InstagramSettingsCard({
   connection,
   canEdit,
   onSaved,
+  open = true,
+  onToggle,
 }: {
   connection: InstagramConnection;
   canEdit: boolean;
   onSaved: () => void;
+  /** PET-94: grupo do acordeão de configurações; sem onToggle o cartão abre sempre. */
+  open?: boolean;
+  onToggle?: () => void;
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -45,10 +50,21 @@ export function InstagramSettingsCard({
   return (
     <section className="card panel rise instagram-settings" aria-labelledby="instagram-settings">
       <header className="instagram-head">
-        <div>
-          <h3 id="instagram-settings">Instagram</h3>
-          <p className="muted small">Conta Business da creche. A busca roda a cada {hours(connection.intervalMinutes)}.</p>
-        </div>
+        {onToggle ? (
+          <button type="button" className="acc-head" aria-expanded={open} onClick={onToggle}>
+            <span className="acc-title">
+              <h3 id="instagram-settings">Instagram</h3>
+              <p className="muted small">Conta Business da creche. A busca roda a cada {hours(connection.intervalMinutes)}.</p>
+            </span>
+            <span className={`badge ${tone(connection.state)}`}>{INSTAGRAM_STATE_LABELS[connection.state]}</span>
+            <Icon name="chevron" size={18} />
+          </button>
+        ) : (
+          <div>
+            <h3 id="instagram-settings">Instagram</h3>
+            <p className="muted small">Conta Business da creche. A busca roda a cada {hours(connection.intervalMinutes)}.</p>
+          </div>
+        )}
         <div className="instagram-state">
           <span className={`badge ${tone(connection.state)}`}>{INSTAGRAM_STATE_LABELS[connection.state]}</span>
           {canEdit && (
@@ -73,16 +89,20 @@ export function InstagramSettingsCard({
           )}
         </div>
       </header>
-      {connection.state === "aguardando_aprovacao" && (
-        <p className="notice-inline" role="status">
-          Aguardando aprovação da Meta. Enquanto isso, as fotos e vídeos do dia entram pelo diário da creche.
-        </p>
+      {open && (
+        <>
+          {connection.state === "aguardando_aprovacao" && (
+            <p className="notice-inline" role="status">
+              Aguardando aprovação da Meta. Enquanto isso, as fotos e vídeos do dia entram pelo diário da creche.
+            </p>
+          )}
+          <p className="muted small">
+            <Link href="/app/instagram/">
+              <Icon name="arrow" size={14} /> Fila para marcar
+            </Link>
+          </p>
+        </>
       )}
-      <p className="muted small">
-        <Link href="/app/instagram/">
-          <Icon name="arrow" size={14} /> Fila para marcar
-        </Link>
-      </p>
     </section>
   );
 }
