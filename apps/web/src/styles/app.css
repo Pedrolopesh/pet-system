@@ -1575,11 +1575,14 @@ tr.off td {
 .dash .notes label {
   min-height: 44px;
 }
+/* PET-100: com box-sizing padrão (border-box) o padding ficava para dentro dos 20 px e a caixa
+   de marcar clicável media 20 px; content-box faz a área de toque ser 40x40 sem mudar o desenho. */
 .dash .notes input {
   width: 20px;
   height: 20px;
   padding: 10px;
   margin: -10px;
+  box-sizing: content-box;
 }
 .dash .card-foot {
   display: flex;

@@ -17,3 +17,6 @@ apps/api/src/generated
 
 # husky gerado pelo pnpm install (corpo canônico em scripts/husky/, copiado por scripts/install-hooks.sh)
 .husky/
+
+# medidor de UX local (PET-100)
+.uxmed/
