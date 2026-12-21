@@ -63,6 +63,12 @@ const envSchema = z.object({
       .optional(),
   ),
   /**
+   * Bucket PRIVADO de pets e diário (PET-21), com a foto do pet (PET-35). Mesma conta e mesmas
+   * chaves do R2 acima; nada é público, a leitura é por link assinado. Sem esta variável, o envio
+   * de foto do pet responde 503.
+   */
+  R2_PRIVATE_BUCKET: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /**
    * Push do app do tutor (web-push). A chave pública vai no env; a chave privada vem do cofre
    * de segredos (OpenBao), nunca do repositório. Sem as duas, o push fica desligado com um
    * aviso no log: a central segue por e-mail.
@@ -119,6 +125,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     );
     if (account.length > 0) {
       throw new Error(`Ambiente inválido: faltam ${account.join(', ')} para o R2 de mídia`);
+    }
+  }
+  // O bucket privado precisa das chaves da conta do R2.
+  if (result.data.R2_PRIVATE_BUCKET) {
+    const account = (['R2_ENDPOINT', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'] as const).filter(
+      (key) => !result.data[key],
+    );
+    if (account.length > 0) {
+      throw new Error(`Ambiente inválido: faltam ${account.join(', ')} para o R2 privado`);
     }
   }
   // O agente de atendimento vale com a URL e a chave juntas ou sem nenhuma: só a chave não liga nada.

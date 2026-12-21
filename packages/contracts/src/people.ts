@@ -49,7 +49,21 @@ export const employeeInputSchema = z.object({
 });
 export type EmployeeInput = z.input<typeof employeeInputSchema>;
 
-export type Pet = { id: string; name: string; species: (typeof SPECIES)[number]; breed: string };
+/** Foto do pet (PET-35): formatos aceitos, tamanho máximo do envio e lado maior depois de reduzida. */
+export const PET_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const PET_PHOTO_MAX_BYTES = 5 * 1024 * 1024;
+export const PET_PHOTO_MAX_SIDE = 800;
+/** Validade do link assinado da foto, em segundos (no máximo 1 hora). */
+export const PET_PHOTO_URL_TTL_SECONDS = 3600;
+
+export type Pet = {
+  id: string;
+  name: string;
+  species: (typeof SPECIES)[number];
+  breed: string;
+  /** Link assinado e temporário da foto; null quando o pet não tem foto. */
+  photoUrl: string | null;
+};
 
 export type Client = {
   id: string;

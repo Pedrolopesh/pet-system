@@ -7,6 +7,7 @@ import { Clock } from '../../common/clock.js';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashPassword } from '../auth/passwords.js';
+import { PetPhotoService } from '../pet-photo/pet-photo.service.js';
 import { SampleDataService } from './sample-data.service.js';
 
 /** E-mail reservado da conta de demonstração (não dá para cadastrar nem logar com senha). */
@@ -26,6 +27,7 @@ export class DemoService {
     @Inject(SampleDataService) private readonly samples: SampleDataService,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
+    @Inject(PetPhotoService) private readonly photos: PetPhotoService,
   ) {}
 
   async ensureDemoUser(): Promise<string> {
@@ -64,6 +66,13 @@ export class DemoService {
       select: { id: true },
     });
     if (!shop) return;
+    // As fotos dos pets da demo saem do R2 junto com os pets.
+    const photoKeys = (
+      await this.prisma.pet.findMany({
+        where: { client: { shopId: shop.id }, photoKey: { not: null } },
+        select: { photoKey: true },
+      })
+    ).map((pet) => pet.photoKey);
     await this.prisma.$transaction([
       this.prisma.vaccination.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.medicalRecord.deleteMany({ where: { shopId: shop.id } }),
@@ -77,6 +86,7 @@ export class DemoService {
       this.prisma.supportConversation.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.note.deleteMany({ where: { shopId: shop.id } }),
     ]);
+    await this.photos.discard(photoKeys);
     await this.samples.fill(shop.id, this.clock.now());
   }
 

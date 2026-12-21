@@ -141,6 +141,8 @@ export type TutorMe = {
     name: string;
     species: 'cao' | 'gato' | 'outro';
     breed: string;
+    /** Link assinado e temporário (até 1 h) da foto; null quando o pet não tem foto. */
+    photoUrl: string | null;
     vaccines: { vaccine: string; appliedAt: string; nextDoseAt: string | null; overdue: boolean }[];
   }[];
   upcoming: TutorAppointment[];

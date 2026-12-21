@@ -11,6 +11,7 @@ import { brDate } from "@/lib/clinic";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { lastShop, publicApi, tutorApi, tutorToken } from "@/lib/tutor";
+import { PetAvatar, PetPhotoButton } from "@/components/PetPhoto";
 import { InstallApp } from "./InstallApp";
 import { PortalFrame } from "./PortalFrame";
 import { TutorDiary } from "./TutorDiary";
@@ -18,7 +19,6 @@ import { TutorLogin } from "./TutorLogin";
 import { TutorSupport } from "./TutorSupport";
 
 const WHEN = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const SPECIES_ICON = { cao: "🐶", gato: "🐱", outro: "🐾" } as const;
 
 const noopSubscribe = () => () => {};
 
@@ -73,6 +73,14 @@ function TutorShop({ slug }: { slug: string }) {
       toast("Agendamento cancelado.");
     } catch (e) {
       toast(friendly(e), "error");
+    }
+  }
+  async function sendPhoto(petId: string, file: File) {
+    try {
+      setMe(await tutorApi.petPhoto(slug, petId, file));
+      toast("Foto salva.");
+    } catch (err) {
+      toast(friendly(err), "error");
     }
   }
   async function addPet(e: FormEvent) {
@@ -152,7 +160,11 @@ function TutorShop({ slug }: { slug: string }) {
           <div className="tutor-pets">
             {me.pets.map((p) => (
               <article key={p.id} className="card panel">
-                <header><h3><span aria-hidden="true">{SPECIES_ICON[p.species]}</span> {p.name}</h3><span className="muted small">{p.breed || LABELS.species[p.species]}</span></header>
+                <header className="pet-head">
+                  <PetAvatar photoUrl={p.photoUrl} species={p.species} name={p.name} />
+                  <div><h3>{p.name}</h3><span className="muted small">{p.breed || LABELS.species[p.species]}</span></div>
+                  <PetPhotoButton hasPhoto={!!p.photoUrl} petName={p.name} onError={(m) => toast(m, "error")} onPick={(file) => sendPhoto(p.id, file)} />
+                </header>
                 {p.vaccines.length ? (
                   <ul className="tutor-vaccines">
                     {p.vaccines.map((v) => (

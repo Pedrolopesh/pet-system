@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { PetPhotoService } from '../pet-photo/pet-photo.service.js';
 import { ClientsService } from './clients.service.js';
 
 // PET-90: a busca da tela de clientes acha tutor pelo nome, pelo telefone (com ou sem
@@ -9,7 +10,11 @@ import { ClientsService } from './clients.service.js';
 
 const findMany = vi.fn(() => Promise.resolve([]));
 const prisma = { client: { findMany } };
-const service = new ClientsService(prisma as unknown as PrismaService);
+const photos = { urlFor: () => Promise.resolve(null), discard: () => Promise.resolve() };
+const service = new ClientsService(
+  prisma as unknown as PrismaService,
+  photos as unknown as PetPhotoService,
+);
 
 const whereOf = async (q?: string) => {
   await service.list('shop-1', q);

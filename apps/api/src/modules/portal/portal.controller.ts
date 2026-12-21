@@ -7,8 +7,11 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -33,6 +36,7 @@ import { Public } from '../../common/public.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CalendarService } from '../calendar/calendar.service.js';
 import { DiaryService } from '../diary/diary.service.js';
+import { PetPhotoUploadInterceptor } from '../pet-photo/pet-photo-upload.interceptor.js';
 import { AvailabilityService } from './availability.service.js';
 import { CurrentTutor, TutorGuard } from './tutor.guard.js';
 import { TutorService } from './tutor.service.js';
@@ -142,6 +146,17 @@ export class TutorController {
     @Body(new ZodValidationPipe(tutorPetSchema)) body: z.infer<typeof tutorPetSchema>,
   ): Promise<TutorMe> {
     return this.tutor.addPet(t, body);
+  }
+
+  /** Envia ou troca a foto de um pet do tutor (multipart, campo "file"). Pet alheio dá 404. */
+  @Put('pets/:petId/photo')
+  @UseInterceptors(PetPhotoUploadInterceptor)
+  petPhoto(
+    @CurrentTutor() t: TutorClaims,
+    @Param('petId', ParseUUIDPipe) petId: string,
+    @UploadedFile() file: { buffer: Buffer } | undefined,
+  ): Promise<TutorMe> {
+    return this.tutor.setPetPhoto(t, petId, file?.buffer);
   }
 
   @Post('appointments')

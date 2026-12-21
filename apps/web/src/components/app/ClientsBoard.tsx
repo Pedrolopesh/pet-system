@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
+import { PetAvatar, PetPhotoButton } from "@/components/PetPhoto";
 import { Avatar, EmptyState, Skeletons } from "@/components/ui";
 import { clientsApi, salesApi } from "@/lib/api";
 import { brl, phone, shortDate, when } from "@/lib/format";
@@ -29,6 +30,15 @@ export function ClientsBoard() {
   const [q, setQ] = useState("");
   const [detail, setDetail] = useState<ClientDetail | null>(null);
   const [history, setHistory] = useState<Sale[]>([]);
+  async function sendPhoto(petId: string, file: File) {
+    try {
+      const pet = await clientsApi.petPhoto(petId, file);
+      setDetail((d) => (d ? { ...d, pets: d.pets.map((p) => (p.id === pet.id ? pet : p)) } : d));
+      toast("Foto salva.");
+    } catch (e) {
+      toast(friendly(e), "error");
+    }
+  }
   // Atalho "cadastrar cliente" (vindo da agenda) já abre o formulário.
   const [formOpen, setFormOpen] = useState(() => params.get("novo") === "1");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -234,8 +244,9 @@ export function ClientsBoard() {
             <div className="pet-cards">
               {detail.pets.map((p) => (
                 <div key={p.id} className="pet-card">
-                  <span className="emoji" aria-hidden="true">{SPECIES_ICON[p.species]}</span>
+                  <PetAvatar photoUrl={p.photoUrl} species={p.species} name={p.name} />
                   <div><strong>{p.name}</strong><small className="muted">{LABELS.species[p.species]}{p.breed ? ` · ${p.breed}` : ""}</small></div>
+                  <PetPhotoButton hasPhoto={!!p.photoUrl} petName={p.name} onError={(m) => toast(m, "error")} onPick={(file) => sendPhoto(p.id, file)} />
                   {clinic && <Link className="btn sm ghost" href={`/app/clinica/pet/?id=${p.id}`}>Ficha clínica</Link>}
                 </div>
               ))}
