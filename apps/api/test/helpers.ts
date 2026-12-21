@@ -10,6 +10,7 @@ import { Clock } from '../src/common/clock.js';
 import { type Mail, Mailer } from '../src/common/mailer.js';
 import { BrandStorage } from '../src/modules/brand/brand-storage.js';
 import { MediaStorage } from '../src/modules/diary/media-storage.js';
+import { PrivateStorage } from '../src/modules/pet-photo/private-storage.js';
 import { InstagramClient } from '../src/modules/instagram/instagram.service.js';
 import { SupportAgent, type SupportAgentInput } from '../src/modules/support/support-agent.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -17,6 +18,7 @@ import { setupApp } from '../src/setup-app.js';
 import { FakeBrandStorage } from './fake-brand-storage.js';
 import { FakeInstagramClient } from './fake-instagram.js';
 import { FakeMediaStorage } from './fake-media-storage.js';
+import { FakePrivateStorage } from './fake-private-storage.js';
 
 export class TestClock extends Clock {
   constructor(private current: Date) {
@@ -69,6 +71,8 @@ export type Ctx = {
   storage: FakeBrandStorage;
   /** Bucket de mídia do diário em memória. */
   media: FakeMediaStorage;
+  /** Bucket privado de pets e diário (PET-35) em memória. */
+  petFiles: FakePrivateStorage;
   /** Fonte dos itens do Instagram (PET-13): nada é buscado de fora. */
   instagram: FakeInstagramClient;
   /** Adaptador do agente de atendimento (PET-14): o teste vê quantas vezes foi chamado. */
@@ -84,6 +88,7 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
   const mailer = overrides.mailer ?? new FakeMailer();
   const storage = new FakeBrandStorage();
   const media = new FakeMediaStorage();
+  const petFiles = new FakePrivateStorage();
   const instagram = new FakeInstagramClient();
   const agent = new FakeSupportAgent();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -99,6 +104,8 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
     .useValue(storage)
     .overrideProvider(MediaStorage)
     .useValue(media)
+    .overrideProvider(PrivateStorage)
+    .useValue(petFiles)
     .compile();
   const app = moduleRef.createNestApplication({ bufferLogs: true });
   setupApp(app);
@@ -109,6 +116,7 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
     mailer: mailer as FakeMailer,
     storage,
     media,
+    petFiles,
     instagram,
     agent,
     prisma: app.get(PrismaService),

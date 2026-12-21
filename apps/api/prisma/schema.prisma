@@ -343,6 +343,8 @@ model Pet {
   neutered  Boolean?
   /// Alergias e alertas clínicos, mostrados em destaque no prontuário
   allergies String    @default("") @db.VarChar(300)
+  /// Chave da foto no bucket privado do R2 (shops/{shopId}/pets/{petId}.<ext>); null sem foto
+  photoKey  String?   @map("photo_key") @db.VarChar(200)
 
   client       Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
   appointments Appointment[]
@@ -970,4 +972,16 @@ model SupportMessage {
   @@index([conversationId, createdAt])
   @@index([shopId, sender, kind, createdAt])
   @@map("support_messages")
+}
+
+/// Arquivos do R2 que não puderam ser apagados junto com o pet: o job de manutenção tenta de novo.
+model PendingR2Deletion {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @db.VarChar(300)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  attempts  Int      @default(0)
+  lastError String?  @map("last_error") @db.VarChar(200)
+
+  @@index([createdAt])
+  @@map("pending_r2_deletions")
 }

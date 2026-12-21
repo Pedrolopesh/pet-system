@@ -7,6 +7,7 @@ import { AppError } from '../../common/app-error.js';
 import { notFound } from '../../common/not-found.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { PetPhotoService } from '../pet-photo/pet-photo.service.js';
 
 const SELECT = {
   id: true,
@@ -15,15 +16,31 @@ const SELECT = {
   email: true,
   notes: true,
   createdAt: true,
-  pets: { select: { id: true, name: true, species: true, breed: true }, orderBy: { name: 'asc' } },
+  pets: {
+    select: { id: true, name: true, species: true, breed: true, photoKey: true },
+    orderBy: { name: 'asc' },
+  },
 } satisfies Prisma.ClientSelect;
 
 type Row = Prisma.ClientGetPayload<{ select: typeof SELECT }>;
-const toClient = (c: Row): Client => ({ ...c, createdAt: c.createdAt.toISOString() });
 
 @Injectable()
 export class ClientsService {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(PetPhotoService) private readonly photos: PetPhotoService,
+  ) {}
+
+  /** Monta o cliente da resposta: a chave da foto sai e entra o link assinado (PET-35). */
+  private async toClient(row: Row): Promise<Client> {
+    const pets = await Promise.all(
+      row.pets.map(async ({ photoKey, ...pet }) => ({
+        ...pet,
+        photoUrl: await this.photos.urlFor(photoKey),
+      })),
+    );
+    return { ...row, pets, createdAt: row.createdAt.toISOString() };
+  }
 
   async list(shopId: string, q?: string): Promise<Client[]> {
     const term = q?.trim();
@@ -44,7 +61,7 @@ export class ClientsService {
       orderBy: { name: 'asc' },
       take: 200,
     });
-    return rows.map(toClient);
+    return Promise.all(rows.map((row) => this.toClient(row)));
   }
 
   async get(shopId: string, id: string): Promise<ClientDetail> {
@@ -57,7 +74,7 @@ export class ClientsService {
       _max: { at: true },
     });
     return {
-      ...toClient(row),
+      ...(await this.toClient(row)),
       stats: {
         purchases: agg._count,
         spent: agg._sum.total ?? 0,
@@ -76,7 +93,7 @@ export class ClientsService {
       },
       select: SELECT,
     });
-    return toClient(row);
+    return this.toClient(row);
   }
 
   /** Atualiza o cliente e sincroniza os pets: mantém os com id, cria os novos e remove os que saíram. */
@@ -86,10 +103,16 @@ export class ClientsService {
     input: z.infer<typeof clientInputSchema>,
   ): Promise<Client> {
     const { pets, ...data } = input;
+    const removedKeys: (string | null)[] = [];
     const row = await this.prisma.$transaction(async (tx) => {
       const exists = await tx.client.findFirst({ where: { id, shopId }, select: { id: true } });
       if (!exists) throw notFound('Cliente');
       const keep = pets.filter((p) => p.id).map((p) => p.id!);
+      const gone = await tx.pet.findMany({
+        where: { clientId: id, id: { notIn: keep } },
+        select: { photoKey: true },
+      });
+      removedKeys.push(...gone.map((p) => p.photoKey));
       await tx.pet.deleteMany({ where: { clientId: id, id: { notIn: keep } } });
       for (const pet of pets) {
         if (pet.id) {
@@ -106,7 +129,9 @@ export class ClientsService {
       }
       return tx.client.update({ where: { id }, data, select: SELECT });
     });
-    return toClient(row);
+    // Só depois de gravar: a foto do pet que saiu é apagada do R2 (ou fica na fila de nova tentativa).
+    await this.photos.discard(removedKeys);
+    return this.toClient(row);
   }
 
   /** Quantas conversas de atendimento a conta tem (a confirmação de exclusão mostra a contagem). */
@@ -117,6 +142,7 @@ export class ClientsService {
   /**
    * Apaga o cliente (e junto as conversas de atendimento). Com conversas no atendimento a conta
    * some junto: o painel mostra a contagem e só apaga com a confirmação explícita.
+   * As fotos dos pets saem do R2 junto (PET-35).
    */
   async remove(shopId: string, id: string, confirmed = false): Promise<void> {
     const conversations = await this.conversationCount(shopId, id);
@@ -130,7 +156,12 @@ export class ClientsService {
         { conversations },
       );
     }
+    const pets = await this.prisma.pet.findMany({
+      where: { clientId: id, client: { shopId } },
+      select: { photoKey: true },
+    });
     const { count } = await this.prisma.client.deleteMany({ where: { id, shopId } });
     if (count !== 1) throw notFound('Cliente');
+    await this.photos.discard(pets.map((p) => p.photoKey));
   }
 }

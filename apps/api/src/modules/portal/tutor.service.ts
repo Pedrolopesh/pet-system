@@ -18,6 +18,7 @@ import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { PetPhotoService } from '../pet-photo/pet-photo.service.js';
 import { AvailabilityService } from './availability.service.js';
 import { TutorAuthService,type TutorClaims } from './tutor-auth.service.js';
 
@@ -47,6 +48,7 @@ export class TutorService {
     @Inject(TutorAuthService) private readonly auth: TutorAuthService,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
+    @Inject(PetPhotoService) private readonly photos: PetPhotoService,
   ) {}
 
   private clientId(t: TutorClaims): string {
@@ -98,6 +100,7 @@ export class TutorService {
               name: true,
               species: true,
               breed: true,
+              photoKey: true,
               vaccinations: {
                 orderBy: { appliedAt: 'desc' },
                 select: { vaccine: true, appliedAt: true, nextDoseAt: true },
@@ -134,7 +137,7 @@ export class TutorService {
     return {
       shop: await this.availability.publicShop(shop),
       client: { id: client.id, name: client.name, phone: client.phone, email: client.email },
-      pets: client.pets.map((p) => {
+      pets: await Promise.all(client.pets.map(async (p) => {
         // Só a dose mais recente de cada vacina importa para o tutor.
         const latest = new Map<string, (typeof p.vaccinations)[number]>();
         for (const v of p.vaccinations) if (!latest.has(v.vaccine)) latest.set(v.vaccine, v);
@@ -143,6 +146,7 @@ export class TutorService {
           name: p.name,
           species: p.species,
           breed: p.breed,
+          photoUrl: await this.photos.urlFor(p.photoKey),
           vaccines: [...latest.values()].map((v) => {
             const next = v.nextDoseAt?.toISOString().slice(0, 10) ?? null;
             return {
@@ -153,7 +157,7 @@ export class TutorService {
             };
           }),
         };
-      }),
+      })),
       upcoming,
       past,
     };
@@ -186,6 +190,12 @@ export class TutorService {
     if (count >= 20)
       throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'Limite de 20 pets por cadastro');
     await this.prisma.pet.create({ data: { clientId, ...input } });
+    return this.me(t);
+  }
+
+  /** Foto do pet pelo portal (PET-35): só dos pets do próprio tutor; a loja vem do token. */
+  async setPetPhoto(t: TutorClaims, petId: string, file: Buffer | undefined): Promise<TutorMe> {
+    await this.photos.upload({ shopId: t.shopId, clientId: this.clientId(t) }, petId, file);
     return this.me(t);
   }
 
