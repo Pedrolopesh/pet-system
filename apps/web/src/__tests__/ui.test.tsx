@@ -206,12 +206,12 @@ describe("PET-90: a tela de clientes é uma busca com uma lista só de pets", ()
     }
   });
 
-  it("na largura mais estreita o texto não corta no meio e o alvo 'Abrir' tem 40 px ou mais", () => {
+  it("na largura mais estreita o texto não corta no meio e o alvo 'Abrir' tem 44 px ou mais", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
     // quebra só em fronteira de palavra na tabela de clientes
     expect(css).toMatch(/\.client-row :is\(strong, small\) \{\s*overflow-wrap: normal;\s*word-break: normal;/);
-    // alvo de clique da lista com 40 px ou mais
-    expect(css).toMatch(/\.client-row \.abrir \{\s*min-height: 40px;\s*\}/);
+    // alvo de clique da lista com 44 px ou mais (PET-71)
+    expect(css).toMatch(/\.client-row \.abrir \{\s*min-height: 44px;\s*\}/);
     // no celular a linha vira duas linhas com o botão à direita
     expect(css).toMatch(/"pet btn"\s*"tutor btn"/);
   });

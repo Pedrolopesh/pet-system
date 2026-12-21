@@ -367,7 +367,7 @@
   background: #f1e8f4;
 }
 .segmented button {
-  min-height: 34px;
+  min-height: 44px;
   padding: 0 12px;
   border: 0;
   border-radius: 9px;
@@ -390,6 +390,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  min-height: 44px;
   font-weight: 600;
 }
 .check-row input {
@@ -473,10 +474,10 @@ textarea.input {
   display: grid;
   gap: 2px;
 }
-/* Linhas do menu: 40 px de toque (mesma régua do drawer do PET-61) e rótulo em uma linha só. */
+/* Linhas do menu: 44 px de toque (mesma régua do drawer do PET-71) e rótulo em uma linha só. */
 .overlay-body .item,
 .overlay-body button.nav-title {
-  min-height: 40px;
+  min-height: 44px;
 }
 .overlay-body .item {
   display: flex;

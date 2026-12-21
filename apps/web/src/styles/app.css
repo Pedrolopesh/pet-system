@@ -60,6 +60,7 @@ nav {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-height: 44px;
   padding: 11px 12px;
   border-radius: 12px;
   color: rgba(255, 255, 255, 0.72);
@@ -272,7 +273,7 @@ h1 {
 .tabs button {
   position: relative;
   z-index: 1;
-  min-height: 40px;
+  min-height: 44px;
   border: 0;
   background: none;
   font-weight: 800;
@@ -667,10 +668,6 @@ h1 {
   border-radius: 10px;
   background: var(--brand-mist);
 }
-.stepper .icon-btn {
-  width: 28px;
-  height: 28px;
-}
 .stepper span {
   min-width: 22px;
   text-align: center;
@@ -695,7 +692,7 @@ h1 {
   background: #f1e8f4;
 }
 .pay button {
-  min-height: 36px;
+  min-height: 44px;
   border: 0;
   border-radius: 9px;
   background: none;
@@ -966,7 +963,7 @@ h1 {
   min-width: 0;
 }
 .client-row .abrir {
-  min-height: 40px;
+  min-height: 44px;
 }
 .head {
   display: flex;
@@ -1489,7 +1486,7 @@ tr.off td {
   color: var(--danger) !important;
 }
 .select.sm {
-  min-height: 34px;
+  min-height: 44px;
   padding: 4px 10px;
   width: auto;
 }
@@ -1573,10 +1570,10 @@ tr.off td {
 .dash .notes li {
   min-height: 44px;
 }
-/* PET-94: o alvo do checkbox tem 40x40 mesmo com a caixa desenhada menor; o rodapé do cartão
-   guarda o "Ver mais" como botão de texto de 40 px. */
+/* PET-71: o alvo do checkbox tem 44x44 mesmo com a caixa desenhada menor; o rodapé do cartão
+   guarda o "Ver mais" como botão de texto de 44 px. */
 .dash .notes label {
-  min-height: 40px;
+  min-height: 44px;
 }
 .dash .notes input {
   width: 20px;
@@ -1592,7 +1589,7 @@ tr.off td {
   border-top: 1px dashed var(--line);
 }
 .dash .card-foot .btn {
-  min-height: 40px;
+  min-height: 44px;
 }
 /* Revisão de experiência: a lista de avisos rola dentro do cartão (2–3 itens à vista) e o
    "Ver mais" fica sempre visível no rodapé, sem empurrar a ação para fora da dobra. */
@@ -1601,10 +1598,10 @@ tr.off td {
   overflow-y: auto;
 }
 /* Revisão de experiência: na tela de configurações a lixeira da lista de pessoas também tem
-   área de clique de 40 px, como no painel. */
+   área de clique de 44 px, como no painel. */
 .settings .icon-btn {
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
 }
 .dash .notes li.p-urgente:not(.done) {
   background: var(--danger-soft);
@@ -1877,9 +1874,12 @@ tr.off td {
   position: static;
 }
 .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   border: 0;
   background: none;
-  padding: 0;
+  padding: 0 8px;
   font-weight: 800;
   color: var(--brand-deep);
   cursor: pointer;
@@ -1891,6 +1891,7 @@ tr.off td {
 }
 .option {
   display: grid;
+  min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -2043,12 +2044,19 @@ tr.off td {
   gap: 10px;
 }
 .swatch {
+  position: relative;
   width: 36px;
   height: 36px;
   border: 3px solid #fff;
   border-radius: 50%;
   box-shadow: 0 0 0 1px var(--line-strong);
   cursor: pointer;
+}
+/* PET-71: o círculo mantém o desenho de 36 px e a área de toque sobe para 44 px. */
+.swatch::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 .swatch[aria-checked="true"] {
   box-shadow: 0 0 0 3px var(--ink);
@@ -3101,7 +3109,7 @@ tr.off td {
   gap: 8px;
 }
 .slot-btn {
-  min-height: 42px;
+  min-height: 44px;
   border-radius: 12px;
   border: 1px solid var(--line-strong);
   background: #fff;
@@ -3284,6 +3292,9 @@ tr.off td {
   white-space: nowrap;
 }
 .link-note {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--brand-deep);
   font-weight: 700;
   text-decoration: none;
@@ -3397,8 +3408,15 @@ tr.off td {
   font-size: 13px;
 }
 .diary-pets .icon-btn {
+  position: relative;
   width: 22px;
   height: 22px;
+}
+/* PET-71: o "x" do pet marcado mantém o desenho de 22 px e amplia a área de toque para 44 px. */
+.diary-pets .icon-btn::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
 }
 .diary-foot {
   display: flex;
@@ -3567,6 +3585,7 @@ button.nav-title {
   justify-content: space-between;
   gap: 8px;
   width: 100%;
+  min-height: 44px;
   border: 0;
   background: none;
   font: inherit;
@@ -3609,7 +3628,7 @@ button.nav-title[aria-expanded="true"] svg {
 @media (max-width: 960px) {
   .shell nav .item,
   .shell button.nav-title {
-    min-height: 40px;
+    min-height: 44px;
   }
 }
 /* PET-61: no drawer o menu da creche tem 7 itens à vista mais 2 títulos de grupo, todos de 40 px.
@@ -4337,10 +4356,10 @@ button.nav-title[aria-expanded="true"] svg {
 .reports .tabs button[aria-selected="true"] {
   background: var(--surface);
 }
-/* PET-94: na equipe o único alvo pequeno é o lápis de editar; ganha 40 px de área de toque. */
+/* PET-71: na equipe o lápis de editar ganha 44 px de área de toque, como em toda a interface. */
 .equipe .head .icon-btn {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 /* PET-94: na agenda os alvos pequenos (setas, "Hoje", botões do segmento) também medem 44 px;
    a regra fica só nessa tela, como no painel, nos relatórios e nas configurações. */

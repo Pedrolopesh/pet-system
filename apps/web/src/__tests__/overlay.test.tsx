@@ -88,15 +88,15 @@ describe("painel sobre a tela (PET-85)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
     const painel = screen.getByRole("dialog", { name: "Menu" });
     // a régua é a do PET-94 (revisão de experiência): 5 itens diretos + 2 títulos de grupo,
-    // 40 px cada, que cabem sem rolagem de 320 px de largura em diante
+    // 44 px cada, que cabem sem rolagem de 320 px de largura em diante
     expect(within(painel).getAllByRole("link")).toHaveLength(5);
     expect(within(painel).getAllByRole("group")).toHaveLength(2);
     const css = readCss("components.css");
     // rótulo em uma linha só, sem quebrar nem cortar
     expect(css).toMatch(/\.overlay-body \.item span \{\s*white-space: nowrap;\s*\}/);
     expect(css).toMatch(/\.overlay-body button\.nav-title \{[^}]*white-space: nowrap;/);
-    // área de toque de 40 px nas linhas do menu, a mesma régua do drawer (PET-61)
-    expect(css).toMatch(/\.overlay-body \.item,\s*\.overlay-body button\.nav-title \{\s*min-height: 40px;\s*\}/);
+    // área de toque de 44 px nas linhas do menu, a mesma régua do drawer (PET-71)
+    expect(css).toMatch(/\.overlay-body \.item,\s*\.overlay-body button\.nav-title \{\s*min-height: 44px;\s*\}/);
     // o painel é de altura toda: as linhas cabem em qualquer tela de 320 px de largura em diante
     expect(css).toMatch(/\.overlay \{[^}]*height: 100dvh;/);
   });
