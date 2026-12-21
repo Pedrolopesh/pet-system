@@ -24,6 +24,7 @@ import { AppShell } from "@/components/app/AppShell";
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
   path = "/app/";
 });
 
@@ -90,6 +91,21 @@ describe("menu lateral", () => {
     const outroNav = within(outroContainer.querySelector("nav")!);
     expect(outroNav.getByRole("link", { name: /Diário/ })).toBeTruthy();
     expect(outroNav.queryByRole("link", { name: /Configurações/ })).toBeNull();
+  });
+
+  it("creche: o grupo aberto e o fechado sobrevivem ao recarregamento (PET-54)", () => {
+    types = ["creche"];
+    const first = render(<AppShell>conteúdo</AppShell>);
+    fireEvent.click(within(first.container.querySelector("nav")!).getByRole("button", { name: /Divulgação e conta/ }));
+    first.unmount();
+    const second = render(<AppShell>conteúdo</AppShell>);
+    const nav = within(second.container.querySelector("nav")!);
+    expect(nav.getByRole("link", { name: /Configurações/ })).toBeTruthy();
+    // fechar também fica salvo
+    fireEvent.click(nav.getByRole("button", { name: /Divulgação e conta/ }));
+    second.unmount();
+    const third = render(<AppShell>conteúdo</AppShell>);
+    expect(within(third.container.querySelector("nav")!).queryByRole("link", { name: /Configurações/ })).toBeNull();
   });
 
   it("pet shop: menu e visual de sempre", () => {
