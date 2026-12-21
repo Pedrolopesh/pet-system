@@ -4417,3 +4417,28 @@ button.nav-title[aria-expanded="true"] svg {
   min-width: 44px;
   min-height: 44px;
 }
+
+/* PET-107 (revisão de UX): data curta no celular, rótulo do atendimento em uma linha e categorias do caixa quebrando em linhas em vez de rolar para o lado. */
+.show-sm {
+  display: none;
+}
+@media (max-width: 640px) {
+  .show-sm {
+    display: inline;
+  }
+}
+.appt strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.catalog .chips.scroll-x {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin-inline: 0;
+  padding: 0;
+}
+.catalog .chip {
+  min-height: 44px;
+}
