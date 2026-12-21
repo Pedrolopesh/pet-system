@@ -56,6 +56,12 @@ describe("PET-100 alvos de clique de 40 px", () => {
     expect(css).toMatch(/\.dash \.icon-btn \{\s*min-width: 44px;\s*min-height: 44px;\s*\}/);
   });
 
+  it("painel, equipe e listas: botões pequenos e ícones de ação medem 44 px", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(css).toMatch(/\.dash \.btn\.sm,[^{]*\.equipe \.chip,[^{]*\{\s*min-height: 44px;/);
+    expect(css).toMatch(/\.equipe \.icon-btn,\s*\.stack-page \.icon-btn \{\s*min-width: 44px;\s*min-height: 44px;/);
+  });
+
   it("as células da grade têm no mínimo 40 px e continuam clicáveis para agendar", () => {
     render(<AgendaBoard />);
     const slots = Array.from(document.querySelectorAll<HTMLButtonElement>("button.slot"));

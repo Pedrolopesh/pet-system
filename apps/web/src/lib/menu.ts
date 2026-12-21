@@ -44,9 +44,18 @@ const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
 export const CRECHE_MAX_VISIBLE = 7;
 
 export type CrecheGroup = { title: string; items: NavItem[] };
-export type Menu =
-  | { creche: false; items: NavItem[] }
-  | { creche: true; top: NavItem[]; groups: CrecheGroup[] };
+/** Mesmo formato para todo tipo de negócio: itens à vista e grupos que abrem e fecham. */
+export type Menu = { creche: boolean; top: NavItem[]; groups: CrecheGroup[] };
+
+/* Revisão de experiência do PET-100: pet shop e clínica também ficam com no máximo sete itens à
+   vista; o resto vai para o grupo Gestão, que abre na área em uso. */
+const PADRAO_TOP_HREFS = ["/app/", "/app/agenda/", "/app/diario/", "/app/clinica/", "/app/vender/", "/app/clientes/"];
+const PADRAO_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
+  {
+    title: "Gestão",
+    hrefs: ["/app/vendas/", "/app/produtos/", "/app/equipe/", "/app/marketing/", "/app/atendimento/", "/app/relatorios/", "/app/configuracoes/"],
+  },
+];
 
 /** Páginas atuais visíveis para este usuário, com as permissões e os tipos de negócio de hoje. */
 export function visibleNav(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): NavItem[] {
@@ -59,9 +68,14 @@ export function visibleNav(businessTypes: readonly string[], can: (p: keyof type
  */
 export function menuFor(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): Menu {
   const items = visibleNav(businessTypes, can);
-  if (!hasCreche(businessTypes)) return { creche: false, items };
   const byHref = new Map(items.map((i) => [i.href, i]));
   const pick = (hrefs: readonly string[]) => hrefs.map((h) => byHref.get(h)).filter((i): i is NavItem => !!i);
+  if (!hasCreche(businessTypes))
+    return {
+      creche: false,
+      top: pick(PADRAO_TOP_HREFS),
+      groups: PADRAO_GROUP_HREFS.map((g) => ({ title: g.title, items: pick(g.hrefs) })),
+    };
   return {
     creche: true,
     top: pick(CRECHE_TOP_HREFS),

@@ -171,7 +171,7 @@ describe("painel da creche (PET-55)", () => {
 });
 
 describe("painel de quem não tem creche", () => {
-  it("pet shop: os cartões de sempre, sem os da creche e sem Ver mais", async () => {
+  it("pet shop: os cartões de sempre, sem os da creche e o resto atrás do Ver mais", async () => {
     types = ["petshop"];
     render(<DashboardPage />);
     expect(await screen.findByText("Vendas hoje")).toBeTruthy();
@@ -179,14 +179,16 @@ describe("painel de quem não tem creche", () => {
     expect(screen.getByText("Atendimentos hoje")).toBeTruthy();
     expect(screen.queryByText("Diárias confirmadas")).toBeNull();
     expect(screen.queryByText("Vacinas em dia")).toBeNull();
-    expect(screen.getByRole("heading", { name: "Receita dos últimos 14 dias" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Ver mais" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Ver mais" }));
+    expect(await screen.findByRole("heading", { name: "Receita dos últimos 14 dias" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ver menos" })).toBeTruthy();
   });
 
   it("pet shop e clínica: Repor estoque e Últimas vendas continuam no painel (PET-65)", async () => {
     for (const shop of [["petshop"], ["clinica"]] as Shop["businessTypes"][]) {
       types = shop;
       const { container, unmount } = render(<DashboardPage />);
+      fireEvent.click(await screen.findByRole("button", { name: "Ver mais" }));
       expect(await screen.findByRole("heading", { name: "Repor estoque" })).toBeTruthy();
       expect(screen.getByRole("heading", { name: "Últimas vendas" })).toBeTruthy();
       expect(stat(container, "Receita no mês")).toContain("R$");

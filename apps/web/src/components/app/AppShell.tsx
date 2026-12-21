@@ -52,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const onSettings = path.startsWith("/app/configuracoes");
   /** Título do grupo que contém a tela em uso; null quando a tela está no topo do menu. */
   const pathGroup =
-    menu.creche && me
+    me
       ? menu.groups.find((g) => g.items.some((i) => i.href === path))?.title ?? null
       : null;
 
@@ -100,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   /** PET-85: a mesma lista de itens (menuFor) alimenta o drawer do celular e o painel do desktop. */
-  const menuItems = menu.creche ? (
+  const menuItems = (
     <>
       {menu.top.map(link)}
       {menu.groups.map((g) => (
@@ -118,8 +118,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       ))}
     </>
-  ) : (
-    menu.items.map(link)
   );
 
   /** No celular (<960px) o botão abre o drawer de sempre; no desktop, o painel da PET-85. */
