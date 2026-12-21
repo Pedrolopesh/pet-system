@@ -76,4 +76,10 @@ describe("PET-94 agenda /app/agenda/", () => {
     const label = screen.getByText("08:00");
     expect((label as HTMLElement).style.top).toBe("14px");
   });
+
+  it("horário e nome do pet ficam na mesma linha e o serviço numa linha menor (PET-34)", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(css).toMatch(/\.appt \{\s*grid-template-columns: auto minmax\(0, 1fr\);/);
+    expect(css).toMatch(/\.appt small \{\s*grid-column: 1 \/ -1;/);
+  });
 });
