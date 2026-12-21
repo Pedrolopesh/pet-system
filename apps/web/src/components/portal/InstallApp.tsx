@@ -10,6 +10,8 @@ import { Icon } from "@/components/Icon";
  */
 type InstallPromptEvent = Event & { prompt: () => Promise<void> };
 
+export const IOS_HINT = "No iPhone: Compartilhar > Adicionar à Tela de Início";
+
 export function InstallApp() {
   // Estado inicial lido do navegador uma vez (client component): sem setState no efeito.
   const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
@@ -38,7 +40,8 @@ export function InstallApp() {
     };
   }, []);
 
-  if (installed) return null;
+  // Já instalado, ou navegador que não oferece instalação (e não é iPhone): sem convite.
+  if (installed || (!promptEvent && !isIos)) return null;
 
   async function install() {
     if (!promptEvent) return;
@@ -52,15 +55,10 @@ export function InstallApp() {
         <h3><Icon name="sparkle" size={16} /> Instalar aplicativo</h3>
       </div>
       <p className="muted small">Use o Pet System como um app na tela do celular, com ícone próprio.</p>
-      {promptEvent ? (
-        <button className="btn" onClick={() => void install()}><Icon name="download" size={16} /> Instalar aplicativo</button>
+      {isIos ? (
+        <p className="muted small ios-hint">{IOS_HINT}</p>
       ) : (
-        <button className="btn" disabled>Instalar aplicativo</button>
-      )}
-      {isIos && (
-        <p className="muted small ios-hint">
-          No iPhone: toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.
-        </p>
+        <button className="btn" onClick={() => void install()}><Icon name="download" size={16} /> Instalar aplicativo</button>
       )}
     </section>
   );

@@ -4,13 +4,13 @@ import type { PublicShop, TutorAppointment, TutorMe } from "@petsystem/contracts
 import { brl, LABELS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { EmptyState, Skeletons } from "@/components/ui";
 import { brDate } from "@/lib/clinic";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
-import { publicApi, tutorApi, tutorToken } from "@/lib/tutor";
+import { lastShop, publicApi, tutorApi, tutorToken } from "@/lib/tutor";
 import { InstallApp } from "./InstallApp";
 import { PortalFrame } from "./PortalFrame";
 import { TutorDiary } from "./TutorDiary";
@@ -20,8 +20,17 @@ import { TutorSupport } from "./TutorSupport";
 const WHEN = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const SPECIES_ICON = { cao: "🐶", gato: "🐱", outro: "🐾" } as const;
 
+const noopSubscribe = () => () => {};
+
 export function TutorArea() {
-  const slug = (useSearchParams().get("loja") ?? "").toLowerCase();
+  const param = (useSearchParams().get("loja") ?? "").toLowerCase();
+  // Sem ?loja (app instalado), usa a última loja aberta neste aparelho; null = ainda lendo.
+  const stored = useSyncExternalStore(noopSubscribe, lastShop.get, () => null);
+  if (!param && stored === null) return <PortalFrame slug=""><Skeletons count={3} height={120} /></PortalFrame>;
+  return <TutorShop key={param || stored} slug={param || stored || ""} />;
+}
+
+function TutorShop({ slug }: { slug: string }) {
   const toast = useToast();
   const [shop, setShop] = useState<PublicShop | null>(null);
   const [me, setMe] = useState<TutorMe | null>(null);
@@ -41,7 +50,13 @@ export function TutorArea() {
 
   useEffect(() => {
     if (!slug) return;
-    publicApi.shop(slug).then(setShop, (e) => setFailure(friendly(e)));
+    publicApi.shop(slug).then(
+      (s) => {
+        setShop(s);
+        lastShop.set(slug);
+      },
+      (e) => setFailure(friendly(e)),
+    );
     if (!tutorToken.get(slug)) return;
     tutorApi.me(slug).then(
       (data) => {

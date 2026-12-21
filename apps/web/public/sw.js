@@ -1,27 +1,32 @@
 /**
- * Service worker mínimo do app do tutor (PET-9).
- * Não guarda conteúdo em cache: só pré-cacheia a tela de "sem conexão" e a usa quando o app
- * instalado é aberto sem internet. Sem ele a instalação não é válida e abrir offline daria erro.
+ * Service worker mínimo do app do tutor (PET-9, PET-34).
+ * Não guarda conteúdo em cache: só a página estática de "sem conexão", servida quando a rede
+ * falha ao abrir uma página. Para desligar: troque por um sw.js que chama
+ * self.registration.unregister() e apaga os caches.
  */
-const OFFLINE_URL = "/offline/";
+const CACHE = "petsystem-offline-v2";
+const OFFLINE_URL = "/offline.html";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open("petsystem-shell").then((cache) => cache.add(OFFLINE_URL)).then(() => self.skipWaiting()),
-  );
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.add(OFFLINE_URL)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
 });
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  if (req.method !== "GET") return;
-  // Só navegação de página (mesma origem): offline, responde com a tela de sem conexão.
-  if (req.mode === "navigate" && new URL(req.url).origin === self.location.origin) {
-    event.respondWith(
-      fetch(req).catch(() => caches.match(OFFLINE_URL).then((res) => res ?? new Response("Sem conexão", { headers: { "Content-Type": "text/html; charset=utf-8" } }))),
-    );
-  }
+  if (req.method !== "GET" || req.mode !== "navigate") return;
+  if (new URL(req.url).origin !== self.location.origin) return;
+  event.respondWith(
+    fetch(req).catch(() =>
+      caches.match(OFFLINE_URL).then((res) => res ?? new Response("Sem conexão", { headers: { "Content-Type": "text/html; charset=utf-8" } })),
+    ),
+  );
 });

@@ -3352,22 +3352,6 @@ tr.off td {
 .ios-hint {
   margin: 8px 0 0;
 }
-.offline-shell {
-  min-height: 100dvh;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  gap: 8px;
-  padding: 24px;
-  background: linear-gradient(160deg, var(--brand-deep), #4a0f5c);
-  color: #fff;
-}
-.offline-shell .muted {
-  color: rgb(255 255 255 / 0.75);
-}
-.offline-mark {
-  font-size: 40px;
-}
 
 /* Diário de fotos e vídeos (PET-12): cores só pelos tokens do tema da creche */
 .diary {
@@ -4441,4 +4425,14 @@ button.nav-title[aria-expanded="true"] svg {
 }
 .catalog .chip {
   min-height: 44px;
+}
+
+/* PET-34 (revisão de UX): horário e nome do pet na mesma linha; o serviço fica numa linha menor abaixo. */
+.appt {
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 6px;
+  align-items: baseline;
+}
+.appt small {
+  grid-column: 1 / -1;
 }
