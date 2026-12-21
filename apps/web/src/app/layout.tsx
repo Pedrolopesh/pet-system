@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: { default: "Pet System · Gestão para pet shops, creches e clínicas", template: "%s · Pet System" },
   description:
     "Agenda, caixa, estoque, clientes e pets num lugar só. Feito para pet shops, creches e clínicas veterinárias. Teste grátis por 14 dias.",
-  icons: { icon: "/favicon.svg", apple: "/icons/icon-192.png" },
+  icons: { icon: "/favicon.svg", apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
   manifest: "/manifest.webmanifest",
   openGraph: { images: ["/img/hero-poster.webp"], locale: "pt_BR", siteName: "Pet System" },
 };

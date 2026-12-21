@@ -21,6 +21,25 @@ export const tutorToken = {
   clear: (slug: string) => localStorage.removeItem(key(slug)),
 };
 
+/** Última loja aberta no aparelho: o app instalado abre em /portal/ sem ?loja e usa esta. */
+const LAST_SHOP_KEY = "ps.portal.lastShop";
+export const lastShop = {
+  get: (): string => {
+    try {
+      return typeof window === "undefined" ? "" : (localStorage.getItem(LAST_SHOP_KEY) ?? "");
+    } catch {
+      return "";
+    }
+  },
+  set: (slug: string) => {
+    try {
+      localStorage.setItem(LAST_SHOP_KEY, slug);
+    } catch {
+      /* armazenamento indisponível: o portal só não lembra a loja */
+    }
+  },
+};
+
 async function call<T>(path: string, init: RequestInit & { slug?: string } = {}): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set("Content-Type", "application/json");

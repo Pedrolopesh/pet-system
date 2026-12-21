@@ -38,6 +38,7 @@ vi.mock("@/lib/tutor", () => ({
   publicApi: { shop: vi.fn(async () => shop()), slots: vi.fn(), requestCode: vi.fn(), verify: vi.fn(), demo: vi.fn() },
   tutorApi: { me: vi.fn(), book: vi.fn() },
   tutorToken: { get: () => null, set: vi.fn(), clear: vi.fn() },
+  lastShop: { get: () => null, set: vi.fn() },
 }));
 
 import EntrarPage from "@/app/entrar/page";

@@ -3352,22 +3352,6 @@ tr.off td {
 .ios-hint {
   margin: 8px 0 0;
 }
-.offline-shell {
-  min-height: 100dvh;
-  display: grid;
-  place-content: center;
-  text-align: center;
-  gap: 8px;
-  padding: 24px;
-  background: linear-gradient(160deg, var(--brand-deep), #4a0f5c);
-  color: #fff;
-}
-.offline-shell .muted {
-  color: rgb(255 255 255 / 0.75);
-}
-.offline-mark {
-  font-size: 40px;
-}
 
 /* Diário de fotos e vídeos (PET-12): cores só pelos tokens do tema da creche */
 .diary {
