@@ -19,6 +19,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { MarketingController } from './marketing.controller.js';
 import { MarketingService } from './marketing.service.js';
 import { MarketingArtService } from './marketing-art.service.js';
+import { MarketingTipsController } from './marketing-tips.controller.js';
 import { MarketingUploadInterceptor } from './marketing-upload.interceptor.js';
 
 /**
@@ -101,6 +102,7 @@ class FakePrisma {
         plan: 'teste',
         trialEndsAt: null,
         logoUrl: `${FAKE_PUBLIC_URL}/${FOLDER}logo.webp`,
+        businessTypes: ['creche'],
         coverUrl: null,
         brandColor: '#047857',
       };
@@ -168,7 +170,7 @@ const as = (role: UserRole): [string, string] => ['Authorization', `Bearer ${USE
 beforeAll(async () => {
   const silent = { error: () => undefined } as unknown as PinoLogger;
   const moduleRef = await Test.createTestingModule({
-    controllers: [MarketingController],
+    controllers: [MarketingController, MarketingTipsController],
     providers: [
       MarketingService,
       MarketingArtService,
@@ -198,6 +200,26 @@ const create = (role: UserRole, body: Record<string, unknown> = { type: 'aviso' 
   http().post('/v1/marketing/posts').set(...as(role)).send(body);
 
 describe('rotas de marketing (HTTP, banco em memória)', () => {
+  it('dicas: sem login 401; atendente 403; dono e gerente leem a dica da semana', async () => {
+    await http().get('/v1/marketing/dicas').expect(401);
+    await http().get('/v1/marketing/dicas').set(...as('atendente')).expect(403);
+    for (const role of ['dono', 'gerente'] as const) {
+      const res = await http().get('/v1/marketing/dicas').set(...as(role)).expect(200);
+      expect(res.body).toMatchObject({
+        segment: 'creche',
+        segments: ['creche', 'hotel'],
+        links: {
+          instagram: 'https://www.instagram.com',
+          adsManager: 'https://www.facebook.com/ads/manager',
+        },
+      });
+      expect(res.body.current.title).toBeTruthy();
+    }
+    const hotel = await http().get('/v1/marketing/dicas?segmento=hotel').set(...as('dono')).expect(200);
+    expect(hotel.body.segment).toBe('hotel');
+    await http().get('/v1/marketing/dicas?segmento=clinica').set(...as('dono')).expect(400);
+  });
+
   it('sem login, as rotas dão 401', async () => {
     await http().get('/v1/marketing/posts').expect(401);
     await http().post('/v1/marketing/posts').send({ type: 'aviso' }).expect(401);

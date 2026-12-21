@@ -15,7 +15,7 @@ export const NAV: NavItem[] = [
   { href: "/app/clientes/", label: "Clientes e pets", icon: "paw" },
   { href: "/app/produtos/", label: "Produtos e serviços", icon: "box" },
   { href: "/app/equipe/", label: "Equipe", icon: "badge" },
-  { href: "/app/marketing/", label: "Marketing", icon: "sparkle" },
+  { href: "/app/marketing/", label: "Marketing", icon: "sparkle", needs: "publishMarketing" },
   { href: "/app/atendimento/", label: "Atendimento", icon: "chat", needs: "manageShop" },
   { href: "/app/relatorios/", label: "Relatórios", icon: "chart", needs: "manageShop" },
   { href: "/app/configuracoes/", label: "Configurações", icon: "settings" },

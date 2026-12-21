@@ -171,6 +171,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | --- | --- | --- | --- |
 | `GET` | `/marketing/posts` | nenhuma entrada | `MarketingList` |
 | `GET` | `/marketing/posts/photo-policy` | nenhuma entrada | `MarketingPhotoPolicy` |
+| `GET` | `/marketing/dicas` | consulta `segmento` (opcional) | `MarketingTips` |
 | `POST` | `/marketing/posts` | `marketingPostCreateSchema` | `MarketingPost` |
 | `PATCH` | `/marketing/posts/:id` | `marketingPostUpdateSchema` | `MarketingPost` |
 | `POST` | `/marketing/posts/:id/render` | nenhuma entrada | `MarketingPost` |

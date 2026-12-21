@@ -8,6 +8,7 @@ import { NotificationsModule } from '../notifications/notifications.controller.j
 import { MarketingController } from './marketing.controller.js';
 import { MarketingService } from './marketing.service.js';
 import { MarketingArtService } from './marketing-art.service.js';
+import { MarketingTipsController } from './marketing-tips.controller.js';
 import { MarketingUploadInterceptor } from './marketing-upload.interceptor.js';
 
 @Module({
@@ -23,7 +24,7 @@ import { MarketingUploadInterceptor } from './marketing-upload.interceptor.js';
       }),
     }),
   ],
-  controllers: [MarketingController],
+  controllers: [MarketingController, MarketingTipsController],
   providers: [MarketingService, MarketingArtService, MarketingUploadInterceptor],
   exports: [MarketingService],
 })
