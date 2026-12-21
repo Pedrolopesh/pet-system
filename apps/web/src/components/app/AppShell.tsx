@@ -33,6 +33,23 @@ function CrecheMark({ name, src }: { name: string; src: string }) {
   return <img className="creche-mark" src={src} alt="" onError={() => setFailed(true)} />;
 }
 
+/** PET-54: o grupo aberto do menu fica salvo no navegador, para sobreviver a um recarregamento. */
+const GROUP_KEY = "petsystem.menu.grupo";
+function readGroup(): string | null {
+  try {
+    return window.localStorage.getItem(GROUP_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+function saveGroup(title: string | null) {
+  try {
+    window.localStorage.setItem(GROUP_KEY, title ?? "");
+  } catch {
+    /* armazenamento indisponível: o menu segue funcionando sem salvar */
+  }
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { me, ready, restore, logout, can } = useSession();
   const pathname = usePathname();
@@ -57,7 +74,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       : null;
 
   /** Grupo aberto do menu da creche: um por vez, com o da área atual (PET-55, critério 7). */
-  const [openGroup, setOpenGroup] = useState<string | null>(pathGroup);
+  const [openGroup, setOpenGroup] = useState<string | null>(
+    // sem grupo da área atual, volta o grupo que ficou aberto na última visita (o menu só aparece depois do login, no cliente)
+    () => pathGroup ?? (typeof window === "undefined" ? null : readGroup()),
+  );
   // Trocar de tela (ou a sessão chegar) abre o grupo da área atual: ajuste de estado no render,
   // o padrão do React para "resetar quando as props mudam".
   const [lastPath, setLastPath] = useState(path);
@@ -69,6 +89,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     setOverlayOpen(false);
     if (pathGroup) setOpenGroup(pathGroup);
   }
+
+  useEffect(() => {
+    saveGroup(openGroup);
+  }, [openGroup]);
 
   useEffect(() => {
     if (!me) void restore();
