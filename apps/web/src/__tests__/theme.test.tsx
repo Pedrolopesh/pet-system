@@ -108,19 +108,23 @@ describe("menu por tipo de negócio", () => {
     }
   });
 
-  it("só pet shop: o menu de sempre, com o Atendimento de quem gerencia a loja", () => {
+  it("só pet shop: no máximo 7 itens à vista e o resto no grupo Gestão", () => {
     const m = menuFor(["petshop"], everything);
     expect(m.creche).toBe(false);
-    if (m.creche) return;
-    expect(m.items.map((i) => i.label)).toEqual([
-      "Painel", "Agenda", "Diário", "Vender", "Vendas", "Clientes e pets", "Produtos e serviços", "Equipe", "Marketing", "Atendimento", "Relatórios", "Configurações",
+    expect(m.top.map((i) => i.label)).toEqual(["Painel", "Agenda", "Diário", "Vender", "Clientes e pets"]);
+    expect(m.top.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
+    expect(m.groups.map((g) => g.title)).toEqual(["Gestão"]);
+    expect(m.groups[0]?.items.map((i) => i.label)).toEqual([
+      "Vendas", "Produtos e serviços", "Equipe", "Marketing", "Atendimento", "Relatórios", "Configurações",
     ]);
   });
 
-  it("só clínica: o menu de sempre, com a Clínica e o Atendimento", () => {
+  it("só clínica: a Clínica fica à vista e o menu segue com as 13 páginas", () => {
     const m = menuFor(["clinica"], everything);
     expect(m.creche).toBe(false);
-    if (!m.creche) expect(m.items).toHaveLength(13);
+    expect(m.top.map((i) => i.label)).toContain("Clínica");
+    expect(m.top.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
+    expect(m.top.length + m.groups.reduce((n, g) => n + g.items.length, 0)).toBe(13);
   });
 
   it("o menu da creche respeita as permissões de hoje: sem gerenciar a loja, sai Relatórios", () => {
@@ -134,7 +138,7 @@ describe("menu por tipo de negócio", () => {
   it("toda página de hoje continua no menu de quem não tem creche", () => {
     const m = menuFor(["petshop", "clinica"], everything);
     if (m.creche) throw new Error("esperava o menu padrão");
-    const achadas = new Set(m.items.map((i) => i.href));
+    const achadas = new Set([...m.top, ...m.groups.flatMap((g) => g.items)].map((i) => i.href));
     for (const n of NAV) expect(achadas.has(n.href)).toBe(true);
   });
 });

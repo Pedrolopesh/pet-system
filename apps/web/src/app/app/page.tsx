@@ -257,7 +257,7 @@ export default function DashboardPage() {
             <p className="muted small">Nenhum aviso. Anote o que a equipe não pode esquecer.</p>
           )}
           {/* PET-94: o "Ver mais" fica no rodapé do cartão de avisos, como botão de 40 px. */}
-          {creche && (
+          {(
             <div className="card-foot">
               <button type="button" className="btn ghost" aria-expanded={more} onClick={() => setMore((m) => !m)}>
                 {more ? "Ver menos" : "Ver mais"}
@@ -266,13 +266,13 @@ export default function DashboardPage() {
           )}
         </section>
 
-        {!creche && revenueChart}
-        {!creche && tutorNotice}
+        {!creche && more && revenueChart}
+        {!creche && more && tutorNotice}
 
         {/* PET-65: estoque é fora do escopo da V1 (critério 5): os blocos de produto saem do
             painel da creche, com a mesma trava !creche de receita e avisos. Estoque continua
             em /app/produtos/. */}
-        {!creche && (
+        {!creche && more && (
           <section className="card panel rise" style={{ ["--i" as string]: 5 }}>
             <header>
               <h3>Repor estoque</h3>
@@ -293,7 +293,7 @@ export default function DashboardPage() {
           </section>
         )}
 
-        {!creche && (
+        {!creche && more && (
           <section className="card panel rise wide-panel" style={{ ["--i" as string]: 6 }}>
             <header>
               <h3>Últimas vendas</h3>

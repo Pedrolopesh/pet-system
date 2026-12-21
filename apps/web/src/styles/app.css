@@ -4378,3 +4378,28 @@ button.nav-title[aria-expanded="true"] svg {
   width: 20px;
   height: 20px;
 }
+
+/* Revisão de experiência do PET-100: no painel, na equipe e nas telas de lista todo alvo de clique
+   também mede 44 px de altura; só a área de toque cresce. O menu tem rótulos em uma linha. */
+.shell nav .item,
+.shell button.nav-title {
+  min-height: 40px;
+}
+.shell nav .item span {
+  white-space: nowrap;
+}
+.dash .btn.sm,
+.dash .select,
+.equipe .btn.sm,
+.equipe .chip,
+.stack-page .btn.sm,
+.stack-page .select.sm,
+.shell .topbar .btn.sm,
+.shell .topbar a.badge {
+  min-height: 44px;
+}
+.equipe .icon-btn,
+.stack-page .icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
