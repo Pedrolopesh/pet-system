@@ -1,3 +1,5 @@
+-- AlterTable
+ALTER TABLE "pets" ADD COLUMN "photo_key" VARCHAR(200);
 
 -- CreateTable
 CREATE TABLE "pending_r2_deletions" (
