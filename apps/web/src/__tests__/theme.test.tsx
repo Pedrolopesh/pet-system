@@ -76,11 +76,20 @@ describe("menu por tipo de negócio", () => {
     expect(m.creche).toBe(true);
     if (!m.creche) return;
     expect(m.top.map((i) => i.label)).toEqual([
-      "Painel", "Agenda", "Vendas", "Clientes e pets", "Relatórios",
+      "Painel", "Agenda", "Clientes e pets", "Vendas",
     ]);
     const grupos = Object.fromEntries(m.groups.map((g) => [g.title, g.items.map((i) => i.label)]));
-    expect(grupos["Administração"]).toEqual(["Equipe", "Produtos e serviços", "Atendimento", "Marketing", "Configurações"]);
-    expect(grupos["Creche"]).toEqual(["Diário"]);
+    expect(grupos["Loja"]).toEqual(["Equipe", "Produtos e serviços", "Atendimento"]);
+    expect(grupos["Divulgação e conta"]).toEqual(["Marketing", "Configurações"]);
+    expect(grupos["Creche"]).toEqual(["Diário", "Relatórios"]);
+  });
+
+  it("com o grupo da área aberto, nunca passa de 7 links à vista (PET-17, revisão)", () => {
+    for (const types of [["creche"], ["petshop"], ["clinica"], ["creche", "petshop", "clinica"]]) {
+      const m = menuFor(types, everything);
+      const maior = Math.max(...m.groups.map((g) => g.items.length));
+      expect(m.top.length + maior).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
+    }
   });
 
   it("no máximo 7 itens à vista, com todos os grupos fechados", () => {
@@ -89,11 +98,11 @@ describe("menu por tipo de negócio", () => {
     expect(m.top.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
   });
 
-  it("sem permissão de Relatórios o topo fica com 6 itens, ainda dentro do limite", () => {
+  it("sem permissão de Relatórios o item sai do menu, ainda dentro do limite", () => {
     const semRelatorio = (p: keyof typeof PERMISSIONS) => p !== "manageShop";
     const m = menuFor(["creche"], semRelatorio);
     if (!m.creche) throw new Error("esperava o menu da creche");
-    expect(m.top.map((i) => i.label)).not.toContain("Relatórios");
+    expect(m.groups.flatMap((g) => g.items.map((i) => i.label))).not.toContain("Relatórios");
     expect(m.top.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
   });
 
@@ -108,22 +117,20 @@ describe("menu por tipo de negócio", () => {
     }
   });
 
-  it("só pet shop: no máximo 7 itens à vista e o resto no grupo Gestão", () => {
+  it("só pet shop: três itens à vista e o resto em grupos de até quatro", () => {
     const m = menuFor(["petshop"], everything);
     expect(m.creche).toBe(false);
-    expect(m.top.map((i) => i.label)).toEqual(["Painel", "Agenda", "Diário", "Vender", "Clientes e pets"]);
-    expect(m.top.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
-    expect(m.groups.map((g) => g.title)).toEqual(["Gestão"]);
-    expect(m.groups[0]?.items.map((i) => i.label)).toEqual([
-      "Vendas", "Produtos e serviços", "Equipe", "Marketing", "Atendimento", "Relatórios", "Configurações",
+    expect(m.top.map((i) => i.label)).toEqual(["Painel", "Agenda", "Vender"]);
+    expect(m.groups.map((g) => g.title)).toEqual(["Pets", "Loja", "Gestão"]);
+    expect(m.groups[2]?.items.map((i) => i.label)).toEqual([
+      "Equipe", "Atendimento", "Marketing", "Configurações",
     ]);
   });
 
-  it("só clínica: a Clínica fica à vista e o menu segue com as 13 páginas", () => {
+  it("só clínica: a Clínica fica no grupo Pets e o menu segue com as 13 páginas", () => {
     const m = menuFor(["clinica"], everything);
     expect(m.creche).toBe(false);
-    expect(m.top.map((i) => i.label)).toContain("Clínica");
-    expect(m.top.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
+    expect(m.groups.flatMap((g) => g.items.map((i) => i.label))).toContain("Clínica");
     expect(m.top.length + m.groups.reduce((n, g) => n + g.items.length, 0)).toBe(13);
   });
 
