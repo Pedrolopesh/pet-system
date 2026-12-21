@@ -75,6 +75,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `PUT` | `/clients/:id` | `clientInputSchema` | `Client` |
 | `GET` | `/clients/:id/support-count` | nenhuma entrada | `ClientSupportCount` |
 | `DELETE` | `/clients/:id` | `clientRemoveQuerySchema` | `void` |
+| `PUT` | `/pets/:petId/photo` | multipart, campo `file` (JPEG, PNG ou WebP, até 5 MB) | `Pet` |
 | `GET` | `/employees` | nenhuma entrada | `Employee[]` |
 | `POST` | `/employees` | `employeeInputSchema` | `Employee` |
 | `PUT` | `/employees/:id` | `employeeInputSchema` | `Employee` |
@@ -195,6 +196,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `GET` | `/tutor/calendar` | nenhuma entrada | `CalendarItem[]` |
 | `POST` | `/tutor/profile` | `tutorProfileSchema` | `TutorSession` |
 | `POST` | `/tutor/pets` | `tutorPetSchema` | `TutorMe` |
+| `PUT` | `/tutor/pets/:petId/photo` | multipart, campo `file` (JPEG, PNG ou WebP, até 5 MB) | `TutorMe` |
 | `POST` | `/tutor/appointments` | `tutorBookingSchema` | `TutorMe` |
 | `POST` | `/tutor/appointments/:id/cancel` | nenhuma entrada | `TutorMe` |
 

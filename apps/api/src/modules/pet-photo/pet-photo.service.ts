@@ -4,9 +4,9 @@ import { ERROR_CODES, type Pet } from '@petsystem/contracts';
 import { AppError } from '../../common/app-error.js';
 import { notFound } from '../../common/not-found.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { PrivateStorage } from './private-storage.js';
-import { invalidPhoto } from './pet-photo-upload.interceptor.js';
 import { PetPhotoError, processPetPhoto } from './pet-photo.js';
+import { invalidPhoto } from './pet-photo-upload.interceptor.js';
+import { PrivateStorage } from './private-storage.js';
 
 const unavailable = (): AppError =>
   new AppError(

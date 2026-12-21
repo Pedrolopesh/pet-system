@@ -65,6 +65,27 @@ describe('loadEnv', () => {
     });
   });
 
+  describe('bucket privado de pets (PET-35)', () => {
+    const account = {
+      R2_ENDPOINT: 'https://conta.r2.cloudflarestorage.com',
+      R2_BUCKET: 'marcas',
+      R2_ACCESS_KEY_ID: 'id-falso', // scan-allow: fake
+      R2_SECRET_ACCESS_KEY: 'chave-falsa', // scan-allow: fake
+      R2_PUBLIC_URL: 'https://img.exemplo.com',
+    };
+    it('é opcional', () => {
+      expect(loadEnv(base).R2_PRIVATE_BUCKET).toBeUndefined();
+    });
+    it('vale com as chaves da conta', () => {
+      expect(loadEnv({ ...base, ...account, R2_PRIVATE_BUCKET: 'privado' }).R2_PRIVATE_BUCKET).toBe(
+        'privado',
+      );
+    });
+    it('recusa o bucket sem as chaves da conta', () => {
+      expect(() => loadEnv({ ...base, R2_PRIVATE_BUCKET: 'privado' })).toThrow(/R2_ENDPOINT/);
+    });
+  });
+
   describe('agente de atendimento (PET-14)', () => {
     it('é opcional: sem chave, o agente é pulado (acuse e fila)', () => {
       const env = loadEnv(base);
