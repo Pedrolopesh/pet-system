@@ -4383,7 +4383,7 @@ button.nav-title[aria-expanded="true"] svg {
    também mede 44 px de altura; só a área de toque cresce. O menu tem rótulos em uma linha. */
 .shell nav .item,
 .shell button.nav-title {
-  min-height: 40px;
+  min-height: 44px;
 }
 .shell nav .item span {
   white-space: nowrap;
