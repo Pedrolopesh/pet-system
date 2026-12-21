@@ -133,7 +133,7 @@ export function AgendaBoard() {
           <button className="icon-btn" aria-label="Anterior" onClick={() => setDay(addDays(day, view === "dia" ? -1 : -7))}><Icon name="left" /></button>
           <button className="btn sm ghost" onClick={() => setDay(toDay(new Date()))}>Hoje</button>
           <button className="icon-btn" aria-label="Próximo" onClick={() => setDay(addDays(day, view === "dia" ? 1 : 7))}><Icon name="right" /></button>
-          <h2>{view === "dia" ? longDay(day) : `Semana de ${shortDay(from)}`}</h2>
+          <h2>{view === "dia" ? <><span className="hide-sm">{longDay(day)}</span><span className="show-sm">{shortDay(day)}</span></> : `Semana de ${shortDay(from)}`}</h2>
         </div>
         <div className="segmented" role="group" aria-label="Visualização">
           <button aria-pressed={view === "dia"} onClick={() => setView("dia")}>Dia</button>

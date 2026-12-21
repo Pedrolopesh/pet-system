@@ -28,9 +28,20 @@ export function DiaryBoard() {
   const [toDelete, setToDelete] = useState<DiaryPost | null>(null);
   const [toUntag, setToUntag] = useState<{ post: DiaryPost; pet: { id: string; name: string } } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
 
   const load = useCallback(
-    () => diaryApi.list().then(setPosts, (e) => toast(friendly(e), "error")),
+    () =>
+      diaryApi.list().then(
+        (list) => {
+          setLoadError("");
+          setPosts(list);
+        },
+        (e) => {
+          setLoadError(friendly(e));
+          toast(friendly(e), "error");
+        },
+      ),
     [toast],
   );
   useEffect(() => {
@@ -90,7 +101,12 @@ export function DiaryBoard() {
         <p className="notice-inline" role="status">O envio de fotos e vídeos ainda não está ligado nesta creche. Fale com a We Tech.</p>
       )}
 
-      {!posts && <Skeletons count={3} height={160} />}
+      {!posts && loadError && (
+        <EmptyState icon="camera" title="Não deu para carregar o diário" text={loadError}>
+          <button className="btn sm" onClick={() => void load()}>Tentar de novo</button>
+        </EmptyState>
+      )}
+      {!posts && !loadError && <Skeletons count={3} height={160} />}
       {posts && groups.length === 0 && (
         <EmptyState icon="camera" title="Nenhum post ainda" text="Suba as fotos e vídeos do dia e marque os pets.">
           <button className="btn sm" onClick={() => setNewOpen(true)} disabled={settings?.available === false}>Novo post</button>

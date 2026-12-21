@@ -1584,6 +1584,20 @@ tr.off td {
   margin: -10px;
   box-sizing: content-box;
 }
+/* PET-107: lista de ocupação dos 7 dias; texto quebra em fronteira de palavra, sem reticências. */
+.dash .occupancy {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.dash .occupancy li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line, #e7e2ea);
+}
 .dash .card-foot {
   display: flex;
   justify-content: flex-end;
@@ -4401,5 +4415,30 @@ button.nav-title[aria-expanded="true"] svg {
 .equipe .icon-btn,
 .stack-page .icon-btn {
   min-width: 44px;
+  min-height: 44px;
+}
+
+/* PET-107 (revisão de UX): data curta no celular, rótulo do atendimento em uma linha e categorias do caixa quebrando em linhas em vez de rolar para o lado. */
+.show-sm {
+  display: none;
+}
+@media (max-width: 640px) {
+  .show-sm {
+    display: inline;
+  }
+}
+.appt strong {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.catalog .chips.scroll-x {
+  flex-wrap: wrap;
+  overflow: visible;
+  margin-inline: 0;
+  padding: 0;
+}
+.catalog .chip {
   min-height: 44px;
 }

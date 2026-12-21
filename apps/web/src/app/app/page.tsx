@@ -12,6 +12,7 @@ import { Avatar, EmptyState, Skeletons, StatCard } from "@/components/ui";
 import { agendaApi, clinicApi, noticesApi, notesApi, reportsApi } from "@/lib/api";
 import { brDate } from "@/lib/clinic";
 import { toDay } from "@/lib/dates";
+import { occupancyByDay, type OccupancyDay } from "@/lib/ocupacao";
 import { brl, kpiBrl, when } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
@@ -79,6 +80,32 @@ function TutorNoticeCard() {
   );
 }
 
+const WEEKDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "short" });
+
+/** PET-107: ocupação de hoje e dos próximos 6 dias, só com atendimentos da agenda. */
+function OccupancyCard({ days }: { days: OccupancyDay[] | null }) {
+  return (
+    <section className="card panel rise" style={{ ["--i" as string]: 2 }} aria-label="Ocupação dos próximos 7 dias">
+      <header><h3>Ocupação dos próximos 7 dias</h3></header>
+      {!days ? (
+        <Skeletons count={3} height={44} />
+      ) : (
+        <>
+          <ul className="occupancy">
+            {days.map((d, i) => (
+              <li key={d.day} data-day={d.day}>
+                <span>{i === 0 ? "Hoje" : `${WEEKDAY.format(new Date(`${d.day}T12:00:00`))}, ${brDate(d.day).slice(0, 5)}`}</span>
+                <strong className="num">{d.count} {d.count === 1 ? "atendimento" : "atendimentos"}</strong>
+              </li>
+            ))}
+          </ul>
+          <p className="muted small">Não contam atendimentos cancelados nem faltas.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
 export default function DashboardPage() {
   const { me } = useSession();
   const layout = useLayout();
@@ -94,6 +121,7 @@ export default function DashboardPage() {
   /** "Ver mais" do painel da creche: receita de 14 dias e aviso aos tutores (PET-55). */
   const [more, setMore] = useState(false);
   const [now] = useState(() => Date.now());
+  const [occupancy, setOccupancy] = useState<OccupancyDay[] | null>(null);
 
   useEffect(() => {
     Promise.all([reportsApi.dashboard(), notesApi.list(), agendaApi.list(toDay(new Date()))]).then(
@@ -105,6 +133,11 @@ export default function DashboardPage() {
       (e) => setError(friendly(e)),
     );
   }, []);
+  useEffect(() => {
+    if (!creche) return;
+    const from = toDay(new Date());
+    agendaApi.list(from, 7).then((items) => setOccupancy(occupancyByDay(items, from)), () => setOccupancy(null));
+  }, [creche]);
   useEffect(() => {
     if (!creche) return;
     clinicApi.due(30).then(setDue, () => setDue(null));
@@ -195,6 +228,7 @@ export default function DashboardPage() {
       </div>
 
       <div className="grid">
+        {creche && <OccupancyCard days={occupancy} />}
         <section className="card panel rise" style={{ ["--i" as string]: 2 }}>
           <header>
             <h3>Próximos atendimentos</h3>
