@@ -20,6 +20,7 @@ import type {
   ClientDetail,
   ClientInput,
   ClientSupportCount,
+  Pet,
   Dashboard,
   DiaryUntagResult,
   Financial,
@@ -167,6 +168,12 @@ export const clientsApi = {
   /** Conversas de atendimento da conta: a confirmação de exclusão mostra a contagem (PET-14). */
   supportCount: (id: string) =>
     request<ClientSupportCount>(`/clients/${encodeURIComponent(id)}/support-count`),
+  /** Envia ou troca a foto do pet (PET-35); devolve o pet com o link novo. */
+  petPhoto: (petId: string, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<Pet>(`/pets/${encodeURIComponent(petId)}/photo`, { method: "PUT", body });
+  },
   /** Com conversas no atendimento a API pede confirmação explícita (`confirm`). */
   remove: (id: string, confirm = false) =>
     request<void>(`/clients/${encodeURIComponent(id)}${confirm ? "?confirm=true" : ""}`, json("DELETE")),

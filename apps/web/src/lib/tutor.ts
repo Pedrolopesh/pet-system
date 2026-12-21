@@ -42,7 +42,7 @@ export const lastShop = {
 
 async function call<T>(path: string, init: RequestInit & { slug?: string } = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  if (init.body) headers.set("Content-Type", "application/json");
+  if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const token = init.slug ? tutorToken.get(init.slug) : null;
   if (token) headers.set("Authorization", `Bearer ${token}`);
   let res: Response;
@@ -80,6 +80,12 @@ export const tutorApi = {
   profile: (slug: string, body: TutorProfileInput) => call<TutorSession>("/tutor/profile", { ...post(body), slug }),
   addPet: (slug: string, body: { name: string; species: "cao" | "gato" | "outro"; breed: string }) =>
     call<TutorMe>("/tutor/pets", { ...post(body), slug }),
+  /** Envia ou troca a foto de um pet do tutor (PET-35). */
+  petPhoto: (slug: string, petId: string, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return call<TutorMe>(`/tutor/pets/${petId}/photo`, { method: "PUT", body, slug });
+  },
   book: (slug: string, body: TutorBookingInput) => call<TutorMe>("/tutor/appointments", { ...post(body), slug }),
   cancel: (slug: string, id: string) => call<TutorMe>(`/tutor/appointments/${id}/cancel`, { ...post(), slug }),
   /** "Fale com a creche" (PET-14): a conversa do tutor com a creche, no canal do portal. */

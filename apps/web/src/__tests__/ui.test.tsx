@@ -42,7 +42,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
 }));
 
-const pet = (id: string, name: string, species: "cao" | "gato" | "outro" = "cao") => ({ id, name, species, breed: "" });
+const pet = (id: string, name: string, species: "cao" | "gato" | "outro" = "cao") => ({ id, name, species, breed: "", photoUrl: null });
 const client = (id: string, name: string, pets: Client["pets"]): Client => ({
   id,
   name,
