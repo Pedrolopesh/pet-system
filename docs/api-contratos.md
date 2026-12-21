@@ -34,6 +34,9 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `DELETE` | `/account/invites/:id` | nenhuma entrada | `void` |
 | `PATCH` | `/account/members/:id` | `memberRoleSchema` | `void` |
 | `DELETE` | `/account/members/:id` | nenhuma entrada | `void` |
+| `GET` | `/account/permissions` | nenhuma entrada | `PermissionGrant[]` |
+| `POST` | `/account/permissions` | `permissionGrantCreateSchema` | `PermissionGrant` |
+| `DELETE` | `/account/permissions/:id` | nenhuma entrada | `void` |
 | `PATCH` | `/account/brand/color` | `brandColorInputSchema` | `Shop` |
 | `POST` | `/account/brand/:kind` | multipart (campo `file`); `:kind` por `brandImageKindSchema` | `Shop` |
 | `DELETE` | `/account/brand/:kind` | nenhuma entrada (`:kind` por `brandImageKindSchema`) | `Shop` |
