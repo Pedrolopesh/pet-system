@@ -1584,6 +1584,20 @@ tr.off td {
   margin: -10px;
   box-sizing: content-box;
 }
+/* PET-107: lista de ocupação dos 7 dias; texto quebra em fronteira de palavra, sem reticências. */
+.dash .occupancy {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.dash .occupancy li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line, #e7e2ea);
+}
 .dash .card-foot {
   display: flex;
   justify-content: flex-end;
