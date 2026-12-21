@@ -20,7 +20,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/api")>()),
-  accountApi: { get: () => Promise.resolve({ shop: me.shop, members: [], invites: [], usage: { users: 1, professionals: 0 } } satisfies Account) },
+  accountApi: { get: () => Promise.resolve({ shop: me.shop, members: [], invites: [], usage: { users: 1, professionals: 0 } } satisfies Account), rules: () => Promise.resolve({ daycareSlots: 20, boardingSlots: 15, vanSeats: 10, overbookPercent: 110 }) },
 }));
 
 import SettingsPage from "@/app/app/configuracoes/page";

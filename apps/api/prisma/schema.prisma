@@ -199,6 +199,7 @@ model Shop {
   vaccinations         Vaccination[]
   tutorCodes           TutorLoginCode[]
   capacityExceptions   CapacityException[]
+  rules                ShopRules?
   notices              ShopNotice[]
   notificationItems    NotificationItem[]
   notificationEvents   NotificationEvent[]
@@ -507,6 +508,21 @@ model CapacityException {
 
   @@unique([shopId, day])
   @@map("capacity_exceptions")
+}
+
+/// Regras da creche (PET-41): vagas por linha e teto de encaixe. Uma linha por loja; sem linha valem os padrões do contrato
+model ShopRules {
+  shopId          String   @id @map("shop_id") @db.Uuid
+  daycareSlots    Int      @map("daycare_slots")
+  boardingSlots   Int      @map("boarding_slots")
+  vanSeats        Int      @map("van_seats")
+  overbookPercent Int      @map("overbook_percent")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@map("shop_rules")
 }
 
 /// Convite para entrar na equipe da loja. Só o hash do token fica salvo; vale uma vez.
