@@ -1,6 +1,6 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { can, ERROR_CODES, type PERMISSIONS, type UserRole } from '@petsystem/contracts';
+import { can, ERROR_CODES, isGrantable, type PERMISSIONS, type UserRole } from '@petsystem/contracts';
 import type { Request } from 'express';
 
 import { TokensService } from '../modules/auth/tokens.service.js';
@@ -75,9 +75,21 @@ export class JwtAuthGuard implements CanActivate {
       PERMISSION_KEY,
       [context.getHandler(), context.getClass()],
     );
-    if (action && !can(user.role, action)) {
+    // Vale papel OU liberação por pessoa. A liberação é lida do banco a cada requisição, então
+    // tirar a liberação vale na hora.
+    if (action && !can(user.role, action) && !(await this.isGranted(user.id, action))) {
       throw new AppError(403, ERROR_CODES.FORBIDDEN, 'Seu perfil não tem permissão para isso');
     }
     return true;
+  }
+
+  /** Só os itens da lista GRANTABLE_PERMISSIONS podem ser liberados por pessoa. */
+  private async isGranted(userId: string, action: string): Promise<boolean> {
+    if (!isGrantable(action)) return false;
+    const grant = await this.prisma.userPermission.findUnique({
+      where: { userId_permission: { userId, permission: action } },
+      select: { id: true },
+    });
+    return grant !== null;
   }
 }

@@ -6,6 +6,9 @@ import {
   type BookingSettings,
   ERROR_CODES,
   type InviteLink,
+  isGrantable,
+  type PermissionGrant,
+  type PermissionGrantCreate,
   type Shop,
   type ShopSettings,
   type UserRole,
@@ -25,6 +28,20 @@ const INVITE_DAYS = 7;
 
 const demoReadOnly = (): AppError =>
   new AppError(403, ERROR_CODES.DEMO_READ_ONLY, 'Na loja de demonstração isso fica desligado');
+
+const toGrant = (r: {
+  id: string;
+  userId: string;
+  permission: string;
+  createdAt: Date;
+  user: { name: string };
+}): PermissionGrant => ({
+  id: r.id,
+  userId: r.userId,
+  userName: r.user.name,
+  permission: r.permission as PermissionGrant['permission'],
+  createdAt: r.createdAt.toISOString(),
+});
 
 @Injectable()
 export class AccountService {
@@ -147,6 +164,47 @@ export class AccountService {
   }
 
   /** Remove a pessoa da loja e encerra as sessões dela. O dono não pode ser removido. */
+  async listPermissions(shopId: string): Promise<PermissionGrant[]> {
+    const rows = await this.prisma.userPermission.findMany({
+      where: { shopId },
+      select: { id: true, userId: true, permission: true, createdAt: true, user: { select: { name: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+    return rows.flatMap((r) => (isGrantable(r.permission) ? [toGrant(r)] : []));
+  }
+
+  /** Libera um item para um membro da loja. Repetir não duplica; liberar para o dono é recusado. */
+  async grantPermission(p: Principal, input: PermissionGrantCreate): Promise<PermissionGrant> {
+    if (p.isDemo) throw demoReadOnly();
+    const member = await this.prisma.user.findFirst({
+      where: { id: input.userId, shopId: p.shopId },
+      select: { id: true, role: true },
+    });
+    if (!member) throw notFound('Pessoa');
+    if (member.role === 'dono') {
+      throw new AppError(
+        400,
+        ERROR_CODES.VALIDATION_ERROR,
+        'O dono já pode tudo; não precisa de liberação',
+      );
+    }
+    const row = await this.prisma.userPermission.upsert({
+      where: { userId_permission: { userId: member.id, permission: input.permission } },
+      create: { shopId: p.shopId, userId: member.id, permission: input.permission },
+      update: {},
+      select: { id: true, userId: true, permission: true, createdAt: true, user: { select: { name: true } } },
+    });
+    return toGrant(row);
+  }
+
+  async revokePermission(p: Principal, id: string): Promise<void> {
+    if (p.isDemo) throw demoReadOnly();
+    const { count } = await this.prisma.userPermission.deleteMany({
+      where: { id, shopId: p.shopId },
+    });
+    if (count === 0) throw notFound('Liberação');
+  }
+
   async removeMember(p: Principal, userId: string): Promise<void> {
     const member = await this.prisma.user.findFirst({ where: { id: userId, shopId: p.shopId } });
     if (!member) throw notFound('Pessoa');

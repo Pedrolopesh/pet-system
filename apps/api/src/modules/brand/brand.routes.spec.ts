@@ -70,6 +70,14 @@ class FakePrisma {
       );
     },
   };
+  /** Quem tem editBrand liberado por pessoa (PET-22). */
+  granted = new Set<string>();
+  userPermission = {
+    findUnique: ({ where }: { where: { userId_permission: { userId: string } } }) =>
+      Promise.resolve(
+        this.granted.has(where.userId_permission.userId) ? { id: 'grant' } : null,
+      ),
+  };
   shop = {
     findUniqueOrThrow: () => Promise.resolve({ ...this.shop_ }),
     update: ({ data }: { data: Partial<ShopRow> }) => {
@@ -113,6 +121,7 @@ beforeEach(() => {
   storage.reset();
   prisma.shop_ = blankShop();
   prisma.writes = 0;
+  prisma.granted.clear();
   vi.restoreAllMocks();
 });
 
@@ -305,6 +314,19 @@ describe('permissão editBrand', () => {
       expect(prisma.writes).toBe(0);
     },
   );
+
+  it('pessoa liberada passa; quem não foi liberado segue com 403; tirar a liberação vale já', async () => {
+    const color = (role: UserRole) =>
+      http()
+        .patch('/v1/account/brand/color')
+        .set(...as(role))
+        .send({ brandColor: '#047857' });
+    prisma.granted.add(USERS.atendente);
+    await color('atendente').expect(200);
+    await color('gerente').expect(403);
+    prisma.granted.delete(USERS.atendente);
+    await color('atendente').expect(403);
+  });
 
   it('sem login, 401', async () => {
     await http().patch('/v1/account/brand/color').send({ brandColor: '#047857' }).expect(401);

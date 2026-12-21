@@ -75,6 +75,33 @@ export const PERMISSIONS = {
 export const can = (role: UserRole, action: keyof typeof PERMISSIONS): boolean =>
   (PERMISSIONS[action] as readonly UserRole[]).includes(role);
 
+/**
+ * Ações que o dono pode liberar para uma pessoa específica (além do papel). Na V1 só a marca.
+ * Somar um item novo é só incluir a chave aqui e conferir na rota; a tabela guarda texto.
+ */
+export const GRANTABLE_PERMISSIONS = ['editBrand'] as const;
+export const grantablePermissionSchema = z.enum(GRANTABLE_PERMISSIONS);
+export type GrantablePermission = z.infer<typeof grantablePermissionSchema>;
+
+export const isGrantable = (action: string): action is GrantablePermission =>
+  (GRANTABLE_PERMISSIONS as readonly string[]).includes(action);
+
+/** Liberação de um item para uma pessoa (POST /account/permissions). */
+export const permissionGrantCreateSchema = z.object({
+  userId: z.uuid(),
+  permission: grantablePermissionSchema,
+});
+export type PermissionGrantCreate = z.infer<typeof permissionGrantCreateSchema>;
+
+/** Liberação gravada (GET e POST /account/permissions). */
+export type PermissionGrant = {
+  id: string;
+  userId: string;
+  userName: string;
+  permission: GrantablePermission;
+  createdAt: string;
+};
+
 const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'horário HH:MM');
 
 export const shopSettingsSchema = z

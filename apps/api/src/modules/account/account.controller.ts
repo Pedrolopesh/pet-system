@@ -16,6 +16,8 @@ import {
   inviteCreateSchema,
   type InviteLink,
   memberRoleSchema,
+  type PermissionGrant,
+  permissionGrantCreateSchema,
   planChangeSchema,
   type Shop,
   shopSettingsSchema,
@@ -93,6 +95,33 @@ export class AccountController {
     @Body(new ZodValidationPipe(memberRoleSchema)) body: z.infer<typeof memberRoleSchema>,
   ): Promise<void> {
     return this.account.changeRole(p, id, body.role);
+  }
+
+  @Get('permissions')
+  @RequiresPermission('manageAccount')
+  listPermissions(@CurrentPrincipal() p: Principal): Promise<PermissionGrant[]> {
+    return this.account.listPermissions(p.shopId);
+  }
+
+  @Post('permissions')
+  @HttpCode(200)
+  @RequiresPermission('manageAccount')
+  grantPermission(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(permissionGrantCreateSchema))
+    body: z.infer<typeof permissionGrantCreateSchema>,
+  ): Promise<PermissionGrant> {
+    return this.account.grantPermission(p, body);
+  }
+
+  @Delete('permissions/:id')
+  @HttpCode(204)
+  @RequiresPermission('manageAccount')
+  revokePermission(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    return this.account.revokePermission(p, id);
   }
 
   @Delete('members/:id')

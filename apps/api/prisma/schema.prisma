@@ -185,27 +185,28 @@ model Shop {
   transportSeats     Int?           @map("transport_seats")
   createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
 
-  users               User[]
-  products            Product[]
-  clients             Client[]
-  employees           Employee[]
-  sales               Sale[]
-  notes               Note[]
-  movements           StockMovement[]
-  appointments        Appointment[]
-  invites             Invite[]
-  records             MedicalRecord[]
-  vaccinations        Vaccination[]
-  tutorCodes          TutorLoginCode[]
-  capacityExceptions  CapacityException[]
-  notices             ShopNotice[]
-  notificationItems   NotificationItem[]
-  notificationEvents  NotificationEvent[]
-  notificationOutbox  NotificationOutbox[]
+  users                User[]
+  products             Product[]
+  clients              Client[]
+  employees            Employee[]
+  sales                Sale[]
+  notes                Note[]
+  movements            StockMovement[]
+  appointments         Appointment[]
+  invites              Invite[]
+  userPermissions      UserPermission[]
+  records              MedicalRecord[]
+  vaccinations         Vaccination[]
+  tutorCodes           TutorLoginCode[]
+  capacityExceptions   CapacityException[]
+  notices              ShopNotice[]
+  notificationItems    NotificationItem[]
+  notificationEvents   NotificationEvent[]
+  notificationOutbox   NotificationOutbox[]
   marketingPosts       MarketingPost[]
   diaryPosts           DiaryPost[]
-  diaryPostPets         DiaryPostPet[]
-  calendarItems         CalendarItem[]
+  diaryPostPets        DiaryPostPet[]
+  calendarItems        CalendarItem[]
   mediaSettings        ShopMediaSettings?
   instagramConnection  InstagramConnection?
   instagramImports     InstagramImport[]
@@ -234,8 +235,26 @@ model User {
   diaryDeleted       DiaryPost[]       @relation("DiaryDeletedBy")
   instagramMarked    InstagramImport[] @relation("InstagramMarkedBy")
   instagramDismissed InstagramImport[] @relation("InstagramDismissedBy")
+  permissions        UserPermission[]
 
   @@map("users")
+}
+
+/// Liberação por pessoa: o dono libera um item (ex.: editBrand) para um membro da loja, além do papel.
+/// A chave é texto validada contra GRANTABLE_PERMISSIONS no código, para crescer sem migration.
+model UserPermission {
+  id         String   @id @default(uuid()) @db.Uuid
+  shopId     String   @map("shop_id") @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  permission String   @db.VarChar(40)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permission])
+  @@index([shopId])
+  @@map("user_permissions")
 }
 
 /// Refresh token rotativo: só o hash fica salvo. Reusar um token já trocado derruba a família inteira.
@@ -320,11 +339,11 @@ model Client {
   notes     String   @default("") @db.VarChar(500)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  shop              Shop               @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  pets              Pet[]
-  sales             Sale[]
-  appointments      Appointment[]
-  notificationItems NotificationItem[]
+  shop                 Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  pets                 Pet[]
+  sales                Sale[]
+  appointments         Appointment[]
+  notificationItems    NotificationItem[]
   supportConversations SupportConversation[]
 
   @@index([shopId, name])
@@ -676,28 +695,28 @@ model NotificationOutbox {
 /// Post de marketing montado pela creche (PET-16). O banco guarda só a URL da arte e da foto;
 /// os arquivos ficam no bucket de mídia. Nada é publicado pelo sistema: exportar ou agendar.
 model MarketingPost {
-  id           String              @id @default(uuid()) @db.Uuid
-  shopId       String              @map("shop_id") @db.Uuid
-  type         MarketingPostType
-  status       MarketingPostStatus @default(rascunho)
+  id          String              @id @default(uuid()) @db.Uuid
+  shopId      String              @map("shop_id") @db.Uuid
+  type        MarketingPostType
+  status      MarketingPostStatus @default(rascunho)
   /// Título da arte (do modelo, editável)
-  headline     String              @db.VarChar(60)
+  headline    String              @db.VarChar(60)
   /// Linha de apoio da arte (do modelo, editável)
-  text         String              @default("") @db.VarChar(300)
+  text        String              @default("") @db.VarChar(300)
   /// Legenda do Instagram (editável)
-  caption      String              @default("") @db.VarChar(2200)
+  caption     String              @default("") @db.VarChar(2200)
   /// Lembrete de consentimento de imagem, editável pela creche
-  consentNote  String              @db.VarChar(300)
+  consentNote String              @db.VarChar(300)
   /// URL pública da foto no bucket (null quando o post foi montado sem foto)
-  photoUrl     String?             @map("photo_url") @db.VarChar(500)
+  photoUrl    String?             @map("photo_url") @db.VarChar(500)
   /// URL pública da arte gerada no bucket (null até a primeira montagem/exportação)
-  artUrl       String?             @map("art_url") @db.VarChar(500)
+  artUrl      String?             @map("art_url") @db.VarChar(500)
   /// Hora confirmada pelo dono ou gerente (só com status agendado)
-  scheduledAt  DateTime?           @map("scheduled_at") @db.Timestamptz
+  scheduledAt DateTime?           @map("scheduled_at") @db.Timestamptz
   /// Quando a creche marcou como publicado no Instagram
-  publishedAt  DateTime?           @map("published_at") @db.Timestamptz
-  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt    DateTime            @updatedAt @map("updated_at") @db.Timestamptz
+  publishedAt DateTime?           @map("published_at") @db.Timestamptz
+  createdAt   DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime            @updatedAt @map("updated_at") @db.Timestamptz
 
   shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
@@ -931,17 +950,17 @@ model InstagramImportMedia {
 /// Conversa do atendimento ("Fale com a creche") entre a loja e um tutor do portal.
 /// Uma conversa por tutor e canal; apaga junto com a loja e com a conta do tutor.
 model SupportConversation {
-  id        String  @id @default(uuid()) @db.Uuid
-  shopId    String  @map("shop_id") @db.Uuid
+  id            String         @id @default(uuid()) @db.Uuid
+  shopId        String         @map("shop_id") @db.Uuid
   /// Cliente do tutor quando ele tem cadastro; senão, a conversa fica pelo e-mail do token.
-  clientId  String? @map("client_id") @db.Uuid
-  tutorEmail String @map("tutor_email") @db.VarChar(254)
-  canal     SupportChannel @default(portal)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
-  lastMessageAt DateTime @map("last_message_at") @db.Timestamptz
+  clientId      String?        @map("client_id") @db.Uuid
+  tutorEmail    String         @map("tutor_email") @db.VarChar(254)
+  canal         SupportChannel @default(portal)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  lastMessageAt DateTime       @map("last_message_at") @db.Timestamptz
 
-  shop     Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  client   Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  shop     Shop             @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client   Client?          @relation(fields: [clientId], references: [id], onDelete: Cascade)
   messages SupportMessage[]
 
   @@unique([shopId, tutorEmail, canal])
@@ -959,10 +978,10 @@ model SupportMessage {
   kind           SupportKind   @default(mensagem)
   body           String        @db.VarChar(2000)
   needsReply     Boolean       @default(false) @map("needs_reply")
-  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
   /// Ordem fixa da conversa: `created_at` pode empatar (mesmo milissegundo ou relógio parado nos
   /// testes) e a ordem só por data podia deixar a resposta antes da pergunta.
-  seq            Int            @default(autoincrement())
+  seq            Int           @default(autoincrement())
 
   conversation SupportConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   shop         Shop                @relation(fields: [shopId], references: [id], onDelete: Cascade)
