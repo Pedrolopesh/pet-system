@@ -29,22 +29,22 @@ afterEach(() => {
 
 describe("menu lateral", () => {
   // PET-94 (revisão de experiência): cinco itens diretos; Equipe e Produtos e serviços vão para o grupo.
-  const A_VISTA = ["Painel", "Agenda", "Vendas", "Clientes e pets", "Relatórios"];
+  const A_VISTA = ["Painel", "Agenda", "Clientes e pets", "Vendas"];
 
-  it("creche: cinco itens à vista e o resto em grupos fechados (PET-94)", () => {
+  it("creche: quatro itens à vista e o resto em grupos fechados (PET-94)", () => {
     types = ["creche", "petshop"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     expect(container.querySelector(".shell.creche")).not.toBeNull();
     const nav = within(container.querySelector("nav")!);
     for (const l of A_VISTA) expect(nav.getByRole("link", { name: l })).toBeTruthy();
-    // no máximo 7 linhas à vista com todos os grupos fechados (5 links + 2 títulos de grupo)
-    expect(nav.getAllByRole("link")).toHaveLength(5);
+    // no máximo 7 linhas à vista com todos os grupos fechados (4 links + 3 títulos de grupo)
+    expect(nav.getAllByRole("link")).toHaveLength(4);
     // Vender, Clínica e as pílulas "em breve" saíram do menu
     for (const l of ["Vender", "Clínica", "em breve", "Serviços e preços", "Pacotes", "Vagas", "Vacinas", "Marca", "Permissões"]) {
       expect(nav.queryByText(new RegExp(l))).toBeNull();
     }
-    // Configurações fica no grupo Administração, fechado por padrão
-    const admin = nav.getByRole("group", { name: "Administração" });
+    // Configurações fica no grupo Divulgação e conta, fechado por padrão
+    const admin = nav.getByRole("group", { name: "Divulgação e conta" });
     expect(within(admin).queryByText("Configurações")).toBeNull();
     expect(nav.getByRole("group", { name: "Creche" })).toBeTruthy();
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("#c9a227");
@@ -62,7 +62,7 @@ describe("menu lateral", () => {
     types = ["creche"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const nav = within(container.querySelector("nav")!);
-    const toggle = within(nav.getByRole("group", { name: "Administração" })).getByRole("button", { name: /Administração/ });
+    const toggle = within(nav.getByRole("group", { name: "Divulgação e conta" })).getByRole("button", { name: /Divulgação e conta/ });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -98,7 +98,7 @@ describe("menu lateral", () => {
     expect(container.querySelector(".shell.creche")).toBeNull();
     // sete ou menos à vista; o resto no grupo Gestão (revisão de experiência do PET-100).
     expect(container.querySelectorAll("nav a.item").length).toBeLessThanOrEqual(7);
-    expect(container.querySelector("nav button.nav-title")?.textContent).toBe("Gestão");
+    expect(container.querySelector("nav button.nav-title")?.textContent).toBe("Pets");
     expect(screen.queryByText("Outras áreas")).toBeNull();
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("");
   });

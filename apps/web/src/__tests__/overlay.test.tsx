@@ -82,15 +82,15 @@ describe("painel sobre a tela (PET-85)", () => {
     expect(rotulos(doPainel)).toEqual(rotulos(doLado));
   });
 
-  it("com os grupos fechados aparecem 5 itens à vista, todos os rótulos em uma linha e sem rolagem", () => {
+  it("com os grupos fechados aparecem 4 itens à vista, todos os rótulos em uma linha e sem rolagem", () => {
     setViewport(false);
     render(<AppShell>conteúdo</AppShell>);
     fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
     const painel = screen.getByRole("dialog", { name: "Menu" });
-    // a régua é a do PET-94 (revisão de experiência): 5 itens diretos + 2 títulos de grupo,
+    // a régua é a do PET-94 (revisão de experiência): 4 itens diretos + 3 títulos de grupo,
     // 44 px cada, que cabem sem rolagem de 320 px de largura em diante
-    expect(within(painel).getAllByRole("link")).toHaveLength(5);
-    expect(within(painel).getAllByRole("group")).toHaveLength(2);
+    expect(within(painel).getAllByRole("link")).toHaveLength(4);
+    expect(within(painel).getAllByRole("group")).toHaveLength(3);
     const css = readCss("components.css");
     // rótulo em uma linha só, sem quebrar nem cortar
     expect(css).toMatch(/\.overlay-body \.item span \{\s*white-space: nowrap;\s*\}/);

@@ -31,6 +31,8 @@ import type {
   LoginInput,
   MarketingList,
   MarketingPhotoPolicy,
+  MarketingTips,
+  TipSegment,
   MarketingPost,
   MarketingPostCreateInput,
   MarketingPostUpdate,
@@ -225,6 +227,9 @@ export const marketingApi = {
   schedule: (id: string, preview: string, scheduledAt: string) =>
     request<MarketingPost>(`/marketing/posts/${id}/schedule`, json("POST", { preview, scheduledAt })),
   photoPolicy: () => request<MarketingPhotoPolicy>("/marketing/posts/photo-policy"),
+  /** Dica da semana (só dono e gerente); a API responde 403 para atendente. */
+  tips: (segment?: TipSegment) =>
+    request<MarketingTips>(`/marketing/dicas${segment ? `?segmento=${segment}` : ""}`),
 };
 
 const decodeBase64 = (value: string): string => {

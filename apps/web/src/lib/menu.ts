@@ -15,7 +15,7 @@ export const NAV: NavItem[] = [
   { href: "/app/clientes/", label: "Clientes e pets", icon: "paw" },
   { href: "/app/produtos/", label: "Produtos e serviços", icon: "box" },
   { href: "/app/equipe/", label: "Equipe", icon: "badge" },
-  { href: "/app/marketing/", label: "Marketing", icon: "sparkle" },
+  { href: "/app/marketing/", label: "Marketing", icon: "sparkle", needs: "publishMarketing" },
   { href: "/app/atendimento/", label: "Atendimento", icon: "chat", needs: "manageShop" },
   { href: "/app/relatorios/", label: "Relatórios", icon: "chart", needs: "manageShop" },
   { href: "/app/configuracoes/", label: "Configurações", icon: "settings" },
@@ -29,16 +29,13 @@ export const NAV: NavItem[] = [
  */
 /* PET-94 (revisão de experiência): no máximo sete linhas à vista com todos os grupos fechados;
    Equipe e Produtos e serviços vão para o grupo Administração, que abre na área em uso. */
-const CRECHE_TOP_HREFS = [
-  "/app/",
-  "/app/agenda/",
-  "/app/vendas/",
-  "/app/clientes/",
-  "/app/relatorios/",
-];
+/* PET-17 (revisão de experiência): com o grupo da área aberto, no máximo sete links à vista:
+   quatro no topo e grupos de até três itens. */
+const CRECHE_TOP_HREFS = ["/app/", "/app/agenda/", "/app/clientes/", "/app/vendas/"];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  { title: "Creche", hrefs: ["/app/diario/"] },
-  { title: "Administração", hrefs: ["/app/equipe/", "/app/produtos/", "/app/atendimento/", "/app/marketing/", "/app/configuracoes/"] },
+  { title: "Creche", hrefs: ["/app/diario/", "/app/relatorios/"] },
+  { title: "Loja", hrefs: ["/app/equipe/", "/app/produtos/", "/app/atendimento/"] },
+  { title: "Divulgação e conta", hrefs: ["/app/marketing/", "/app/configuracoes/"] },
 ];
 /** Limite do critério: itens à vista com todos os grupos fechados. */
 export const CRECHE_MAX_VISIBLE = 7;
@@ -49,12 +46,11 @@ export type Menu = { creche: boolean; top: NavItem[]; groups: CrecheGroup[] };
 
 /* Revisão de experiência do PET-100: pet shop e clínica também ficam com no máximo sete itens à
    vista; o resto vai para o grupo Gestão, que abre na área em uso. */
-const PADRAO_TOP_HREFS = ["/app/", "/app/agenda/", "/app/diario/", "/app/clinica/", "/app/vender/", "/app/clientes/"];
+const PADRAO_TOP_HREFS = ["/app/", "/app/agenda/", "/app/vender/"];
 const PADRAO_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  {
-    title: "Gestão",
-    hrefs: ["/app/vendas/", "/app/produtos/", "/app/equipe/", "/app/marketing/", "/app/atendimento/", "/app/relatorios/", "/app/configuracoes/"],
-  },
+  { title: "Pets", hrefs: ["/app/clientes/", "/app/diario/", "/app/clinica/"] },
+  { title: "Loja", hrefs: ["/app/vendas/", "/app/produtos/", "/app/relatorios/"] },
+  { title: "Gestão", hrefs: ["/app/equipe/", "/app/atendimento/", "/app/marketing/", "/app/configuracoes/"] },
 ];
 
 /** Páginas atuais visíveis para este usuário, com as permissões e os tipos de negócio de hoje. */
