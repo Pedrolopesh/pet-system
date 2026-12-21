@@ -4377,6 +4377,49 @@ button.nav-title[aria-expanded="true"] svg {
   height: 20px;
 }
 
+/* PET-41: bloco "Configuração de regras": uma pergunta por cartão e o resumo embaixo; sem rolagem lateral em 390 e 1280 px. */
+.rules-form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.rules-questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+.rules-q {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.rules-q.changed {
+  background: var(--sun-soft);
+}
+.rules-q h4 {
+  font-size: 15px;
+}
+.rules-q .badge {
+  justify-self: start;
+}
+.rules-summary {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+.rules-summary ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+.rules-form .form-actions .btn {
+  min-height: 44px;
+}
+
 /* Revisão de experiência do PET-100: no painel, na equipe e nas telas de lista todo alvo de clique
    também mede 44 px de altura; só a área de toque cresce. O menu tem rótulos em uma linha. */
 .shell nav .item,

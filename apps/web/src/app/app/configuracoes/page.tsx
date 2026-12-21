@@ -5,6 +5,7 @@ import { BUSINESS_TYPES, brl, LABELS, PLAN_INFO, PLAN_LIMITS } from "@petsystem/
 import { BookingSettingsCard } from "@/components/app/BookingSettingsCard";
 import { BrandSettingsCard } from "@/components/app/BrandSettingsCard";
 import { InstagramSettingsCard } from "@/components/app/InstagramSettingsCard";
+import { RulesSettingsCard } from "@/components/app/RulesSettingsCard";
 import { PageHeader } from "@/components/app/PageHeader";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
@@ -17,7 +18,7 @@ import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 /** PET-94: os quatro grupos do acordeão, um aberto por vez; o hash #plano abre o plano. */
-type Group = "loja" | "agendamento" | "plano" | "pessoas" | "marca" | "instagram";
+type Group = "loja" | "agendamento" | "plano" | "pessoas" | "marca" | "regras" | "instagram";
 
 export default function SettingsPage() {
   const { me, can, reload } = useSession();
@@ -157,6 +158,14 @@ export default function SettingsPage() {
         open={open === "agendamento"}
         onToggle={() => setOpen("agendamento")}
       />
+
+      {manager && (
+        <RulesSettingsCard
+          canEdit={!me.shop.isDemo}
+          open={open === "regras"}
+          onToggle={() => setOpen("regras")}
+        />
+      )}
 
       {creche && instagram && (
         <InstagramSettingsCard

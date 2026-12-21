@@ -24,7 +24,7 @@ vi.mock("@/lib/session", () => ({
 }));
 vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
 vi.mock("@/lib/api", () => ({
-  accountApi: { get: vi.fn(async () => ACCOUNT), updateShop: vi.fn(), changePlan: vi.fn(), invite: vi.fn(), changeRole: vi.fn(), removeMember: vi.fn(), revokeInvite: vi.fn(), updateBooking: vi.fn() },
+  accountApi: { get: vi.fn(async () => ACCOUNT), updateShop: vi.fn(), changePlan: vi.fn(), invite: vi.fn(), changeRole: vi.fn(), removeMember: vi.fn(), revokeInvite: vi.fn(), updateBooking: vi.fn(), rules: vi.fn(async () => ({ daycareSlots: 20, boardingSlots: 15, vanSeats: 10, overbookPercent: 110 })), updateRules: vi.fn() },
   instagramApi: { settings: vi.fn(async () => null) },
 }));
 
