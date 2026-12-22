@@ -49,7 +49,9 @@ export const shortDay = (day: string) => cap(SHORT.format(new Date(`${day}T12:00
  * Distribui atendimentos sobrepostos em colunas lado a lado (como o Google Agenda): cada item
  * recebe a coluna e o total de colunas do seu grupo de sobreposição.
  */
-export function layoutOverlaps<T extends { start: number; end: number }>(items: T[]): (T & { col: number; cols: number })[] {
+export function layoutOverlaps<T extends { start: number; end: number }>(
+  items: T[],
+): (T & { col: number; cols: number })[] {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end);
   const out: (T & { col: number; cols: number })[] = [];
   let group: (T & { col: number; cols: number })[] = [];

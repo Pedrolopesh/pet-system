@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 let types: Shop["businessTypes"] = ["creche"];
 vi.mock("@/lib/session", () => ({
-  useSession: () => ({ me: { user: { name: "Marina Costa", role: "dono" }, shop: { name: "CTD", isDemo: false, businessTypes: types } }, can: () => true }),
+  useSession: () => ({
+    me: { user: { name: "Marina Costa", role: "dono" }, shop: { name: "CTD", isDemo: false, businessTypes: types } },
+    can: () => true,
+  }),
 }));
 vi.mock("@/lib/api", () => ({
   salesApi: { list: vi.fn(async () => ({ items: [], total: 0, page: 1, pageSize: 15 })) },
@@ -40,7 +43,8 @@ describe("escolha do layout por tipo de negócio", () => {
 
   it("creche: cabeçalho com título e subtítulo nas telas", async () => {
     types = ["creche"];
-    for (const [title, Page] of PAGES) {
+    // Clientes e pets vira "Pets e tutores" na creche (tela própria, com testes próprios).
+    for (const [title, Page] of PAGES.filter(([t]) => t !== "Clientes e pets")) {
       const { container, unmount } = render(<Page />);
       expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
       expect(container.querySelector(".page-head p")?.textContent).toBeTruthy();
@@ -63,11 +67,19 @@ describe("escolha do layout por tipo de negócio", () => {
 
   it("o cabeçalho mostra as ações da tela só na creche", () => {
     types = ["creche"];
-    render(<PageHeader title="Painel" subtitle="Hoje"><button>Abrir agenda</button></PageHeader>);
+    render(
+      <PageHeader title="Painel" subtitle="Hoje">
+        <button>Abrir agenda</button>
+      </PageHeader>,
+    );
     expect(screen.getByRole("button", { name: "Abrir agenda" })).toBeTruthy();
     cleanup();
     types = ["petshop"];
-    render(<PageHeader title="Painel" subtitle="Hoje"><button>Abrir agenda</button></PageHeader>);
+    render(
+      <PageHeader title="Painel" subtitle="Hoje">
+        <button>Abrir agenda</button>
+      </PageHeader>,
+    );
     expect(screen.queryByRole("button", { name: "Abrir agenda" })).toBeNull();
   });
 });

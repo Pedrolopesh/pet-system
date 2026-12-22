@@ -16,6 +16,8 @@ export const NAV: NavItem[] = [
   { href: "/app/", label: "Painel", icon: "home" },
   { href: "/app/hoje/", label: "Hoje", icon: "paw", creche: true },
   { href: "/app/vagas/", label: "Agenda de vagas", icon: "calendar", creche: true },
+  { href: "/app/pedidos/", label: "Pedidos de reserva", icon: "receipt", creche: true },
+  { href: "/app/pacotes/", label: "Pacotes", icon: "box", creche: true },
   { href: "/app/agenda/", label: "Agenda", icon: "calendar" },
   { href: "/app/diario/", label: "Diário", icon: "camera" },
   { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },
@@ -42,9 +44,9 @@ export const NAV: NavItem[] = [
    quatro no topo e grupos de até três itens. */
 const CRECHE_TOP_HREFS = ["/app/", "/app/hoje/", "/app/vagas/", "/app/clientes/"];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  { title: "Creche", hrefs: ["/app/agenda/", "/app/diario/", "/app/relatorios/"] },
-  { title: "Loja", hrefs: ["/app/equipe/", "/app/produtos/", "/app/atendimento/"] },
-  { title: "Divulgação e conta", hrefs: ["/app/marketing/", "/app/vendas/", "/app/configuracoes/"] },
+  { title: "Creche", hrefs: ["/app/pedidos/", "/app/agenda/", "/app/diario/"] },
+  { title: "Loja", hrefs: ["/app/equipe/", "/app/produtos/", "/app/relatorios/"] },
+  { title: "Divulgação e conta", hrefs: ["/app/marketing/", "/app/atendimento/", "/app/configuracoes/"] },
 ];
 /** Limite do critério: itens à vista com todos os grupos fechados. */
 export const CRECHE_MAX_VISIBLE = 7;

@@ -7,7 +7,10 @@ import { ProductsBoard } from "@/components/app/ProductsBoard";
 export default function Page() {
   return (
     <>
-      <PageHeader title="Produtos e serviços" subtitle="Cada item tem preço e forma de cobrança. Filtre por categoria ou linha do serviço." />
+      <PageHeader
+        title="Produtos e serviços"
+        subtitle="Cada item tem preço e forma de cobrança. Filtre por categoria ou linha do serviço."
+      />
       <Suspense>
         <ProductsBoard />
       </Suspense>

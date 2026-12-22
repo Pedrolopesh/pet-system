@@ -10,6 +10,7 @@ import { EmptyState, Skeletons } from "@/components/ui";
 import { brDate } from "@/lib/clinic";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
+import { hasCreche } from "@/lib/theme";
 import { lastShop, publicApi, tutorApi, tutorToken } from "@/lib/tutor";
 import { PetAvatar, PetPhotoButton } from "@/components/PetPhoto";
 import { InstallApp } from "./InstallApp";
@@ -133,7 +134,9 @@ function TutorShop({ slug }: { slug: string }) {
             <p className="muted">{me.pets.map((p) => p.name).join(", ")} {me.pets.length === 1 ? "está" : "estão"} em boas mãos.</p>
           </div>
           <div className="row-center">
-            <Link className="btn" href={`/agendar/?loja=${slug}`}><Icon name="calendar" size={16} /> Novo agendamento</Link>
+            {hasCreche(shop.businessTypes) && <Link className="btn" href={`/portal/reservas/?loja=${slug}`}><Icon name="calendar" size={16} /> Pedir reserva</Link>}
+            {hasCreche(shop.businessTypes) && <Link className="btn ghost" href={`/portal/reservas/?loja=${slug}&v=minhas`}>Minhas reservas</Link>}
+            <Link className={hasCreche(shop.businessTypes) ? "btn ghost" : "btn"} href={`/agendar/?loja=${slug}`}><Icon name="calendar" size={16} /> Novo agendamento</Link>
             <button className="btn quiet" onClick={() => (tutorToken.clear(slug), setMe(null), setState("login"))}><Icon name="logout" size={16} /> Sair</button>
           </div>
         </header>

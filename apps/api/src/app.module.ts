@@ -32,6 +32,7 @@ import { PeopleModule } from './modules/people/people.module.js';
 import { PetPhotoModule } from './modules/pet-photo/pet-photo.module.js';
 import { PortalModule } from './modules/portal/portal.module.js';
 import { ReportsModule } from './modules/reports/reports.controller.js';
+import { RequestsModule } from './modules/requests/requests.controller.js';
 import { RulesModule } from './modules/rules/rules.module.js';
 import { SalesModule } from './modules/sales/sales.module.js';
 import { SupportModule } from './modules/support/support.module.js';
@@ -103,6 +104,7 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     CalendarModule,
     CapacityModule,
     CrecheModule,
+    RequestsModule,
     AgendaModule,
     CatalogModule,
     ClinicModule,

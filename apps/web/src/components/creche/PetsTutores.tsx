@@ -1,0 +1,338 @@
+"use client";
+
+import type { PetFilter, PetList, PetListItem } from "@petsystem/contracts";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Avatar, Skeletons } from "@/components/ui";
+import { clientsApi, clinicApi, crecheApi } from "@/lib/api";
+import { friendly } from "@/lib/messages";
+import { useToast } from "@/lib/toast";
+import { ActionButton, Drawer } from "./Drawer";
+
+const FILTERS: [PetFilter, string][] = [
+  ["todos", "Todos"],
+  ["vacina_vencida", "Vacina vencida"],
+  ["vacina_30", "Vacina vence em 30 dias"],
+  ["saldo_acabando", "Saldo acabando"],
+  ["sem_pacote", "Sem pacote"],
+];
+const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+const vaccineTone = (s: PetListItem["vaccine"]) =>
+  s.state === "vencida" ? "danger" : s.state === "vence_em_breve" ? "warn" : s.state === "sem_registro" ? "" : "ok";
+
+export function PetsTutores() {
+  const toast = useToast();
+  const [q, setQ] = useState("");
+  const [term, setTerm] = useState("");
+  const [filter, setFilter] = useState<PetFilter>("todos");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<PetList | null>(null);
+  const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setTerm(q);
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [q]);
+
+  const load = useCallback(
+    () =>
+      crecheApi.pets(term, filter, page).then(
+        (d) => (setData(d), setError("")),
+        (e) => setError(friendly(e)),
+      ),
+    [term, filter, page],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  const from = data && data.total ? (data.page - 1) * data.pageSize + 1 : 0;
+  const to = data ? Math.min(data.total, data.page * data.pageSize) : 0;
+  const now = data ? new Date(data.now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+
+  return (
+    <div className="cr">
+      <PageHeader
+        title="Pets e tutores"
+        subtitle={data ? `${data.allPets} pets de ${data.tutors} tutores · saldos de agora, ${now}` : undefined}
+      >
+        <input
+          className="input"
+          type="search"
+          placeholder="Buscar por pet, tutor ou telefone"
+          aria-label="Buscar por pet, tutor ou telefone"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <button type="button" className="btn" onClick={() => setCreating(true)}>
+          Cadastrar pet
+        </button>
+      </PageHeader>
+
+      {error && (
+        <p className="cr-error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="cr-chips" role="group" aria-label="Filtros">
+        {FILTERS.map(([f, label]) => (
+          <button
+            key={f}
+            type="button"
+            className={`cr-chip${filter === f ? " on" : ""}`}
+            aria-pressed={filter === f}
+            onClick={() => {
+              setFilter(f);
+              setPage(1);
+            }}
+          >
+            {label} <b>{data?.counts[f] ?? "–"}</b>
+          </button>
+        ))}
+      </div>
+
+      {!data && !error ? (
+        <Skeletons count={4} height={56} />
+      ) : data && data.items.length === 0 ? (
+        <div className="cr-empty-box">
+          <strong>{term || filter !== "todos" ? "Nenhum pet encontrado" : "Nenhum pet cadastrado ainda"}</strong>
+          <p>{term || filter !== "todos" ? "Mude a busca ou o filtro." : "Use Cadastrar pet para começar."}</p>
+        </div>
+      ) : (
+        data && (
+          <div className="cr-table" role="table" aria-label="Pets e tutores">
+            <div className="cr-row pt head" role="row">
+              <span>Pet</span>
+              <span>Tutor</span>
+              <span>Pacote · saldo agora</span>
+              <span>Vacinas</span>
+              <span>Última visita</span>
+              <span />
+            </div>
+            {data.items.map((p) => (
+              <div key={p.petId} className="cr-row pt" role="row">
+                <span className="cr-who">
+                  <Avatar name={p.name} size={40} />
+                  <span>
+                    <strong>{p.name}</strong>
+                    <small>{[p.breed || "Sem raça", p.ageText].filter(Boolean).join(", ")}</small>
+                  </span>
+                </span>
+                <span className="cr-who">
+                  <span>
+                    <strong>{p.tutorName}</strong>
+                    <small>{p.tutorPhone}</small>
+                  </span>
+                </span>
+                <span className={p.packageLabel ? "" : "cr-muted"}>{p.packageLabel ?? "Sem pacote"}</span>
+                <span>
+                  <i className={`cr-pill ${vaccineTone(p.vaccine)}`}>{p.vaccine.label}</i>
+                </span>
+                <span>{p.lastVisit ? (p.lastVisit === data.today ? "Hoje" : dm(p.lastVisit)) : "—"}</span>
+                <span>
+                  <Link className="cr-link" href={`/app/clientes/ficha/?id=${p.petId}`}>
+                    Abrir
+                  </Link>
+                </span>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+
+      {data && data.total > 0 && (
+        <footer className="cr-pager">
+          <span>
+            Mostrando {from} a {to} de {data.total}
+          </span>
+          <span>
+            <button type="button" className="btn ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+              Anterior
+            </button>{" "}
+            <button type="button" className="btn ghost" disabled={page >= pages} onClick={() => setPage((p) => p + 1)}>
+              Próxima
+            </button>
+          </span>
+        </footer>
+      )}
+
+      <NewPetDrawer
+        open={creating}
+        onClose={() => setCreating(false)}
+        onDone={(msg) => {
+          setCreating(false);
+          toast(msg, "ok");
+          void load();
+        }}
+      />
+    </div>
+  );
+}
+
+/* ---------- Cadastrar pet ---------- */
+
+const digits = (v: string) => v.replace(/\D/g, "");
+
+function NewPetDrawer({
+  open,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDone: (msg: string) => void;
+}) {
+  const toast = useToast();
+  const [name, setName] = useState("");
+  const [breed, setBreed] = useState("");
+  const [species, setSpecies] = useState<"cao" | "gato" | "outro">("cao");
+  const [birth, setBirth] = useState("");
+  const [sex, setSex] = useState<"" | "macho" | "femea">("");
+  const [tutor, setTutor] = useState("");
+  const [phone, setPhone] = useState("");
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const phoneOk = digits(phone).length === 10 || digits(phone).length === 11;
+  const missing = [
+    !name.trim() && "o nome do pet",
+    !tutor.trim() && "o nome do tutor",
+    !phoneOk && "o telefone do tutor (DDD e número)",
+  ].filter(Boolean) as string[];
+
+  const reset = () => {
+    setName("");
+    setBreed("");
+    setSpecies("cao");
+    setBirth("");
+    setSex("");
+    setTutor("");
+    setPhone("");
+    setTried(false);
+  };
+  const close = () => {
+    reset();
+    onClose();
+  };
+
+  async function submit() {
+    setTried(true);
+    if (missing.length || busy) return;
+    setBusy(true);
+    try {
+      const client = await clientsApi.create({
+        name: tutor.trim(),
+        phone: digits(phone),
+        pets: [{ name: name.trim(), species, breed: breed.trim() }],
+      });
+      const pet = client.pets[0];
+      if (pet && (birth || sex)) {
+        await clinicApi.updateHealth(pet.id, { birthDate: birth ? `${birth}-01` : null, sex: sex || null });
+      }
+      const msg = `${name.trim()} cadastrado.`;
+      reset();
+      onDone(msg);
+    } catch (e) {
+      toast(friendly(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Drawer
+      open={open}
+      title="Cadastrar pet"
+      onClose={close}
+      footer={
+        <>
+          <button type="button" className="btn ghost" onClick={close}>
+            Cancelar
+          </button>
+          <ActionButton busy={busy} onClick={submit}>
+            Salvar pet
+          </ActionButton>
+        </>
+      }
+    >
+      {tried && missing.length > 0 && (
+        <div className="cr-alert danger" role="alert">
+          <div>
+            <strong>
+              Faltam {missing.length} {missing.length === 1 ? "item" : "itens"} para salvar
+            </strong>
+            <p>Preencha {missing.join(", ")}.</p>
+          </div>
+        </div>
+      )}
+      <h3>Pet</h3>
+      <div className="cr-two">
+        <label className={`field${tried && !name.trim() ? " bad" : ""}`}>
+          <span>Nome do pet *</span>
+          <input className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+          {tried && !name.trim() && <small className="err">Preencha o nome do pet</small>}
+        </label>
+        <label className="field">
+          <span>Raça</span>
+          <input
+            className="input"
+            value={breed}
+            maxLength={40}
+            onChange={(e) => setBreed(e.target.value)}
+            placeholder="Ex.: Beagle"
+          />
+        </label>
+      </div>
+      <div className="cr-two">
+        <label className="field">
+          <span>Espécie</span>
+          <select className="select" value={species} onChange={(e) => setSpecies(e.target.value as typeof species)}>
+            <option value="cao">Cão</option>
+            <option value="gato">Gato</option>
+            <option value="outro">Outro</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>Sexo</span>
+          <select className="select" value={sex} onChange={(e) => setSex(e.target.value as typeof sex)}>
+            <option value="">Não informado</option>
+            <option value="macho">Macho</option>
+            <option value="femea">Fêmea</option>
+          </select>
+        </label>
+      </div>
+      <label className="field">
+        <span>Nascimento (mês e ano)</span>
+        <input className="input" type="month" value={birth} onChange={(e) => setBirth(e.target.value)} />
+      </label>
+      <h3>Tutor</h3>
+      <div className="cr-two">
+        <label className={`field${tried && !tutor.trim() ? " bad" : ""}`}>
+          <span>Nome do tutor *</span>
+          <input className="input" value={tutor} maxLength={80} onChange={(e) => setTutor(e.target.value)} />
+        </label>
+        <label className={`field${tried && !phoneOk ? " bad" : ""}`}>
+          <span>Telefone *</span>
+          <input
+            className="input"
+            inputMode="tel"
+            value={phone}
+            maxLength={16}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="(11) 98765-4321"
+          />
+          {tried && !phoneOk && <small className="err">Telefone incompleto: DDD e 9 dígitos</small>}
+        </label>
+      </div>
+      <p className="cr-sub">
+        Depois de salvar, abra a ficha do pet para incluir quem pode levar e buscar e a carteira de vacina.
+      </p>
+    </Drawer>
+  );
+}

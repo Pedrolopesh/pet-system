@@ -12,6 +12,7 @@ import {
   Query,
 } from '@nestjs/common';
 import {
+  authorizedSchema,
   type CrechePainel,
   type EntryPrep,
   type EntryResult,
@@ -21,12 +22,18 @@ import {
   exitSchema,
   type Hoje,
   type HojeSearchHit,
+  type Pacotes,
+  type PetFicha,
+  type PetList,
+  petsQuerySchema,
   type ReleaseResult,
   releaseSchema,
   type ReservePet,
   type ReserveResult,
   reserveSchema,
   searchQuerySchema,
+  type SellPackageResult,
+  sellPackageSchema,
   type VagasDayDetail,
   type VagasWeek,
   type WaitEntry,
@@ -40,6 +47,8 @@ import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CrecheService } from './creche.service.js';
 import { CrecheDayService } from './creche-day.service.js';
+import { CrechePacotesService } from './creche-pacotes.service.js';
+import { CrechePetsService } from './creche-pets.service.js';
 import { CrecheVagasService } from './creche-vagas.service.js';
 
 @Controller('creche')
@@ -47,6 +56,8 @@ export class CrecheController {
   constructor(
     @Inject(CrecheService) private readonly creche: CrecheService,
     @Inject(CrecheVagasService) private readonly vagas: CrecheVagasService,
+    @Inject(CrechePetsService) private readonly pets: CrechePetsService,
+    @Inject(CrechePacotesService) private readonly pacotes: CrechePacotesService,
     @Inject(CrecheDayService) private readonly day: CrecheDayService,
   ) {}
 
@@ -164,6 +175,56 @@ export class CrecheController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<ReserveResult> {
     return this.vagas.promote(p.shopId, id);
+  }
+
+  /* ---------- Pets e tutores, ficha e pacotes ---------- */
+
+  @Get('pets')
+  petList(
+    @CurrentPrincipal() p: Principal,
+    @Query(new ZodValidationPipe(petsQuerySchema)) query: z.output<typeof petsQuerySchema>,
+  ): Promise<PetList> {
+    return this.pets.list(p.shopId, query);
+  }
+
+  @Get('pets/:id')
+  petFicha(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<PetFicha> {
+    return this.pets.ficha(p.shopId, id);
+  }
+
+  @Post('pets/:id/autorizados')
+  addAuthorized(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(authorizedSchema)) body: z.output<typeof authorizedSchema>,
+  ): Promise<PetFicha> {
+    return this.pets.addAuthorized(p.shopId, id, body);
+  }
+
+  @Delete('pets/:id/autorizados/:personId')
+  @HttpCode(200)
+  removeAuthorized(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('personId', ParseUUIDPipe) personId: string,
+  ): Promise<PetFicha> {
+    return this.pets.removeAuthorized(p.shopId, id, personId);
+  }
+
+  @Get('pacotes')
+  pacoteView(@CurrentPrincipal() p: Principal): Promise<Pacotes> {
+    return this.pacotes.view(p.shopId);
+  }
+
+  @Post('pacotes/vender')
+  sellPackage(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(sellPackageSchema)) body: z.output<typeof sellPackageSchema>,
+  ): Promise<SellPackageResult> {
+    return this.pacotes.sell(p.shopId, body);
   }
 }
 

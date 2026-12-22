@@ -1,0 +1,332 @@
+import type {
+  AuthResponse,
+  Queue,
+  Quote,
+  QuoteOptions,
+  RequestView,
+  TutorMe,
+  TutorRequests,
+  TutorSession,
+} from '@petsystem/contracts';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { bearer, createTestApp, type Ctx, NOW, signup, uniqueEmail } from './helpers.js';
+
+let ctx: Ctx;
+let owner: AuthResponse;
+let slug: string;
+let transportId: string;
+
+// O relógio de teste está em 10/11/2026 às 12h de Brasília.
+const D = (n: number) => new Date(Date.UTC(2026, 10, 10 + n, 12)).toISOString().slice(0, 10);
+
+const product = (body: Record<string, unknown>) =>
+  ctx
+    .http()
+    .post('/v1/products')
+    .set(...bearer(owner))
+    .send({ category: 'servico', cost: 0, stock: null, durationMinutes: 540, ...body })
+    .expect(201)
+    .then((r) => r.body.id as string);
+
+beforeAll(async () => {
+  ctx = await createTestApp();
+  owner = await signup(ctx);
+  slug = `ctd-${Date.now().toString(36)}`;
+  await ctx
+    .http()
+    .patch('/v1/account/booking')
+    .set(...bearer(owner))
+    .send({ slug, bookingEnabled: true })
+    .expect(200);
+  await product({
+    name: 'Creche, diária avulsa',
+    price: 8000,
+    billingType: 'diaria',
+    serviceLine: 'creche',
+    occupiesSlot: true,
+  });
+  await product({
+    name: 'Hotel, diária',
+    price: 12000,
+    billingType: 'pernoite',
+    serviceLine: 'hospedagem',
+    occupiesSlot: true,
+  });
+  await product({
+    name: 'Banho e tosa',
+    price: 8000,
+    durationMinutes: 60,
+    billingType: 'diaria',
+    serviceLine: 'creche',
+    occupiesSlot: false,
+  });
+  transportId = await product({
+    name: 'Transporte, de 5 a 10 km (por trecho)',
+    price: 3000,
+    billingType: 'transporte',
+    serviceLine: 'transporte',
+  });
+  await ctx
+    .http()
+    .patch('/v1/capacity/settings')
+    .set(...bearer(owner))
+    .send({ daycareCapacity: 1, boardingCapacity: 2, transportSeats: 1 })
+    .expect(200);
+  await ctx
+    .http()
+    .post('/v1/employees')
+    .set(...bearer(owner))
+    .send({ name: 'Carla', role: 'atendente' })
+    .expect(201);
+});
+beforeEach(() => ctx.clock.set(NOW));
+afterAll(async () => ctx.app.close());
+
+async function tutor(name: string, pet: string) {
+  const email = uniqueEmail('tutor');
+  await ctx.http().post(`/v1/public/shops/${slug}/code`).send({ email }).expect(202);
+  const code = ctx.mailer.lastCode(email)!;
+  let s = (
+    await ctx.http().post(`/v1/public/shops/${slug}/verify`).send({ email, code }).expect(200)
+  ).body as TutorSession;
+  s = (
+    await ctx
+      .http()
+      .post('/v1/tutor/profile')
+      .set('Authorization', `Bearer ${s.token}`)
+      .send({ name, phone: '(48) 99999-1111', pet: { name: pet, species: 'cao' } })
+      .expect(200)
+  ) // scan-allow: telefone falso de teste
+  .body;
+  const me = (
+    await ctx.http().get('/v1/tutor/me').set('Authorization', `Bearer ${s.token}`).expect(200)
+  ).body as TutorMe;
+  return { token: s.token, petId: me.pets[0]!.id };
+}
+const T = (token: string) => ({ Authorization: `Bearer ${token}` });
+const quote = (token: string, body: Record<string, unknown>) =>
+  ctx.http().post('/v1/tutor/reservas/orcamento').set(T(token)).send(body);
+const send = (token: string, body: Record<string, unknown>) =>
+  ctx.http().post('/v1/tutor/reservas/pedidos').set(T(token)).send(body);
+const queue = async () =>
+  (
+    await ctx
+      .http()
+      .get('/v1/creche/pedidos')
+      .set(...bearer(owner))
+      .expect(200)
+  ).body as Queue;
+const act = (id: string, path: string, body: Record<string, unknown> = {}) =>
+  ctx
+    .http()
+    .post(`/v1/creche/pedidos/${id}/${path}`)
+    .set(...bearer(owner))
+    .send(body);
+
+describe('Orçamento, pedido de reserva e fila (PET-33)', () => {
+  it('opções do orçamento: pets, preços e serviços da creche', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const o = (await ctx.http().get('/v1/tutor/reservas/opcoes').set(T(a.token)).expect(200))
+      .body as QuoteOptions;
+    expect(o.pets.map((p) => p.name)).toEqual(['Thor']);
+    expect(o.daycare).toMatchObject({ price: 8000 });
+    expect(o.hotel).toMatchObject({ price: 12000 });
+    expect(o.extras.map((e) => e.name)).toEqual(['Banho e tosa']);
+    expect(o.transport).toHaveLength(1);
+  });
+
+  it('orçamento do hotel: noites, transporte por trecho, total e vagas; sem vaga bloqueia o envio', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const q = (
+      await quote(a.token, {
+        petId: a.petId,
+        kind: 'hotel',
+        startDay: D(5),
+        endDay: D(8),
+        transportId,
+        ida: true,
+        volta: true,
+        extras: [],
+      }).expect(200)
+    ).body as Quote;
+    expect(q.nights).toBe(3);
+    expect(q.total).toBe(3 * 12000 + 2 * 3000);
+    expect(q.blocked).toBeNull();
+    expect(q.checks[0]).toMatchObject({ free: 2, limit: 2, ok: true });
+    await quote(a.token, { petId: a.petId, kind: 'hotel', startDay: D(5), endDay: D(5) }).expect(
+      400,
+    );
+    await quote(a.token, {
+      petId: a.petId,
+      kind: 'hotel',
+      startDay: D(5),
+      endDay: D(8),
+      ida: true,
+    }).expect(400);
+  });
+
+  it('pedido nasce pendente, aparece na fila da creche e confirmar cria a reserva na agenda', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const sent = (
+      await send(a.token, {
+        petId: a.petId,
+        kind: 'creche',
+        startDay: D(3),
+        days: [D(3)],
+        extras: [],
+      }).expect(201)
+    ).body as RequestView;
+    expect(sent).toMatchObject({
+      status: 'pendente',
+      total: 8000,
+      title: expect.stringContaining('Creche'),
+    });
+    const list = (await ctx.http().get('/v1/tutor/reservas/pedidos').set(T(a.token)).expect(200))
+      .body as TutorRequests;
+    expect(list.requests[0]!.id).toBe(sent.id);
+
+    const q = await queue();
+    expect(q.pending[0]).toMatchObject({ id: sent.id, fits: true, tutorName: 'Ana Souza' });
+    expect(q.rules.overbookPercent).toBeGreaterThanOrEqual(100);
+    const done = (await act(sent.id, 'confirmar').expect(201)).body as RequestView;
+    expect(done.status).toBe('confirmada');
+    const agenda = (
+      await ctx
+        .http()
+        .get(`/v1/appointments?from=${D(3)}&days=1`)
+        .set(...bearer(owner))
+        .expect(200)
+    ).body as { notes: string; status: string }[];
+    expect(agenda.map((x) => x.status)).toContain('confirmado');
+    await act(sent.id, 'confirmar').expect(409);
+  });
+
+  it('dia lotado: o pedido não envia; se lotar depois, a fila avisa, recusa tem motivo e encaixe é do dono', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const b = await tutor('Carlos Lima', 'Bob');
+    const c = await tutor('Rita Dias', 'Mel');
+    const day = D(4);
+    const p1 = (
+      await send(a.token, { petId: a.petId, kind: 'creche', startDay: day, days: [day] }).expect(
+        201,
+      )
+    ).body as RequestView;
+    const p2 = (
+      await send(b.token, { petId: b.petId, kind: 'creche', startDay: day, days: [day] }).expect(
+        201,
+      )
+    ).body as RequestView;
+    await act(p1.id, 'confirmar').expect(201);
+    await act(p2.id, 'confirmar').expect(409);
+    const item = (await queue()).pending.find((x) => x.id === p2.id)!;
+    expect(item).toMatchObject({ fits: false, canOverbook: true });
+    expect(item.checks[0]!.tone).toBe('danger');
+    const q = (
+      await quote(c.token, { petId: c.petId, kind: 'creche', startDay: day, days: [day] }).expect(
+        200,
+      )
+    ).body as Quote;
+    expect(q.blocked).toMatch(/Sem vaga/);
+    await send(c.token, { petId: c.petId, kind: 'creche', startDay: day, days: [day] }).expect(409);
+
+    const over = (await act(p2.id, 'confirmar', { overbook: true }).expect(201))
+      .body as RequestView;
+    expect(over).toMatchObject({ status: 'confirmada', overCapacity: true });
+    const p3 = (
+      await send(c.token, { petId: c.petId, kind: 'creche', startDay: D(6), days: [D(6)] }).expect(
+        201,
+      )
+    ).body as RequestView;
+    const no = (await act(p3.id, 'recusar', { reason: 'Sem vaga nessa semana' }).expect(201))
+      .body as RequestView;
+    expect(no).toMatchObject({
+      status: 'recusada',
+      refusedBy: 'creche',
+      refuseReason: 'Sem vaga nessa semana',
+    });
+  });
+
+  it('confirmação com mudança: sem van na ida, o tutor vê o novo total e aceita (vira reserva) ou recusa', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const sent = (
+      await send(a.token, {
+        petId: a.petId,
+        kind: 'hotel',
+        startDay: D(8),
+        endDay: D(10),
+        transportId,
+        ida: true,
+        volta: true,
+      }).expect(201)
+    ).body as RequestView;
+    expect(sent.total).toBe(2 * 12000 + 2 * 3000);
+    await act(sent.id, 'mudanca', { removeLegs: [] }).expect(400);
+    const prop = (
+      await act(sent.id, 'mudanca', { removeLegs: ['ida'], message: 'Van cheia na ida' }).expect(
+        201,
+      )
+    ).body as RequestView;
+    expect(prop).toMatchObject({ status: 'aguardando_tutor' });
+    expect(prop.proposal).toMatchObject({
+      total: 2 * 12000 + 3000,
+      changes: ['Sem transporte na ida'],
+      message: 'Van cheia na ida',
+    });
+
+    const ok = (
+      await ctx
+        .http()
+        .post(`/v1/tutor/reservas/pedidos/${sent.id}/aceitar`)
+        .set(T(a.token))
+        .expect(200)
+    ).body as RequestView;
+    expect(ok).toMatchObject({ status: 'confirmada', total: 2 * 12000 + 3000 });
+
+    const again = (
+      await send(a.token, {
+        petId: a.petId,
+        kind: 'hotel',
+        startDay: D(12),
+        endDay: D(13),
+        transportId,
+        ida: true,
+      }).expect(201)
+    ).body as RequestView;
+    await act(again.id, 'mudanca', { removeLegs: ['ida'] }).expect(201);
+    const refused = (
+      await ctx
+        .http()
+        .post(`/v1/tutor/reservas/pedidos/${again.id}/recusar`)
+        .set(T(a.token))
+        .expect(200)
+    ).body as RequestView;
+    expect(refused).toMatchObject({ status: 'recusada', refusedBy: 'tutor' });
+  });
+
+  it('tutor cancela pedido pendente; pedido de outro tutor dá 404', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const b = await tutor('Carlos Lima', 'Bob');
+    const sent = (
+      await send(a.token, { petId: a.petId, kind: 'creche', startDay: D(9), days: [D(9)] }).expect(
+        201,
+      )
+    ).body as RequestView;
+    await ctx
+      .http()
+      .post(`/v1/tutor/reservas/pedidos/${sent.id}/cancelar`)
+      .set(T(b.token))
+      .expect(404);
+    const c = (
+      await ctx
+        .http()
+        .post(`/v1/tutor/reservas/pedidos/${sent.id}/cancelar`)
+        .set(T(a.token))
+        .expect(200)
+    ).body as RequestView;
+    expect(c.status).toBe('cancelada');
+    await send(a.token, { petId: b.petId, kind: 'creche', startDay: D(9), days: [D(9)] }).expect(
+      404,
+    );
+  });
+});

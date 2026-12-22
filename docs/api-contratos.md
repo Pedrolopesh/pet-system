@@ -70,6 +70,28 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/creche/vagas/espera` | `waitSchema` | `WaitEntry[]` |
 | `DELETE` | `/creche/vagas/espera/:id` | nenhuma entrada | `WaitEntry[]` |
 | `POST` | `/creche/vagas/espera/:id/reservar` | nenhuma entrada | `ReserveResult` |
+| `GET` | `/creche/pets` | nenhuma entrada (`q`, `filter` e `page` na query) | `PetList` |
+| `GET` | `/creche/pets/:id` | nenhuma entrada | `PetFicha` |
+| `POST` | `/creche/pets/:id/autorizados` | `authorizedSchema` | `PetFicha` |
+| `DELETE` | `/creche/pets/:id/autorizados/:personId` | nenhuma entrada | `PetFicha` |
+| `GET` | `/creche/pacotes` | nenhuma entrada | `Pacotes` |
+| `POST` | `/creche/pacotes/vender` | `sellPackageSchema` | `SellPackageResult` |
+
+## Pedidos de reserva (`/tutor/reservas` e `/creche/pedidos`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/tutor/reservas/opcoes` | nenhuma entrada | `QuoteOptions` |
+| `POST` | `/tutor/reservas/orcamento` | `quoteSchema` | `Quote` |
+| `POST` | `/tutor/reservas/pedidos` | `quoteSchema` | `RequestView` |
+| `GET` | `/tutor/reservas/pedidos` | nenhuma entrada | `TutorRequests` |
+| `POST` | `/tutor/reservas/pedidos/:id/aceitar` | nenhuma entrada | `RequestView` |
+| `POST` | `/tutor/reservas/pedidos/:id/recusar` | nenhuma entrada | `RequestView` |
+| `POST` | `/tutor/reservas/pedidos/:id/cancelar` | nenhuma entrada | `RequestView` |
+| `GET` | `/creche/pedidos` | nenhuma entrada | `Queue` |
+| `POST` | `/creche/pedidos/:id/confirmar` | `confirmRequestSchema` | `RequestView` |
+| `POST` | `/creche/pedidos/:id/mudanca` | `proposalSchema` | `RequestView` |
+| `POST` | `/creche/pedidos/:id/recusar` | `refuseSchema` | `RequestView` |
 
 ## Pacotes e saldo (`/packages`)
 

@@ -1,0 +1,157 @@
+import { z } from 'zod';
+
+/* ---------- Orçamento e pedido de reserva (PET-33) ---------- */
+
+export type RequestKind = 'creche' | 'hotel';
+export type RequestStatus = 'pendente' | 'aguardando_tutor' | 'confirmada' | 'recusada' | 'cancelada';
+
+/** Tipo de linha do orçamento. */
+export type LineKind = 'hotel' | 'creche' | 'meia' | 'extra' | 'transporte_ida' | 'transporte_volta';
+
+export type RequestLine = {
+  kind: LineKind;
+  productId: string;
+  label: string;
+  /** Dia a que a linha se refere (AAAA-MM-DD), quando houver. */
+  day: string | null;
+  qty: number;
+  unit: number;
+  total: number;
+};
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** O que o tutor monta: pet, datas e serviços. O servidor calcula o resto. */
+export const quoteSchema = z
+  .object({
+    petId: z.uuid(),
+    kind: z.enum(['creche', 'hotel']),
+    /** Hotel: entrada e saída. Creche: primeiro dia (e os demais em `days`). */
+    startDay: day,
+    endDay: day.optional(),
+    /** Creche: os dias marcados (inclui `startDay`). */
+    days: z.array(day).max(31).default([]),
+    /** Creche: meia diária em vez da diária inteira. */
+    half: z.boolean().default(false),
+    /** Serviços extras (banho e tosa etc.) pelo id do produto. */
+    extras: z.array(z.uuid()).max(10).default([]),
+    /** Transporte: produto do trecho (faixa de distância) e quais trechos. */
+    transportId: z.uuid().nullable().default(null),
+    ida: z.boolean().default(false),
+    volta: z.boolean().default(false),
+  })
+  .refine((q) => q.kind !== 'hotel' || (q.endDay !== undefined && q.endDay > q.startDay), {
+    path: ['endDay'],
+    message: 'A saída precisa ser depois da entrada',
+  });
+export type QuoteInput = z.input<typeof quoteSchema>;
+
+export type QuoteCheck = { label: string; free: number | null; limit: number | null; ok: boolean };
+
+export type Quote = {
+  lines: RequestLine[];
+  total: number;
+  nights: number | null;
+  days: number;
+  /** Vaga e van nos dias do pedido. */
+  checks: QuoteCheck[];
+  /** Motivo que impede enviar (sem vaga, dia fechado...); null = pode enviar. */
+  blocked: string | null;
+  /** Aviso que não impede (ex.: sem van na ida). */
+  notes: string[];
+};
+
+export type OfferService = { productId: string; name: string; price: number; note: string };
+
+export type QuoteOptions = {
+  shopName: string;
+  pets: { id: string; name: string; breed: string }[];
+  daycare: OfferService | null;
+  half: OfferService | null;
+  hotel: OfferService | null;
+  extras: OfferService[];
+  transport: OfferService[];
+  /** Tabela de preços exibida no fim do orçamento. */
+  prices: { label: string; price: number }[];
+  /** Dias em que a creche não abre e/ou não tem van (AAAA-MM-DD). */
+  closedDays: string[];
+  noVanDays: string[];
+  customerSince: number | null;
+};
+
+export const requestSendSchema = quoteSchema;
+
+export const proposalSchema = z.object({
+  /** Tirar a van na ida e/ou na volta. */
+  removeLegs: z.array(z.enum(['ida', 'volta'])).max(2).default([]),
+  /** Datas novas (hotel: entrada e saída; creche: primeiro dia, mantendo os demais). */
+  newStartDay: day.optional(),
+  newEndDay: day.optional(),
+  message: z.string().trim().max(300).default(''),
+});
+export type ProposalInput = z.input<typeof proposalSchema>;
+
+export const refuseSchema = z.object({ reason: z.string().trim().max(300).default('') });
+export type RefuseInput = z.input<typeof refuseSchema>;
+
+export type RequestProposal = {
+  lines: RequestLine[];
+  total: number;
+  startDay: string;
+  endDay: string;
+  message: string;
+  /** Resumo das mudanças em texto ("Sem transporte na ida"). */
+  changes: string[];
+};
+
+export type RequestView = {
+  id: string;
+  petId: string;
+  petName: string;
+  breed: string;
+  tutorName: string;
+  kind: RequestKind;
+  status: RequestStatus;
+  startDay: string;
+  endDay: string;
+  /** "Hotel, 22/12 a 29/12" / "Creche, 22/12". */
+  title: string;
+  lines: RequestLine[];
+  total: number;
+  createdAt: string;
+  answeredAt: string | null;
+  proposal: RequestProposal | null;
+  refusedBy: 'creche' | 'tutor' | null;
+  refuseReason: string;
+  overCapacity: boolean;
+};
+
+/** Pedido na fila da creche, com a vaga e a van revalidadas agora. */
+export type QueueItem = RequestView & {
+  /** "Vaga 22–29/12: 6 de 8 livres", com o tom do aviso. */
+  checks: { text: string; tone: 'ok' | 'danger' | 'warn' }[];
+  /** Mudanças desde que o tutor enviou (a van lotou etc.). */
+  changed: string[];
+  /** O pedido cabe sem encaixe. */
+  fits: boolean;
+  /** Encaixar acima do limite ainda cabe no teto da creche. */
+  canOverbook: boolean;
+  /** Pode tirar a van da ida. */
+  vanIdaFull: boolean;
+  vanVoltaFull: boolean;
+};
+
+export type Queue = {
+  today: string;
+  now: string;
+  pending: QueueItem[];
+  waitingTutor: RequestView[];
+  recent: RequestView[];
+  rules: { daycareSlots: number; boardingSlots: number; vanSeats: number; overbookPercent: number };
+};
+
+export type TutorRequests = { requests: RequestView[] };
+
+/** Confirmar como pedido; `overbook` (dono e gerente) encaixa acima do limite. */
+export const confirmRequestSchema = z.object({ overbook: z.boolean().default(false) });
+export type ConfirmRequestInput = z.input<typeof confirmRequestSchema>;

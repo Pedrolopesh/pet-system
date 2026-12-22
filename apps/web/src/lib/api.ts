@@ -1,5 +1,9 @@
 import type {
+  ProposalInput,
+  Queue,
+  RequestView,
   CapacitySettings,
+  AuthorizedInput,
   CrechePainel,
   EntryInput,
   EntryPrep,
@@ -9,6 +13,12 @@ import type {
   ExitPrep,
   Hoje,
   HojeSearchHit,
+  Pacotes,
+  PetFicha,
+  PetFilter,
+  PetList,
+  SellPackageInput,
+  SellPackageResult,
   ReleaseInput,
   ReleaseResult,
   ReserveInput,
@@ -221,7 +231,8 @@ export const notesApi = {
 
 export const capacityApi = {
   settings: () => request<CapacitySettings>("/capacity/settings"),
-  setSettings: (body: Partial<CapacitySettings>) => request<CapacitySettings>("/capacity/settings", json("PATCH", body)),
+  setSettings: (body: Partial<CapacitySettings>) =>
+    request<CapacitySettings>("/capacity/settings", json("PATCH", body)),
 };
 
 export const crecheApi = {
@@ -231,6 +242,13 @@ export const crecheApi = {
   entryPrep: (petId: string) => request<EntryPrep>(`/creche/entrada/${petId}`),
   entry: (body: EntryInput) => request<EntryResult>("/creche/entrada", json("POST", body)),
   exitPrep: (id: string) => request<ExitPrep>(`/creche/saida/${id}`),
+  pedidos: () => request<Queue>("/creche/pedidos"),
+  confirmarPedido: (id: string, overbook = false) =>
+    request<RequestView>(`/creche/pedidos/${id}/confirmar`, json("POST", { overbook })),
+  mudarPedido: (id: string, body: ProposalInput) =>
+    request<RequestView>(`/creche/pedidos/${id}/mudanca`, json("POST", body)),
+  recusarPedido: (id: string, reason: string) =>
+    request<RequestView>(`/creche/pedidos/${id}/recusar`, json("POST", { reason })),
   vagas: (from?: string) => request<VagasWeek>(`/creche/vagas${from ? `?from=${from}` : ""}`),
   vagasDay: (day: string) => request<VagasDayDetail>(`/creche/vagas/dia/${day}`),
   vagasPet: (petId: string) => request<ReservePet>(`/creche/vagas/pet/${petId}`),
@@ -239,6 +257,15 @@ export const crecheApi = {
   addWait: (body: WaitInput) => request<WaitEntry[]>("/creche/vagas/espera", json("POST", body)),
   removeWait: (id: string) => request<WaitEntry[]>(`/creche/vagas/espera/${id}`, { method: "DELETE" }),
   promote: (id: string) => request<ReserveResult>(`/creche/vagas/espera/${id}/reservar`, json("POST")),
+  pets: (q: string, filter: PetFilter, page: number) =>
+    request<PetList>(`/creche/pets${qs({ q, filter, page: String(page) })}`),
+  ficha: (id: string) => request<PetFicha>(`/creche/pets/${id}`),
+  addAuthorized: (id: string, body: AuthorizedInput) =>
+    request<PetFicha>(`/creche/pets/${id}/autorizados`, json("POST", body)),
+  removeAuthorized: (id: string, personId: string) =>
+    request<PetFicha>(`/creche/pets/${id}/autorizados/${personId}`, { method: "DELETE" }),
+  pacotes: () => request<Pacotes>("/creche/pacotes"),
+  sellPackage: (body: SellPackageInput) => request<SellPackageResult>("/creche/pacotes/vender", json("POST", body)),
   exit: (body: ExitInput) => request<ExitResult>("/creche/saida", json("POST", body)),
 };
 
