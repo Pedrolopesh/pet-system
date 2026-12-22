@@ -1,0 +1,200 @@
+"use client";
+
+import type { CrechePainel, DaySituation, Usage } from "@petsystem/contracts";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Skeletons } from "@/components/ui";
+import { crecheApi } from "@/lib/api";
+import { friendly } from "@/lib/messages";
+import { useSession } from "@/lib/session";
+
+const LONG = new Intl.DateTimeFormat("pt-BR", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const ROW = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
+const NEXT = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" });
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replace(".,", ",").replace(".", "");
+const dayText = (d: string, f: Intl.DateTimeFormat) => cap(f.format(new Date(`${d}T12:00:00Z`)));
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+};
+
+const SITUATION: Record<DaySituation, { label: string; tone: "ok" | "danger" | "muted" | "info" }> = {
+  aberta: { label: "Aberta", tone: "ok" },
+  lotada: { label: "Creche lotada", tone: "danger" },
+  fechada: { label: "Fechada", tone: "danger" },
+  so_hotel: { label: "Só hotel", tone: "muted" },
+};
+
+/** Barra de uso: dourada, vermelha quando lotou. Sem limite cadastrado, mostra só o número. */
+function Meter({ usage, wide = false }: { usage: Usage; wide?: boolean }) {
+  if (usage.limit === null) return <span className="cr-meter-none">{usage.used}</span>;
+  const pct = usage.limit === 0 ? 0 : Math.min(100, Math.round((usage.used / usage.limit) * 100));
+  return (
+    <span className={`cr-meter${wide ? " wide" : ""}`} role="img" aria-label={`${usage.used} de ${usage.limit}`}>
+      <span className={usage.used >= usage.limit ? "full" : ""} style={{ width: `${pct}%` }} />
+    </span>
+  );
+}
+
+const ofLimit = (u: Usage) => (u.limit === null ? `${u.used}` : `${u.used} de ${u.limit}`);
+const free = (u: Usage, word: string) =>
+  u.limit === null ? "Sem limite cadastrado" : `${Math.max(0, u.limit - u.used)} ${word} livres`;
+
+export function PainelCreche() {
+  const { me } = useSession();
+  const [data, setData] = useState<CrechePainel | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    crecheApi.painel().then(setData, (e) => setError(friendly(e)));
+  }, []);
+
+  const first = me?.user.name.split(" ")[0] ?? "";
+  return (
+    <div className="cr">
+      <PageHeader
+        title={`${greeting()}${first ? `, ${first}` : ""}`}
+        subtitle={data ? dayText(data.today, LONG) : undefined}
+      >
+        <Link href="/app/agenda/" className="btn ghost">
+          Avisar tutores
+        </Link>
+        <Link href="/app/agenda/" className="btn">
+          Abrir calendário
+        </Link>
+      </PageHeader>
+      {error && (
+        <p className="cr-error" role="alert">
+          {error}
+        </p>
+      )}
+      {!data && !error && <Skeletons count={3} height={120} />}
+      {data && (
+        <>
+          <section className="cr-kpis" aria-label="Hoje">
+            <article className="cr-kpi">
+              <p>Creche hoje</p>
+              <strong>{ofLimit(data.daycare)}</strong>
+              <Meter usage={data.daycare} wide />
+              <small>{free(data.daycare, "vagas")}</small>
+            </article>
+            <article className="cr-kpi">
+              <p>Hotel hoje</p>
+              <strong>{ofLimit(data.boarding)}</strong>
+              <Meter usage={data.boarding} wide />
+              <small>{free(data.boarding, "pernoites")}</small>
+            </article>
+            <article className="cr-kpi">
+              <p>Transporte hoje</p>
+              <strong className={data.transport.available ? "ok" : "muted"}>
+                {data.transport.available ? "Tem transporte" : "Sem transporte"}
+              </strong>
+              <small>
+                {data.transport.available
+                  ? `${data.transport.pets} ${data.transport.pets === 1 ? "pet" : "pets"} na van · ${ofLimit(data.transport.seats)} lugares`
+                  : "Hoje a van não roda"}
+              </small>
+            </article>
+            <article className="cr-kpi">
+              <p>Próximo dia fechado</p>
+              {data.nextClosed ? (
+                <>
+                  <strong className="danger">{dayText(data.nextClosed.day, NEXT)}</strong>
+                  <small>{data.nextClosed.note || "Dia sem creche"}</small>
+                </>
+              ) : (
+                <>
+                  <strong className="muted">Nenhum</strong>
+                  <small>Nos próximos 60 dias</small>
+                </>
+              )}
+            </article>
+          </section>
+
+          <div className="cr-cols">
+            <section className="cr-card" aria-labelledby="cr-week">
+              <header>
+                <div>
+                  <h3 id="cr-week">Próximos 7 dias</h3>
+                  <p>Vagas ocupadas e transporte de cada dia</p>
+                </div>
+                <Link href="/app/agenda/" className="btn ghost">
+                  Ver calendário
+                </Link>
+              </header>
+              <div className="cr-table" role="table" aria-label="Próximos 7 dias">
+                <div className="cr-row head" role="row">
+                  <span>Dia</span>
+                  <span>Creche</span>
+                  <span>Hotel</span>
+                  <span>Transporte</span>
+                  <span>Situação</span>
+                </div>
+                {data.week.map((d) => {
+                  const s = SITUATION[d.situation];
+                  return (
+                    <div className="cr-row" role="row" key={d.day}>
+                      <strong>{dayText(d.day, ROW)}</strong>
+                      <span className="cr-use">
+                        {ofLimit(d.daycare)} <Meter usage={d.daycare} />
+                      </span>
+                      <span className="cr-use">
+                        {ofLimit(d.boarding)} <Meter usage={d.boarding} />
+                      </span>
+                      <span>
+                        <i className={`cr-pill ${d.transport ? "ok" : "muted"}`}>{d.transport ? "Tem" : "Não tem"}</i>
+                      </span>
+                      <span>
+                        <i className={`cr-pill ${s.tone}`}>{s.label}</i>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="cr-card" aria-labelledby="cr-todo">
+              <header>
+                <div>
+                  <h3 id="cr-todo">Para resolver</h3>
+                  <p>O que falta para o tutor pedir orçamento</p>
+                </div>
+              </header>
+              {data.tasks.length === 0 ? (
+                <p className="cr-empty">Nada pendente. Tudo pronto para os pedidos desta semana.</p>
+              ) : (
+                <ul className="cr-todo">
+                  {data.tasks.map((t) => (
+                    <li key={t.id}>
+                      <div>
+                        <strong>{t.title}</strong>
+                        <p>{t.detail}</p>
+                      </div>
+                      <Link href={t.href} className="btn ghost">
+                        {t.action}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {data.birthdays.length > 0 && (
+                <p className="cr-note">
+                  Hoje: {data.birthdays.length} {data.birthdays.length === 1 ? "pet faz" : "pets fazem"} aniversário.{" "}
+                  {data.birthdays.join(", ")}.
+                </p>
+              )}
+            </section>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

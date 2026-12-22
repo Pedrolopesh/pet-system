@@ -7,6 +7,7 @@ import { AppError } from '../../common/app-error.js';
 import { notFound } from '../../common/not-found.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { PackageBalanceService } from '../packages/package-balance.service.js';
 import { PetPhotoService } from '../pet-photo/pet-photo.service.js';
 
 const SELECT = {
@@ -29,17 +30,18 @@ export class ClientsService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(PetPhotoService) private readonly photos: PetPhotoService,
+    @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
   ) {}
 
-  /** Monta o cliente da resposta: a chave da foto sai e entra o link assinado (PET-35). */
-  private async toClient(row: Row): Promise<Client> {
+  /** Monta o cliente da resposta: a chave da foto sai e entra o link assinado (PET-35); o saldo vem dos pacotes (PET-44). */
+  private async toClient(row: Row, balance: number): Promise<Client> {
     const pets = await Promise.all(
       row.pets.map(async ({ photoKey, ...pet }) => ({
         ...pet,
         photoUrl: await this.photos.urlFor(photoKey),
       })),
     );
-    return { ...row, pets, createdAt: row.createdAt.toISOString() };
+    return { ...row, pets, createdAt: row.createdAt.toISOString(), balance };
   }
 
   async list(shopId: string, q?: string): Promise<Client[]> {
@@ -61,7 +63,9 @@ export class ClientsService {
       orderBy: { name: 'asc' },
       take: 200,
     });
-    return Promise.all(rows.map((row) => this.toClient(row)));
+    // Saldo de pacote ou mensal dos pets de cada tutor (soma, PET-44).
+    const balances = await Promise.all(rows.map((r) => this.packages.clientBalance(shopId, r.id)));
+    return Promise.all(rows.map((r, i) => this.toClient(r, balances[i]?.available ?? 0)));
   }
 
   async get(shopId: string, id: string): Promise<ClientDetail> {
@@ -74,7 +78,7 @@ export class ClientsService {
       _max: { at: true },
     });
     return {
-      ...(await this.toClient(row)),
+      ...(await this.toClient(row, (await this.packages.clientBalance(shopId, row.id)).available)),
       stats: {
         purchases: agg._count,
         spent: agg._sum.total ?? 0,
@@ -93,7 +97,8 @@ export class ClientsService {
       },
       select: SELECT,
     });
-    return this.toClient(row);
+    // Cliente novo ainda não tem compras: saldo zero.
+    return this.toClient(row, 0);
   }
 
   /** Atualiza o cliente e sincroniza os pets: mantém os com id, cria os novos e remove os que saíram. */
@@ -131,7 +136,7 @@ export class ClientsService {
     });
     // Só depois de gravar: a foto do pet que saiu é apagada do R2 (ou fica na fila de nova tentativa).
     await this.photos.discard(removedKeys);
-    return this.toClient(row);
+    return this.toClient(row, (await this.packages.clientBalance(shopId, row.id)).available);
   }
 
   /** Quantas conversas de atendimento a conta tem (a confirmação de exclusão mostra a contagem). */

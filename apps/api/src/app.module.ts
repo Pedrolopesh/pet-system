@@ -18,6 +18,7 @@ import { CalendarModule } from './modules/calendar/calendar.module.js';
 import { CapacityModule } from './modules/capacity/capacity.module.js';
 import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ClinicModule } from './modules/clinic/clinic.controller.js';
+import { CrecheModule } from './modules/creche/creche.module.js';
 import { DiaryModule } from './modules/diary/diary.module.js';
 import { HealthModule } from './modules/health/health.controller.js';
 import { InstagramModule } from './modules/instagram/instagram.module.js';
@@ -26,6 +27,7 @@ import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { NotesModule } from './modules/notes/notes.controller.js';
 import { NoticesModule } from './modules/notices/notices.controller.js';
 import { NotificationsModule } from './modules/notifications/notifications.controller.js';
+import { PackageBalanceModule } from './modules/packages/package-balance.module.js';
 import { PeopleModule } from './modules/people/people.module.js';
 import { PetPhotoModule } from './modules/pet-photo/pet-photo.module.js';
 import { PortalModule } from './modules/portal/portal.module.js';
@@ -100,12 +102,14 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     BrandModule,
     CalendarModule,
     CapacityModule,
+    CrecheModule,
     AgendaModule,
     CatalogModule,
     ClinicModule,
     DiaryModule,
     PeopleModule,
     PetPhotoModule,
+    PackageBalanceModule,
     PortalModule,
     SalesModule,
     NotesModule,

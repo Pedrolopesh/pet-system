@@ -11,7 +11,16 @@ vi.mock("@/lib/session", () => ({
   useSession: () => ({
     me: {
       user: { name: "Marina Costa", role: "dono" },
-      shop: { name: "CTD", isDemo: false, plan: "pago", trialEndsAt: null, businessTypes: types, logoUrl: null, coverUrl: null, brandColor: null },
+      shop: {
+        name: "CTD",
+        isDemo: false,
+        plan: "pago",
+        trialEndsAt: null,
+        businessTypes: types,
+        logoUrl: null,
+        coverUrl: null,
+        brandColor: null,
+      },
     },
     ready: true,
     restore: vi.fn(),
@@ -30,7 +39,7 @@ afterEach(() => {
 
 describe("menu lateral", () => {
   // PET-94 (revisão de experiência): cinco itens diretos; Equipe e Produtos e serviços vão para o grupo.
-  const A_VISTA = ["Painel", "Agenda", "Clientes e pets", "Vendas"];
+  const A_VISTA = ["Painel", "Hoje", "Agenda", "Clientes e pets"];
 
   it("creche: quatro itens à vista e o resto em grupos fechados (PET-94)", () => {
     types = ["creche", "petshop"];
@@ -41,7 +50,17 @@ describe("menu lateral", () => {
     // no máximo 7 linhas à vista com todos os grupos fechados (4 links + 3 títulos de grupo)
     expect(nav.getAllByRole("link")).toHaveLength(4);
     // Vender, Clínica e as pílulas "em breve" saíram do menu
-    for (const l of ["Vender", "Clínica", "em breve", "Serviços e preços", "Pacotes", "Vagas", "Vacinas", "Marca", "Permissões"]) {
+    for (const l of [
+      "Vender",
+      "Clínica",
+      "em breve",
+      "Serviços e preços",
+      "Pacotes",
+      "Vagas",
+      "Vacinas",
+      "Marca",
+      "Permissões",
+    ]) {
       expect(nav.queryByText(new RegExp(l))).toBeNull();
     }
     // Configurações fica no grupo Divulgação e conta, fechado por padrão
@@ -63,7 +82,9 @@ describe("menu lateral", () => {
     types = ["creche"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const nav = within(container.querySelector("nav")!);
-    const toggle = within(nav.getByRole("group", { name: "Divulgação e conta" })).getByRole("button", { name: /Divulgação e conta/ });
+    const toggle = within(nav.getByRole("group", { name: "Divulgação e conta" })).getByRole("button", {
+      name: /Divulgação e conta/,
+    });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
@@ -123,7 +144,9 @@ describe("menu lateral", () => {
     // no jsdom o import.meta.url não é file://, então lemos do cwd do projeto (apps/web)
     const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
     // regra dentro da media do drawer (960 px) com min-height de 44 px para os itens e os grupos
-    expect(css).toMatch(/@media \(max-width: 960px\) \{\s*\.shell nav \.item,\s*\.shell button\.nav-title \{\s*min-height: 44px;\s*\}/);
+    expect(css).toMatch(
+      /@media \(max-width: 960px\) \{\s*\.shell nav \.item,\s*\.shell button\.nav-title \{\s*min-height: 44px;\s*\}/,
+    );
   });
 });
 

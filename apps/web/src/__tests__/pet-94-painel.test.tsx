@@ -5,7 +5,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { contrast } from "@/lib/theme";
 
-let types: Shop["businessTypes"] = ["creche"];
+let types: Shop["businessTypes"] = ["petshop"];
 vi.mock("@/lib/session", () => ({
   useSession: () => ({
     me: { user: { name: "Marina Costa", role: "dono" }, shop: { name: "CTD", isDemo: false, businessTypes: types } },
@@ -47,11 +47,15 @@ describe("PET-94 painel /app/", () => {
 
   it("o CSS do painel corta texto com reticências e dá 44 px só a ele", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
-    expect(css).toMatch(/\.dash \.next-list \.who strong,\s*\.dash \.next-list \.who small \{[^}]*text-overflow: ellipsis;/);
+    expect(css).toMatch(
+      /\.dash \.next-list \.who strong,\s*\.dash \.next-list \.who small \{[^}]*text-overflow: ellipsis;/,
+    );
     // o painel não achata mais o formulário do aviso em três colunas numa linha só
     expect(css).not.toMatch(/\.dash \.add-note \{[^}]*1fr auto auto/);
     expect(css).toMatch(/\.dash \.icon-btn \{\s*min-width: 44px;\s*min-height: 44px;\s*\}/);
-    expect(css).toMatch(/\.dash \.btn\.sm,\s*\.dash \.chip,\s*\.dash \.select\.sm,\s*\.dash \.segmented button \{\s*min-height: 44px;\s*\}/);
+    expect(css).toMatch(
+      /\.dash \.btn\.sm,\s*\.dash \.chip,\s*\.dash \.select\.sm,\s*\.dash \.segmented button \{\s*min-height: 44px;\s*\}/,
+    );
     // caixa e clientes seguem com os tamanhos de antes
     expect(css).not.toMatch(/\n\.icon-btn \{[^}]*min-height: 44px/);
   });

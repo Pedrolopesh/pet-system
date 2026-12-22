@@ -58,6 +58,13 @@ enum UserRole {
   atendente
 }
 
+/// Quem trouxe ou quem veio buscar o pet
+enum PersonKind {
+  tutor
+  autorizado
+  outro
+}
+
 enum AppointmentStatus {
   agendado
   confirmado
@@ -208,6 +215,9 @@ model Shop {
   diaryPosts           DiaryPost[]
   diaryPostPets        DiaryPostPet[]
   calendarItems        CalendarItem[]
+  packagePurchases     PackagePurchase[]
+  packageUsages        PackageUsage[]
+  authorizedPeople     AuthorizedPerson[]
   mediaSettings        ShopMediaSettings?
   instagramConnection  InstagramConnection?
   instagramImports     InstagramImport[]
@@ -306,9 +316,10 @@ model Product {
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
-  shop         Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shop         Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
   movements    StockMovement[]
   appointments Appointment[]
+  purchases    PackagePurchase[]
 
   @@index([shopId, active])
   @@map("products")
@@ -331,6 +342,22 @@ model StockMovement {
   @@map("stock_movements")
 }
 
+/// Pessoa que o tutor autorizou a levar e buscar o pet
+model AuthorizedPerson {
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @map("shop_id") @db.Uuid
+  clientId  String   @map("client_id") @db.Uuid
+  name      String   @db.VarChar(80)
+  phone     String   @default("") @db.VarChar(11)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, clientId])
+  @@map("authorized_people")
+}
+
 model Client {
   id        String   @id @default(uuid()) @db.Uuid
   shopId    String   @map("shop_id") @db.Uuid
@@ -342,6 +369,8 @@ model Client {
 
   shop                 Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
   pets                 Pet[]
+  packagePurchases     PackagePurchase[]
+  authorizedPeople     AuthorizedPerson[]
   sales                Sale[]
   appointments         Appointment[]
   notificationItems    NotificationItem[]
@@ -366,11 +395,13 @@ model Pet {
   /// Chave da foto no bucket privado do R2 (shops/{shopId}/pets/{petId}.<ext>); null sem foto
   photoKey  String?   @map("photo_key") @db.VarChar(200)
 
-  client       Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  appointments Appointment[]
-  records      MedicalRecord[]
-  vaccinations Vaccination[]
-  diaryLinks   DiaryPostPet[]
+  client           Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  appointments     Appointment[]
+  records          MedicalRecord[]
+  vaccinations     Vaccination[]
+  diaryLinks       DiaryPostPet[]
+  sales            Sale[]
+  packagePurchases PackagePurchase[]
 
   @@map("pets")
 }
@@ -404,16 +435,72 @@ model Sale {
   total      Int
   /// Custo dos itens no momento da venda (para o lucro bruto)
   cost       Int
+  /// Pet que vai usar o pacote ou o mensal vendido (só nas vendas com esses serviços)
+  petId      String?  @map("pet_id") @db.Uuid
 
-  shop         Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  client       Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
-  employee     Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  shop         Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client       Client?           @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  employee     Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  pet          Pet?              @relation(fields: [petId], references: [id], onDelete: SetNull)
   items        SaleItem[]
   appointments Appointment[]
+  purchases    PackagePurchase[]
 
   @@unique([shopId, number])
   @@index([shopId, at])
   @@map("sales")
+}
+
+/// Compra de pacote ou mensal de um pet. O vencimento e as regras do serviço ficam gravados aqui,
+/// então mudar o serviço depois não altera compras já feitas.
+model PackagePurchase {
+  id          String      @id @default(uuid()) @db.Uuid
+  shopId      String      @map("shop_id") @db.Uuid
+  clientId    String      @map("client_id") @db.Uuid
+  petId       String      @map("pet_id") @db.Uuid
+  serviceId   String      @map("service_id") @db.Uuid
+  saleId      String      @map("sale_id") @db.Uuid
+  /// pacote ou mensal
+  kind        BillingType
+  /// Diárias compradas (só no pacote; o mensal não tem total)
+  daysBought  Int?        @map("days_bought")
+  daysUsed    Int         @default(0) @map("days_used")
+  /// Limite de dias por semana do mensal (segunda a domingo); null = uso livre
+  daysPerWeek Int?        @map("days_per_week")
+  purchasedAt DateTime    @map("purchased_at") @db.Timestamptz
+  /// null = sem vencimento (pacote sem validade)
+  expiresAt   DateTime?   @map("expires_at") @db.Timestamptz
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  shop    Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client  Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  pet     Pet            @relation(fields: [petId], references: [id], onDelete: Cascade)
+  service Product        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  sale    Sale           @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  usages  PackageUsage[]
+
+  @@index([shopId, petId])
+  @@index([shopId, clientId])
+  @@index([saleId])
+  @@map("package_purchases")
+}
+
+/// Uma diária baixada: um atendimento concluído gasta no máximo uma vez (appointment_id único).
+model PackageUsage {
+  id            String   @id @default(uuid()) @db.Uuid
+  shopId        String   @map("shop_id") @db.Uuid
+  purchaseId    String   @map("purchase_id") @db.Uuid
+  appointmentId String   @unique @map("appointment_id") @db.Uuid
+  /// Início do atendimento (conta a semana do mensal)
+  usedAt        DateTime @map("used_at") @db.Timestamptz
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  shop        Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  purchase    PackagePurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  appointment Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseId, usedAt])
+  @@map("package_usages")
 }
 
 model SaleItem {
@@ -449,34 +536,50 @@ model Note {
 
 /// Atendimento agendado (banho, tosa, consulta, vacina, diária de creche...).
 model Appointment {
-  id             String            @id @default(uuid()) @db.Uuid
-  shopId         String            @map("shop_id") @db.Uuid
-  clientId       String            @map("client_id") @db.Uuid
-  petId          String            @map("pet_id") @db.Uuid
+  id                String            @id @default(uuid()) @db.Uuid
+  shopId            String            @map("shop_id") @db.Uuid
+  clientId          String            @map("client_id") @db.Uuid
+  petId             String            @map("pet_id") @db.Uuid
   /// Serviço (produto da categoria "servico"); define preço e duração padrão
-  serviceId      String            @map("service_id") @db.Uuid
+  serviceId         String            @map("service_id") @db.Uuid
   /// Profissional; sem profissional, o horário não bloqueia ninguém
-  employeeId     String?           @map("employee_id") @db.Uuid
-  startsAt       DateTime          @map("starts_at") @db.Timestamptz
-  endsAt         DateTime          @map("ends_at") @db.Timestamptz
-  status         AppointmentStatus @default(agendado)
-  source         AppointmentSource @default(balcao)
+  employeeId        String?           @map("employee_id") @db.Uuid
+  startsAt          DateTime          @map("starts_at") @db.Timestamptz
+  endsAt            DateTime          @map("ends_at") @db.Timestamptz
+  status            AppointmentStatus @default(agendado)
+  source            AppointmentSource @default(balcao)
   /// Preço combinado (centavos), copiado do serviço na criação
-  price          Int
-  notes          String            @default("") @db.VarChar(500)
+  price             Int
+  notes             String            @default("") @db.VarChar(500)
   /// Venda que cobrou este atendimento
-  saleId         String?           @map("sale_id") @db.Uuid
+  saleId            String?           @map("sale_id") @db.Uuid
   /// Ocupa lugar no transporte do dia; preço (centavos) do serviço de transporte da loja, gravado na reserva
-  withTransport  Boolean           @default(false) @map("with_transport")
-  transportPrice Int?              @map("transport_price")
+  withTransport     Boolean           @default(false) @map("with_transport")
+  transportPrice    Int?              @map("transport_price")
   /// Encaixe acima do limite: quem confirmou (usuário) e quando
-  overCapacity   Boolean           @default(false) @map("over_capacity")
-  overCapacityBy String?           @map("over_capacity_by") @db.Uuid
-  overCapacityAt DateTime?         @map("over_capacity_at") @db.Timestamptz
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  overCapacity      Boolean           @default(false) @map("over_capacity")
+  overCapacityBy    String?           @map("over_capacity_by") @db.Uuid
+  overCapacityAt    DateTime?         @map("over_capacity_at") @db.Timestamptz
+  /// Entrada na creche (hora real, quem trouxe, observação e o que a equipe decidiu sobre a vacina)
+  arrivedAt         DateTime?         @map("arrived_at") @db.Timestamptz
+  arrivedByKind     PersonKind?       @map("arrived_by_kind")
+  arrivedByName     String?           @map("arrived_by_name") @db.VarChar(80)
+  arrivalNote       String            @default("") @map("arrival_note") @db.VarChar(200)
+  /// Entrou com vacina vencida: o motivo fica na visita e na ficha do pet
+  vaccineOverride   String?           @map("vaccine_override") @db.VarChar(200)
+  /// Saída da creche
+  departedAt        DateTime?         @map("departed_at") @db.Timestamptz
+  departedByKind    PersonKind?       @map("departed_by_kind")
+  departedByName    String?           @map("departed_by_name") @db.VarChar(80)
+  departedByDoc     String?           @map("departed_by_doc") @db.VarChar(40)
+  /// Saída com outra pessoa: o tutor confirmou por telefone (anotado com o nome de quem registrou)
+  departurePhoneOk  Boolean           @default(false) @map("departure_phone_ok")
+  departureLoggedBy String?           @map("departure_logged_by") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
-  records MedicalRecord[]
+  records       MedicalRecord[]
+  packageUsages PackageUsage[]
 
   shop     Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
   client   Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)

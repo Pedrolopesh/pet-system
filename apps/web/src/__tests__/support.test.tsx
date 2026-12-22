@@ -116,6 +116,7 @@ const client: ClientDetail = {
   email: "ana@exemplo.com",
   notes: "",
   createdAt: "2026-11-01T12:00:00.000Z",
+  balance: 0,
   pets: [],
   stats: { purchases: 0, spent: 0, lastPurchaseAt: null },
 };

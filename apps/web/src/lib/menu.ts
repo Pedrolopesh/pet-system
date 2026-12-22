@@ -2,11 +2,19 @@ import type { PERMISSIONS } from "@petsystem/contracts";
 import type { IconName } from "@/components/Icon";
 import { hasCreche } from "@/lib/theme";
 
-export type NavItem = { href: string; label: string; icon: IconName; needs?: keyof typeof PERMISSIONS; clinic?: true };
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: IconName;
+  needs?: keyof typeof PERMISSIONS;
+  clinic?: true;
+  creche?: true;
+};
 
 /** Páginas que existem hoje. Para pet shop e clínica é o menu inteiro; na creche só uma parte. */
 export const NAV: NavItem[] = [
   { href: "/app/", label: "Painel", icon: "home" },
+  { href: "/app/hoje/", label: "Hoje", icon: "paw", creche: true },
   { href: "/app/agenda/", label: "Agenda", icon: "calendar" },
   { href: "/app/diario/", label: "Diário", icon: "camera" },
   { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },
@@ -31,9 +39,9 @@ export const NAV: NavItem[] = [
    Equipe e Produtos e serviços vão para o grupo Administração, que abre na área em uso. */
 /* PET-17 (revisão de experiência): com o grupo da área aberto, no máximo sete links à vista:
    quatro no topo e grupos de até três itens. */
-const CRECHE_TOP_HREFS = ["/app/", "/app/agenda/", "/app/clientes/", "/app/vendas/"];
+const CRECHE_TOP_HREFS = ["/app/", "/app/hoje/", "/app/agenda/", "/app/clientes/"];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  { title: "Creche", hrefs: ["/app/diario/", "/app/relatorios/"] },
+  { title: "Creche", hrefs: ["/app/diario/", "/app/vendas/", "/app/relatorios/"] },
   { title: "Loja", hrefs: ["/app/equipe/", "/app/produtos/", "/app/atendimento/"] },
   { title: "Divulgação e conta", hrefs: ["/app/marketing/", "/app/configuracoes/"] },
 ];
@@ -55,7 +63,12 @@ const PADRAO_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
 
 /** Páginas atuais visíveis para este usuário, com as permissões e os tipos de negócio de hoje. */
 export function visibleNav(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): NavItem[] {
-  return NAV.filter((n) => (!n.needs || can(n.needs)) && (!n.clinic || businessTypes.includes("clinica")));
+  return NAV.filter(
+    (n) =>
+      (!n.needs || can(n.needs)) &&
+      (!n.clinic || businessTypes.includes("clinica")) &&
+      (!n.creche || hasCreche(businessTypes)),
+  );
 }
 
 /**

@@ -31,7 +31,10 @@ describe("Avatar", () => {
 let types: ("creche" | "petshop" | "clinica")[] = ["creche"];
 vi.mock("@/lib/session", () => ({
   useSession: () => ({
-    me: { user: { name: "Marina Costa", role: "dono" }, shop: { name: "Patas & Cia", isDemo: false, businessTypes: types } },
+    me: {
+      user: { name: "Marina Costa", role: "dono" },
+      shop: { name: "Patas & Cia", isDemo: false, businessTypes: types },
+    },
     can: () => true,
   }),
 }));
@@ -42,20 +45,30 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(""),
 }));
 
-const pet = (id: string, name: string, species: "cao" | "gato" | "outro" = "cao") => ({ id, name, species, breed: "", photoUrl: null });
+const pet = (id: string, name: string, species: "cao" | "gato" | "outro" = "cao") => ({
+  id,
+  name,
+  species,
+  breed: "",
+  photoUrl: null,
+});
 const client = (id: string, name: string, pets: Client["pets"]): Client => ({
   id,
   name,
   phone: "48991007190",
   email: `${id}@exemplo.com`,
   notes: "",
+  balance: 0,
   pets,
   createdAt: "2026-11-01T12:00:00.000Z",
 });
 const ANA = client("c1", "Ana Souza", [pet("p1", "Thor"), pet("p2", "Mel", "gato")]);
 const BETO = client("c2", "Beto Lima", []);
 const CLIENTES: Client[] = [ANA, BETO];
-const DETALHE: ClientDetail = { ...ANA, stats: { purchases: 2, spent: 15_000, lastPurchaseAt: "2026-12-01T10:00:00.000Z" } };
+const DETALHE: ClientDetail = {
+  ...ANA,
+  stats: { purchases: 2, spent: 15_000, lastPurchaseAt: "2026-12-01T10:00:00.000Z" },
+};
 const VENDAS: Sale[] = [
   {
     id: "v1",
@@ -96,8 +109,14 @@ const mocks = vi.hoisted(() => ({
 }));
 mocks.clientsApi.list.mockImplementation(async (_q?: string) => CLIENTES);
 mocks.clientsApi.get.mockImplementation(async () => DETALHE);
-mocks.clientsApi.create.mockImplementation(async (body: Record<string, unknown>) => ({ ...body, id: "c9", createdAt: new Date().toISOString(), email: "", notes: "" }) as unknown as Client);
-mocks.clientsApi.update.mockImplementation(async (id: string, body: Record<string, unknown>) => ({ ...body, id, createdAt: "", phone: "", email: "" }) as unknown as Client);
+mocks.clientsApi.create.mockImplementation(
+  async (body: Record<string, unknown>) =>
+    ({ ...body, id: "c9", createdAt: new Date().toISOString(), email: "", notes: "" }) as unknown as Client,
+);
+mocks.clientsApi.update.mockImplementation(
+  async (id: string, body: Record<string, unknown>) =>
+    ({ ...body, id, createdAt: "", phone: "", email: "" }) as unknown as Client,
+);
 mocks.clientsApi.remove.mockImplementation(async () => undefined);
 mocks.clientsApi.supportCount.mockImplementation(async () => ({ conversations: 0 }));
 mocks.agendaApi.list.mockImplementation(async () => [ATENDIMENTO]);
@@ -109,7 +128,16 @@ vi.mock("@/lib/api", () => ({
   salesApi: { list: vi.fn(async () => ({ items: VENDAS, total: 1, page: 1, pageSize: 10 })) },
   notesApi: { list: vi.fn(async () => []), create: vi.fn(), update: vi.fn(), remove: vi.fn() },
   noticesApi: { list: vi.fn(async () => []), send: vi.fn() },
-  reportsApi: { dashboard: vi.fn(async () => ({ today: { revenue: 0, sales: 0 }, month: { revenue: 0, sales: 0, averageTicket: 0 }, clients: 2, lowStock: [], last14Days: [], recentSales: [] })) },
+  reportsApi: {
+    dashboard: vi.fn(async () => ({
+      today: { revenue: 0, sales: 0 },
+      month: { revenue: 0, sales: 0, averageTicket: 0 },
+      clients: 2,
+      lowStock: [],
+      last14Days: [],
+      recentSales: [],
+    })),
+  },
   clinicApi: { due: vi.fn(async () => []) },
 }));
 
@@ -219,7 +247,7 @@ describe("PET-90: a tela de clientes é uma busca com uma lista só de pets", ()
 
 describe("PET-90: a agenda do dia lê em duas linhas no celular", () => {
   it("hora e nome do pet na primeira linha, tutor e serviço na segunda, status à direita", async () => {
-    types = ["creche"];
+    types = ["petshop"];
     localStorage.setItem("petsystem.guide.hidden", "1");
     render(<DashboardPage />);
     await screen.findByRole("heading", { name: "Próximos atendimentos" });
@@ -237,6 +265,8 @@ describe("PET-90: a agenda do dia lê em duas linhas no celular", () => {
     expect(css).toMatch(
       /\.dash \.next-list \.who strong,\s*\.dash \.next-list \.who small \{\s*overflow-wrap: normal;\s*word-break: normal;/,
     );
-    expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\.dash \.next-list li \{\s*grid-template-columns: auto minmax\(0, 1fr\) auto;/);
+    expect(css).toMatch(
+      /@media \(max-width: 640px\) \{\s*\.dash \.next-list li \{\s*grid-template-columns: auto minmax\(0, 1fr\) auto;/,
+    );
   });
 });
