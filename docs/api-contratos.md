@@ -51,6 +51,13 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `PATCH` | `/appointments/:id` | `appointmentUpdateSchema` | `Appointment` |
 | `POST` | `/appointments/:id/status` | `appointmentStatusInputSchema` | `Appointment` |
 
+## Pacotes e saldo (`/packages`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/packages/pets/:id/balance` | nenhuma entrada | `PetBalance` |
+| `GET` | `/packages/clients/:id/balance` | nenhuma entrada | `ClientBalance` |
+
 ## Vendas (`/sales`)
 
 | Método | Caminho | Entrada | Saída |

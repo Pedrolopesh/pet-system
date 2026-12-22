@@ -208,6 +208,8 @@ model Shop {
   diaryPosts           DiaryPost[]
   diaryPostPets        DiaryPostPet[]
   calendarItems        CalendarItem[]
+  packagePurchases     PackagePurchase[]
+  packageUsages        PackageUsage[]
   mediaSettings        ShopMediaSettings?
   instagramConnection  InstagramConnection?
   instagramImports     InstagramImport[]
@@ -306,9 +308,10 @@ model Product {
   createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime    @updatedAt @map("updated_at") @db.Timestamptz
 
-  shop         Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  shop         Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
   movements    StockMovement[]
   appointments Appointment[]
+  purchases    PackagePurchase[]
 
   @@index([shopId, active])
   @@map("products")
@@ -342,6 +345,7 @@ model Client {
 
   shop                 Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
   pets                 Pet[]
+  packagePurchases     PackagePurchase[]
   sales                Sale[]
   appointments         Appointment[]
   notificationItems    NotificationItem[]
@@ -366,11 +370,13 @@ model Pet {
   /// Chave da foto no bucket privado do R2 (shops/{shopId}/pets/{petId}.<ext>); null sem foto
   photoKey  String?   @map("photo_key") @db.VarChar(200)
 
-  client       Client          @relation(fields: [clientId], references: [id], onDelete: Cascade)
-  appointments Appointment[]
-  records      MedicalRecord[]
-  vaccinations Vaccination[]
-  diaryLinks   DiaryPostPet[]
+  client           Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  appointments     Appointment[]
+  records          MedicalRecord[]
+  vaccinations     Vaccination[]
+  diaryLinks       DiaryPostPet[]
+  sales            Sale[]
+  packagePurchases PackagePurchase[]
 
   @@map("pets")
 }
@@ -404,16 +410,72 @@ model Sale {
   total      Int
   /// Custo dos itens no momento da venda (para o lucro bruto)
   cost       Int
+  /// Pet que vai usar o pacote ou o mensal vendido (só nas vendas com esses serviços)
+  petId      String?  @map("pet_id") @db.Uuid
 
-  shop         Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  client       Client?       @relation(fields: [clientId], references: [id], onDelete: SetNull)
-  employee     Employee      @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  shop         Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client       Client?           @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  employee     Employee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  pet          Pet?              @relation(fields: [petId], references: [id], onDelete: SetNull)
   items        SaleItem[]
   appointments Appointment[]
+  purchases    PackagePurchase[]
 
   @@unique([shopId, number])
   @@index([shopId, at])
   @@map("sales")
+}
+
+/// Compra de pacote ou mensal de um pet. O vencimento e as regras do serviço ficam gravados aqui,
+/// então mudar o serviço depois não altera compras já feitas.
+model PackagePurchase {
+  id          String      @id @default(uuid()) @db.Uuid
+  shopId      String      @map("shop_id") @db.Uuid
+  clientId    String      @map("client_id") @db.Uuid
+  petId       String      @map("pet_id") @db.Uuid
+  serviceId   String      @map("service_id") @db.Uuid
+  saleId      String      @map("sale_id") @db.Uuid
+  /// pacote ou mensal
+  kind        BillingType
+  /// Diárias compradas (só no pacote; o mensal não tem total)
+  daysBought  Int?        @map("days_bought")
+  daysUsed    Int         @default(0) @map("days_used")
+  /// Limite de dias por semana do mensal (segunda a domingo); null = uso livre
+  daysPerWeek Int?        @map("days_per_week")
+  purchasedAt DateTime    @map("purchased_at") @db.Timestamptz
+  /// null = sem vencimento (pacote sem validade)
+  expiresAt   DateTime?   @map("expires_at") @db.Timestamptz
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+
+  shop    Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client  Client         @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  pet     Pet            @relation(fields: [petId], references: [id], onDelete: Cascade)
+  service Product        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  sale    Sale           @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  usages  PackageUsage[]
+
+  @@index([shopId, petId])
+  @@index([shopId, clientId])
+  @@index([saleId])
+  @@map("package_purchases")
+}
+
+/// Uma diária baixada: um atendimento concluído gasta no máximo uma vez (appointment_id único).
+model PackageUsage {
+  id            String   @id @default(uuid()) @db.Uuid
+  shopId        String   @map("shop_id") @db.Uuid
+  purchaseId    String   @map("purchase_id") @db.Uuid
+  appointmentId String   @unique @map("appointment_id") @db.Uuid
+  /// Início do atendimento (conta a semana do mensal)
+  usedAt        DateTime @map("used_at") @db.Timestamptz
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  shop        Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  purchase    PackagePurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  appointment Appointment     @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([purchaseId, usedAt])
+  @@map("package_usages")
 }
 
 model SaleItem {
@@ -476,7 +538,8 @@ model Appointment {
   createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
-  records MedicalRecord[]
+  records       MedicalRecord[]
+  packageUsages PackageUsage[]
 
   shop     Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
   client   Client    @relation(fields: [clientId], references: [id], onDelete: Cascade)

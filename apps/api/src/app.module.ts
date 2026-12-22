@@ -26,6 +26,7 @@ import { MarketingModule } from './modules/marketing/marketing.module.js';
 import { NotesModule } from './modules/notes/notes.controller.js';
 import { NoticesModule } from './modules/notices/notices.controller.js';
 import { NotificationsModule } from './modules/notifications/notifications.controller.js';
+import { PackageBalanceModule } from './modules/packages/package-balance.module.js';
 import { PeopleModule } from './modules/people/people.module.js';
 import { PetPhotoModule } from './modules/pet-photo/pet-photo.module.js';
 import { PortalModule } from './modules/portal/portal.module.js';
@@ -106,6 +107,7 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     DiaryModule,
     PeopleModule,
     PetPhotoModule,
+    PackageBalanceModule,
     PortalModule,
     SalesModule,
     NotesModule,
