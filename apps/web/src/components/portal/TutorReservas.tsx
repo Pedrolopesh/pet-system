@@ -1,0 +1,778 @@
+"use client";
+
+import {
+  brl,
+  type PublicShop,
+  type Quote,
+  type QuoteInput,
+  type QuoteOptions,
+  type RequestView,
+  type TutorMe,
+} from "@petsystem/contracts";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Skeletons } from "@/components/ui";
+import { friendly } from "@/lib/messages";
+import { useToast } from "@/lib/toast";
+import { publicApi, requestsApi, tutorApi, tutorToken } from "@/lib/tutor";
+import { PortalFrame } from "./PortalFrame";
+
+const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const wd = (day: string) => `${WEEK[new Date(`${day}T12:00:00Z`).getUTCDay()]} ${day.slice(8, 10)}/${day.slice(5, 7)}`;
+const wdFull = (day: string) => `${wd(day)}/${day.slice(0, 4)}`;
+const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+const today = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
+const addDays = (day: string, n: number) =>
+  new Date(new Date(`${day}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+
+type View = "orcamento" | "revisar" | "enviado" | "minhas";
+
+export function TutorReservas() {
+  const slug = (useSearchParams().get("loja") ?? "").toLowerCase();
+  const toast = useToast();
+  const [shop, setShop] = useState<PublicShop | null>(null);
+  const [me, setMe] = useState<TutorMe | null>(null);
+  const [options, setOptions] = useState<QuoteOptions | null>(null);
+  const [view, setView] = useState<View>(useSearchParams().get("v") === "minhas" ? "minhas" : "orcamento");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!slug) return;
+    publicApi.shop(slug).then(setShop, (e) => setError(friendly(e)));
+    if (!tutorToken.get(slug)) return;
+    tutorApi.me(slug).then(setMe, () => undefined);
+    requestsApi.options(slug).then(setOptions, (e) => setError(friendly(e)));
+  }, [slug]);
+
+  const [form, setForm] = useState<QuoteInput | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [sent, setSent] = useState<RequestView | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Primeiro pet escolhido por padrão.
+  const initial = useMemo<QuoteInput | null>(() => {
+    const pet = options?.pets[0];
+    return pet
+      ? {
+          petId: pet.id,
+          kind: "hotel",
+          startDay: addDays(today(), 7),
+          endDay: addDays(today(), 14),
+          days: [],
+          half: false,
+          extras: [],
+          transportId: null,
+          ida: false,
+          volta: false,
+        }
+      : null;
+  }, [options]);
+  const f = form ?? initial;
+
+  useEffect(() => {
+    if (!f || !slug) return;
+    const t = setTimeout(() => {
+      const valid = f.kind === "hotel" ? !!f.endDay && f.endDay > f.startDay : true;
+      if (!valid) return;
+      requestsApi.quote(slug, f).then(
+        (q) => (setQuote(q), setError("")),
+        (e) => (setQuote(null), setError(friendly(e))),
+      );
+    }, 300);
+    return () => clearTimeout(t);
+  }, [f, slug]);
+
+  const set = (patch: Partial<QuoteInput>) => f && setForm({ ...f, ...patch });
+  const shopName = shop?.name ?? "";
+
+  async function submit() {
+    if (!f || busy) return;
+    setBusy(true);
+    try {
+      setSent(await requestsApi.send(slug, f));
+      setView("enviado");
+    } catch (e) {
+      toast(friendly(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!slug) return <p className="cr-error">Abra o portal pela página da sua creche.</p>;
+  if (!shop)
+    return (
+      <PortalFrame slug={slug}>
+        <Skeletons count={3} height={120} />
+      </PortalFrame>
+    );
+  if (!tutorToken.get(slug) || (!me && !error && !options))
+    return (
+      <PortalFrame slug={slug} shop={shop}>
+        <div className="tutor-entry">
+          <h1>Entre para pedir uma reserva</h1>
+          <p className="muted">Faça login na sua área para montar o orçamento.</p>
+          <Link className="btn" href={`/portal/?loja=${slug}`}>
+            Entrar na minha área
+          </Link>
+        </div>
+      </PortalFrame>
+    );
+
+  return (
+    <PortalFrame slug={slug} shop={shop} tutorName={me?.client.name}>
+      <div className="tq">
+        <nav className="tq-tabs" aria-label="Reservas">
+          <button
+            type="button"
+            className={view === "orcamento" || view === "revisar" ? "on" : ""}
+            onClick={() => setView("orcamento")}
+          >
+            Pedir reserva
+          </button>
+          <button
+            type="button"
+            className={view === "minhas" || view === "enviado" ? "on" : ""}
+            onClick={() => setView("minhas")}
+          >
+            Minhas reservas
+          </button>
+        </nav>
+
+        {error && view !== "minhas" && (
+          <p className="cr-error" role="alert">
+            {error}
+          </p>
+        )}
+        {view === "orcamento" && options && f && (
+          <Orcamento
+            options={options}
+            f={f}
+            set={set}
+            quote={quote}
+            shopName={shopName}
+            onNext={() => setView("revisar")}
+          />
+        )}
+        {view === "revisar" && options && f && quote && (
+          <Revisar
+            options={options}
+            f={f}
+            quote={quote}
+            tutor={me?.client.name ?? ""}
+            busy={busy}
+            onBack={() => setView("orcamento")}
+            onSend={submit}
+          />
+        )}
+        {view === "enviado" && sent && (
+          <section className="tq-sent">
+            <h1>Pedido enviado</h1>
+            <p className="muted">
+              {shopName} recebeu o seu pedido de {sent.title.toLowerCase()} para {sent.petName}.
+            </p>
+            <div className="cr-card">
+              <strong>
+                {sent.petName} · {sent.title}
+              </strong>
+              <p className="cr-sub">Total: {brl(sent.total)} · pagamento combinado com a creche na confirmação.</p>
+              <ol className="tq-steps">
+                <li>O pedido está pendente na fila da creche.</li>
+                <li>A vaga só é garantida quando a creche confirma.</li>
+                <li>Se a creche mudar algo, você aceita ou recusa em Minhas reservas.</li>
+              </ol>
+              <button type="button" className="btn" onClick={() => setView("minhas")}>
+                Ver minhas reservas
+              </button>
+            </div>
+          </section>
+        )}
+        {view === "minhas" && <Minhas slug={slug} />}
+        {options && options.pets.length === 0 && view === "orcamento" && (
+          <p className="muted">Cadastre um pet na sua área para pedir reserva.</p>
+        )}
+      </div>
+    </PortalFrame>
+  );
+}
+
+/* ---------- Monte o orçamento ---------- */
+
+function Orcamento({
+  options,
+  f,
+  set,
+  quote,
+  shopName,
+  onNext,
+}: {
+  options: QuoteOptions;
+  f: QuoteInput;
+  set: (p: Partial<QuoteInput>) => void;
+  quote: Quote | null;
+  shopName: string;
+  onNext: () => void;
+}) {
+  const hotel = f.kind === "hotel";
+  const days = f.days ?? [];
+  const tier = options.transport.find((t) => t.productId === f.transportId) ?? options.transport[0] ?? null;
+  const [extraDay, setExtraDay] = useState("");
+  const minDay = today();
+  const noVanToday = (d: string) => options.noVanDays.includes(d);
+
+  const toggleTransport = (leg: "ida" | "volta", on: boolean) =>
+    set({
+      [leg]: on,
+      transportId: on ? (f.transportId ?? tier?.productId ?? null) : f.transportId,
+    } as Partial<QuoteInput>);
+
+  return (
+    <>
+      <h1>Monte o orçamento</h1>
+      <p className="muted">Escolha o pet, as datas e os serviços. O valor aparece na hora, com vaga e lugar na van.</p>
+      <h2 className="tq-h2">Para qual pet é o pedido?</h2>
+      <div className="tq-pets" role="radiogroup" aria-label="Pet">
+        {options.pets.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            role="radio"
+            aria-checked={f.petId === p.id}
+            className={f.petId === p.id ? "on" : ""}
+            onClick={() => set({ petId: p.id })}
+          >
+            <span className="tq-av">{p.name.slice(0, 2).toUpperCase()}</span>
+            <span>
+              <strong>{p.name}</strong>
+              <small>{p.breed || "Sem raça"}</small>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="tq-grid">
+        <div className="tq-stack">
+          <section className="cr-card">
+            <h3>Datas</h3>
+            <div className="tq-kind" role="radiogroup" aria-label="Tipo de reserva">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!hotel}
+                className={!hotel ? "on" : ""}
+                onClick={() => set({ kind: "creche", days: [f.startDay], endDay: undefined })}
+              >
+                Creche
+              </button>
+              {options.hotel && (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={hotel}
+                  className={hotel ? "on" : ""}
+                  onClick={() => set({ kind: "hotel", days: [], endDay: f.endDay ?? addDays(f.startDay, 7) })}
+                >
+                  Hotel
+                </button>
+              )}
+            </div>
+            {hotel ? (
+              <div className="cr-two">
+                <label className="field">
+                  <span>Entrada</span>
+                  <input
+                    className="input"
+                    type="date"
+                    min={minDay}
+                    value={f.startDay}
+                    onChange={(e) =>
+                      set({
+                        startDay: e.target.value,
+                        endDay: f.endDay && f.endDay > e.target.value ? f.endDay : addDays(e.target.value, 1),
+                      })
+                    }
+                  />
+                </label>
+                <label className="field">
+                  <span>Saída</span>
+                  <input
+                    className="input"
+                    type="date"
+                    min={addDays(f.startDay, 1)}
+                    value={f.endDay ?? ""}
+                    onChange={(e) => set({ endDay: e.target.value })}
+                  />
+                </label>
+              </div>
+            ) : (
+              <>
+                <label className="field">
+                  <span>Dia da creche</span>
+                  <input
+                    className="input"
+                    type="date"
+                    min={minDay}
+                    value={f.startDay}
+                    onChange={(e) =>
+                      set({
+                        startDay: e.target.value,
+                        days: [e.target.value, ...days.filter((d) => d !== f.startDay && d !== e.target.value)],
+                      })
+                    }
+                  />
+                </label>
+                {days.length > 1 && (
+                  <div className="cr-chips">
+                    {days.map((d) => (
+                      <span key={d} className="cr-chip on">
+                        {wd(d)}{" "}
+                        {d !== f.startDay && (
+                          <button
+                            type="button"
+                            aria-label={`Tirar ${wd(d)}`}
+                            className="tq-x"
+                            onClick={() => set({ days: days.filter((x) => x !== d) })}
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="tq-add">
+                  <input
+                    className="input"
+                    type="date"
+                    min={minDay}
+                    value={extraDay}
+                    onChange={(e) => setExtraDay(e.target.value)}
+                    aria-label="Mais um dia de creche"
+                  />
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    disabled={!extraDay || days.includes(extraDay)}
+                    onClick={() => {
+                      set({ days: [...new Set([f.startDay, ...days, extraDay])].sort() });
+                      setExtraDay("");
+                    }}
+                  >
+                    Marcar mais um dia
+                  </button>
+                </div>
+              </>
+            )}
+            <small className="cr-sub">
+              {hotel
+                ? quote?.nights
+                  ? `${quote.nights} ${quote.nights === 1 ? "noite" : "noites"} de hotel`
+                  : "Escolha entrada e saída"
+                : `${Math.max(1, days.length)} dia(s) de creche`}
+            </small>
+          </section>
+
+          <section className="cr-card">
+            <h3>Serviços</h3>
+            {hotel ? (
+              options.hotel && (
+                <div className="tq-svc on">
+                  <span>
+                    <strong>{options.hotel.name}</strong>
+                    <small>{options.hotel.note}</small>
+                  </span>
+                  <b>{brl(options.hotel.price)} / noite</b>
+                </div>
+              )
+            ) : (
+              <>
+                {options.daycare && (
+                  <label className={`tq-svc${!f.half ? " on" : ""}`}>
+                    <input type="radio" name="dia" checked={!f.half} onChange={() => set({ half: false })} />
+                    <span>
+                      <strong>{options.daycare.name}</strong>
+                      <small>{options.daycare.note}</small>
+                    </span>
+                    <b>{brl(options.daycare.price)}</b>
+                  </label>
+                )}
+                {options.half && (
+                  <label className={`tq-svc${f.half ? " on" : ""}`}>
+                    <input type="radio" name="dia" checked={f.half} onChange={() => set({ half: true })} />
+                    <span>
+                      <strong>{options.half.name}</strong>
+                      <small>{options.half.note}</small>
+                    </span>
+                    <b>{brl(options.half.price)}</b>
+                  </label>
+                )}
+              </>
+            )}
+            {options.transport.length > 0 && (
+              <>
+                <label className={`tq-svc${f.ida ? " on" : ""}`}>
+                  <input
+                    type="checkbox"
+                    checked={f.ida}
+                    disabled={noVanToday(f.startDay)}
+                    onChange={(e) => toggleTransport("ida", e.target.checked)}
+                  />
+                  <span>
+                    <strong>Transporte, ida · {wd(f.startDay)}</strong>
+                    <small>{noVanToday(f.startDay) ? "Sem van neste dia" : "Busca em casa"}</small>
+                  </span>
+                  <b>{tier ? brl(tier.price) : ""}</b>
+                </label>
+                <label className={`tq-svc${f.volta ? " on" : ""}`}>
+                  <input
+                    type="checkbox"
+                    checked={f.volta}
+                    disabled={hotel ? !!f.endDay && noVanToday(f.endDay) : noVanToday(f.startDay)}
+                    onChange={(e) => toggleTransport("volta", e.target.checked)}
+                  />
+                  <span>
+                    <strong>Transporte, volta · {wd(hotel ? (f.endDay ?? f.startDay) : f.startDay)}</strong>
+                    <small>Entrega em casa</small>
+                  </span>
+                  <b>{tier ? brl(tier.price) : ""}</b>
+                </label>
+                {options.transport.length > 1 && (f.ida || f.volta) && (
+                  <label className="field">
+                    <span>Faixa de distância</span>
+                    <select
+                      className="select"
+                      value={f.transportId ?? tier?.productId ?? ""}
+                      onChange={(e) => set({ transportId: e.target.value })}
+                    >
+                      {options.transport.map((t) => (
+                        <option key={t.productId} value={t.productId}>
+                          {t.name} · {brl(t.price)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </>
+            )}
+            {options.extras.map((x) => {
+              const extras = f.extras ?? [];
+              const on = extras.includes(x.productId);
+              return (
+                <label key={x.productId} className={`tq-svc${on ? " on" : ""}`}>
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={(e) =>
+                      set({
+                        extras: e.target.checked
+                          ? [...extras, x.productId]
+                          : extras.filter((i) => i !== x.productId),
+                      })
+                    }
+                  />
+                  <span>
+                    <strong>{x.name}</strong>
+                    <small>{x.note}</small>
+                  </span>
+                  <b>{brl(x.price)}</b>
+                </label>
+              );
+            })}
+            <small className="cr-sub">O transporte é por trecho; ida e volta são dois trechos.</small>
+          </section>
+
+          {options.prices.length > 0 && (
+            <section className="cr-card">
+              <h3>Preços da {shopName}</h3>
+              <ul className="tq-prices">
+                {options.prices.map((p) => (
+                  <li key={p.label}>
+                    <span>{p.label}</span>
+                    <b>{brl(p.price)}</b>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <aside className="tq-stack">
+          <section className="cr-card">
+            <h3>{hotel ? "Vaga e van nos seus dias" : "Vaga e van no seu dia"}</h3>
+            {quote?.checks.map((c) => (
+              <div key={c.label} className="tq-check">
+                <span>{c.label}</span>
+                <i className={`cr-pill ${c.ok ? "ok" : "danger"}`}>
+                  {c.free === null ? "Sem limite" : c.ok ? `${c.free} de ${c.limit} livres` : "Cheia"}
+                </i>
+              </div>
+            )) ?? <p className="cr-sub">Escolha as datas para ver as vagas.</p>}
+            {quote?.blocked && (
+              <div className="cr-alert danger" role="alert">
+                <div>
+                  <strong>Não dá para enviar assim</strong>
+                  <p>{quote.blocked}</p>
+                </div>
+              </div>
+            )}
+          </section>
+          <section className="cr-card">
+            <h3>Resumo</h3>
+            {quote ? (
+              <>
+                <ul className="tq-prices">
+                  {summarize(quote).map((l) => (
+                    <li key={l.label}>
+                      <span>{l.label}</span>
+                      <b>{brl(l.total)}</b>
+                    </li>
+                  ))}
+                </ul>
+                <div className="tq-total">
+                  <span>Total</span>
+                  <b>{brl(quote.total)}</b>
+                </div>
+              </>
+            ) : (
+              <p className="cr-sub">O valor aparece aqui.</p>
+            )}
+            <p className="cr-sub">Pagamento: combinado com a creche na confirmação.</p>
+            <button type="button" className="btn" disabled={!quote || !!quote.blocked} onClick={onNext}>
+              Enviar pedido de reserva
+            </button>
+            <p className="cr-sub">O pedido nasce pendente e não garante vaga até a creche confirmar.</p>
+          </section>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function summarize(q: Quote): { label: string; total: number }[] {
+  const out: { label: string; total: number }[] = [];
+  const hotel = q.lines.find((l) => l.kind === "hotel");
+  if (hotel) out.push({ label: `${hotel.qty} noites × ${brl(hotel.unit)}`, total: hotel.total });
+  const days = q.lines.filter((l) => l.kind === "creche" || l.kind === "meia");
+  if (days.length)
+    out.push({
+      label: `${days[0]!.label.split(" · ")[0]}${days.length > 1 ? ` × ${days.length}` : ` · ${wd(days[0]!.day!)}`}`,
+      total: days.reduce((s, l) => s + l.total, 0),
+    });
+  const legs = q.lines.filter((l) => l.kind === "transporte_ida" || l.kind === "transporte_volta");
+  if (legs.length)
+    out.push({
+      label: `Transporte, ${legs.length} ${legs.length === 1 ? "trecho" : "trechos"}`,
+      total: legs.reduce((s, l) => s + l.total, 0),
+    });
+  for (const l of q.lines.filter((x) => x.kind === "extra")) out.push({ label: l.label, total: l.total });
+  return out;
+}
+
+/* ---------- Revisar o pedido ---------- */
+
+function Revisar({
+  options,
+  f,
+  quote,
+  tutor,
+  busy,
+  onBack,
+  onSend,
+}: {
+  options: QuoteOptions;
+  f: QuoteInput;
+  quote: Quote;
+  tutor: string;
+  busy: boolean;
+  onBack: () => void;
+  onSend: () => void;
+}) {
+  const pet = options.pets.find((p) => p.id === f.petId);
+  return (
+    <>
+      <h1>Revisar o pedido</h1>
+      <p className="muted">Confira antes de enviar. A creche revalida a vaga na confirmação.</p>
+      <div className="tq-grid">
+        <section className="cr-card">
+          <header>
+            <div>
+              <h3>
+                {pet?.name} · {pet?.breed || "Sem raça"}
+              </h3>
+              <p className="cr-sub">Tutor: {tutor}</p>
+            </div>
+            {options.customerSince && <i className="cr-pill warn">Cliente desde {options.customerSince}</i>}
+          </header>
+          <ul className="tq-prices">
+            {quote.lines.map((l, i) => (
+              <li key={`${l.productId}-${i}`}>
+                <span>{l.label}</span>
+                <b>{brl(l.total)}</b>
+              </li>
+            ))}
+          </ul>
+          <div className="tq-total">
+            <span>Total</span>
+            <b>{brl(quote.total)}</b>
+          </div>
+          <p className="cr-sub">Pagamento: combinado com a creche na confirmação. Nenhuma cobrança agora.</p>
+        </section>
+        <aside className="tq-stack">
+          <section className="cr-card">
+            <i className="cr-pill warn">O que acontece depois</i>
+            <ol className="tq-steps">
+              <li>O pedido chega pendente na fila da creche.</li>
+              <li>A vaga só é garantida quando a creche confirma.</li>
+              <li>Se a creche confirmar mudando algo, você é avisado no app e aceita ou recusa.</li>
+              <li>Sem vaga, o pedido volta como recusado, com o motivo.</li>
+            </ol>
+          </section>
+          <button type="button" className="btn" disabled={busy} aria-busy={busy || undefined} onClick={onSend}>
+            {busy ? "Enviando…" : "Enviar pedido"}
+          </button>
+          <button type="button" className="btn ghost" onClick={onBack}>
+            Voltar ao orçamento
+          </button>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+/* ---------- Minhas reservas ---------- */
+
+const STATUS: Record<RequestView["status"], [string, string]> = {
+  pendente: ["Pendente", "warn"],
+  aguardando_tutor: ["Aguardando você", "info"],
+  confirmada: ["Confirmado", "ok"],
+  recusada: ["Recusado", "danger"],
+  cancelada: ["Cancelado", ""],
+};
+
+function Minhas({ slug }: { slug: string }) {
+  const toast = useToast();
+  const [items, setItems] = useState<RequestView[] | null>(null);
+  const [busy, setBusy] = useState("");
+  const load = useCallback(
+    () =>
+      requestsApi.list(slug).then(
+        (r) => setItems(r.requests),
+        (e) => toast(friendly(e), "error"),
+      ),
+    [slug, toast],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function run(id: string, fn: () => Promise<RequestView>, msg: string) {
+    setBusy(id);
+    try {
+      await fn();
+      toast(msg, "ok");
+      await load();
+    } catch (e) {
+      toast(friendly(e), "error");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  if (!items) return <Skeletons count={2} height={110} />;
+  return (
+    <>
+      <h1>Minhas reservas</h1>
+      <p className="muted">Pedidos enviados e a resposta da creche.</p>
+      {items.length === 0 && (
+        <div className="cr-empty-box">
+          <strong>Nenhum pedido ainda</strong>
+          <p>Use Pedir reserva para montar o primeiro orçamento.</p>
+        </div>
+      )}
+      <div className="tq-stack">
+        {items.map((r) => {
+          const [label, tone] = STATUS[r.status];
+          return (
+            <article key={r.id} className="cr-card">
+              <header>
+                <h3>
+                  {r.petName} · {r.title}
+                </h3>
+                <i className={`cr-pill ${tone}`}>{label}</i>
+              </header>
+              {r.status === "pendente" && (
+                <p className="cr-sub">
+                  Enviado. A vaga só é garantida quando a creche confirmar. Total {brl(r.total)}.
+                </p>
+              )}
+              {r.status === "confirmada" && <p className="cr-sub">A vaga está garantida. Total {brl(r.total)}.</p>}
+              {r.status === "aguardando_tutor" && r.proposal && (
+                <>
+                  <p className="cr-sub">A creche confirmou com mudança. A vaga só é garantida quando você aceitar.</p>
+                  <div className="cr-alert warn">
+                    <div>
+                      <strong>{r.proposal.changes.join(" · ")}</strong>
+                      {r.proposal.message && <p>{r.proposal.message}</p>}
+                      <p>
+                        {r.proposal.startDay === r.startDay && r.proposal.endDay === r.endDay
+                          ? ""
+                          : `Novas datas: ${dm(r.proposal.startDay)} a ${dm(r.proposal.endDay)}. `}
+                        Novo total: <b>{brl(r.proposal.total)}</b> <s>{brl(r.total)}</s>
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+              {(r.status === "recusada" || r.status === "cancelada") && (
+                <div className="cr-alert">
+                  <div>
+                    <strong>
+                      {r.refusedBy === "tutor"
+                        ? "Recusado por você"
+                        : r.status === "cancelada"
+                          ? "Cancelado por você"
+                          : "Recusado pela creche"}
+                    </strong>
+                    {r.refuseReason && <p>{r.refuseReason}</p>}
+                  </div>
+                </div>
+              )}
+              <div className="tq-actions">
+                {r.status === "aguardando_tutor" && (
+                  <>
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy === r.id}
+                      onClick={() => void run(r.id, () => requestsApi.accept(slug, r.id), "Reserva confirmada.")}
+                    >
+                      Aceitar mudança
+                    </button>
+                    <button
+                      type="button"
+                      className="btn ghost"
+                      disabled={busy === r.id}
+                      onClick={() => void run(r.id, () => requestsApi.refuse(slug, r.id), "Mudança recusada.")}
+                    >
+                      Recusar
+                    </button>
+                  </>
+                )}
+                {r.status === "pendente" && (
+                  <button
+                    type="button"
+                    className="btn ghost"
+                    disabled={busy === r.id}
+                    onClick={() => void run(r.id, () => requestsApi.cancel(slug, r.id), "Pedido cancelado.")}
+                  >
+                    Cancelar pedido
+                  </button>
+                )}
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </>
+  );
+}

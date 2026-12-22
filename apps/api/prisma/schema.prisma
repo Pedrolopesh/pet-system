@@ -220,6 +220,7 @@ model Shop {
   authorizedPeople     AuthorizedPerson[]
   waitlist             WaitlistEntry[]
   fixedReservations    FixedReservation[]
+  bookingRequests      BookingRequest[]
   mediaSettings        ShopMediaSettings?
   instagramConnection  InstagramConnection?
   instagramImports     InstagramImport[]
@@ -376,6 +377,7 @@ model Client {
   authorizedPeople     AuthorizedPerson[]
   waitlist             WaitlistEntry[]
   fixedReservations    FixedReservation[]
+  bookingRequests      BookingRequest[]
   sales                Sale[]
   appointments         Appointment[]
   notificationItems    NotificationItem[]
@@ -409,6 +411,7 @@ model Pet {
   packagePurchases  PackagePurchase[]
   waitlist          WaitlistEntry[]
   fixedReservations FixedReservation[]
+  bookingRequests   BookingRequest[]
 
   @@map("pets")
 }
@@ -1186,4 +1189,51 @@ model FixedReservation {
 
   @@index([shopId, active])
   @@map("fixed_reservations")
+}
+
+enum RequestKind {
+  creche
+  hotel
+}
+
+enum RequestStatus {
+  pendente
+  aguardando_tutor
+  confirmada
+  recusada
+  cancelada
+}
+
+/// Pedido de reserva do tutor (orçamento enviado): nasce pendente e só vira vaga quando a creche confirma.
+model BookingRequest {
+  id             String        @id @default(uuid()) @db.Uuid
+  shopId         String        @map("shop_id") @db.Uuid
+  clientId       String        @map("client_id") @db.Uuid
+  petId          String        @map("pet_id") @db.Uuid
+  kind           RequestKind
+  /// Entrada e saída (hotel) ou primeiro e último dia (creche), AAAA-MM-DD.
+  startDay       String        @map("start_day") @db.VarChar(10)
+  endDay         String        @map("end_day") @db.VarChar(10)
+  /// Linhas do orçamento (RequestLine[] do contrato).
+  lines          Json
+  total          Int
+  status         RequestStatus @default(pendente)
+  /// Foto do que havia livre quando o tutor enviou (para avisar a creche do que mudou).
+  snapshot       Json
+  /// Proposta da creche (mudança): linhas, total, datas e mensagem.
+  proposal       Json?
+  refusedBy      String?       @map("refused_by") @db.VarChar(10)
+  refuseReason   String        @default("") @map("refuse_reason") @db.VarChar(300)
+  overCapacity   Boolean       @default(false) @map("over_capacity")
+  appointmentIds String[]      @default([]) @map("appointment_ids")
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  answeredAt     DateTime?     @map("answered_at") @db.Timestamptz
+
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  pet    Pet    @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, status, createdAt])
+  @@index([clientId, createdAt])
+  @@map("booking_requests")
 }

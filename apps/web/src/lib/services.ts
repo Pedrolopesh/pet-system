@@ -10,7 +10,13 @@ export type BillingForm = {
   daysPerWeek: string;
 };
 
-export const EMPTY_BILLING: BillingForm = { billingType: "diaria", serviceLine: "creche", packageDays: "", validityDays: "", daysPerWeek: "" };
+export const EMPTY_BILLING: BillingForm = {
+  billingType: "diaria",
+  serviceLine: "creche",
+  packageDays: "",
+  validityDays: "",
+  daysPerWeek: "",
+};
 
 /** Linha sugerida ao trocar a forma de cobrança (a pessoa pode mudar depois). */
 export const LINE_FOR: Record<BillingType, ServiceLine> = {
@@ -55,7 +61,9 @@ export function billingSummary(p: Product): string {
   if (!p.billingType) return "";
   switch (p.billingType) {
     case "pacote":
-      return ["Pacote", `${p.packageDays} diárias`, p.validityDays ? `vale ${p.validityDays} dias` : "sem prazo"].join(" · ");
+      return ["Pacote", `${p.packageDays} diárias`, p.validityDays ? `vale ${p.validityDays} dias` : "sem prazo"].join(
+        " · ",
+      );
     case "mensal":
       return p.daysPerWeek ? `Mensal · ${p.daysPerWeek}x por semana` : "Mensal · uso livre";
     default:

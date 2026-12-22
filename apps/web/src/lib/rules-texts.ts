@@ -33,7 +33,9 @@ export const RULE_QUESTIONS: Record<RuleField, { question: string; label: string
 export const RULE_FIELDS: RuleField[] = ["daycareSlots", "boardingSlots", "vanSeats", "overbookPercent"];
 
 export const summaryLines = {
-  daycare: (slots: number, ceiling: number) => `Creche ${slots} ${slots === 1 ? "vaga" : "vagas"}, encaixe até ${ceiling}`,
-  boarding: (slots: number, ceiling: number) => `Hotel ${slots} ${slots === 1 ? "vaga" : "vagas"}, encaixe até ${ceiling}`,
+  daycare: (slots: number, ceiling: number) =>
+    `Creche ${slots} ${slots === 1 ? "vaga" : "vagas"}, encaixe até ${ceiling}`,
+  boarding: (slots: number, ceiling: number) =>
+    `Hotel ${slots} ${slots === 1 ? "vaga" : "vagas"}, encaixe até ${ceiling}`,
   van: (seats: number) => `Van ${seats} ${seats === 1 ? "lugar" : "lugares"}, sem encaixe`,
 };

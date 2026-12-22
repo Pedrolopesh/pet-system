@@ -1,5 +1,10 @@
 import type {
   PublicShop,
+  Quote,
+  QuoteInput,
+  QuoteOptions,
+  RequestView,
+  TutorRequests,
   TutorConversation,
   TutorDiaryPost,
   Slots,
@@ -55,18 +60,27 @@ async function call<T>(path: string, init: RequestInit & { slug?: string } = {})
   const body = text ? (JSON.parse(text) as Record<string, unknown>) : null;
   if (!res.ok) {
     if (res.status === 401 && init.slug) tutorToken.clear(init.slug);
-    throw new ApiError(res.status, String(body?.code ?? "UNKNOWN"), String(body?.message ?? "Algo deu errado."), body?.details as Record<string, unknown> | undefined);
+    throw new ApiError(
+      res.status,
+      String(body?.code ?? "UNKNOWN"),
+      String(body?.message ?? "Algo deu errado."),
+      body?.details as Record<string, unknown> | undefined,
+    );
   }
   return body as T;
 }
 
-const post = (body?: unknown): RequestInit => ({ method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+const post = (body?: unknown): RequestInit => ({
+  method: "POST",
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
 
 export const publicApi = {
   shop: (slug: string) => call<PublicShop>(`/public/shops/${encodeURIComponent(slug)}`),
   slots: (slug: string, serviceId: string, day: string) =>
     call<Slots>(`/public/shops/${encodeURIComponent(slug)}/slots?serviceId=${serviceId}&day=${day}`),
-  requestCode: (slug: string, email: string) => call<{ ok: true }>(`/public/shops/${encodeURIComponent(slug)}/code`, post({ email })),
+  requestCode: (slug: string, email: string) =>
+    call<{ ok: true }>(`/public/shops/${encodeURIComponent(slug)}/code`, post({ email })),
   verify: (slug: string, email: string, code: string) =>
     call<TutorSession>(`/public/shops/${encodeURIComponent(slug)}/verify`, post({ email, code })),
   demo: (slug: string) => call<TutorSession>(`/public/shops/${encodeURIComponent(slug)}/demo`, post()),
@@ -94,4 +108,16 @@ export const tutorApi = {
     send: (slug: string, body: string) =>
       call<TutorConversation>("/tutor/support/messages", { ...post({ body }), slug }),
   },
+};
+
+/** Orçamento e pedidos de reserva do tutor (PET-33). */
+export const requestsApi = {
+  options: (slug: string) => call<QuoteOptions>("/tutor/reservas/opcoes", { slug }),
+  quote: (slug: string, body: QuoteInput) => call<Quote>("/tutor/reservas/orcamento", { ...post(body), slug }),
+  send: (slug: string, body: QuoteInput) => call<RequestView>("/tutor/reservas/pedidos", { ...post(body), slug }),
+  list: (slug: string) => call<TutorRequests>("/tutor/reservas/pedidos", { slug }),
+  accept: (slug: string, id: string) => call<RequestView>(`/tutor/reservas/pedidos/${id}/aceitar`, { ...post(), slug }),
+  refuse: (slug: string, id: string) => call<RequestView>(`/tutor/reservas/pedidos/${id}/recusar`, { ...post(), slug }),
+  cancel: (slug: string, id: string) =>
+    call<RequestView>(`/tutor/reservas/pedidos/${id}/cancelar`, { ...post(), slug }),
 };
