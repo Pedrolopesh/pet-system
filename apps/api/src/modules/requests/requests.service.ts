@@ -440,7 +440,7 @@ export class RequestsService {
 
   async queue(shopId: string): Promise<Queue> {
     const now = this.clock.now();
-    const [rows, rules] = await Promise.all([
+    const [rows, rules, limits] = await Promise.all([
       this.prisma.bookingRequest.findMany({
         where: { shopId },
         select: ROW,
@@ -448,6 +448,7 @@ export class RequestsService {
         take: 200,
       }),
       this.prisma.shopRules.findUnique({ where: { shopId } }),
+      this.capacity.limits(shopId),
     ]);
     const shopRules = rules ?? { ...DEFAULT_SHOP_RULES };
     const pendingRows = rows.filter((r) => r.status === 'pendente');
@@ -465,9 +466,9 @@ export class RequestsService {
         .slice(0, 8)
         .map((r) => this.view(r)),
       rules: {
-        daycareSlots: shopRules.daycareSlots,
-        boardingSlots: shopRules.boardingSlots,
-        vanSeats: shopRules.vanSeats,
+        daycareSlots: limits.daycareCapacity ?? shopRules.daycareSlots,
+        boardingSlots: limits.boardingCapacity ?? shopRules.boardingSlots,
+        vanSeats: limits.transportSeats ?? shopRules.vanSeats,
         overbookPercent: shopRules.overbookPercent,
       },
     };
