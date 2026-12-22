@@ -195,3 +195,123 @@ export interface ExitResult {
 
 /** Busca da tela Hoje: pelo menos dois caracteres (o resto volta vazio). */
 export const searchQuerySchema = z.object({ q: z.string().trim().max(60).default('') });
+
+/* ---------- Agenda de vagas (PET-23, telas 04) ---------- */
+
+export type VagasDay = {
+  day: string;
+  situation: DaySituation;
+  used: number;
+  limit: number | null;
+  waiting: number;
+  isToday: boolean;
+  /** Motivo do dia fechado (calendário), quando houver. */
+  note: string;
+};
+
+export type VagasWeek = {
+  from: string;
+  today: string;
+  limit: number | null;
+  days: VagasDay[];
+};
+
+export type VagaRow = {
+  appointmentId: string;
+  petId: string;
+  petName: string;
+  breed: string;
+  tutorName: string;
+  /** "Pacote 8 · saldo 3" ou "Diária avulsa". */
+  packageLabel: string;
+  vaccine: VaccineStatus;
+  /** "Reserva fixa: ter, qua, sex" ou "Só nesta quarta". */
+  kind: string;
+  fixed: boolean;
+  arrived: boolean;
+};
+
+export type WaitEntry = {
+  id: string;
+  position: number;
+  petId: string;
+  petName: string;
+  breed: string;
+  tutorName: string;
+  /** Quando o tutor pediu (ISO). */
+  requestedAt: string;
+  notified: boolean;
+  /** É a primeira da fila (a que será avisada). */
+  next: boolean;
+};
+
+export type VagasDayDetail = {
+  day: string;
+  situation: DaySituation;
+  used: number;
+  limit: number | null;
+  total: number;
+  rows: VagaRow[];
+  waiting: WaitEntry[];
+};
+
+export type ReservePet = {
+  petId: string;
+  petName: string;
+  breed: string;
+  tutorName: string;
+  /** "Pacote 4 diárias · saldo agora: 1" ou "Diária avulsa". */
+  packageLabel: string;
+};
+
+export const reserveSchema = z.object({
+  petId: z.uuid(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  repeat: z.enum(['dia', 'semana']).default('dia'),
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .default('08:00'),
+  /** Dia lotado: entra na lista de espera em vez de reservar. */
+  waitlist: z.boolean().default(false),
+});
+export type ReserveInput = z.input<typeof reserveSchema>;
+
+export type ReserveResult = {
+  /** Dias reservados (AAAA-MM-DD). */
+  reserved: string[];
+  /** Dias que não puderam ser reservados e o porquê. */
+  skipped: { day: string; reason: string }[];
+  waitlisted: boolean;
+};
+
+export const releaseSchema = z.object({
+  appointmentId: z.uuid(),
+  reason: z.string().trim().max(200).default(''),
+  notify: z.boolean().default(false),
+});
+export type ReleaseInput = z.input<typeof releaseSchema>;
+
+export type ReleaseResult = {
+  appointmentId: string;
+  /** Pet da espera que foi avisado (quando pediu para avisar). */
+  notified: { petName: string; tutorName: string } | null;
+};
+
+/** Pedido para o dia na lista de espera (sem reservar). */
+export const waitSchema = z.object({
+  petId: z.uuid(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  time: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+    .default('08:00'),
+});
+export type WaitInput = z.input<typeof waitSchema>;
+
+export const weekQuerySchema = z.object({
+  from: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+});

@@ -131,7 +131,7 @@ describe("painel sobre a tela (PET-85)", () => {
     setViewport(false);
     render(<AppShell>conteúdo</AppShell>);
     fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Menu" })).getByRole("link", { name: "Agenda" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Menu" })).getByRole("link", { name: "Agenda de vagas" }));
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
   });
 

@@ -88,11 +88,11 @@ describe("menu por tipo de negócio", () => {
     const m = menuFor(["creche"], everything);
     expect(m.creche).toBe(true);
     if (!m.creche) return;
-    expect(m.top.map((i) => i.label)).toEqual(["Painel", "Hoje", "Agenda", "Clientes e pets"]);
+    expect(m.top.map((i) => i.label)).toEqual(["Painel", "Hoje", "Agenda de vagas", "Clientes e pets"]);
     const grupos = Object.fromEntries(m.groups.map((g) => [g.title, g.items.map((i) => i.label)]));
     expect(grupos["Loja"]).toEqual(["Equipe", "Produtos e serviços", "Atendimento"]);
-    expect(grupos["Divulgação e conta"]).toEqual(["Marketing", "Configurações"]);
-    expect(grupos["Creche"]).toEqual(["Diário", "Vendas", "Relatórios"]);
+    expect(grupos["Divulgação e conta"]).toEqual(["Marketing", "Vendas", "Configurações"]);
+    expect(grupos["Creche"]).toEqual(["Agenda", "Diário", "Relatórios"]);
   });
 
   it("com o grupo da área aberto, nunca passa de 7 links à vista (PET-17, revisão)", () => {
