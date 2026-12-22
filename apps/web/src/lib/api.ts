@@ -1,4 +1,13 @@
 import type {
+  CrechePainel,
+  EntryInput,
+  EntryPrep,
+  EntryResult,
+  ExitInput,
+  ExitResult,
+  ExitPrep,
+  Hoje,
+  HojeSearchHit,
   Account,
   ClinicalFile,
   ClinicalPet,
@@ -79,8 +88,7 @@ export const authApi = {
   demo: () => request<AuthResponse>("/auth/demo", json("POST")),
   me: () => request<Me>("/auth/me"),
   logout: () => request<void>("/auth/logout", json("POST")),
-  invitePreview: (token: string) =>
-    request<InvitePreview>(`/auth/invites/${encodeURIComponent(token)}`),
+  invitePreview: (token: string) => request<InvitePreview>(`/auth/invites/${encodeURIComponent(token)}`),
   acceptInvite: (body: InviteAccept) => request<AuthResponse>("/auth/invites/accept", json("POST", body)),
 };
 
@@ -124,8 +132,7 @@ export const diaryApi = {
   },
   remove: (id: string) => request<void>(`/diary/${id}`, json("DELETE")),
   /** Tira um pet do post; com o último pet, o post e os arquivos saem. */
-  removePet: (id: string, petId: string) =>
-    request<DiaryUntagResult>(`/diary/${id}/pets/${petId}`, json("DELETE")),
+  removePet: (id: string, petId: string) => request<DiaryUntagResult>(`/diary/${id}/pets/${petId}`, json("DELETE")),
 };
 
 /**
@@ -170,8 +177,7 @@ export const clientsApi = {
   create: (body: ClientInput) => request<Client>("/clients", json("POST", body)),
   update: (id: string, body: ClientInput) => request<Client>(`/clients/${id}`, json("PUT", body)),
   /** Conversas de atendimento da conta: a confirmação de exclusão mostra a contagem (PET-14). */
-  supportCount: (id: string) =>
-    request<ClientSupportCount>(`/clients/${encodeURIComponent(id)}/support-count`),
+  supportCount: (id: string) => request<ClientSupportCount>(`/clients/${encodeURIComponent(id)}/support-count`),
   /** Envia ou troca a foto do pet (PET-35); devolve o pet com o link novo. */
   petPhoto: (petId: string, file: File) => {
     const body = new FormData();
@@ -201,6 +207,16 @@ export const notesApi = {
   update: (id: string, body: Partial<Pick<Note, "text" | "done" | "priority">>) =>
     request<Note>(`/notes/${id}`, json("PATCH", body)),
   remove: (id: string) => request<void>(`/notes/${id}`, json("DELETE")),
+};
+
+export const crecheApi = {
+  painel: () => request<CrechePainel>("/creche/painel"),
+  hoje: () => request<Hoje>("/creche/hoje"),
+  busca: (q: string) => request<HojeSearchHit[]>(`/creche/busca?q=${encodeURIComponent(q)}`),
+  entryPrep: (petId: string) => request<EntryPrep>(`/creche/entrada/${petId}`),
+  entry: (body: EntryInput) => request<EntryResult>("/creche/entrada", json("POST", body)),
+  exitPrep: (id: string) => request<ExitPrep>(`/creche/saida/${id}`),
+  exit: (body: ExitInput) => request<ExitResult>("/creche/saida", json("POST", body)),
 };
 
 export const noticesApi = {
@@ -239,8 +255,7 @@ export const marketingApi = {
     request<MarketingPost>(`/marketing/posts/${id}/schedule`, json("POST", { preview, scheduledAt })),
   photoPolicy: () => request<MarketingPhotoPolicy>("/marketing/posts/photo-policy"),
   /** Dica da semana (só dono e gerente); a API responde 403 para atendente. */
-  tips: (segment?: TipSegment) =>
-    request<MarketingTips>(`/marketing/dicas${segment ? `?segmento=${segment}` : ""}`),
+  tips: (segment?: TipSegment) => request<MarketingTips>(`/marketing/dicas${segment ? `?segmento=${segment}` : ""}`),
 };
 
 const decodeBase64 = (value: string): string => {
@@ -273,7 +288,8 @@ export const reportsApi = {
 export const clinicApi = {
   file: (petId: string) => request<ClinicalFile>(`/pets/${petId}/clinical`),
   updateHealth: (petId: string, body: PetHealth) => request<ClinicalPet>(`/pets/${petId}/health`, json("PATCH", body)),
-  createRecord: (petId: string, body: RecordInput) => request<MedicalRecord>(`/pets/${petId}/records`, json("POST", body)),
+  createRecord: (petId: string, body: RecordInput) =>
+    request<MedicalRecord>(`/pets/${petId}/records`, json("POST", body)),
   updateRecord: (id: string, body: RecordInput) => request<MedicalRecord>(`/records/${id}`, json("PUT", body)),
   prescription: (id: string) => request<PrescriptionDoc>(`/records/${id}/prescription`),
   addVaccination: (petId: string, body: VaccinationInput) =>

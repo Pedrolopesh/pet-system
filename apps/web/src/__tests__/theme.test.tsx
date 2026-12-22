@@ -25,7 +25,20 @@ describe("contraste do botão principal", () => {
   });
 
   it("qualquer marca fica com pelo menos 4,5:1, sem exceção", () => {
-    for (const c of ["#c9a227", "#ffeb3b", "#2563eb", "#047857", "#ba2bd2", "#ff7a00", "#00bcd4", "#7c3aed", "#e11d48", "#888888", "#f5f5f5", "#222222"]) {
+    for (const c of [
+      "#c9a227",
+      "#ffeb3b",
+      "#2563eb",
+      "#047857",
+      "#ba2bd2",
+      "#ff7a00",
+      "#00bcd4",
+      "#7c3aed",
+      "#e11d48",
+      "#888888",
+      "#f5f5f5",
+      "#222222",
+    ]) {
       expect(contrast(c, onPrimary(c))).toBeGreaterThanOrEqual(MIN_BUTTON_CONTRAST);
     }
   });
@@ -75,13 +88,11 @@ describe("menu por tipo de negócio", () => {
     const m = menuFor(["creche"], everything);
     expect(m.creche).toBe(true);
     if (!m.creche) return;
-    expect(m.top.map((i) => i.label)).toEqual([
-      "Painel", "Agenda", "Clientes e pets", "Vendas",
-    ]);
+    expect(m.top.map((i) => i.label)).toEqual(["Painel", "Hoje", "Agenda", "Clientes e pets"]);
     const grupos = Object.fromEntries(m.groups.map((g) => [g.title, g.items.map((i) => i.label)]));
     expect(grupos["Loja"]).toEqual(["Equipe", "Produtos e serviços", "Atendimento"]);
     expect(grupos["Divulgação e conta"]).toEqual(["Marketing", "Configurações"]);
-    expect(grupos["Creche"]).toEqual(["Diário", "Relatórios"]);
+    expect(grupos["Creche"]).toEqual(["Diário", "Vendas", "Relatórios"]);
   });
 
   it("com o grupo da área aberto, nunca passa de 7 links à vista (PET-17, revisão)", () => {
@@ -122,9 +133,7 @@ describe("menu por tipo de negócio", () => {
     expect(m.creche).toBe(false);
     expect(m.top.map((i) => i.label)).toEqual(["Painel", "Agenda", "Vender"]);
     expect(m.groups.map((g) => g.title)).toEqual(["Pets", "Loja", "Gestão"]);
-    expect(m.groups[2]?.items.map((i) => i.label)).toEqual([
-      "Equipe", "Atendimento", "Marketing", "Configurações",
-    ]);
+    expect(m.groups[2]?.items.map((i) => i.label)).toEqual(["Equipe", "Atendimento", "Marketing", "Configurações"]);
   });
 
   it("só clínica: a Clínica fica no grupo Pets e o menu segue com as 13 páginas", () => {
@@ -146,7 +155,7 @@ describe("menu por tipo de negócio", () => {
     const m = menuFor(["petshop", "clinica"], everything);
     if (m.creche) throw new Error("esperava o menu padrão");
     const achadas = new Set([...m.top, ...m.groups.flatMap((g) => g.items)].map((i) => i.href));
-    for (const n of NAV) expect(achadas.has(n.href)).toBe(true);
+    for (const n of NAV.filter((x) => !x.creche)) expect(achadas.has(n.href)).toBe(true);
   });
 });
 
@@ -154,9 +163,15 @@ describe("cabeçalho do portal do tutor", () => {
   const creche = { name: "CTD", businessTypes: ["creche"] };
 
   it("creche: logo e nome à esquerda, 'Portal do tutor', nome e avatar do tutor à direita", () => {
-    const { container } = render(<PortalFrame slug="ctd" shop={creche} tutorName="Ana Souza">x</PortalFrame>);
+    const { container } = render(
+      <PortalFrame slug="ctd" shop={creche} tutorName="Ana Souza">
+        x
+      </PortalFrame>,
+    );
     expect(container.querySelector(".portal.creche")).not.toBeNull();
-    expect(container.querySelector<HTMLImageElement>(".portal-brand img.portal-logo")!.getAttribute("src")).toBe(CTD_THEME.logo);
+    expect(container.querySelector<HTMLImageElement>(".portal-brand img.portal-logo")!.getAttribute("src")).toBe(
+      CTD_THEME.logo,
+    );
     expect(container.querySelector(".portal-name strong")!.textContent).toBe("CTD");
     expect(screen.getByText("Portal do tutor")).toBeTruthy();
     expect(container.querySelector(".portal-tutor")!.textContent).toContain("Ana Souza");
@@ -164,12 +179,20 @@ describe("cabeçalho do portal do tutor", () => {
   });
 
   it("creche com logo própria usa a logo da loja", () => {
-    const { container } = render(<PortalFrame slug="ctd" shop={{ ...creche, logoUrl: "https://img.exemplo.com/l.webp" }}>x</PortalFrame>);
+    const { container } = render(
+      <PortalFrame slug="ctd" shop={{ ...creche, logoUrl: "https://img.exemplo.com/l.webp" }}>
+        x
+      </PortalFrame>,
+    );
     expect(container.querySelector<HTMLImageElement>(".portal-logo")!.src).toBe("https://img.exemplo.com/l.webp");
   });
 
   it("loja sem creche fica como hoje: sem tema, sem 'Portal do tutor' e sem avatar", () => {
-    const { container } = render(<PortalFrame slug="pet" shop={{ name: "Pet Feliz", businessTypes: ["petshop"] }} tutorName="Ana Souza">x</PortalFrame>);
+    const { container } = render(
+      <PortalFrame slug="pet" shop={{ name: "Pet Feliz", businessTypes: ["petshop"] }} tutorName="Ana Souza">
+        x
+      </PortalFrame>,
+    );
     expect(container.querySelector(".portal.creche")).toBeNull();
     expect(container.querySelector(".portal-tutor")).toBeNull();
     expect(container.textContent).not.toContain("Portal do tutor");

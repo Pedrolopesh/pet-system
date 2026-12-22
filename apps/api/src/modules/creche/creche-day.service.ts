@@ -1,0 +1,527 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  type entrySchema,
+  type EntryPrep,
+  type EntryResult,
+  ERROR_CODES,
+  type exitSchema,
+  type ExitPrep,
+  type Hoje,
+  type HojePet,
+  type HojeSearchHit,
+  type PersonOption,
+  type VaccineStatus,
+} from '@petsystem/contracts';
+
+import type { z } from 'zod';
+
+import { AppError } from '../../common/app-error.js';
+import { Clock } from '../../common/clock.js';
+import { localDay, startOfLocalDay } from '../../common/time.js';
+import { ENV, type Env } from '../../config/env.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { CapacityService } from '../capacity/capacity.service.js';
+import { PackageBalanceService } from '../packages/package-balance.service.js';
+import { ageText, atLocalTime, expiredText, hhmmOf, vaccineStatus } from './creche.rules.js';
+
+type EntryBody = z.output<typeof entrySchema>;
+type ExitBody = z.output<typeof exitSchema>;
+
+const DAY_MS = 86_400_000;
+const LIST_LIMIT = 6;
+
+const APPT = {
+  id: true,
+  petId: true,
+  startsAt: true,
+  status: true,
+  arrivedAt: true,
+  arrivedByName: true,
+  departedAt: true,
+  pet: {
+    select: {
+      id: true,
+      name: true,
+      breed: true,
+      birthDate: true,
+      client: { select: { id: true, name: true, phone: true } },
+    },
+  },
+  service: { select: { serviceLine: true, occupiesSlot: true } },
+} as const;
+
+const validation = (message: string): AppError =>
+  new AppError(400, ERROR_CODES.VALIDATION_ERROR, message);
+
+@Injectable()
+export class CrecheDayService {
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(CapacityService) private readonly capacity: CapacityService,
+    @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
+    @Inject(Clock) private readonly clock: Clock,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  private get tz(): string {
+    return this.env.SHOP_TIMEZONE;
+  }
+
+  /** Intervalo UTC do dia local da loja. */
+  private dayRange(now: Date): { today: string; from: Date; to: Date } {
+    const from = startOfLocalDay(now, this.tz);
+    return { today: localDay(now, this.tz), from, to: new Date(from.getTime() + DAY_MS) };
+  }
+
+  private async vaccines(
+    shopId: string,
+    petIds: string[],
+    today: string,
+  ): Promise<Map<string, VaccineStatus>> {
+    const rows = petIds.length
+      ? await this.prisma.vaccination.findMany({
+          where: { shopId, petId: { in: petIds } },
+          select: { petId: true, vaccine: true, appliedAt: true, nextDoseAt: true },
+        })
+      : [];
+    const by = new Map<string, typeof rows>();
+    for (const r of rows) by.set(r.petId, [...(by.get(r.petId) ?? []), r]);
+    return new Map(petIds.map((id) => [id, vaccineStatus(by.get(id) ?? [], today)]));
+  }
+
+  private async balanceLabel(shopId: string, petId: string): Promise<string> {
+    const b = await this.packages.petBalance(shopId, petId);
+    if (!b || !b.purchases.length) return 'Avulsa';
+    const first = b.purchases[0]!;
+    const bought = await this.prisma.packagePurchase.findUnique({
+      where: { id: first.id },
+      select: { daysBought: true },
+    });
+    if (first.kind === 'mensal' || !bought?.daysBought)
+      return b.available > 0 ? 'Mensal' : 'Avulsa';
+    return `${b.available} de ${bought.daysBought}`;
+  }
+
+  /** Atendimentos de creche e hotel do dia que contam presença (sem cancelados nem faltas). */
+  private async dayAppointments(shopId: string, from: Date, to: Date) {
+    return this.prisma.appointment.findMany({
+      where: {
+        shopId,
+        startsAt: { gte: from, lt: to },
+        status: { notIn: ['cancelado', 'faltou'] },
+        service: { occupiesSlot: true },
+      },
+      select: APPT,
+      orderBy: { startsAt: 'asc' },
+    });
+  }
+
+  async hoje(shopId: string): Promise<Hoje> {
+    const now = this.clock.now();
+    const { today, from, to } = this.dayRange(now);
+    const rows = await this.dayAppointments(shopId, from, to);
+    const vac = await this.vaccines(shopId, [...new Set(rows.map((r) => r.petId))], today);
+
+    const toPet = async (r: (typeof rows)[number]): Promise<HojePet> => ({
+      appointmentId: r.id,
+      petId: r.petId,
+      petName: r.pet.name,
+      breed: r.pet.breed,
+      ageText: ageText(r.pet.birthDate, today),
+      tutorName: r.pet.client.name,
+      time: hhmmOf(r.arrivedAt ?? r.startsAt, this.tz),
+      vaccine: vac.get(r.petId)!,
+      balance: await this.balanceLabel(shopId, r.petId),
+      line: r.service.serviceLine === 'hospedagem' ? 'hospedagem' : 'creche',
+    });
+
+    const waiting = rows.filter((r) => !r.arrivedAt);
+    const insideRows = rows.filter((r) => r.arrivedAt && !r.departedAt);
+    const left = rows.filter((r) => r.departedAt).length;
+    const [arrivals, present] = await Promise.all([
+      Promise.all(waiting.map(toPet)),
+      Promise.all(insideRows.map(toPet)),
+    ]);
+
+    const everyone = [...arrivals, ...present];
+    const expired = everyone.filter((p) => p.vaccine.state === 'vencida');
+    const soon = everyone.filter((p) => p.vaccine.state === 'vence_em_breve');
+    const worst = expired[0] ?? null;
+    const arrivedTimes = rows
+      .filter((r) => r.arrivedAt)
+      .sort((a, b) => a.arrivedAt!.getTime() - b.arrivedAt!.getTime());
+    const occ = (await this.capacity.occupancy(shopId, today, 1))[0]!;
+    const last = arrivedTimes.at(-1);
+
+    return {
+      today,
+      now: now.toISOString(),
+      inside: present.length,
+      firstArrival: arrivedTimes[0] ? hhmmOf(arrivedTimes[0].arrivedAt!, this.tz) : null,
+      lastArrival: last ? { petName: last.pet.name, time: hhmmOf(last.arrivedAt!, this.tz) } : null,
+      expected: arrivals.length,
+      nextExpected: arrivals[0] ? { petName: arrivals[0].petName, time: arrivals[0].time } : null,
+      slots: occ.daycare,
+      vaccineProblems: {
+        total: expired.length + soon.length,
+        expired: expired.length,
+        soon: soon.length,
+      },
+      alert: worst
+        ? {
+            petId: worst.petId,
+            petName: worst.petName,
+            title: `${worst.petName} está com a ${expiredText(worst.vaccine).replace(/^./, (c) => c.toLowerCase())}`,
+            text: `Ele chega às ${worst.time}. Na entrada, confira a carteira nova ou registre o motivo para receber.`,
+          }
+        : null,
+      arrivals,
+      present,
+      left,
+    };
+  }
+
+  /** Busca do balcão: pet ou tutor, com a situação de hoje. */
+  async search(shopId: string, q: string): Promise<HojeSearchHit[]> {
+    const term = q.trim();
+    if (term.length < 2) return [];
+    const { from, to } = this.dayRange(this.clock.now());
+    const pets = await this.prisma.pet.findMany({
+      where: {
+        client: { shopId },
+        OR: [
+          { name: { contains: term, mode: 'insensitive' } },
+          { client: { name: { contains: term, mode: 'insensitive' } } },
+        ],
+      },
+      select: { id: true, name: true, breed: true, client: { select: { name: true } } },
+      orderBy: { name: 'asc' },
+      take: 20,
+    });
+    const today = await this.prisma.appointment.findMany({
+      where: {
+        shopId,
+        petId: { in: pets.map((p) => p.id) },
+        startsAt: { gte: from, lt: to },
+        status: { notIn: ['cancelado', 'faltou'] },
+        service: { occupiesSlot: true },
+      },
+      select: { id: true, petId: true, arrivedAt: true, departedAt: true },
+    });
+    return pets.map((p) => {
+      const a = today.find((t) => t.petId === p.id);
+      const state: HojeSearchHit['state'] = !a
+        ? 'sem_reserva'
+        : a.departedAt
+          ? 'saiu'
+          : a.arrivedAt
+            ? 'na_creche'
+            : 'esperado';
+      return {
+        petId: p.id,
+        petName: p.name,
+        breed: p.breed,
+        tutorName: p.client.name,
+        appointmentId: a?.id ?? null,
+        state,
+      };
+    });
+  }
+
+  private async people(
+    shopId: string,
+    clientId: string,
+    tutorName: string,
+    authorizedLabel: string,
+  ): Promise<PersonOption[]> {
+    const auth = await this.prisma.authorizedPerson.findMany({
+      where: { shopId, clientId },
+      orderBy: { name: 'asc' },
+      select: { name: true },
+    });
+    return [
+      { kind: 'tutor', name: tutorName, label: 'Tutor' },
+      ...auth.map((a) => ({ kind: 'autorizado' as const, name: a.name, label: authorizedLabel })),
+    ];
+  }
+
+  async entryPrep(shopId: string, petId: string): Promise<EntryPrep> {
+    const now = this.clock.now();
+    const { today, from, to } = this.dayRange(now);
+    const pet = await this.prisma.pet.findFirst({
+      where: { id: petId, client: { shopId } },
+      select: {
+        id: true,
+        name: true,
+        breed: true,
+        clientId: true,
+        client: { select: { name: true, phone: true } },
+      },
+    });
+    if (!pet) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Pet não encontrado');
+    const appt = await this.prisma.appointment.findFirst({
+      where: {
+        shopId,
+        petId,
+        startsAt: { gte: from, lt: to },
+        status: { notIn: ['cancelado', 'faltou'] },
+        service: { occupiesSlot: true },
+      },
+      select: { id: true, service: { select: { serviceLine: true } } },
+    });
+    const vac = (await this.vaccines(shopId, [petId], today)).get(petId)!;
+    const bal = await this.packages.petBalance(shopId, petId);
+    const first = bal?.purchases[0] ?? null;
+    let purchaseLabel: string | null = null;
+    if (first) {
+      const p = await this.prisma.packagePurchase.findUnique({
+        where: { id: first.id },
+        select: { daysBought: true, purchasedAt: true, service: { select: { name: true } } },
+      });
+      purchaseLabel = p
+        ? `${p.service.name}${p.daysBought ? ` · ${p.daysBought} diárias` : ''}`
+        : null;
+    }
+    const occ = (await this.capacity.occupancy(shopId, today, 1))[0]!;
+    return {
+      petId,
+      appointmentId: appt?.id ?? null,
+      pet: {
+        name: pet.name,
+        breed: pet.breed,
+        line: appt?.service.serviceLine ?? 'creche',
+        tutorName: pet.client.name,
+        tutorPhone: pet.client.phone,
+      },
+      vaccine: vac,
+      reserved: !!appt,
+      slots: occ.daycare,
+      balance:
+        bal && bal.available > 0
+          ? {
+              available: bal.available,
+              label: await this.balanceLabel(shopId, petId),
+              purchaseLabel,
+            }
+          : null,
+      bringers: await this.people(
+        shopId,
+        pet.clientId,
+        pet.client.name,
+        'Autorizado a levar e buscar',
+      ),
+      suggestedTime: hhmmOf(now, this.tz),
+    };
+  }
+
+  /** Registra a entrada: confere vacina, vaga e saldo; baixa o pacote na hora (uma vez só). */
+  async entry(shopId: string, _userId: string, body: EntryBody): Promise<EntryResult> {
+    const now = this.clock.now();
+    const { today, from, to } = this.dayRange(now);
+    const pet = await this.prisma.pet.findFirst({
+      where: { id: body.petId, client: { shopId } },
+      select: { id: true, clientId: true },
+    });
+    if (!pet) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Pet não encontrado');
+    const vac = (await this.vaccines(shopId, [pet.id], today)).get(pet.id)!;
+
+    let override: string | null = null;
+    if (vac.state === 'vencida') {
+      if (!body.vaccine)
+        throw new AppError(
+          409,
+          ERROR_CODES.VALIDATION_ERROR,
+          'Vacina vencida: escolha o que fazer antes de registrar a entrada',
+        );
+      if (body.vaccine.action === 'entrar' && !body.vaccine.reason)
+        throw validation('Anote o motivo para receber com a vacina vencida');
+      if (body.vaccine.action === 'entrar') override = body.vaccine.reason;
+    }
+
+    const arrivedAt = body.time ? atLocalTime(from, body.time) : now;
+
+    return this.prisma.$transaction(async (tx) => {
+      let appt = body.appointmentId
+        ? await tx.appointment.findFirst({
+            where: { id: body.appointmentId, shopId, petId: pet.id },
+            select: { id: true, arrivedAt: true },
+          })
+        : await tx.appointment.findFirst({
+            where: {
+              shopId,
+              petId: pet.id,
+              startsAt: { gte: from, lt: to },
+              status: { notIn: ['cancelado', 'faltou'] },
+              service: { occupiesSlot: true },
+              arrivedAt: null,
+            },
+            select: { id: true, arrivedAt: true },
+          });
+      if (appt?.arrivedAt)
+        throw new AppError(
+          409,
+          ERROR_CODES.VALIDATION_ERROR,
+          'A entrada deste pet já foi registrada hoje',
+        );
+
+      // Não receber hoje: a vaga volta e o pacote não baixa.
+      if (vac.state === 'vencida' && body.vaccine?.action === 'nao_receber') {
+        if (appt)
+          await tx.appointment.update({
+            where: { id: appt.id },
+            data: {
+              status: 'cancelado',
+              arrivalNote: `Não recebido: ${expiredText(vac)}`.slice(0, 200),
+            },
+          });
+        return {
+          appointmentId: appt?.id ?? '',
+          balanceBefore: null,
+          balanceAfter: null,
+          received: false,
+        };
+      }
+
+      if (!appt) {
+        // Visita sem reserva: cria a diária de hoje se houver vaga (senão o 409 da capacidade barra).
+        const service = await tx.product.findFirst({
+          where: {
+            shopId,
+            active: true,
+            category: 'servico',
+            occupiesSlot: true,
+            serviceLine: 'creche',
+            billingType: 'diaria',
+          },
+          select: {
+            id: true,
+            price: true,
+            serviceLine: true,
+            occupiesSlot: true,
+            durationMinutes: true,
+          },
+        });
+        if (!service)
+          throw validation(
+            'Cadastre o serviço de diária da creche antes de receber visitas sem reserva',
+          );
+        const endsAt = new Date(arrivedAt.getTime() + (service.durationMinutes ?? 540) * 60_000);
+        await this.capacity.reserve(
+          tx,
+          shopId,
+          {
+            serviceId: service.id,
+            serviceLine: service.serviceLine,
+            occupiesSlot: service.occupiesSlot,
+            withTransport: false,
+            startsAt: arrivedAt,
+            endsAt,
+          },
+          { allow: false, confirmed: false },
+        );
+        appt = await tx.appointment.create({
+          data: {
+            shopId,
+            clientId: pet.clientId,
+            petId: pet.id,
+            serviceId: service.id,
+            startsAt: arrivedAt,
+            endsAt,
+            price: service.price,
+            source: 'balcao',
+            status: 'agendado',
+          },
+          select: { id: true, arrivedAt: true },
+        });
+      }
+
+      const before = (await this.packages.petBalance(shopId, pet.id))?.available ?? 0;
+      let after: number | null = null;
+      if (body.billing === 'pacote') {
+        const use = await this.packages.useForAppointment(tx, shopId, {
+          id: appt.id,
+          petId: pet.id,
+          startsAt: arrivedAt,
+        });
+        after = use.purchaseId ? use.remaining : before;
+      }
+      await tx.appointment.update({
+        where: { id: appt.id },
+        data: {
+          status: 'em_atendimento',
+          arrivedAt,
+          arrivedByKind: body.bringer.kind,
+          arrivedByName: body.bringer.name,
+          arrivalNote: body.note,
+          vaccineOverride: override,
+        },
+      });
+      return { appointmentId: appt.id, balanceBefore: before, balanceAfter: after, received: true };
+    });
+  }
+
+  async exitPrep(shopId: string, appointmentId: string): Promise<ExitPrep> {
+    const now = this.clock.now();
+    const a = await this.prisma.appointment.findFirst({
+      where: { id: appointmentId, shopId },
+      select: {
+        id: true,
+        arrivedAt: true,
+        arrivedByName: true,
+        departedAt: true,
+        pet: {
+          select: {
+            name: true,
+            breed: true,
+            clientId: true,
+            client: { select: { name: true, phone: true } },
+          },
+        },
+      },
+    });
+    if (!a) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Atendimento não encontrado');
+    if (!a.arrivedAt) throw validation('Este pet ainda não deu entrada');
+    if (a.departedAt) throw validation('A saída deste pet já foi registrada');
+    return {
+      appointmentId: a.id,
+      pet: {
+        name: a.pet.name,
+        breed: a.pet.breed,
+        tutorName: a.pet.client.name,
+        tutorPhone: a.pet.client.phone,
+      },
+      arrivedAt: hhmmOf(a.arrivedAt, this.tz),
+      arrivedBy: a.arrivedByName ?? '',
+      stayedMinutes: Math.max(0, Math.round((now.getTime() - a.arrivedAt.getTime()) / 60_000)),
+      pickups: await this.people(shopId, a.pet.clientId, a.pet.client.name, 'Autorizada a buscar'),
+      suggestedTime: hhmmOf(now, this.tz),
+    };
+  }
+
+  async exit(shopId: string, userId: string, body: ExitBody): Promise<{ appointmentId: string }> {
+    const now = this.clock.now();
+    const { from } = this.dayRange(now);
+    const a = await this.prisma.appointment.findFirst({
+      where: { id: body.appointmentId, shopId },
+      select: { id: true, arrivedAt: true, departedAt: true },
+    });
+    if (!a) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Atendimento não encontrado');
+    if (!a.arrivedAt) throw validation('Este pet ainda não deu entrada');
+    if (a.departedAt) throw validation('A saída deste pet já foi registrada');
+    const departedAt = body.time ? atLocalTime(from, body.time) : now;
+    if (departedAt < a.arrivedAt) throw validation('A saída não pode ser antes da entrada');
+    await this.prisma.appointment.update({
+      where: { id: a.id },
+      data: {
+        status: 'concluido',
+        departedAt,
+        departedByKind: body.pickup.kind,
+        departedByName: body.pickup.name,
+        departedByDoc: body.pickup.doc ?? null,
+        departurePhoneOk: body.phoneConfirmed,
+        departureLoggedBy: userId,
+      },
+    });
+    return { appointmentId: a.id };
+  }
+}

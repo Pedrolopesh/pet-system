@@ -6,6 +6,7 @@ export * from './capacity.js';
 export * from './catalog.js';
 export * from './clinic.js';
 export * from './common.js';
+export * from './creche.js';
 export * from './diary.js';
 export * from './errors.js';
 export * from './instagram.js';

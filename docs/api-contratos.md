@@ -51,6 +51,18 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `PATCH` | `/appointments/:id` | `appointmentUpdateSchema` | `Appointment` |
 | `POST` | `/appointments/:id/status` | `appointmentStatusInputSchema` | `Appointment` |
 
+## Creche (`/creche`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/creche/painel` | nenhuma entrada | `CrechePainel` |
+| `GET` | `/creche/hoje` | nenhuma entrada | `Hoje` |
+| `GET` | `/creche/busca` | nenhuma entrada (`q` na query) | `HojeSearchHit[]` |
+| `GET` | `/creche/entrada/:petId` | nenhuma entrada | `EntryPrep` |
+| `POST` | `/creche/entrada` | `entrySchema` | `EntryResult` |
+| `GET` | `/creche/saida/:id` | nenhuma entrada | `ExitPrep` |
+| `POST` | `/creche/saida` | `exitSchema` | `{ appointmentId }` |
+
 ## Pacotes e saldo (`/packages`)
 
 | Método | Caminho | Entrada | Saída |

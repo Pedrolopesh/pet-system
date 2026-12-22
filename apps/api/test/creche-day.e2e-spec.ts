@@ -1,0 +1,325 @@
+import type { AuthResponse, EntryResult, ExitPrep, Hoje } from '@petsystem/contracts';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { bearer, createTestApp, type Ctx, signup } from './helpers.js';
+
+let ctx: Ctx;
+let owner: AuthResponse;
+let diaria: string;
+let pacote: string;
+let today: string;
+let employee: string;
+
+beforeAll(async () => {
+  ctx = await createTestApp();
+  owner = await signup(ctx);
+  const svc = (body: Record<string, unknown>) =>
+    ctx
+      .http()
+      .post('/v1/products')
+      .set(...bearer(owner))
+      .send({ category: 'servico', cost: 0, stock: null, durationMinutes: 540, ...body })
+      .expect(201)
+      .then((r) => r.body.id as string);
+  diaria = await svc({
+    name: 'Diária',
+    price: 9500,
+    billingType: 'diaria',
+    serviceLine: 'creche',
+    occupiesSlot: true,
+  });
+  pacote = await svc({
+    name: 'Pacote 4 diárias',
+    price: 30000,
+    billingType: 'pacote',
+    serviceLine: 'creche',
+    packageDays: 4,
+    validityDays: 60,
+  });
+  employee = (
+    await ctx
+      .http()
+      .post('/v1/employees')
+      .set(...bearer(owner))
+      .send({ name: 'Caio', role: 'cuidador' })
+      .expect(201)
+  ).body.id;
+  await ctx
+    .http()
+    .patch('/v1/capacity/settings')
+    .set(...bearer(owner))
+    .send({ daycareCapacity: 2 })
+    .expect(200);
+  today = (await hoje()).today;
+});
+afterAll(async () => ctx.app.close());
+
+const hoje = async (): Promise<Hoje> =>
+  (
+    await ctx
+      .http()
+      .get('/v1/creche/hoje')
+      .set(...bearer(owner))
+      .expect(200)
+  ).body;
+
+const client = async (name: string, pet: string) => {
+  const c = await ctx
+    .http()
+    .post('/v1/clients')
+    .set(...bearer(owner))
+    .send({ name, pets: [{ name: pet, species: 'cao' }] })
+    .expect(201);
+  return { client: c.body.id as string, pet: c.body.pets[0].id as string };
+};
+
+const reserve = async (c: { client: string; pet: string }, hour = 9) =>
+  (
+    await ctx
+      .http()
+      .post('/v1/appointments')
+      .set(...bearer(owner))
+      .send({
+        clientId: c.client,
+        petId: c.pet,
+        serviceId: diaria,
+        employeeId: null,
+        startsAt: `${today}T${String(hour).padStart(2, '0')}:00:00-03:00`,
+      })
+      .expect(201)
+  ).body.id as string;
+
+const enter = (body: Record<string, unknown>) =>
+  ctx
+    .http()
+    .post('/v1/creche/entrada')
+    .set(...bearer(owner))
+    .send(body);
+
+const leave = (body: Record<string, unknown>) =>
+  ctx
+    .http()
+    .post('/v1/creche/saida')
+    .set(...bearer(owner))
+    .send(body);
+
+describe('Hoje na creche: entrada e saída (PET-23)', () => {
+  it('entrada: o pet esperado vai para "na creche" e a saída o tira de lá', async () => {
+    const mel = await client('Marina Costa', 'Mel');
+    const id = await reserve(mel);
+    let h = await hoje();
+    expect(h.arrivals.map((p) => p.petName)).toEqual(['Mel']);
+    expect(h.inside).toBe(0);
+
+    const prep = (
+      await ctx
+        .http()
+        .get(`/v1/creche/entrada/${mel.pet}`)
+        .set(...bearer(owner))
+        .expect(200)
+    ).body;
+    expect(prep).toMatchObject({
+      reserved: true,
+      appointmentId: id,
+      bringers: [{ kind: 'tutor', name: 'Marina Costa' }],
+    });
+
+    const res = (
+      await enter({
+        petId: mel.pet,
+        appointmentId: id,
+        bringer: { kind: 'tutor', name: 'Marina Costa' },
+        billing: 'avulsa',
+      }).expect(201)
+    ).body as EntryResult;
+    expect(res).toMatchObject({ appointmentId: id, received: true });
+    await enter({
+      petId: mel.pet,
+      appointmentId: id,
+      bringer: { kind: 'tutor', name: 'Marina Costa' },
+    }).expect(409);
+
+    h = await hoje();
+    expect(h.inside).toBe(1);
+    expect(h.arrivals).toHaveLength(0);
+    expect(h.present[0]).toMatchObject({ petName: 'Mel', balance: 'Avulsa' });
+    expect(h.slots).toEqual({ used: 1, limit: 2 });
+
+    const out = (
+      await ctx
+        .http()
+        .get(`/v1/creche/saida/${id}`)
+        .set(...bearer(owner))
+        .expect(200)
+    ).body as ExitPrep;
+    expect(out.arrivedBy).toBe('Marina Costa');
+    await leave({ appointmentId: id, pickup: { kind: 'tutor', name: 'Marina Costa' } }).expect(201);
+    await leave({ appointmentId: id, pickup: { kind: 'tutor', name: 'Marina Costa' } }).expect(400);
+    h = await hoje();
+    expect(h.inside).toBe(0);
+    expect(h.left).toBe(1);
+  });
+
+  it('a entrada baixa o pacote na hora e a saída não baixa de novo', async () => {
+    const luna = await client('Ana Beatriz', 'Luna');
+    await ctx
+      .http()
+      .post('/v1/sales')
+      .set(...bearer(owner))
+      .send({
+        clientId: luna.client,
+        petId: luna.pet,
+        employeeId: employee,
+        payment: 'pix',
+        items: [{ productId: pacote, qty: 1 }],
+      })
+      .expect(201);
+    const id = await reserve(luna, 10);
+    const res = (
+      await enter({
+        petId: luna.pet,
+        appointmentId: id,
+        bringer: { kind: 'tutor', name: 'Ana Beatriz' },
+      }).expect(201)
+    ).body as EntryResult;
+    expect(res).toMatchObject({ balanceBefore: 4, balanceAfter: 3 });
+    await leave({ appointmentId: id, pickup: { kind: 'tutor', name: 'Ana Beatriz' } }).expect(201);
+    const bal = (
+      await ctx
+        .http()
+        .get(`/v1/packages/pets/${luna.pet}/balance`)
+        .set(...bearer(owner))
+        .expect(200)
+    ).body;
+    expect(bal.available).toBe(3);
+  });
+
+  it('vacina vencida: sem decisão 409; entrar exige motivo; não receber libera a vaga', async () => {
+    const thor = await client('Lucas Andrade', 'Thor');
+    await ctx.prisma.vaccination.create({
+      data: {
+        shopId: owner.shop.id,
+        petId: thor.pet,
+        vaccine: 'Antirrábica',
+        appliedAt: new Date('2025-01-01'),
+        nextDoseAt: new Date('2026-01-01'),
+      },
+    });
+    const id = await reserve(thor, 8);
+    const h = await hoje();
+    expect(h.alert).toMatchObject({ petName: 'Thor' });
+    expect(h.vaccineProblems.expired).toBeGreaterThanOrEqual(1);
+
+    const base = {
+      petId: thor.pet,
+      appointmentId: id,
+      bringer: { kind: 'tutor', name: 'Lucas Andrade' },
+      billing: 'avulsa',
+    };
+    await enter(base).expect(409);
+    await enter({ ...base, vaccine: { action: 'entrar', reason: '' } }).expect(400);
+    const ok = await enter({
+      ...base,
+      vaccine: { action: 'entrar', reason: 'Mostrou o agendamento' },
+    }).expect(201);
+    expect(ok.body.received).toBe(true);
+    const row = await ctx.prisma.appointment.findUniqueOrThrow({ where: { id } });
+    expect(row.vaccineOverride).toBe('Mostrou o agendamento');
+
+    const bob = await client('Carlos Lima', 'Bob');
+    await ctx.prisma.vaccination.create({
+      data: {
+        shopId: owner.shop.id,
+        petId: bob.pet,
+        vaccine: 'V10',
+        appliedAt: new Date('2025-01-01'),
+        nextDoseAt: new Date('2026-02-01'),
+      },
+    });
+    const bobId = await reserve(bob, 11);
+    const no = await enter({
+      petId: bob.pet,
+      appointmentId: bobId,
+      bringer: { kind: 'tutor', name: 'Carlos Lima' },
+      vaccine: { action: 'nao_receber' },
+    }).expect(201);
+    expect(no.body.received).toBe(false);
+    expect((await ctx.prisma.appointment.findUniqueOrThrow({ where: { id: bobId } })).status).toBe(
+      'cancelado',
+    );
+  });
+
+  it('sem reserva: entra se há vaga e é barrada quando o dia está lotado', async () => {
+    await ctx
+      .http()
+      .patch('/v1/capacity/settings')
+      .set(...bearer(owner))
+      .send({ daycareCapacity: 4 })
+      .expect(200);
+    const pingo = await client('Helena Duarte', 'Pingo');
+    const ok = await enter({
+      petId: pingo.pet,
+      bringer: { kind: 'tutor', name: 'Helena Duarte' },
+      billing: 'avulsa',
+    }).expect(201);
+    expect(ok.body.received).toBe(true);
+    await ctx
+      .http()
+      .patch('/v1/capacity/settings')
+      .set(...bearer(owner))
+      .send({ daycareCapacity: 1 })
+      .expect(200);
+    const nina = await client('Felipe Ramos', 'Nina');
+    const full = await enter({
+      petId: nina.pet,
+      bringer: { kind: 'tutor', name: 'Felipe Ramos' },
+      billing: 'avulsa',
+    }).expect(409);
+    expect(full.body.code).toBeDefined();
+  });
+
+  it('saída com outra pessoa exige documento e confirmação do tutor por telefone', async () => {
+    await ctx
+      .http()
+      .patch('/v1/capacity/settings')
+      .set(...bearer(owner))
+      .send({ daycareCapacity: 10 })
+      .expect(200);
+    const rex = await client('Rafael Lima', 'Rex');
+    await ctx.prisma.authorizedPerson.create({
+      data: { shopId: owner.shop.id, clientId: rex.client, name: 'Ana Lima' },
+    });
+    const id = await reserve(rex, 7);
+    await enter({
+      petId: rex.pet,
+      appointmentId: id,
+      bringer: { kind: 'autorizado', name: 'Ana Lima' },
+      billing: 'avulsa',
+    }).expect(201);
+    const prep = (
+      await ctx
+        .http()
+        .get(`/v1/creche/saida/${id}`)
+        .set(...bearer(owner))
+        .expect(200)
+    ).body as ExitPrep;
+    expect(prep.pickups.map((p) => p.name)).toEqual(['Rafael Lima', 'Ana Lima']);
+    await leave({ appointmentId: id, pickup: { kind: 'outro', name: 'Joana Lima' } }).expect(400);
+    await leave({
+      appointmentId: id,
+      pickup: { kind: 'outro', name: 'Joana Lima', doc: 'RG 34.882.109-5' },
+    }).expect(400);
+    await leave({
+      appointmentId: id,
+      pickup: { kind: 'outro', name: 'Joana Lima', doc: 'RG 34.882.109-5' },
+      phoneConfirmed: true,
+    }).expect(201);
+    const row = await ctx.prisma.appointment.findUniqueOrThrow({ where: { id } });
+    expect(row).toMatchObject({
+      departedByKind: 'outro',
+      departedByDoc: 'RG 34.882.109-5',
+      departurePhoneOk: true,
+      status: 'concluido',
+    });
+  });
+});

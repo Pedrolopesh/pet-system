@@ -4,6 +4,7 @@ import type { Appointment, Dashboard, DueVaccine, Note, TutorNotice } from "@pet
 import { LABELS, NOTE_PRIORITIES } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { PainelCreche } from "@/components/creche/PainelCreche";
 import { GettingStarted } from "@/components/app/GettingStarted";
 import { PageHeader, useLayout } from "@/components/app/PageHeader";
 import { BarChart } from "@/components/BarChart";
@@ -52,17 +53,37 @@ function TutorNoticeCard() {
 
   return (
     <section className="card panel rise" style={{ ["--i" as string]: 4 }}>
-      <header><h3>Aviso aos tutores</h3></header>
+      <header>
+        <h3>Aviso aos tutores</h3>
+      </header>
       <form className="form" onSubmit={send}>
         <label className="field">
           <span>Mensagem</span>
-          <input className="input" maxLength={300} required placeholder="Ex.: amanhã não tem transporte" aria-label="Mensagem do aviso" value={text} onChange={(e) => setText(e.target.value)} />
+          <input
+            className="input"
+            maxLength={300}
+            required
+            placeholder="Ex.: amanhã não tem transporte"
+            aria-label="Mensagem do aviso"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+          />
         </label>
         <label className="field">
           <span>Data (opcional)</span>
-          <input className="input" type="date" aria-label="Data do aviso" value={day} onChange={(e) => setDay(e.target.value)} />
+          <input
+            className="input"
+            type="date"
+            aria-label="Data do aviso"
+            value={day}
+            onChange={(e) => setDay(e.target.value)}
+          />
         </label>
-        <div className="form-actions"><button className="btn" disabled={sending}>Enviar por e-mail</button></div>
+        <div className="form-actions">
+          <button className="btn" disabled={sending}>
+            Enviar por e-mail
+          </button>
+        </div>
       </form>
       {notices.length ? (
         <ul className="notes">
@@ -86,7 +107,9 @@ const WEEKDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "short" });
 function OccupancyCard({ days }: { days: OccupancyDay[] | null }) {
   return (
     <section className="card panel rise" style={{ ["--i" as string]: 2 }} aria-label="Ocupação dos próximos 7 dias">
-      <header><h3>Ocupação dos próximos 7 dias</h3></header>
+      <header>
+        <h3>Ocupação dos próximos 7 dias</h3>
+      </header>
       {!days ? (
         <Skeletons count={3} height={44} />
       ) : (
@@ -94,8 +117,12 @@ function OccupancyCard({ days }: { days: OccupancyDay[] | null }) {
           <ul className="occupancy">
             {days.map((d, i) => (
               <li key={d.day} data-day={d.day}>
-                <span>{i === 0 ? "Hoje" : `${WEEKDAY.format(new Date(`${d.day}T12:00:00`))}, ${brDate(d.day).slice(0, 5)}`}</span>
-                <strong className="num">{d.count} {d.count === 1 ? "atendimento" : "atendimentos"}</strong>
+                <span>
+                  {i === 0 ? "Hoje" : `${WEEKDAY.format(new Date(`${d.day}T12:00:00`))}, ${brDate(d.day).slice(0, 5)}`}
+                </span>
+                <strong className="num">
+                  {d.count} {d.count === 1 ? "atendimento" : "atendimentos"}
+                </strong>
               </li>
             ))}
           </ul>
@@ -106,7 +133,7 @@ function OccupancyCard({ days }: { days: OccupancyDay[] | null }) {
   );
 }
 
-export default function DashboardPage() {
+function DashboardClassic() {
   const { me } = useSession();
   const layout = useLayout();
   const creche = layout === "creche";
@@ -136,7 +163,10 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!creche) return;
     const from = toDay(new Date());
-    agendaApi.list(from, 7).then((items) => setOccupancy(occupancyByDay(items, from)), () => setOccupancy(null));
+    agendaApi.list(from, 7).then(
+      (items) => setOccupancy(occupancyByDay(items, from)),
+      () => setOccupancy(null),
+    );
   }, [creche]);
   useEffect(() => {
     if (!creche) return;
@@ -149,7 +179,9 @@ export default function DashboardPage() {
   const firstName = me?.user.name.split(" ")[0] ?? "";
   const saudacao = `${greeting}, ${firstName}`;
   const open = today?.filter((a) => a.status !== "cancelado") ?? [];
-  const upcoming = open.filter((a) => new Date(a.endsAt).getTime() >= now && a.status !== "concluido" && a.status !== "faltou");
+  const upcoming = open.filter(
+    (a) => new Date(a.endsAt).getTime() >= now && a.status !== "concluido" && a.status !== "faltou",
+  );
   const inShop = open.filter((a) => a.status === "em_atendimento" || a.status === "pronto").length;
   const overdue = due?.filter((d) => d.overdue).length;
 
@@ -160,7 +192,13 @@ export default function DashboardPage() {
     setText("");
     try {
       const created = await notesApi.create(value, priority);
-      setNotes((all) => [created, ...all].sort((a, b) => Number(a.done) - Number(b.done) || NOTE_PRIORITIES.indexOf(a.priority) - NOTE_PRIORITIES.indexOf(b.priority)));
+      setNotes((all) =>
+        [created, ...all].sort(
+          (a, b) =>
+            Number(a.done) - Number(b.done) ||
+            NOTE_PRIORITIES.indexOf(a.priority) - NOTE_PRIORITIES.indexOf(b.priority),
+        ),
+      );
     } catch (err) {
       toast(friendly(err), "error");
     }
@@ -185,7 +223,9 @@ export default function DashboardPage() {
 
   const revenueChart = (
     <section className="card panel chart-panel rise" style={{ ["--i" as string]: 4 }}>
-      <header><h3>Receita dos últimos 14 dias</h3></header>
+      <header>
+        <h3>Receita dos últimos 14 dias</h3>
+      </header>
       {data ? <BarChart points={data.last14Days} height={180} /> : <div className="skeleton" style={{ height: 230 }} />}
     </section>
   );
@@ -211,15 +251,62 @@ export default function DashboardPage() {
                destaque; "Vacinas em dia" vem de /v1/vaccinations/due?days=30 e fica menor. O cartão
                de diárias e o de vagas esperam a tela que os entrega (PET-3, PET-4 e PET-5). */
             <>
-              <StatCard lead index={0} icon="calendar" label="Atendimentos hoje" value={String(open.length)} hint={inShop ? `${inShop} na loja agora` : `${upcoming.length} ainda por vir`} />
-              <StatCard index={1} icon="stethoscope" tone="ok" label="Vacinas em dia" value={due ? String(due.length) : "—"} hint={due ? (overdue ? `${overdue} ${overdue === 1 ? "vencida" : "vencidas"}` : "nenhuma vencida") : "próximos 30 dias"} />
+              <StatCard
+                lead
+                index={0}
+                icon="calendar"
+                label="Atendimentos hoje"
+                value={String(open.length)}
+                hint={inShop ? `${inShop} na loja agora` : `${upcoming.length} ainda por vir`}
+              />
+              <StatCard
+                index={1}
+                icon="stethoscope"
+                tone="ok"
+                label="Vacinas em dia"
+                value={due ? String(due.length) : "—"}
+                hint={
+                  due
+                    ? overdue
+                      ? `${overdue} ${overdue === 1 ? "vencida" : "vencidas"}`
+                      : "nenhuma vencida"
+                    : "próximos 30 dias"
+                }
+              />
             </>
           ) : (
             <>
-              <StatCard index={0} icon="calendar" label="Atendimentos hoje" value={String(open.length)} hint={inShop ? `${inShop} na loja agora` : `${upcoming.length} ainda por vir`} />
-              <StatCard index={1} icon="cart" tone="ok" label="Vendas hoje" value={kpiBrl(data.today.revenue)} hint={`${data.today.sales} ${data.today.sales === 1 ? "venda" : "vendas"}`} />
-              <StatCard index={2} icon="chart" tone="info" label="Receita no mês" value={kpiBrl(data.month.revenue)} hint={`ticket médio ${brl(data.month.averageTicket)}`} />
-              <StatCard index={3} icon="alert" tone="sun" label="Estoque baixo" value={String(data.lowStock.length)} hint={data.lowStock.length ? "produtos para repor" : "tudo em dia"} />
+              <StatCard
+                index={0}
+                icon="calendar"
+                label="Atendimentos hoje"
+                value={String(open.length)}
+                hint={inShop ? `${inShop} na loja agora` : `${upcoming.length} ainda por vir`}
+              />
+              <StatCard
+                index={1}
+                icon="cart"
+                tone="ok"
+                label="Vendas hoje"
+                value={kpiBrl(data.today.revenue)}
+                hint={`${data.today.sales} ${data.today.sales === 1 ? "venda" : "vendas"}`}
+              />
+              <StatCard
+                index={2}
+                icon="chart"
+                tone="info"
+                label="Receita no mês"
+                value={kpiBrl(data.month.revenue)}
+                hint={`ticket médio ${brl(data.month.averageTicket)}`}
+              />
+              <StatCard
+                index={3}
+                icon="alert"
+                tone="sun"
+                label="Estoque baixo"
+                value={String(data.lowStock.length)}
+                hint={data.lowStock.length ? "produtos para repor" : "tudo em dia"}
+              />
             </>
           )
         ) : (
@@ -232,7 +319,9 @@ export default function DashboardPage() {
         <section className="card panel rise" style={{ ["--i" as string]: 2 }}>
           <header>
             <h3>Próximos atendimentos</h3>
-            <Link className="btn sm quiet" href="/app/agenda/">Abrir agenda</Link>
+            <Link className="btn sm quiet" href="/app/agenda/">
+              Abrir agenda
+            </Link>
           </header>
           {!today ? (
             <Skeletons count={3} height={56} />
@@ -245,7 +334,10 @@ export default function DashboardPage() {
                   <span className="time num">{TIME.format(new Date(a.startsAt))}</span>
                   <div className="who">
                     <strong>{a.pet.name}</strong>
-                    <small>{a.client.name} · {a.service.name}{a.employee ? ` · ${a.employee.name}` : ""}</small>
+                    <small>
+                      {a.client.name} · {a.service.name}
+                      {a.employee ? ` · ${a.employee.name}` : ""}
+                    </small>
                   </div>
                   <span className="badge gray">{LABELS.status[a.status]}</span>
                 </li>
@@ -253,25 +345,46 @@ export default function DashboardPage() {
             </ul>
           ) : (
             <EmptyState icon="calendar" title="Agenda livre pelo resto do dia" text="Nenhum atendimento por vir hoje.">
-              <Link className="btn sm" href="/app/agenda/?novo=1">Agendar</Link>
+              <Link className="btn sm" href="/app/agenda/?novo=1">
+                Agendar
+              </Link>
             </EmptyState>
           )}
         </section>
 
         <section className="card panel rise" style={{ ["--i" as string]: 3 }}>
-          <header><h3>Avisos da equipe</h3></header>
+          <header>
+            <h3>Avisos da equipe</h3>
+          </header>
           {/* PET-82: o campo em linha própria com a largura toda do cartão; embaixo, o seletor de
               prioridade com rótulo visível e o botão nomeado "+ Aviso". */}
           <form className="add-note" onSubmit={addNote}>
-            <input className="input" maxLength={200} placeholder="Ex.: ligar para o fornecedor" aria-label="Novo aviso" value={text} onChange={(e) => setText(e.target.value)} />
+            <input
+              className="input"
+              maxLength={200}
+              placeholder="Ex.: ligar para o fornecedor"
+              aria-label="Novo aviso"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
             <div className="add-note-row">
               <label className="add-note-priority">
                 <span>Prioridade</span>
-                <select className="select" value={priority} onChange={(e) => setPriority(e.target.value as Note["priority"])}>
-                  {NOTE_PRIORITIES.map((p) => <option key={p} value={p}>{LABELS.priority[p]}</option>)}
+                <select
+                  className="select"
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value as Note["priority"])}
+                >
+                  {NOTE_PRIORITIES.map((p) => (
+                    <option key={p} value={p}>
+                      {LABELS.priority[p]}
+                    </option>
+                  ))}
                 </select>
               </label>
-              <button className="btn" type="submit">+ Aviso</button>
+              <button className="btn" type="submit">
+                + Aviso
+              </button>
             </div>
           </form>
           {notes.length ? (
@@ -282,8 +395,14 @@ export default function DashboardPage() {
                     <input type="checkbox" checked={n.done} onChange={() => toggle(n)} />
                     <span>{n.text}</span>
                   </label>
-                  {n.priority !== "normal" && !n.done && <span className={`badge ${n.priority === "urgente" ? "danger" : "warn"}`}>{LABELS.priority[n.priority]}</span>}
-                  <button className="icon-btn" aria-label={`Apagar aviso: ${n.text}`} onClick={() => remove(n)}><Icon name="trash" size={16} /></button>
+                  {n.priority !== "normal" && !n.done && (
+                    <span className={`badge ${n.priority === "urgente" ? "danger" : "warn"}`}>
+                      {LABELS.priority[n.priority]}
+                    </span>
+                  )}
+                  <button className="icon-btn" aria-label={`Apagar aviso: ${n.text}`} onClick={() => remove(n)}>
+                    <Icon name="trash" size={16} />
+                  </button>
                 </li>
               ))}
             </ul>
@@ -291,13 +410,13 @@ export default function DashboardPage() {
             <p className="muted small">Nenhum aviso. Anote o que a equipe não pode esquecer.</p>
           )}
           {/* PET-94: o "Ver mais" fica no rodapé do cartão de avisos, como botão de 40 px. */}
-          {(
+          {
             <div className="card-foot">
               <button type="button" className="btn ghost" aria-expanded={more} onClick={() => setMore((m) => !m)}>
                 {more ? "Ver menos" : "Ver mais"}
               </button>
             </div>
-          )}
+          }
         </section>
 
         {!creche && more && revenueChart}
@@ -310,14 +429,18 @@ export default function DashboardPage() {
           <section className="card panel rise" style={{ ["--i" as string]: 5 }}>
             <header>
               <h3>Repor estoque</h3>
-              <Link className="btn sm quiet" href="/app/produtos/?baixo=1">Ver todos</Link>
+              <Link className="btn sm quiet" href="/app/produtos/?baixo=1">
+                Ver todos
+              </Link>
             </header>
             {data?.lowStock.length ? (
               <ul className="low">
                 {data.lowStock.slice(0, 5).map((p) => (
                   <li key={p.id}>
                     <span className="name">{p.name}</span>
-                    <span className={`badge ${p.stock === 0 ? "danger" : "warn"}`}>{p.stock} / mín. {p.minStock}</span>
+                    <span className={`badge ${p.stock === 0 ? "danger" : "warn"}`}>
+                      {p.stock} / mín. {p.minStock}
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -331,7 +454,9 @@ export default function DashboardPage() {
           <section className="card panel rise wide-panel" style={{ ["--i" as string]: 6 }}>
             <header>
               <h3>Últimas vendas</h3>
-              <Link className="btn sm quiet" href="/app/vendas/">Ver todas</Link>
+              <Link className="btn sm quiet" href="/app/vendas/">
+                Ver todas
+              </Link>
             </header>
             {data?.recentSales.length ? (
               <ul className="sales-list">
@@ -340,15 +465,23 @@ export default function DashboardPage() {
                     <Avatar name={s.client?.name ?? "Cliente avulso"} size={34} />
                     <div className="who">
                       <strong>{s.client?.name ?? "Cliente avulso"}</strong>
-                      <small>#{s.number} · {when(s.at)} · {LABELS.payment[s.payment]}</small>
+                      <small>
+                        #{s.number} · {when(s.at)} · {LABELS.payment[s.payment]}
+                      </small>
                     </div>
                     <strong className="num">{brl(s.total)}</strong>
                   </li>
                 ))}
               </ul>
             ) : data ? (
-              <EmptyState icon="cart" title="Nenhuma venda ainda" text="As vendas aparecem aqui assim que você fechar a primeira.">
-                <Link className="btn sm" href="/app/vender/">Fazer uma venda</Link>
+              <EmptyState
+                icon="cart"
+                title="Nenhuma venda ainda"
+                text="As vendas aparecem aqui assim que você fechar a primeira."
+              >
+                <Link className="btn sm" href="/app/vender/">
+                  Fazer uma venda
+                </Link>
               </EmptyState>
             ) : null}
           </section>
@@ -363,4 +496,10 @@ export default function DashboardPage() {
       )}
     </div>
   );
+}
+
+/** Creche: painel novo do dono (PET-24). Outros tipos de loja ficam com o painel de sempre. */
+export default function DashboardPage() {
+  const layout = useLayout();
+  return layout === "creche" ? <PainelCreche /> : <DashboardClassic />;
 }

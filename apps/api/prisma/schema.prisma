@@ -58,6 +58,13 @@ enum UserRole {
   atendente
 }
 
+/// Quem trouxe ou quem veio buscar o pet
+enum PersonKind {
+  tutor
+  autorizado
+  outro
+}
+
 enum AppointmentStatus {
   agendado
   confirmado
@@ -210,6 +217,7 @@ model Shop {
   calendarItems        CalendarItem[]
   packagePurchases     PackagePurchase[]
   packageUsages        PackageUsage[]
+  authorizedPeople     AuthorizedPerson[]
   mediaSettings        ShopMediaSettings?
   instagramConnection  InstagramConnection?
   instagramImports     InstagramImport[]
@@ -334,6 +342,22 @@ model StockMovement {
   @@map("stock_movements")
 }
 
+/// Pessoa que o tutor autorizou a levar e buscar o pet
+model AuthorizedPerson {
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @map("shop_id") @db.Uuid
+  clientId  String   @map("client_id") @db.Uuid
+  name      String   @db.VarChar(80)
+  phone     String   @default("") @db.VarChar(11)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, clientId])
+  @@map("authorized_people")
+}
+
 model Client {
   id        String   @id @default(uuid()) @db.Uuid
   shopId    String   @map("shop_id") @db.Uuid
@@ -346,6 +370,7 @@ model Client {
   shop                 Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
   pets                 Pet[]
   packagePurchases     PackagePurchase[]
+  authorizedPeople     AuthorizedPerson[]
   sales                Sale[]
   appointments         Appointment[]
   notificationItems    NotificationItem[]
@@ -511,32 +536,47 @@ model Note {
 
 /// Atendimento agendado (banho, tosa, consulta, vacina, diária de creche...).
 model Appointment {
-  id             String            @id @default(uuid()) @db.Uuid
-  shopId         String            @map("shop_id") @db.Uuid
-  clientId       String            @map("client_id") @db.Uuid
-  petId          String            @map("pet_id") @db.Uuid
+  id                String            @id @default(uuid()) @db.Uuid
+  shopId            String            @map("shop_id") @db.Uuid
+  clientId          String            @map("client_id") @db.Uuid
+  petId             String            @map("pet_id") @db.Uuid
   /// Serviço (produto da categoria "servico"); define preço e duração padrão
-  serviceId      String            @map("service_id") @db.Uuid
+  serviceId         String            @map("service_id") @db.Uuid
   /// Profissional; sem profissional, o horário não bloqueia ninguém
-  employeeId     String?           @map("employee_id") @db.Uuid
-  startsAt       DateTime          @map("starts_at") @db.Timestamptz
-  endsAt         DateTime          @map("ends_at") @db.Timestamptz
-  status         AppointmentStatus @default(agendado)
-  source         AppointmentSource @default(balcao)
+  employeeId        String?           @map("employee_id") @db.Uuid
+  startsAt          DateTime          @map("starts_at") @db.Timestamptz
+  endsAt            DateTime          @map("ends_at") @db.Timestamptz
+  status            AppointmentStatus @default(agendado)
+  source            AppointmentSource @default(balcao)
   /// Preço combinado (centavos), copiado do serviço na criação
-  price          Int
-  notes          String            @default("") @db.VarChar(500)
+  price             Int
+  notes             String            @default("") @db.VarChar(500)
   /// Venda que cobrou este atendimento
-  saleId         String?           @map("sale_id") @db.Uuid
+  saleId            String?           @map("sale_id") @db.Uuid
   /// Ocupa lugar no transporte do dia; preço (centavos) do serviço de transporte da loja, gravado na reserva
-  withTransport  Boolean           @default(false) @map("with_transport")
-  transportPrice Int?              @map("transport_price")
+  withTransport     Boolean           @default(false) @map("with_transport")
+  transportPrice    Int?              @map("transport_price")
   /// Encaixe acima do limite: quem confirmou (usuário) e quando
-  overCapacity   Boolean           @default(false) @map("over_capacity")
-  overCapacityBy String?           @map("over_capacity_by") @db.Uuid
-  overCapacityAt DateTime?         @map("over_capacity_at") @db.Timestamptz
-  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime          @updatedAt @map("updated_at") @db.Timestamptz
+  overCapacity      Boolean           @default(false) @map("over_capacity")
+  overCapacityBy    String?           @map("over_capacity_by") @db.Uuid
+  overCapacityAt    DateTime?         @map("over_capacity_at") @db.Timestamptz
+  /// Entrada na creche (hora real, quem trouxe, observação e o que a equipe decidiu sobre a vacina)
+  arrivedAt         DateTime?         @map("arrived_at") @db.Timestamptz
+  arrivedByKind     PersonKind?       @map("arrived_by_kind")
+  arrivedByName     String?           @map("arrived_by_name") @db.VarChar(80)
+  arrivalNote       String            @default("") @map("arrival_note") @db.VarChar(200)
+  /// Entrou com vacina vencida: o motivo fica na visita e na ficha do pet
+  vaccineOverride   String?           @map("vaccine_override") @db.VarChar(200)
+  /// Saída da creche
+  departedAt        DateTime?         @map("departed_at") @db.Timestamptz
+  departedByKind    PersonKind?       @map("departed_by_kind")
+  departedByName    String?           @map("departed_by_name") @db.VarChar(80)
+  departedByDoc     String?           @map("departed_by_doc") @db.VarChar(40)
+  /// Saída com outra pessoa: o tutor confirmou por telefone (anotado com o nome de quem registrou)
+  departurePhoneOk  Boolean           @default(false) @map("departure_phone_ok")
+  departureLoggedBy String?           @map("departure_logged_by") @db.Uuid
+  createdAt         DateTime          @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 
   records       MedicalRecord[]
   packageUsages PackageUsage[]

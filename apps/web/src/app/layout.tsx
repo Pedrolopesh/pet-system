@@ -7,10 +7,16 @@ import "@/styles/base.css";
 import "@/styles/components.css";
 import "@/styles/marketing.css";
 import "@/styles/app.css";
+import "@/styles/creche.css";
 
 // Baixadas no build e servidas pelo próprio site (sem Google Fonts em produção).
 const display = Fredoka({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-display", display: "swap" });
-const body = Nunito_Sans({ subsets: ["latin"], weight: ["400", "600", "700", "800"], variable: "--font-body", display: "swap" });
+const body = Nunito_Sans({
+  subsets: ["latin"],
+  weight: ["400", "600", "700", "800"],
+  variable: "--font-body",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://pet-sytem.netlify.app"),
@@ -34,7 +40,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {/* Service worker do PWA (PET-9): shell mínimo, só tela de sem conexão. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: "if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));",
+            __html:
+              "if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));",
           }}
         />
       </body>
