@@ -224,3 +224,5 @@ div.tq-svc { grid-template-columns: 1fr auto; }
 .tq-checks { display: flex; gap: 8px; flex-wrap: wrap; }
 .cr-grid-2 { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
 @media (max-width: 900px) { .cr-grid-2 { grid-template-columns: 1fr; } }
+.tq .btn.ghost, .cr-grid-2 .btn.ghost { color: #14110a; background: var(--surface, #fff); border: 1px solid var(--line, #e2ddd0); }
+.tq .btn.ghost.danger-text, .cr-grid-2 .btn.ghost.danger-text { color: #b3261e; }
