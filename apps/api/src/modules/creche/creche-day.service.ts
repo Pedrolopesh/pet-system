@@ -1,18 +1,17 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  type entrySchema,
   type EntryPrep,
   type EntryResult,
+  type entrySchema,
   ERROR_CODES,
-  type exitSchema,
   type ExitPrep,
+  type exitSchema,
   type Hoje,
   type HojePet,
   type HojeSearchHit,
   type PersonOption,
   type VaccineStatus,
 } from '@petsystem/contracts';
-
 import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
@@ -28,7 +27,6 @@ type EntryBody = z.output<typeof entrySchema>;
 type ExitBody = z.output<typeof exitSchema>;
 
 const DAY_MS = 86_400_000;
-const LIST_LIMIT = 6;
 
 const APPT = {
   id: true,

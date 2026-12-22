@@ -83,13 +83,11 @@ export function HojeCreche() {
 
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2) {
-      setHits(null);
-      return;
-    }
+    if (q.length < 2) return;
     const t = setTimeout(() => crecheApi.busca(q).then(setHits, () => setHits([])), 250);
     return () => clearTimeout(t);
   }, [query]);
+  const shownHits = query.trim().length < 2 ? null : hits;
 
   const done = (msg: string) => {
     toast(msg, "ok");
@@ -119,10 +117,10 @@ export function HojeCreche() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {hits && (
+          {shownHits && (
             <ul className="cr-hits" role="listbox">
-              {hits.length === 0 && <li className="cr-hit-empty">Nenhum pet encontrado para “{query.trim()}”.</li>}
-              {hits.map((h) => (
+              {shownHits.length === 0 && <li className="cr-hit-empty">Nenhum pet encontrado para “{query.trim()}”.</li>}
+              {shownHits.map((h) => (
                 <li key={h.petId}>
                   <button
                     type="button"
@@ -304,7 +302,8 @@ function EntryDrawer({
   onDone: (msg: string) => void;
 }) {
   const toast = useToast();
-  const [prep, setPrep] = useState<EntryPrep | null>(null);
+  const [loaded, setPrep] = useState<EntryPrep | null>(null);
+  const prep = loaded && loaded.petId === petId ? loaded : null;
   const [bringer, setBringer] = useState<Bringer>({ kind: "tutor", name: "" });
   const [other, setOther] = useState("");
   const [time, setTime] = useState("");
@@ -315,7 +314,6 @@ function EntryDrawer({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setPrep(null);
     if (!petId) return;
     crecheApi.entryPrep(petId).then(
       (p) => {
@@ -615,7 +613,8 @@ function ExitDrawer({
   onDone: (msg: string) => void;
 }) {
   const toast = useToast();
-  const [prep, setPrep] = useState<ExitPrep | null>(null);
+  const [loaded, setPrep] = useState<ExitPrep | null>(null);
+  const prep = loaded && loaded.appointmentId === appointmentId ? loaded : null;
   const [pick, setPick] = useState<Bringer>({ kind: "tutor", name: "" });
   const [name, setName] = useState("");
   const [doc, setDoc] = useState("");
@@ -624,7 +623,6 @@ function ExitDrawer({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setPrep(null);
     if (!appointmentId) return;
     crecheApi.exitPrep(appointmentId).then(
       (p) => {
