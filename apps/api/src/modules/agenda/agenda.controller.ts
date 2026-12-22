@@ -77,7 +77,7 @@ export class AgendaController {
   }
 }
 
-@Module({ imports: [CapacityModule, PackageBalanceModule], controllers: [AgendaController], providers: [AgendaService] })
+@Module({ imports: [CapacityModule, PackageBalanceModule], controllers: [AgendaController], providers: [AgendaService], exports: [AgendaService] })
 export class AgendaModule {}
 
 /** Quem pode encaixar acima do limite: dono e gerente (permissão overbook). */

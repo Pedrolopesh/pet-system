@@ -1,0 +1,490 @@
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  type CalendarItem,
+  type DaySituation,
+  ERROR_CODES,
+  type ReleaseResult,
+  type releaseSchema,
+  type ReservePet,
+  type ReserveResult,
+  type reserveSchema,
+  type VagaRow,
+  type VagasDay,
+  type VagasDayDetail,
+  type VagasWeek,
+  type WaitEntry,
+  type waitSchema,
+} from '@petsystem/contracts';
+import type { z } from 'zod';
+
+import { AppError } from '../../common/app-error.js';
+import { Clock } from '../../common/clock.js';
+import { notFound } from '../../common/not-found.js';
+import { localDay, startOfLocalDay } from '../../common/time.js';
+import { ENV, type Env } from '../../config/env.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+import { AgendaService } from '../agenda/agenda.service.js';
+import { CalendarService } from '../calendar/calendar.service.js';
+import { CapacityService } from '../capacity/capacity.service.js';
+import { atLocalTime } from './creche.rules.js';
+import { CrecheDayService } from './creche-day.service.js';
+
+type ReserveBody = z.output<typeof reserveSchema>;
+type ReleaseBody = z.output<typeof releaseSchema>;
+type WaitBody = z.output<typeof waitSchema>;
+
+const DAY_MS = 86_400_000;
+/** Quantas semanas à frente a reserva fixa já aparece reservada. */
+const FIXED_WEEKS = 8;
+const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const WEEKDAYS_LONG = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+
+const addDays = (day: string, n: number): string =>
+  new Date(new Date(`${day}T12:00:00Z`).getTime() + n * DAY_MS).toISOString().slice(0, 10);
+const weekdayOf = (day: string): number => new Date(`${day}T12:00:00Z`).getUTCDay();
+const covers = (item: CalendarItem, day: string): boolean =>
+  item.startDay <= day && day <= (item.endDay ?? item.startDay);
+const bad = (message: string, status = 400): AppError =>
+  new AppError(
+    status,
+    status === 409 ? ERROR_CODES.CAPACITY_FULL : ERROR_CODES.VALIDATION_ERROR,
+    message,
+  );
+
+const ACTIVE_WAIT = ['esperando', 'avisada'] as const;
+
+@Injectable()
+export class CrecheVagasService {
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(CapacityService) private readonly capacity: CapacityService,
+    @Inject(CalendarService) private readonly calendar: CalendarService,
+    @Inject(AgendaService) private readonly agenda: AgendaService,
+    @Inject(CrecheDayService) private readonly day: CrecheDayService,
+    @Inject(Clock) private readonly clock: Clock,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  private get tz(): string {
+    return this.env.SHOP_TIMEZONE;
+  }
+
+  private today(): string {
+    return localDay(this.clock.now(), this.tz);
+  }
+
+  private startsAt(day: string, time: string): Date {
+    return atLocalTime(startOfLocalDay(new Date(`${day}T12:00:00Z`), this.tz), time);
+  }
+
+  /** Diária de creche da loja: o serviço que ocupa vaga na linha creche. */
+  private async daycareService(shopId: string) {
+    const found = await this.prisma.product.findFirst({
+      where: {
+        shopId,
+        category: 'servico',
+        active: true,
+        serviceLine: 'creche',
+        occupiesSlot: true,
+        billingType: 'diaria',
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    if (!found) throw bad('Cadastre a diária de creche em Serviços e preços antes de reservar.');
+    return found;
+  }
+
+  private situation(
+    used: number,
+    limit: number | null,
+    closed: boolean,
+    boarding: number | null,
+  ): DaySituation {
+    if (closed) return (boarding ?? 0) > 0 ? 'so_hotel' : 'fechada';
+    return limit !== null && used >= limit ? 'lotada' : 'aberta';
+  }
+
+  /** Semana (7 dias) a partir de `from`; sem `from`, a semana de hoje começando na segunda. */
+  async week(shopId: string, from?: string): Promise<VagasWeek> {
+    const today = this.today();
+    await this.rollForward(shopId);
+    const monday = addDays(today, -((weekdayOf(today) + 6) % 7));
+    const start = from ?? monday;
+    const [occupancy, items, waits] = await Promise.all([
+      this.capacity.occupancy(shopId, start, 7),
+      this.calendar.list(shopId),
+      this.prisma.waitlistEntry.groupBy({
+        by: ['day'],
+        where: {
+          shopId,
+          status: { in: [...ACTIVE_WAIT] },
+          day: { gte: start, lte: addDays(start, 6) },
+        },
+        _count: { _all: true },
+      }),
+    ]);
+    const waiting = new Map(waits.map((w) => [w.day, w._count._all]));
+    const days: VagasDay[] = occupancy.map((o) => {
+      const closedItem = items.find((i) => i.kind === 'sem_creche' && covers(i, o.day));
+      return {
+        day: o.day,
+        situation: this.situation(o.daycare.used, o.daycare.limit, !!closedItem, o.boarding.limit),
+        used: o.daycare.used,
+        limit: o.daycare.limit,
+        waiting: waiting.get(o.day) ?? 0,
+        isToday: o.day === today,
+        note: closedItem?.description ?? '',
+      };
+    });
+    return { from: start, today, limit: occupancy[0]?.daycare.limit ?? null, days };
+  }
+
+  /** Reservas do dia (creche) e a lista de espera. */
+  async detail(shopId: string, day: string): Promise<VagasDayDetail> {
+    const week = await this.week(shopId, day);
+    const info = week.days[0]!;
+    const from = startOfLocalDay(new Date(`${day}T12:00:00Z`), this.tz);
+    const rows = await this.prisma.appointment.findMany({
+      where: {
+        shopId,
+        startsAt: { gte: from, lt: new Date(from.getTime() + DAY_MS) },
+        status: { notIn: ['cancelado', 'faltou'] },
+        service: { occupiesSlot: true, serviceLine: 'creche' },
+      },
+      select: {
+        id: true,
+        petId: true,
+        arrivedAt: true,
+        fixedReservation: { select: { weekdays: true } },
+        pet: { select: { name: true, breed: true, client: { select: { name: true } } } },
+      },
+      orderBy: { startsAt: 'asc' },
+    });
+    const vac = await this.day.vaccines(
+      shopId,
+      [...new Set(rows.map((r) => r.petId))],
+      this.today(),
+    );
+    const list: VagaRow[] = await Promise.all(
+      rows.map(async (r) => {
+        const days = r.fixedReservation?.weekdays ?? [];
+        return {
+          appointmentId: r.id,
+          petId: r.petId,
+          petName: r.pet.name,
+          breed: r.pet.breed,
+          tutorName: r.pet.client.name,
+          packageLabel: await this.day.packageLabel(shopId, r.petId),
+          vaccine: vac.get(r.petId)!,
+          kind: days.length
+            ? `Reserva fixa: ${[...days]
+                .sort()
+                .map((d) => WEEKDAYS[d])
+                .join(', ')}`
+            : `Só nesta ${WEEKDAYS_LONG[weekdayOf(day)]}`,
+          fixed: days.length > 0,
+          arrived: !!r.arrivedAt,
+        };
+      }),
+    );
+    return {
+      day,
+      situation: info.situation,
+      used: info.used,
+      limit: info.limit,
+      total: list.length,
+      rows: list,
+      waiting: await this.waitList(shopId, day),
+    };
+  }
+
+  async waitList(shopId: string, day: string): Promise<WaitEntry[]> {
+    const rows = await this.prisma.waitlistEntry.findMany({
+      where: { shopId, day, status: { in: [...ACTIVE_WAIT] } },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        petId: true,
+        status: true,
+        createdAt: true,
+        pet: { select: { name: true, breed: true, client: { select: { name: true } } } },
+      },
+    });
+    const firstOpen = rows.find((r) => r.status === 'esperando')?.id;
+    return rows.map((r, i) => ({
+      id: r.id,
+      position: i + 1,
+      petId: r.petId,
+      petName: r.pet.name,
+      breed: r.pet.breed,
+      tutorName: r.pet.client.name,
+      requestedAt: r.createdAt.toISOString(),
+      notified: r.status === 'avisada',
+      next: r.id === firstOpen,
+    }));
+  }
+
+  async petInfo(shopId: string, petId: string): Promise<ReservePet> {
+    const pet = await this.prisma.pet.findFirst({
+      where: { id: petId, client: { shopId } },
+      select: { id: true, name: true, breed: true, client: { select: { name: true } } },
+    });
+    if (!pet) throw notFound('Pet');
+    return {
+      petId: pet.id,
+      petName: pet.name,
+      breed: pet.breed,
+      tutorName: pet.client.name,
+      packageLabel: await this.day.packageLabel(shopId, pet.id),
+    };
+  }
+
+  /* ---------- reservar ---------- */
+
+  private async petOrFail(shopId: string, petId: string) {
+    const pet = await this.prisma.pet.findFirst({
+      where: { id: petId, client: { shopId } },
+      select: { id: true, clientId: true, name: true },
+    });
+    if (!pet) throw notFound('Pet');
+    return pet;
+  }
+
+  /** Reserva um dia; devolve o motivo em texto quando não deu (dia fechado, lotado, já reservado). */
+  private async reserveOne(
+    shopId: string,
+    pet: { id: string; clientId: string },
+    serviceId: string,
+    serviceMinutes: number | null,
+    day: string,
+    time: string,
+    fixedId: string | null,
+    closed: (day: string) => boolean,
+  ): Promise<string | null> {
+    if (closed(day)) return 'A creche não abre nesse dia.';
+    const from = startOfLocalDay(new Date(`${day}T12:00:00Z`), this.tz);
+    const dup = await this.prisma.appointment.findFirst({
+      where: {
+        shopId,
+        petId: pet.id,
+        startsAt: { gte: from, lt: new Date(from.getTime() + DAY_MS) },
+        status: { notIn: ['cancelado', 'faltou'] },
+        service: { occupiesSlot: true, serviceLine: 'creche' },
+      },
+      select: { id: true },
+    });
+    if (dup) return 'O pet já tem reserva nesse dia.';
+    try {
+      const created = await this.agenda.create(
+        shopId,
+        {
+          clientId: pet.clientId,
+          petId: pet.id,
+          serviceId,
+          employeeId: null,
+          startsAt: this.startsAt(day, time).toISOString(),
+          durationMinutes: serviceMinutes ?? 600,
+          notes: '',
+          withTransport: false,
+          confirmOverCapacity: false,
+        },
+        { id: '', allow: false },
+      );
+      if (fixedId)
+        await this.prisma.appointment.update({
+          where: { id: created.id },
+          data: { fixedReservationId: fixedId },
+        });
+      return null;
+    } catch (e) {
+      if (e instanceof AppError && e.getStatus() === 409) return 'O dia está lotado.';
+      throw e;
+    }
+  }
+
+  private async closedFn(shopId: string): Promise<(day: string) => boolean> {
+    const items = await this.calendar.list(shopId);
+    return (day) => items.some((i) => i.kind === 'sem_creche' && covers(i, day));
+  }
+
+  async reserve(shopId: string, body: ReserveBody): Promise<ReserveResult> {
+    const today = this.today();
+    if (body.day < today) throw bad('Escolha um dia de hoje em diante.');
+    const pet = await this.petOrFail(shopId, body.petId);
+    if (body.waitlist) {
+      await this.addWait(shopId, { petId: body.petId, day: body.day, time: body.time });
+      return { reserved: [], skipped: [], waitlisted: true };
+    }
+    const service = await this.daycareService(shopId);
+    const closed = await this.closedFn(shopId);
+
+    if (body.repeat === 'dia') {
+      const why = await this.reserveOne(
+        shopId,
+        pet,
+        service.id,
+        service.durationMinutes,
+        body.day,
+        body.time,
+        null,
+        closed,
+      );
+      if (why) throw bad(why, why.includes('lotado') ? 409 : 400);
+      await this.markWaitReserved(shopId, pet.id, body.day);
+      return { reserved: [body.day], skipped: [], waitlisted: false };
+    }
+
+    const fixed = await this.prisma.fixedReservation.create({
+      data: {
+        shopId,
+        clientId: pet.clientId,
+        petId: pet.id,
+        serviceId: service.id,
+        weekdays: [weekdayOf(body.day)],
+        arrivalTime: body.time,
+        startsOn: body.day,
+      },
+    });
+    const result = await this.materialize(shopId, fixed.id, today, closed);
+    if (!result.reserved.length)
+      throw bad(result.skipped[0]?.reason ?? 'Não foi possível reservar.', 409);
+    await this.markWaitReserved(shopId, pet.id, body.day);
+    return { ...result, waitlisted: false };
+  }
+
+  /** Gera as reservas das próximas semanas de uma reserva fixa (idempotente). */
+  private async materialize(
+    shopId: string,
+    fixedId: string,
+    today: string,
+    closed: (day: string) => boolean,
+  ): Promise<{ reserved: string[]; skipped: { day: string; reason: string }[] }> {
+    const fixed = await this.prisma.fixedReservation.findFirst({
+      where: { id: fixedId, shopId, active: true },
+      include: { service: { select: { durationMinutes: true } } },
+    });
+    const out = { reserved: [] as string[], skipped: [] as { day: string; reason: string }[] };
+    if (!fixed) return out;
+    const startDay = fixed.startsOn > today ? fixed.startsOn : today;
+    const existing = await this.prisma.appointment.findMany({
+      where: { fixedReservationId: fixed.id },
+      select: { startsAt: true },
+    });
+    const have = new Set(existing.map((a) => localDay(a.startsAt, this.tz)));
+    for (let i = 0; i <= FIXED_WEEKS * 7; i++) {
+      const day = addDays(startDay, i);
+      if (!fixed.weekdays.includes(weekdayOf(day)) || have.has(day)) continue;
+      const why = await this.reserveOne(
+        shopId,
+        { id: fixed.petId, clientId: fixed.clientId },
+        fixed.serviceId,
+        fixed.service.durationMinutes,
+        day,
+        fixed.arrivalTime,
+        fixed.id,
+        closed,
+      );
+      if (why) out.skipped.push({ day, reason: why });
+      else out.reserved.push(day);
+    }
+    return out;
+  }
+
+  /** Mantém as reservas fixas reservadas até FIXED_WEEKS semanas à frente. */
+  private async rollForward(shopId: string): Promise<void> {
+    const fixed = await this.prisma.fixedReservation.findMany({
+      where: { shopId, active: true },
+      select: { id: true },
+    });
+    if (!fixed.length) return;
+    const closed = await this.closedFn(shopId);
+    const today = this.today();
+    for (const f of fixed) await this.materialize(shopId, f.id, today, closed);
+  }
+
+  /* ---------- liberar ---------- */
+
+  async release(shopId: string, body: ReleaseBody): Promise<ReleaseResult> {
+    const appt = await this.prisma.appointment.findFirst({
+      where: { id: body.appointmentId, shopId, service: { occupiesSlot: true } },
+      select: { id: true, status: true, arrivedAt: true, startsAt: true },
+    });
+    if (!appt) throw notFound('Reserva');
+    if (appt.arrivedAt) throw bad('O pet já deu entrada. Registre a saída em Hoje.', 409);
+    await this.agenda.setStatus(shopId, appt.id, 'cancelado');
+    await this.prisma.appointment.update({
+      where: { id: appt.id },
+      data: { releasedReason: body.reason || null },
+    });
+    let notified: ReleaseResult['notified'] = null;
+    if (body.notify) {
+      const next = await this.prisma.waitlistEntry.findFirst({
+        where: { shopId, day: localDay(appt.startsAt, this.tz), status: 'esperando' },
+        orderBy: { createdAt: 'asc' },
+        select: { id: true, pet: { select: { name: true, client: { select: { name: true } } } } },
+      });
+      if (next) {
+        await this.prisma.waitlistEntry.update({
+          where: { id: next.id },
+          data: { status: 'avisada', notifiedAt: this.clock.now() },
+        });
+        notified = { petName: next.pet.name, tutorName: next.pet.client.name };
+      }
+    }
+    return { appointmentId: appt.id, notified };
+  }
+
+  /* ---------- lista de espera ---------- */
+
+  async addWait(shopId: string, body: WaitBody): Promise<WaitEntry[]> {
+    const pet = await this.petOrFail(shopId, body.petId);
+    if (body.day < this.today()) throw bad('Escolha um dia de hoje em diante.');
+    const dup = await this.prisma.waitlistEntry.findFirst({
+      where: { shopId, petId: pet.id, day: body.day, status: { in: [...ACTIVE_WAIT] } },
+      select: { id: true },
+    });
+    if (!dup)
+      await this.prisma.waitlistEntry.create({
+        data: {
+          shopId,
+          clientId: pet.clientId,
+          petId: pet.id,
+          day: body.day,
+          arrivalTime: body.time,
+        },
+      });
+    return this.waitList(shopId, body.day);
+  }
+
+  async removeWait(shopId: string, id: string): Promise<WaitEntry[]> {
+    const entry = await this.prisma.waitlistEntry.findFirst({
+      where: { id, shopId, status: { in: [...ACTIVE_WAIT] } },
+      select: { id: true, day: true },
+    });
+    if (!entry) throw notFound('Pedido da lista de espera');
+    await this.prisma.waitlistEntry.update({ where: { id }, data: { status: 'removida' } });
+    return this.waitList(shopId, entry.day);
+  }
+
+  /** Dá a vaga ao pet da espera (se o dia tiver vaga). */
+  async promote(shopId: string, id: string): Promise<ReserveResult> {
+    const entry = await this.prisma.waitlistEntry.findFirst({
+      where: { id, shopId, status: { in: [...ACTIVE_WAIT] } },
+    });
+    if (!entry) throw notFound('Pedido da lista de espera');
+    return this.reserve(shopId, {
+      petId: entry.petId,
+      day: entry.day,
+      repeat: 'dia',
+      time: entry.arrivalTime,
+      waitlist: false,
+    });
+  }
+
+  private async markWaitReserved(shopId: string, petId: string, day: string): Promise<void> {
+    await this.prisma.waitlistEntry.updateMany({
+      where: { shopId, petId, day, status: { in: [...ACTIVE_WAIT] } },
+      data: { status: 'reservada' },
+    });
+  }
+}

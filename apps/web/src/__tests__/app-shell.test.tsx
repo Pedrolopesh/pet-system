@@ -39,7 +39,7 @@ afterEach(() => {
 
 describe("menu lateral", () => {
   // PET-94 (revisão de experiência): cinco itens diretos; Equipe e Produtos e serviços vão para o grupo.
-  const A_VISTA = ["Painel", "Hoje", "Agenda", "Clientes e pets"];
+  const A_VISTA = ["Painel", "Hoje", "Agenda de vagas", "Clientes e pets"];
 
   it("creche: quatro itens à vista e o resto em grupos fechados (PET-94)", () => {
     types = ["creche", "petshop"];

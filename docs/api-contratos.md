@@ -61,7 +61,15 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `GET` | `/creche/entrada/:petId` | nenhuma entrada | `EntryPrep` |
 | `POST` | `/creche/entrada` | `entrySchema` | `EntryResult` |
 | `GET` | `/creche/saida/:id` | nenhuma entrada | `ExitPrep` |
-| `POST` | `/creche/saida` | `exitSchema` | `{ appointmentId }` |
+| `POST` | `/creche/saida` | `exitSchema` | `ExitResult` |
+| `GET` | `/creche/vagas` | nenhuma entrada (`from` na query) | `VagasWeek` |
+| `GET` | `/creche/vagas/dia/:day` | nenhuma entrada | `VagasDayDetail` |
+| `GET` | `/creche/vagas/pet/:petId` | nenhuma entrada | `ReservePet` |
+| `POST` | `/creche/vagas/reservar` | `reserveSchema` | `ReserveResult` |
+| `POST` | `/creche/vagas/liberar` | `releaseSchema` | `ReleaseResult` |
+| `POST` | `/creche/vagas/espera` | `waitSchema` | `WaitEntry[]` |
+| `DELETE` | `/creche/vagas/espera/:id` | nenhuma entrada | `WaitEntry[]` |
+| `POST` | `/creche/vagas/espera/:id/reservar` | nenhuma entrada | `ReserveResult` |
 
 ## Pacotes e saldo (`/packages`)
 

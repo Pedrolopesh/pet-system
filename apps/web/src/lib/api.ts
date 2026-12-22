@@ -1,4 +1,5 @@
 import type {
+  CapacitySettings,
   CrechePainel,
   EntryInput,
   EntryPrep,
@@ -8,6 +9,15 @@ import type {
   ExitPrep,
   Hoje,
   HojeSearchHit,
+  ReleaseInput,
+  ReleaseResult,
+  ReserveInput,
+  ReservePet,
+  ReserveResult,
+  VagasDayDetail,
+  VagasWeek,
+  WaitEntry,
+  WaitInput,
   Account,
   ClinicalFile,
   ClinicalPet,
@@ -209,6 +219,11 @@ export const notesApi = {
   remove: (id: string) => request<void>(`/notes/${id}`, json("DELETE")),
 };
 
+export const capacityApi = {
+  settings: () => request<CapacitySettings>("/capacity/settings"),
+  setSettings: (body: Partial<CapacitySettings>) => request<CapacitySettings>("/capacity/settings", json("PATCH", body)),
+};
+
 export const crecheApi = {
   painel: () => request<CrechePainel>("/creche/painel"),
   hoje: () => request<Hoje>("/creche/hoje"),
@@ -216,6 +231,14 @@ export const crecheApi = {
   entryPrep: (petId: string) => request<EntryPrep>(`/creche/entrada/${petId}`),
   entry: (body: EntryInput) => request<EntryResult>("/creche/entrada", json("POST", body)),
   exitPrep: (id: string) => request<ExitPrep>(`/creche/saida/${id}`),
+  vagas: (from?: string) => request<VagasWeek>(`/creche/vagas${from ? `?from=${from}` : ""}`),
+  vagasDay: (day: string) => request<VagasDayDetail>(`/creche/vagas/dia/${day}`),
+  vagasPet: (petId: string) => request<ReservePet>(`/creche/vagas/pet/${petId}`),
+  reserve: (body: ReserveInput) => request<ReserveResult>("/creche/vagas/reservar", json("POST", body)),
+  release: (body: ReleaseInput) => request<ReleaseResult>("/creche/vagas/liberar", json("POST", body)),
+  addWait: (body: WaitInput) => request<WaitEntry[]>("/creche/vagas/espera", json("POST", body)),
+  removeWait: (id: string) => request<WaitEntry[]>(`/creche/vagas/espera/${id}`, { method: "DELETE" }),
+  promote: (id: string) => request<ReserveResult>(`/creche/vagas/espera/${id}/reservar`, json("POST")),
   exit: (body: ExitInput) => request<ExitResult>("/creche/saida", json("POST", body)),
 };
 

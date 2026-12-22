@@ -71,7 +71,7 @@ export class CrecheDayService {
     return { today: localDay(now, this.tz), from, to: new Date(from.getTime() + DAY_MS) };
   }
 
-  private async vaccines(
+  async vaccines(
     shopId: string,
     petIds: string[],
     today: string,
@@ -87,7 +87,7 @@ export class CrecheDayService {
     return new Map(petIds.map((id) => [id, vaccineStatus(by.get(id) ?? [], today)]));
   }
 
-  private async balanceLabel(shopId: string, petId: string): Promise<string> {
+  async balanceLabel(shopId: string, petId: string): Promise<string> {
     const b = await this.packages.petBalance(shopId, petId);
     if (!b || !b.purchases.length) return 'Avulsa';
     const first = b.purchases[0]!;
@@ -112,6 +112,22 @@ export class CrecheDayService {
       select: APPT,
       orderBy: { startsAt: 'asc' },
     });
+  }
+
+  /** "Pacote 8 · saldo 3", "Mensal" ou "Diária avulsa" (tela de vagas). */
+  async packageLabel(shopId: string, petId: string): Promise<string> {
+    const b = await this.packages.petBalance(shopId, petId);
+    if (!b || !b.purchases.length) return 'Diária avulsa';
+    const first = b.purchases[0]!;
+    if (first.kind === 'mensal') return 'Mensal';
+    const bought = await this.prisma.packagePurchase.findUnique({
+      where: { id: first.id },
+      select: { daysBought: true },
+    });
+    return `Pacote ${bought?.daysBought ?? ''} · saldo ${b.available}`.replace(
+      'Pacote  ·',
+      'Pacote ·',
+    );
   }
 
   async hoje(shopId: string): Promise<Hoje> {
