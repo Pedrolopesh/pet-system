@@ -16,6 +16,7 @@ export const NAV: NavItem[] = [
   { href: "/app/", label: "Painel", icon: "home" },
   { href: "/app/hoje/", label: "Hoje", icon: "paw", creche: true },
   { href: "/app/vagas/", label: "Agenda de vagas", icon: "calendar", creche: true },
+  { href: "/app/pacotes/", label: "Pacotes", icon: "box", creche: true },
   { href: "/app/agenda/", label: "Agenda", icon: "calendar" },
   { href: "/app/diario/", label: "Diário", icon: "camera" },
   { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },

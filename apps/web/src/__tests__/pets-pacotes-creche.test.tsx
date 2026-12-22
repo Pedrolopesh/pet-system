@@ -1,0 +1,182 @@
+import type { Pacotes, PetList } from "@petsystem/contracts";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/session", () => ({
+  useSession: () => ({
+    me: {
+      user: { name: "Marina Costa", role: "dono" },
+      shop: { name: "CTD", isDemo: false, businessTypes: ["creche"] },
+    },
+    can: () => true,
+  }),
+}));
+const toast = vi.fn();
+vi.mock("@/lib/toast", () => ({ useToast: () => toast }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("") }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => (
+    <a href={href} {...r}>
+      {children}
+    </a>
+  ),
+}));
+
+const api = vi.hoisted(() => ({
+  pets: vi.fn(),
+  pacotes: vi.fn(),
+  sellPackage: vi.fn(),
+  vagasPet: vi.fn(),
+  busca: vi.fn(),
+}));
+vi.mock("@/lib/api", () => ({ crecheApi: api, clientsApi: { create: vi.fn() }, clinicApi: { updateHealth: vi.fn() } }));
+
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.setAttribute("open", "");
+};
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.removeAttribute("open");
+};
+
+import { PacotesCreche } from "@/components/creche/Pacotes";
+import { PetsTutores } from "@/components/creche/PetsTutores";
+
+const vac = (state: "em_dia" | "vencida", label: string) => ({ state, label, vaccine: null, dueDay: null, days: null });
+const list: PetList = {
+  today: "2026-12-15",
+  now: "2026-12-15T10:46:00Z",
+  allPets: 48,
+  tutors: 41,
+  page: 1,
+  pageSize: 10,
+  total: 48,
+  counts: { todos: 48, vacina_vencida: 1, vacina_30: 5, saldo_acabando: 4, sem_pacote: 3 },
+  items: [
+    {
+      petId: "p1",
+      name: "Thor",
+      breed: "Golden",
+      ageText: "3 anos",
+      tutorName: "Lucas Andrade",
+      tutorPhone: "(11) 99120-4410",
+      packageLabel: "8 diárias · saldo 3",
+      vaccine: vac("vencida", "Antirrábica vencida"),
+      lastVisit: "2026-12-11",
+    },
+    {
+      petId: "p2",
+      name: "Nina",
+      breed: "Border collie",
+      ageText: "5 anos",
+      tutorName: "Felipe Ramos",
+      tutorPhone: "(11) 97455-6620",
+      packageLabel: null,
+      vaccine: vac("em_dia", "Vacinas em dia"),
+      lastVisit: "2026-12-15",
+    },
+  ],
+};
+
+beforeEach(() => {
+  api.pets.mockResolvedValue(list);
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("Pets e tutores (FigCraft PET-23, tela 05)", () => {
+  it("mostra a contagem de cada filtro, o saldo, a vacina e a última visita", async () => {
+    render(<PetsTutores />);
+    expect(await screen.findByText("48 pets de 41 tutores", { exact: false })).toBeTruthy();
+    const filtros = screen.getByRole("group", { name: "Filtros" });
+    expect(within(filtros).getByRole("button", { name: /Vacina vencida/ }).textContent).toContain("1");
+    expect(within(filtros).getByRole("button", { name: /Sem pacote/ }).textContent).toContain("3");
+    expect(screen.getByText("8 diárias · saldo 3")).toBeTruthy();
+    expect(screen.getByText("Sem pacote", { selector: "span" })).toBeTruthy();
+    expect(screen.getByText("Antirrábica vencida")).toBeTruthy();
+    expect(screen.getByText("Hoje")).toBeTruthy();
+    expect(screen.getByText("11/12")).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "Abrir" })[0]!.getAttribute("href")).toBe("/app/clientes/ficha/?id=p1");
+  });
+
+  it("trocar o filtro pede a lista de novo com o filtro escolhido", async () => {
+    render(<PetsTutores />);
+    fireEvent.click(await screen.findByRole("button", { name: /Saldo acabando/ }));
+    await waitFor(() => expect(api.pets).toHaveBeenLastCalledWith("", "saldo_acabando", 1));
+  });
+
+  it("Cadastrar pet avisa o que falta antes de salvar", async () => {
+    render(<PetsTutores />);
+    fireEvent.click(await screen.findByRole("button", { name: "Cadastrar pet" }));
+    const drawer = await screen.findByRole("dialog", { name: "Cadastrar pet" });
+    fireEvent.click(within(drawer).getByRole("button", { name: "Salvar pet" }));
+    expect(await within(drawer).findByText("Faltam 3 itens para salvar")).toBeTruthy();
+  });
+});
+
+describe("Pacotes (FigCraft PET-23, tela 07)", () => {
+  const pk: Pacotes = {
+    today: "2026-12-15",
+    now: "2026-12-15T10:46:00Z",
+    activeCount: 46,
+    types: [
+      { productId: "d", name: "Diária", price: 9500, days: 1, validityDays: null, kind: "diaria", pets: 6 },
+      { productId: "a", name: "4 diárias", price: 34000, days: 4, validityDays: 30, kind: "pacote", pets: 9 },
+    ],
+    balances: [
+      {
+        petId: "p3",
+        petName: "Fred",
+        tutorName: "Carlos Melo",
+        packageName: "4 diárias",
+        left: 0,
+        total: 4,
+        expiresAt: null,
+        state: "zerado",
+      },
+      {
+        petId: "p1",
+        petName: "Thor",
+        tutorName: "Lucas Andrade",
+        packageName: "8 diárias",
+        left: 3,
+        total: 8,
+        expiresAt: null,
+        state: "ok",
+      },
+    ],
+  };
+  it("lista os tipos e o saldo de cada pet, com aviso de quem está sem saldo", async () => {
+    api.pacotes.mockResolvedValue(pk);
+    render(<PacotesCreche />);
+    expect(await screen.findByText("Fred está sem saldo")).toBeTruthy();
+    expect(screen.getByText("Diária avulsa")).toBeTruthy();
+    expect(screen.getByText("9 pets usam")).toBeTruthy();
+    expect(screen.getByText("0 de 4")).toBeTruthy();
+    expect(screen.getByText("3 de 8")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Saldo acabando/ }));
+    expect(screen.queryByText("3 de 8")).toBeNull();
+  });
+
+  it("renovar abre a gaveta com o pet certo e vende pelo preço do pacote", async () => {
+    api.pacotes.mockResolvedValue(pk);
+    api.vagasPet.mockResolvedValue({
+      petId: "p3",
+      petName: "Fred",
+      breed: "Beagle",
+      tutorName: "Carlos Melo",
+      packageLabel: "",
+    });
+    api.sellPackage.mockResolvedValue({ saleId: "s1", petName: "Fred", available: 4 });
+    render(<PacotesCreche />);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Renovar" }))[0]!);
+    const drawer = await screen.findByRole("dialog", { name: "Vender ou renovar pacote" });
+    expect(await within(drawer).findByText(/Fred · Beagle/)).toBeTruthy();
+    fireEvent.click(within(drawer).getByRole("button", { name: /Confirmar venda · R\$\s?340,00/ }));
+    await waitFor(() =>
+      expect(api.sellPackage).toHaveBeenCalledWith({ petId: "p3", productId: "a", price: null, payment: "pix" }),
+    );
+    await waitFor(() => expect(toast).toHaveBeenCalledWith("Pacote vendido. Fred agora tem saldo de 4 diárias.", "ok"));
+  });
+});

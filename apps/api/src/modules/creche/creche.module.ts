@@ -4,15 +4,24 @@ import { AgendaModule } from '../agenda/agenda.controller.js';
 import { CalendarModule } from '../calendar/calendar.module.js';
 import { CapacityModule } from '../capacity/capacity.module.js';
 import { PackageBalanceModule } from '../packages/package-balance.module.js';
+import { SalesModule } from '../sales/sales.module.js';
 import { CrecheController } from './creche.controller.js';
 import { CrecheService } from './creche.service.js';
 import { CrecheDayService } from './creche-day.service.js';
+import { CrechePacotesService } from './creche-pacotes.service.js';
+import { CrechePetsService } from './creche-pets.service.js';
 import { CrecheVagasService } from './creche-vagas.service.js';
 
 @Module({
-  imports: [AgendaModule, CapacityModule, CalendarModule, PackageBalanceModule],
+  imports: [AgendaModule, CapacityModule, CalendarModule, PackageBalanceModule, SalesModule],
   controllers: [CrecheController],
-  providers: [CrecheService, CrecheDayService, CrecheVagasService],
+  providers: [
+    CrecheService,
+    CrecheDayService,
+    CrecheVagasService,
+    CrechePetsService,
+    CrechePacotesService,
+  ],
   exports: [CrecheService],
 })
 export class CrecheModule {}

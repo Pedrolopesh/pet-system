@@ -70,6 +70,12 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/creche/vagas/espera` | `waitSchema` | `WaitEntry[]` |
 | `DELETE` | `/creche/vagas/espera/:id` | nenhuma entrada | `WaitEntry[]` |
 | `POST` | `/creche/vagas/espera/:id/reservar` | nenhuma entrada | `ReserveResult` |
+| `GET` | `/creche/pets` | nenhuma entrada (`q`, `filter` e `page` na query) | `PetList` |
+| `GET` | `/creche/pets/:id` | nenhuma entrada | `PetFicha` |
+| `POST` | `/creche/pets/:id/autorizados` | `authorizedSchema` | `PetFicha` |
+| `DELETE` | `/creche/pets/:id/autorizados/:personId` | nenhuma entrada | `PetFicha` |
+| `GET` | `/creche/pacotes` | nenhuma entrada | `Pacotes` |
+| `POST` | `/creche/pacotes/vender` | `sellPackageSchema` | `SellPackageResult` |
 
 ## Pacotes e saldo (`/packages`)
 

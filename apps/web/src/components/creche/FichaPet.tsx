@@ -1,0 +1,404 @@
+"use client";
+
+import type { PetFicha } from "@petsystem/contracts";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { Avatar, Skeletons } from "@/components/ui";
+import { clinicApi, crecheApi } from "@/lib/api";
+import { friendly } from "@/lib/messages";
+import { useToast } from "@/lib/toast";
+import { ActionButton, Drawer } from "./Drawer";
+
+const br = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}/${day.slice(0, 4)}`;
+const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const dayLabel = (day: string) => `${dm(day)}, ${WEEK[new Date(`${day}T12:00:00Z`).getUTCDay()]}`;
+const tone = (s: string) =>
+  s === "vencida" ? "danger" : s === "vence_em_breve" ? "warn" : s === "sem_registro" ? "" : "ok";
+
+export function FichaPet() {
+  const id = useSearchParams().get("id") ?? "";
+  const toast = useToast();
+  const [f, setF] = useState<PetFicha | null>(null);
+  const [error, setError] = useState("");
+  const [vaccineOpen, setVaccineOpen] = useState(false);
+  const [personOpen, setPersonOpen] = useState(false);
+
+  const load = useCallback(
+    () =>
+      id
+        ? crecheApi.ficha(id).then(
+            (d) => (setF(d), setError("")),
+            (e) => setError(friendly(e)),
+          )
+        : Promise.resolve(),
+    [id],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function removePerson(personId: string) {
+    try {
+      setF(await crecheApi.removeAuthorized(id, personId));
+      toast("Pessoa tirada da lista.", "ok");
+    } catch (e) {
+      toast(friendly(e), "error");
+    }
+  }
+
+  if (!id) return <p className="cr-error">Escolha um pet em Pets e tutores.</p>;
+  if (error)
+    return (
+      <p className="cr-error" role="alert">
+        {error}
+      </p>
+    );
+  if (!f) return <Skeletons count={3} height={140} />;
+
+  const first = f.tutor.name.split(" ")[0];
+  return (
+    <div className="cr">
+      <nav className="cr-crumb" aria-label="Você está em">
+        <Link href="/app/clientes/">Pets e tutores</Link> › <span>{f.name}</span>
+      </nav>
+      <header className="cr-ficha-head">
+        <Avatar name={f.name} size={64} />
+        <div>
+          <h2>
+            {f.name} <i className={`cr-pill ${tone(f.vaccine.state)}`}>{f.vaccine.label}</i>
+          </h2>
+          <p>{f.summary}</p>
+          {f.allergies && <p className="cr-allergy">Alergias: {f.allergies}</p>}
+        </div>
+        <div className="cr-ficha-actions">
+          <Link className="btn" href={`/app/hoje/?entrada=${f.petId}`}>
+            Registrar entrada
+          </Link>
+        </div>
+      </header>
+
+      {f.vaccine.state === "vencida" && (
+        <div className="cr-alert danger" role="alert">
+          <div>
+            <strong>
+              {f.vaccine.vaccine} vencida desde {f.vaccine.dueDay ? dm(f.vaccine.dueDay) : ""}
+            </strong>
+            <p>
+              Na entrada, a recepção confere a carteira nova ou registra o motivo para receber. Peça a foto da carteira
+              a(o) {first}.
+            </p>
+          </div>
+          <button type="button" className="btn ghost" onClick={() => setVaccineOpen(true)}>
+            Atualizar vacina
+          </button>
+        </div>
+      )}
+
+      <div className="cr-ficha-grid">
+        <div className="cr-stack">
+          <section className="cr-card">
+            <h3>Tutor</h3>
+            <div>
+              <strong>{f.tutor.name}</strong>
+              <p className="cr-sub">{[f.tutor.phone, f.tutor.email].filter(Boolean).join(" · ")}</p>
+            </div>
+            <div className="cr-split">
+              <h4>Autorizados a levar e buscar</h4>
+              <button type="button" className="cr-link" onClick={() => setPersonOpen(true)}>
+                + Adicionar pessoa
+              </button>
+            </div>
+            {f.authorized.length === 0 ? (
+              <p className="cr-sub">Só {first} pode levar e buscar. Adicione quem mais pode.</p>
+            ) : (
+              <ul className="cr-plain">
+                {f.authorized.map((a) => (
+                  <li key={a.id}>
+                    <span>
+                      {a.name}
+                      {a.phone ? ` · ${a.phone}` : ""}
+                    </span>
+                    <button
+                      type="button"
+                      className="cr-link"
+                      onClick={() => void removePerson(a.id)}
+                      aria-label={`Tirar ${a.name}`}
+                    >
+                      Tirar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className="cr-card">
+            <header>
+              <h3>Pacote</h3>
+              {f.pack && <i className="cr-pill ok">{f.pack.mensal ? "Mensal" : `${f.pack.total} diárias`}</i>}
+            </header>
+            {f.pack ? (
+              <>
+                {!f.pack.mensal && (
+                  <>
+                    <p className="cr-big">
+                      <b>{f.pack.left}</b> de {f.pack.total} diárias restantes
+                    </p>
+                    <span className="cr-bar">
+                      <i style={{ width: `${f.pack.total ? (f.pack.left / f.pack.total) * 100 : 0}%` }} />
+                    </span>
+                  </>
+                )}
+                <p className="cr-sub">
+                  {f.pack.name}
+                  {f.pack.expiresAt ? ` · válido até ${dm(f.pack.expiresAt)}` : ""}
+                </p>
+              </>
+            ) : (
+              <p className="cr-sub">Sem pacote. As visitas contam como diária avulsa.</p>
+            )}
+            <Link className="btn ghost" href={`/app/pacotes/?pet=${f.petId}`}>
+              {f.pack ? "Renovar pacote" : "Vender pacote"}
+            </Link>
+          </section>
+        </div>
+
+        <div className="cr-stack">
+          <section className="cr-card">
+            <header>
+              <h3>Carteira de vacina</h3>
+              <button type="button" className="cr-link" onClick={() => setVaccineOpen(true)}>
+                Adicionar vacina
+              </button>
+            </header>
+            {f.vaccines.length === 0 ? (
+              <div className="cr-empty-box">
+                <strong>Sem vacinas registradas</strong>
+                <p>Adicione as vacinas da carteira do pet.</p>
+              </div>
+            ) : (
+              <div className="cr-table" role="table" aria-label="Carteira de vacina">
+                <div className="cr-row fv head" role="row">
+                  <span>Vacina</span>
+                  <span>Aplicada em</span>
+                  <span>Vence em</span>
+                  <span>Situação</span>
+                </div>
+                {f.vaccines.map((v) => (
+                  <div key={v.id} className="cr-row fv" role="row">
+                    <span>{v.vaccine}</span>
+                    <span>{br(v.appliedAt)}</span>
+                    <span>{v.nextDoseAt ? br(v.nextDoseAt) : "—"}</span>
+                    <span>
+                      <i className={`cr-pill ${tone(v.state)}`}>{v.label}</i>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="cr-card">
+            <header>
+              <h3>
+                Visitas <small className="cr-sub">{f.visitsSummary}</small>
+              </h3>
+            </header>
+            {f.visits.length === 0 ? (
+              <div className="cr-empty-box">
+                <strong>Nenhuma visita ainda</strong>
+                <p>As entradas e saídas registradas em Hoje aparecem aqui.</p>
+              </div>
+            ) : (
+              <div className="cr-table" role="table" aria-label="Visitas">
+                <div className="cr-row fv3 head" role="row">
+                  <span>Dia</span>
+                  <span>Entrada</span>
+                  <span>Saída</span>
+                </div>
+                {f.visits.map((v, i) => (
+                  <div key={`${v.day}-${i}`} className="cr-row fv3" role="row">
+                    <span>{dayLabel(v.day)}</span>
+                    <span>
+                      {v.arrived ? `${v.arrived}${v.arrivedBy ? ` · ${v.arrivedBy.split(" ")[0]}` : ""}` : "—"}
+                    </span>
+                    <span>
+                      {v.departed ? `${v.departed}${v.departedBy ? ` · ${v.departedBy.split(" ")[0]}` : ""}` : "—"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      </div>
+
+      <VaccineDrawer
+        open={vaccineOpen}
+        petId={f.petId}
+        onClose={() => setVaccineOpen(false)}
+        onDone={() => {
+          setVaccineOpen(false);
+          toast("Vacina registrada.", "ok");
+          void load();
+        }}
+      />
+      <PersonDrawer
+        open={personOpen}
+        petId={f.petId}
+        onClose={() => setPersonOpen(false)}
+        onDone={(next) => {
+          setPersonOpen(false);
+          setF(next);
+          toast("Pessoa autorizada.", "ok");
+        }}
+      />
+    </div>
+  );
+}
+
+function VaccineDrawer({
+  open,
+  petId,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  petId: string;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const toast = useToast();
+  const [vaccine, setVaccine] = useState("");
+  const [applied, setApplied] = useState("");
+  const [next, setNext] = useState("");
+  const [busy, setBusy] = useState(false);
+  const bad = !vaccine.trim() || !applied || (next !== "" && next <= applied);
+
+  async function submit() {
+    if (bad || busy) return;
+    setBusy(true);
+    try {
+      await clinicApi.addVaccination(petId, { vaccine: vaccine.trim(), appliedAt: applied, nextDoseAt: next || null });
+      setVaccine("");
+      setApplied("");
+      setNext("");
+      onDone();
+    } catch (e) {
+      toast(friendly(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Drawer
+      open={open}
+      title="Adicionar vacina"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancelar
+          </button>
+          <ActionButton busy={busy} disabled={bad} onClick={submit}>
+            Salvar vacina
+          </ActionButton>
+        </>
+      }
+    >
+      <label className="field">
+        <span>Vacina *</span>
+        <input
+          className="input"
+          value={vaccine}
+          maxLength={80}
+          onChange={(e) => setVaccine(e.target.value)}
+          placeholder="Ex.: Antirrábica"
+        />
+      </label>
+      <div className="cr-two">
+        <label className="field">
+          <span>Aplicada em *</span>
+          <input className="input" type="date" value={applied} onChange={(e) => setApplied(e.target.value)} />
+        </label>
+        <label className="field">
+          <span>Vence em</span>
+          <input className="input" type="date" value={next} onChange={(e) => setNext(e.target.value)} />
+          {next !== "" && next <= applied && <small className="err">O reforço precisa ser depois da aplicação</small>}
+        </label>
+      </div>
+    </Drawer>
+  );
+}
+
+function PersonDrawer({
+  open,
+  petId,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  petId: string;
+  onClose: () => void;
+  onDone: (f: PetFicha) => void;
+}) {
+  const toast = useToast();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit() {
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    try {
+      const f = await crecheApi.addAuthorized(petId, { name: name.trim(), phone });
+      setName("");
+      setPhone("");
+      onDone(f);
+    } catch (e) {
+      toast(friendly(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Drawer
+      open={open}
+      title="Adicionar pessoa autorizada"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancelar
+          </button>
+          <ActionButton busy={busy} disabled={!name.trim()} onClick={submit}>
+            Salvar pessoa
+          </ActionButton>
+        </>
+      }
+    >
+      <label className="field">
+        <span>Nome e parentesco *</span>
+        <input
+          className="input"
+          value={name}
+          maxLength={80}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Ex.: Camila (esposa)"
+        />
+      </label>
+      <label className="field">
+        <span>Telefone</span>
+        <input
+          className="input"
+          inputMode="tel"
+          value={phone}
+          maxLength={16}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="(11) 98765-4321"
+        />
+      </label>
+    </Drawer>
+  );
+}

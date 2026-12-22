@@ -315,3 +315,133 @@ export const weekQuerySchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
 });
+
+/* ---------- Pets e tutores, ficha e pacotes (PET-23, telas 05 a 07) ---------- */
+
+export const PET_FILTERS = ['todos', 'vacina_vencida', 'vacina_30', 'saldo_acabando', 'sem_pacote'] as const;
+export type PetFilter = (typeof PET_FILTERS)[number];
+
+export const petsQuerySchema = z.object({
+  q: z.string().trim().max(60).default(''),
+  filter: z.enum(PET_FILTERS).default('todos'),
+  page: z.coerce.number().int().min(1).default(1),
+});
+
+export type PetListItem = {
+  petId: string;
+  name: string;
+  breed: string;
+  ageText: string;
+  tutorName: string;
+  tutorPhone: string;
+  /** "8 diárias · saldo 3", "Mensal" ou null (sem pacote). */
+  packageLabel: string | null;
+  vaccine: VaccineStatus;
+  /** Última visita (AAAA-MM-DD), quando houver. */
+  lastVisit: string | null;
+};
+
+export type PetList = {
+  today: string;
+  now: string;
+  allPets: number;
+  tutors: number;
+  page: number;
+  pageSize: number;
+  /** Pets que batem com a busca e o filtro. */
+  total: number;
+  counts: Record<PetFilter, number>;
+  items: PetListItem[];
+};
+
+export type FichaVaccine = {
+  id: string;
+  vaccine: string;
+  appliedAt: string;
+  nextDoseAt: string | null;
+  state: VaccineState;
+  /** "Em dia", "Vence em 5 dias", "Vencida há 13 dias". */
+  label: string;
+};
+
+export type FichaVisit = {
+  day: string;
+  arrived: string | null;
+  arrivedBy: string | null;
+  departed: string | null;
+  departedBy: string | null;
+};
+
+export type PetFicha = {
+  petId: string;
+  name: string;
+  breed: string;
+  /** "Golden retriever, macho, 3 anos · castrado" (só o que existe). */
+  summary: string;
+  allergies: string;
+  vaccine: VaccineStatus;
+  tutor: { id: string; name: string; phone: string; email: string };
+  authorized: { id: string; name: string; phone: string }[];
+  pack: {
+    name: string;
+    left: number;
+    total: number | null;
+    expiresAt: string | null;
+    mensal: boolean;
+  } | null;
+  vaccines: FichaVaccine[];
+  visits: FichaVisit[];
+  visitsSummary: string;
+};
+
+export const authorizedSchema = z.object({
+  name: z.string().trim().min(1, 'Informe o nome').max(80),
+  phone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, ''))
+    .pipe(z.string().max(11))
+    .default(''),
+});
+export type AuthorizedInput = z.input<typeof authorizedSchema>;
+
+export type PackageType = {
+  productId: string;
+  name: string;
+  price: number;
+  /** Diárias do pacote (1 na diária avulsa; null no mensal). */
+  days: number | null;
+  validityDays: number | null;
+  kind: 'diaria' | 'pacote' | 'mensal';
+  pets: number;
+};
+
+export type PackageBalanceRow = {
+  petId: string;
+  petName: string;
+  tutorName: string;
+  packageName: string;
+  left: number;
+  total: number | null;
+  expiresAt: string | null;
+  state: 'zerado' | 'acabando' | 'ok';
+};
+
+export type Pacotes = {
+  today: string;
+  now: string;
+  activeCount: number;
+  types: PackageType[];
+  balances: PackageBalanceRow[];
+};
+
+export const sellPackageSchema = z.object({
+  petId: z.uuid(),
+  productId: z.uuid(),
+  /** Valor cobrado em centavos; vazio usa o preço do pacote (só desconto, nunca acréscimo). */
+  price: z.number().int().min(0).nullable().default(null),
+  payment: z.enum(['pix', 'credito', 'debito', 'dinheiro']).default('pix'),
+});
+export type SellPackageInput = z.input<typeof sellPackageSchema>;
+
+export type SellPackageResult = { saleId: string; petName: string; available: number };

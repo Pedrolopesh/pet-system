@@ -1,0 +1,402 @@
+"use client";
+
+import type { PackageBalanceRow, Pacotes, PackageType } from "@petsystem/contracts";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useState } from "react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { Avatar, Skeletons } from "@/components/ui";
+import { crecheApi } from "@/lib/api";
+import { brl } from "@/lib/format";
+import { friendly } from "@/lib/messages";
+import { useToast } from "@/lib/toast";
+import { ActionButton, Drawer } from "./Drawer";
+import { PetPicker } from "./PetPicker";
+
+const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+const reais = (cents: number) =>
+  (cents / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const parseReais = (v: string): number | null => {
+  const n = Number(v.replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) && v.trim() !== "" ? Math.round(n * 100) : null;
+};
+const typeName = (t: PackageType) => (t.kind === "diaria" ? "Diária avulsa" : t.name);
+
+export function PacotesCreche() {
+  const toast = useToast();
+  const presetPet = useSearchParams().get("pet");
+  const [data, setData] = useState<Pacotes | null>(null);
+  const [error, setError] = useState("");
+  const [onlyLow, setOnlyLow] = useState(false);
+  const [sell, setSell] = useState<{ petId: string | null } | null>(presetPet ? { petId: presetPet } : null);
+
+  const load = useCallback(
+    () =>
+      crecheApi.pacotes().then(
+        (d) => (setData(d), setError("")),
+        (e) => setError(friendly(e)),
+      ),
+    [],
+  );
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const low = data?.balances.filter((b) => b.state !== "ok") ?? [];
+  const rows: PackageBalanceRow[] = onlyLow ? low : (data?.balances ?? []);
+  const zero = data?.balances.find((b) => b.state === "zerado");
+  const now = data ? new Date(data.now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+
+  return (
+    <div className="cr">
+      <PageHeader
+        title="Pacotes"
+        subtitle={
+          data
+            ? `${data.activeCount} ${data.activeCount === 1 ? "pacote ativo" : "pacotes ativos"} · saldos de agora, ${now}`
+            : undefined
+        }
+      >
+        <Link className="btn ghost" href="/app/produtos/">
+          Novo tipo de pacote
+        </Link>
+        <button type="button" className="btn" onClick={() => setSell({ petId: null })}>
+          Vender pacote
+        </button>
+      </PageHeader>
+      {error && (
+        <p className="cr-error" role="alert">
+          {error}
+        </p>
+      )}
+      {!data && !error && <Skeletons count={3} height={100} />}
+      {data && (
+        <div className="cr-pk-grid">
+          <section aria-labelledby="pk-types">
+            <h3 id="pk-types">Tipos de pacote</h3>
+            <div className="cr-stack">
+              {data.types.length === 0 && (
+                <div className="cr-empty-box">
+                  <strong>Nenhum tipo de pacote</strong>
+                  <p>Cadastre a diária e os pacotes em Produtos e serviços.</p>
+                </div>
+              )}
+              {data.types.map((t) => (
+                <article key={t.productId} className="cr-type">
+                  <div>
+                    <strong>{typeName(t)}</strong>
+                    <small>
+                      {t.kind === "diaria"
+                        ? "1 diária"
+                        : t.kind === "mensal"
+                          ? "Mensal"
+                          : `Vale ${t.validityDays ?? "—"} dias`}
+                    </small>
+                  </div>
+                  <div>
+                    <b>{brl(t.price)}</b>
+                    <small>
+                      {t.pets} {t.pets === 1 ? "pet usa" : "pets usam"}
+                    </small>
+                  </div>
+                </article>
+              ))}
+              <p className="cr-sub">
+                A diária desconta do pacote na entrada. Sem saldo, a visita fica como diária avulsa.
+              </p>
+            </div>
+          </section>
+
+          <section className="cr-card" aria-labelledby="pk-bal">
+            <header>
+              <h3 id="pk-bal">Saldo de cada pet</h3>
+              <div className="cr-chips">
+                <button
+                  type="button"
+                  className={`cr-chip${!onlyLow ? " on" : ""}`}
+                  aria-pressed={!onlyLow}
+                  onClick={() => setOnlyLow(false)}
+                >
+                  Todos <b>{data.balances.length}</b>
+                </button>
+                <button
+                  type="button"
+                  className={`cr-chip${onlyLow ? " on" : ""}`}
+                  aria-pressed={onlyLow}
+                  onClick={() => setOnlyLow(true)}
+                >
+                  Saldo acabando <b>{low.length}</b>
+                </button>
+              </div>
+            </header>
+            {zero && (
+              <div className="cr-alert warn">
+                <div>
+                  <strong>{zero.petName} está sem saldo</strong>
+                  <p>Se vier, a visita conta como diária avulsa. Avise {zero.tutorName.split(" ")[0]} para renovar.</p>
+                </div>
+                <button type="button" className="btn ghost" onClick={() => setSell({ petId: zero.petId })}>
+                  Renovar
+                </button>
+              </div>
+            )}
+            {rows.length === 0 ? (
+              <div className="cr-empty-box">
+                <strong>{onlyLow ? "Nenhum saldo acabando" : "Nenhum pacote vendido ainda"}</strong>
+                <p>{onlyLow ? "Todos os pacotes têm diárias de sobra." : "Use Vender pacote para começar."}</p>
+              </div>
+            ) : (
+              <div className="cr-table" role="table" aria-label="Saldo de cada pet">
+                <div className="cr-row pk head" role="row">
+                  <span>Pet</span>
+                  <span>Pacote</span>
+                  <span>Saldo agora</span>
+                  <span />
+                </div>
+                {rows.map((b) => (
+                  <div key={b.petId} className="cr-row pk" role="row">
+                    <span className="cr-who">
+                      <Avatar name={b.petName} size={38} />
+                      <span>
+                        <strong>{b.petName}</strong>
+                        <small>{b.tutorName}</small>
+                      </span>
+                    </span>
+                    <span>{b.total ? `${b.total} diárias` : b.packageName}</span>
+                    <span className="cr-bal">
+                      <b className={b.state === "zerado" ? "danger" : b.state === "acabando" ? "warn" : ""}>
+                        {b.left} de {b.total}
+                      </b>
+                      <span className="cr-bar">
+                        <i
+                          className={b.state}
+                          style={{ width: b.total ? `${Math.max(2, (b.left / b.total) * 100)}%` : 0 }}
+                        />
+                      </span>
+                    </span>
+                    <span>
+                      {b.state === "ok" ? (
+                        <Link className="cr-link" href={`/app/clientes/ficha/?id=${b.petId}`}>
+                          Ver ficha
+                        </Link>
+                      ) : (
+                        <button type="button" className="cr-link" onClick={() => setSell({ petId: b.petId })}>
+                          Renovar
+                        </button>
+                      )}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+      <SellDrawer
+        state={sell}
+        types={data?.types.filter((t) => t.kind !== "diaria") ?? []}
+        onClose={() => setSell(null)}
+        onDone={(msg) => {
+          setSell(null);
+          toast(msg, "ok");
+          void load();
+        }}
+      />
+    </div>
+  );
+}
+
+function SellDrawer({
+  state,
+  types,
+  onClose,
+  onDone,
+}: {
+  state: { petId: string | null } | null;
+  types: PackageType[];
+  onClose: () => void;
+  onDone: (msg: string) => void;
+}) {
+  const toast = useToast();
+  const [petId, setPetId] = useState<string | null>(null);
+  const [petName, setPetName] = useState("");
+  const [typeId, setTypeId] = useState<string | null>(null);
+  const [price, setPrice] = useState<string | null>(null);
+  const [payment, setPayment] = useState<"pix" | "credito" | "debito" | "dinheiro">("pix");
+  const [busy, setBusy] = useState(false);
+
+  const open = state !== null;
+  const activePet = petId ?? state?.petId ?? null;
+  useEffect(() => {
+    if (!state?.petId) return;
+    crecheApi.vagasPet(state.petId).then(
+      (p) => setPetName(`${p.petName} · ${p.breed || "sem raça"} · tutor ${p.tutorName}`),
+      () => setPetName(""),
+    );
+  }, [state?.petId]);
+
+  const type = types.find((t) => t.productId === typeId) ?? types[0] ?? null;
+  const charged = price === null ? (type ? type.price : 0) : (parseReais(price) ?? 0);
+  const tooMuch = !!type && charged > type.price;
+
+  const reset = () => {
+    setPetId(null);
+    setPetName("");
+    setTypeId(null);
+    setPrice(null);
+    setPayment("pix");
+  };
+  const close = () => {
+    reset();
+    onClose();
+  };
+
+  async function submit() {
+    if (!activePet || !type || busy || tooMuch) return;
+    setBusy(true);
+    try {
+      const r = await crecheApi.sellPackage({
+        petId: activePet,
+        productId: type.productId,
+        price: price === null ? null : charged,
+        payment,
+      });
+      reset();
+      onDone(
+        `Pacote vendido. ${r.petName} agora tem saldo de ${r.available} ${r.available === 1 ? "diária" : "diárias"}.`,
+      );
+    } catch (e) {
+      toast(friendly(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Drawer
+      open={open}
+      title="Vender ou renovar pacote"
+      onClose={close}
+      footer={
+        <>
+          <button type="button" className="btn ghost" onClick={close}>
+            Cancelar
+          </button>
+          <ActionButton
+            busy={busy}
+            disabled={!activePet || !type || tooMuch}
+            onClick={submit}
+          >{`Confirmar venda · ${brl(charged)}`}</ActionButton>
+        </>
+      }
+    >
+      {activePet && petName ? (
+        <div className="cr-split">
+          <div>
+            <h4>Pet</h4>
+            <p>{petName}</p>
+          </div>
+          {!state?.petId && (
+            <button
+              type="button"
+              className="cr-link"
+              onClick={() => {
+                setPetId(null);
+                setPetName("");
+              }}
+            >
+              Trocar
+            </button>
+          )}
+        </div>
+      ) : (
+        <PetPicker
+          onPick={(h) => {
+            setPetId(h.petId);
+            setPetName(`${h.petName} · ${h.breed || "sem raça"} · tutor ${h.tutorName}`);
+          }}
+        />
+      )}
+      <fieldset className="cr-choices">
+        <legend>Pacote</legend>
+        {types.length === 0 && <p className="cr-sub">Cadastre um pacote em Produtos e serviços antes de vender.</p>}
+        {types.map((t) => (
+          <label key={t.productId} className={type?.productId === t.productId ? "on" : ""}>
+            <input
+              type="radio"
+              name="pk"
+              checked={type?.productId === t.productId}
+              onChange={() => {
+                setTypeId(t.productId);
+                setPrice(null);
+              }}
+            />
+            <span>
+              <strong>{t.name}</strong>
+              <small>{t.validityDays ? `Vale ${t.validityDays} dias` : "Sem vencimento"}</small>
+            </span>
+            <b>{brl(t.price)}</b>
+          </label>
+        ))}
+      </fieldset>
+      <div className="cr-two">
+        <label className="field">
+          <span>Vale até</span>
+          <input
+            className="input"
+            value={type?.validityDays ? `${type.validityDays} dias após a compra` : "Sem vencimento"}
+            readOnly
+          />
+        </label>
+        <label className="field">
+          <span>Valor cobrado</span>
+          <input
+            className="input"
+            inputMode="decimal"
+            value={price ?? (type ? reais(type.price) : "")}
+            onChange={(e) => setPrice(e.target.value)}
+          />
+          <small className={tooMuch ? "err" : ""}>
+            {tooMuch ? "Não pode passar do preço do pacote" : "Mude aqui se houver desconto"}
+          </small>
+        </label>
+      </div>
+      <fieldset className="cr-choices">
+        <legend>Pagamento</legend>
+        <div className="cr-daypick">
+          {(
+            [
+              ["pix", "Pix"],
+              ["credito", "Crédito"],
+              ["debito", "Débito"],
+              ["dinheiro", "Dinheiro"],
+            ] as const
+          ).map(([v, l]) => (
+            <button
+              key={v}
+              type="button"
+              className={`cr-day mini${payment === v ? " on" : ""}`}
+              onClick={() => setPayment(v)}
+            >
+              <strong>{l}</strong>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {type && activePet && (
+        <div className="cr-confirm">
+          <p>Ao confirmar</p>
+          <div>
+            <span>Saldo do pet</span>
+            <span>
+              +{" "}
+              <b>
+                {type.days ?? "mensal"} {type.days === 1 ? "diária" : "diárias"}
+              </b>
+            </span>
+          </div>
+        </div>
+      )}
+    </Drawer>
+  );
+}

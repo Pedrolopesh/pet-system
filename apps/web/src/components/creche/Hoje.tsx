@@ -1,6 +1,7 @@
 "use client";
 
 import type { EntryPrep, ExitPrep, Hoje, HojePet, HojeSearchHit } from "@petsystem/contracts";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Avatar, Skeletons } from "@/components/ui";
@@ -69,7 +70,7 @@ export function HojeCreche() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<HojeSearchHit[] | null>(null);
-  const [entry, setEntry] = useState<string | null>(null);
+  const [entry, setEntry] = useState<string | null>(useSearchParams().get("entrada"));
   const [exit, setExit] = useState<string | null>(null);
   const [allArr, setAllArr] = useState(false);
   const [allIn, setAllIn] = useState(false);

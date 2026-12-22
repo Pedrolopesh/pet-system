@@ -1,5 +1,6 @@
 import type {
   CapacitySettings,
+  AuthorizedInput,
   CrechePainel,
   EntryInput,
   EntryPrep,
@@ -9,6 +10,12 @@ import type {
   ExitPrep,
   Hoje,
   HojeSearchHit,
+  Pacotes,
+  PetFicha,
+  PetFilter,
+  PetList,
+  SellPackageInput,
+  SellPackageResult,
   ReleaseInput,
   ReleaseResult,
   ReserveInput,
@@ -239,6 +246,15 @@ export const crecheApi = {
   addWait: (body: WaitInput) => request<WaitEntry[]>("/creche/vagas/espera", json("POST", body)),
   removeWait: (id: string) => request<WaitEntry[]>(`/creche/vagas/espera/${id}`, { method: "DELETE" }),
   promote: (id: string) => request<ReserveResult>(`/creche/vagas/espera/${id}/reservar`, json("POST")),
+  pets: (q: string, filter: PetFilter, page: number) =>
+    request<PetList>(`/creche/pets${qs({ q, filter, page: String(page) })}`),
+  ficha: (id: string) => request<PetFicha>(`/creche/pets/${id}`),
+  addAuthorized: (id: string, body: AuthorizedInput) =>
+    request<PetFicha>(`/creche/pets/${id}/autorizados`, json("POST", body)),
+  removeAuthorized: (id: string, personId: string) =>
+    request<PetFicha>(`/creche/pets/${id}/autorizados/${personId}`, { method: "DELETE" }),
+  pacotes: () => request<Pacotes>("/creche/pacotes"),
+  sellPackage: (body: SellPackageInput) => request<SellPackageResult>("/creche/pacotes/vender", json("POST", body)),
   exit: (body: ExitInput) => request<ExitResult>("/creche/saida", json("POST", body)),
 };
 

@@ -79,8 +79,22 @@ export default function FinanceiroPage() {
         {data ? (
           <>
             <StatCard icon="chart" label="Receita" value={brl(data.revenue)} hint="soma das linhas de baixo" />
-            <StatCard index={1} icon="box" tone="info" label="Custo dos itens vendidos" value={brl(data.cost)} hint="custo registrado nas vendas" />
-            <StatCard index={2} icon="sparkle" tone="ok" label="Lucro bruto" value={brl(data.grossProfit)} hint="receita − custo dos itens" />
+            <StatCard
+              index={1}
+              icon="box"
+              tone="info"
+              label="Custo dos itens vendidos"
+              value={brl(data.cost)}
+              hint="custo registrado nas vendas"
+            />
+            <StatCard
+              index={2}
+              icon="sparkle"
+              tone="ok"
+              label="Lucro bruto"
+              value={brl(data.grossProfit)}
+              hint="receita − custo dos itens"
+            />
           </>
         ) : (
           <div className="skeleton" style={{ height: 142 }} />
@@ -92,8 +106,12 @@ export default function FinanceiroPage() {
           <ul className="cats">
             {FINANCIAL_LINES.map((line, i) => (
               <li key={line}>
-                <span><Icon name={LINE_ICONS[line] as "paw"} size={14} /> {LABELS.financialLine[line]}</span>
-                <div className="track"><span style={{ "--w": lineRevenue(line) / maxLine, "--i": i } as CSSProperties} /></div>
+                <span>
+                  <Icon name={LINE_ICONS[line] as "paw"} size={14} /> {LABELS.financialLine[line]}
+                </span>
+                <div className="track">
+                  <span style={{ "--w": lineRevenue(line) / maxLine, "--i": i } as CSSProperties} />
+                </div>
                 <strong className="num">{brl(lineRevenue(line))}</strong>
               </li>
             ))}
@@ -104,11 +122,16 @@ export default function FinanceiroPage() {
       </section>
       <section className="card panel rise">
         <h3>Receita por dia</h3>
-        {data ? <BarChart key={period} points={data.byDay} height={220} /> : <div className="skeleton" style={{ height: 260 }} />}
+        {data ? (
+          <BarChart key={period} points={data.byDay} height={220} />
+        ) : (
+          <div className="skeleton" style={{ height: 260 }} />
+        )}
       </section>
       {data && (
         <p className="muted small">
-          <Icon name="alert" size={13} /> Sem despesas lançáveis nesta versão: o lucro bruto não é o resultado real do negócio. Período: {dayLabel(data.byDay[0]?.day ?? "")} até hoje.
+          <Icon name="alert" size={13} /> Sem despesas lançáveis nesta versão: o lucro bruto não é o resultado real do
+          negócio. Período: {dayLabel(data.byDay[0]?.day ?? "")} até hoje.
         </p>
       )}
     </div>
