@@ -1,4 +1,10 @@
 import type {
+  CalendarItem,
+  CalendarItemInput,
+  CapacityException,
+  CapacityExceptionEdit,
+  CapacityExceptionInput,
+  DayOccupancy,
   ProposalInput,
   Queue,
   RequestView,
@@ -229,7 +235,20 @@ export const notesApi = {
   remove: (id: string) => request<void>(`/notes/${id}`, json("DELETE")),
 };
 
+export const calendarApi = {
+  list: () => request<CalendarItem[]>("/calendario"),
+  create: (body: CalendarItemInput) => request<CalendarItem>("/calendario", json("POST", body)),
+  remove: (id: string) => request<void>(`/calendario/${id}`, json("DELETE")),
+};
+
 export const capacityApi = {
+  occupancy: (from: string, days: number) => request<DayOccupancy[]>(`/capacity/occupancy?from=${from}&days=${days}`),
+  exceptions: () => request<CapacityException[]>("/capacity/exceptions"),
+  createException: (body: CapacityExceptionInput) =>
+    request<CapacityException>("/capacity/exceptions", json("POST", body)),
+  updateException: (id: string, body: CapacityExceptionEdit) =>
+    request<CapacityException>(`/capacity/exceptions/${id}`, json("PATCH", body)),
+  deleteException: (id: string) => request<void>(`/capacity/exceptions/${id}`, json("DELETE")),
   settings: () => request<CapacitySettings>("/capacity/settings"),
   setSettings: (body: Partial<CapacitySettings>) =>
     request<CapacitySettings>("/capacity/settings", json("PATCH", body)),

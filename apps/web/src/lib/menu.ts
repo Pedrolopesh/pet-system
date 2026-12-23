@@ -17,7 +17,16 @@ export const NAV: NavItem[] = [
   { href: "/app/hoje/", label: "Hoje", icon: "paw", creche: true },
   { href: "/app/vagas/", label: "Agenda de vagas", icon: "calendar", creche: true },
   { href: "/app/pedidos/", label: "Pedidos de reserva", icon: "receipt", creche: true },
-  { href: "/app/pacotes/", label: "Pacotes", icon: "box", creche: true },
+  { href: "/app/calendario/", label: "Calendário", icon: "calendar", creche: true },
+  { href: "/app/avisos/", label: "Avisos", icon: "chat", creche: true },
+  { href: "/app/servicos/", label: "Serviços e preços", icon: "box", creche: true, needs: "manageShop" },
+  { href: "/app/pacotes-e-transporte/", label: "Pacotes e transporte", icon: "box", creche: true, needs: "manageShop" },
+  { href: "/app/pacotes/", label: "Saldos de pacotes", icon: "box", creche: true },
+  { href: "/app/vagas-por-dia/", label: "Vagas por dia", icon: "calendar", creche: true },
+  { href: "/app/vacinas/", label: "Vacinas", icon: "stethoscope", creche: true },
+  { href: "/app/financeiro/", label: "Financeiro", icon: "chart", creche: true, needs: "manageShop" },
+  { href: "/app/marca/", label: "Marca da creche", icon: "sparkle", creche: true, needs: "editBrand" },
+  { href: "/app/permissoes/", label: "Permissões", icon: "badge", creche: true, needs: "manageShop" },
   { href: "/app/agenda/", label: "Agenda", icon: "calendar" },
   { href: "/app/diario/", label: "Diário", icon: "camera" },
   { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },
@@ -42,11 +51,25 @@ export const NAV: NavItem[] = [
    Equipe e Produtos e serviços vão para o grupo Administração, que abre na área em uso. */
 /* PET-17 (revisão de experiência): com o grupo da área aberto, no máximo sete links à vista:
    quatro no topo e grupos de até três itens. */
-const CRECHE_TOP_HREFS = ["/app/", "/app/hoje/", "/app/vagas/", "/app/clientes/"];
+const CRECHE_TOP_HREFS = ["/app/"];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  { title: "Creche", hrefs: ["/app/pedidos/", "/app/agenda/", "/app/diario/"] },
-  { title: "Loja", hrefs: ["/app/equipe/", "/app/produtos/", "/app/relatorios/"] },
-  { title: "Divulgação e conta", hrefs: ["/app/marketing/", "/app/atendimento/", "/app/configuracoes/"] },
+  { title: "Dia a dia", hrefs: ["/app/hoje/", "/app/vagas/", "/app/pedidos/", "/app/calendario/", "/app/avisos/"] },
+  {
+    title: "Cadastro",
+    hrefs: [
+      "/app/clientes/",
+      "/app/servicos/",
+      "/app/pacotes-e-transporte/",
+      "/app/pacotes/",
+      "/app/vagas-por-dia/",
+      "/app/vacinas/",
+    ],
+  },
+  { title: "Gestão", hrefs: ["/app/financeiro/", "/app/marca/", "/app/permissoes/", "/app/configuracoes/"] },
+  {
+    title: "Mais",
+    hrefs: ["/app/agenda/", "/app/diario/", "/app/atendimento/", "/app/marketing/", "/app/equipe/", "/app/produtos/"],
+  },
 ];
 /** Limite do critério: itens à vista com todos os grupos fechados. */
 export const CRECHE_MAX_VISIBLE = 7;
@@ -91,6 +114,9 @@ export function menuFor(businessTypes: readonly string[], can: (p: keyof typeof 
   return {
     creche: true,
     top: pick(CRECHE_TOP_HREFS),
-    groups: CRECHE_GROUP_HREFS.map((g) => ({ title: g.title, items: pick(g.hrefs) })),
+    groups: CRECHE_GROUP_HREFS.map((g) => ({
+      title: g.title,
+      items: pick(g.hrefs).map((i) => (i.href === "/app/clientes/" ? { ...i, label: "Pets e tutores" } : i)),
+    })),
   };
 }

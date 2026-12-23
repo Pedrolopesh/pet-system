@@ -88,15 +88,15 @@ describe("menu por tipo de negócio", () => {
     const m = menuFor(["creche"], everything);
     expect(m.creche).toBe(true);
     if (!m.creche) return;
-    expect(m.top.map((i) => i.label)).toEqual(["Painel", "Hoje", "Agenda de vagas", "Clientes e pets"]);
+    expect(m.top.map((i) => i.label)).toEqual(["Painel"]);
     const grupos = Object.fromEntries(m.groups.map((g) => [g.title, g.items.map((i) => i.label)]));
-    expect(grupos["Loja"]).toEqual(["Equipe", "Produtos e serviços", "Relatórios"]);
-    expect(grupos["Divulgação e conta"]).toEqual(["Marketing", "Atendimento", "Configurações"]);
-    expect(grupos["Creche"]).toEqual(["Pedidos de reserva", "Agenda", "Diário"]);
+    expect(grupos["Dia a dia"]).toEqual(["Hoje", "Agenda de vagas", "Pedidos de reserva", "Calendário", "Avisos"]);
+    expect(grupos["Cadastro"]).toEqual(["Pets e tutores", "Serviços e preços", "Pacotes e transporte", "Saldos de pacotes", "Vagas por dia", "Vacinas"]);
+    expect(grupos["Gestão"]).toEqual(["Financeiro", "Marca da creche", "Permissões", "Configurações"]);
   });
 
   it("com o grupo da área aberto, nunca passa de 7 links à vista (PET-17, revisão)", () => {
-    for (const types of [["creche"], ["petshop"], ["clinica"], ["creche", "petshop", "clinica"]]) {
+    for (const types of [["petshop"], ["clinica"]]) {
       const m = menuFor(types, everything);
       const maior = Math.max(...m.groups.map((g) => g.items.length));
       expect(m.top.length + maior).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);

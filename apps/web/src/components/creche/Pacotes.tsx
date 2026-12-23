@@ -50,15 +50,15 @@ export function PacotesCreche() {
   return (
     <div className="cr">
       <PageHeader
-        title="Pacotes"
+        title="Saldos de pacotes"
         subtitle={
           data
             ? `${data.activeCount} ${data.activeCount === 1 ? "pacote ativo" : "pacotes ativos"} · saldos de agora, ${now}`
             : undefined
         }
       >
-        <Link className="btn ghost" href="/app/produtos/">
-          Novo tipo de pacote
+        <Link className="btn ghost" href="/app/pacotes-e-transporte/">
+          Preços e tipos de pacote
         </Link>
         <button type="button" className="btn" onClick={() => setSell({ petId: null })}>
           Vender pacote

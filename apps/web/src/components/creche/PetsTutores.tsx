@@ -21,11 +21,17 @@ const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 const vaccineTone = (s: PetListItem["vaccine"]) =>
   s.state === "vencida" ? "danger" : s.state === "vence_em_breve" ? "warn" : s.state === "sem_registro" ? "" : "ok";
 
-export function PetsTutores() {
+export function PetsTutores({
+  initialFilter = "todos",
+  title = "Pets e tutores",
+}: {
+  initialFilter?: PetFilter;
+  title?: string;
+}) {
   const toast = useToast();
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
-  const [filter, setFilter] = useState<PetFilter>("todos");
+  const [filter, setFilter] = useState<PetFilter>(initialFilter);
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PetList | null>(null);
   const [error, setError] = useState("");
@@ -59,7 +65,7 @@ export function PetsTutores() {
   return (
     <div className="cr">
       <PageHeader
-        title="Pets e tutores"
+        title={title}
         subtitle={data ? `${data.allPets} pets de ${data.tutors} tutores · saldos de agora, ${now}` : undefined}
       >
         <input
