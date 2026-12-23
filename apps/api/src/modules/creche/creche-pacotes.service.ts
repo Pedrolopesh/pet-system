@@ -41,7 +41,11 @@ export class CrechePacotesService {
           category: 'servico',
           active: true,
           serviceLine: 'creche',
-          billingType: { in: ['diaria', 'pacote', 'mensal'] },
+          // Extras avulsos (banho, piscina) não ocupam vaga e não entram na venda de pacotes.
+          OR: [
+            { billingType: { in: ['pacote', 'mensal'] } },
+            { billingType: 'diaria', occupiesSlot: true },
+          ],
         },
         orderBy: [{ price: 'asc' }],
       }),
