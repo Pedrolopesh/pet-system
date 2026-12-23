@@ -39,7 +39,7 @@ afterEach(() => {
 
 describe("menu lateral", () => {
   // PET-94 (revisão de experiência): cinco itens diretos; Equipe e Produtos e serviços vão para o grupo.
-  const A_VISTA = ["Painel", "Hoje", "Agenda de vagas", "Clientes e pets"];
+  const A_VISTA = ["Painel"];
 
   it("creche: quatro itens à vista e o resto em grupos fechados (PET-94)", () => {
     types = ["creche", "petshop"];
@@ -48,7 +48,7 @@ describe("menu lateral", () => {
     const nav = within(container.querySelector("nav")!);
     for (const l of A_VISTA) expect(nav.getByRole("link", { name: l })).toBeTruthy();
     // no máximo 7 linhas à vista com todos os grupos fechados (4 links + 3 títulos de grupo)
-    expect(nav.getAllByRole("link")).toHaveLength(4);
+    expect(nav.getAllByRole("link")).toHaveLength(1);
     // Vender, Clínica e as pílulas "em breve" saíram do menu
     for (const l of [
       "Vender",
@@ -63,10 +63,10 @@ describe("menu lateral", () => {
     ]) {
       expect(nav.queryByText(new RegExp(l))).toBeNull();
     }
-    // Configurações fica no grupo Divulgação e conta, fechado por padrão
-    const admin = nav.getByRole("group", { name: "Divulgação e conta" });
+    // Configurações fica no grupo Gestão, fechado por padrão
+    const admin = nav.getByRole("group", { name: "Gestão" });
     expect(within(admin).queryByText("Configurações")).toBeNull();
-    expect(nav.getByRole("group", { name: "Creche" })).toBeTruthy();
+    expect(nav.getByRole("group", { name: "Mais" })).toBeTruthy();
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("#c9a227");
   });
 
@@ -82,15 +82,15 @@ describe("menu lateral", () => {
     types = ["creche"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const nav = within(container.querySelector("nav")!);
-    const toggle = within(nav.getByRole("group", { name: "Divulgação e conta" })).getByRole("button", {
-      name: /Divulgação e conta/,
+    const toggle = within(nav.getByRole("group", { name: "Gestão" })).getByRole("button", {
+      name: /Gestão/,
     });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(nav.getByRole("link", { name: /Configurações/ })).toBeTruthy();
     // abrir o outro grupo fecha este
-    const outro = within(nav.getByRole("group", { name: "Creche" })).getByRole("button", { name: /Creche/ });
+    const outro = within(nav.getByRole("group", { name: "Mais" })).getByRole("button", { name: /Mais/ });
     fireEvent.click(outro);
     expect(nav.queryByRole("link", { name: /Configurações/ })).toBeNull();
     expect(nav.getByRole("link", { name: /Diário/ })).toBeTruthy();
@@ -104,7 +104,7 @@ describe("menu lateral", () => {
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const nav = within(container.querySelector("nav")!);
     expect(nav.getByRole("link", { name: /Configurações/ })).toBeTruthy();
-    expect(nav.getByRole("link", { name: /Agenda/ })).toBeTruthy(); // o topo continua visível
+    expect(nav.getByRole("link", { name: /Painel/ })).toBeTruthy(); // o topo continua visível
     expect(nav.queryByRole("link", { name: /Diário/ })).toBeNull(); // o outro grupo fica fechado
     // trocar de tela abre o grupo da nova área
     path = "/app/diario/";
@@ -117,13 +117,13 @@ describe("menu lateral", () => {
   it("creche: o grupo aberto e o fechado sobrevivem ao recarregamento (PET-54)", () => {
     types = ["creche"];
     const first = render(<AppShell>conteúdo</AppShell>);
-    fireEvent.click(within(first.container.querySelector("nav")!).getByRole("button", { name: /Divulgação e conta/ }));
+    fireEvent.click(within(first.container.querySelector("nav")!).getByRole("button", { name: /Gestão/ }));
     first.unmount();
     const second = render(<AppShell>conteúdo</AppShell>);
     const nav = within(second.container.querySelector("nav")!);
     expect(nav.getByRole("link", { name: /Configurações/ })).toBeTruthy();
     // fechar também fica salvo
-    fireEvent.click(nav.getByRole("button", { name: /Divulgação e conta/ }));
+    fireEvent.click(nav.getByRole("button", { name: /Gestão/ }));
     second.unmount();
     const third = render(<AppShell>conteúdo</AppShell>);
     expect(within(third.container.querySelector("nav")!).queryByRole("link", { name: /Configurações/ })).toBeNull();

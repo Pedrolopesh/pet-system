@@ -89,8 +89,8 @@ describe("painel sobre a tela (PET-85)", () => {
     const painel = screen.getByRole("dialog", { name: "Menu" });
     // a régua é a do PET-94 (revisão de experiência): 4 itens diretos + 3 títulos de grupo,
     // 44 px cada, que cabem sem rolagem de 320 px de largura em diante
-    expect(within(painel).getAllByRole("link")).toHaveLength(4);
-    expect(within(painel).getAllByRole("group")).toHaveLength(3);
+    expect(within(painel).getAllByRole("link")).toHaveLength(1);
+    expect(within(painel).getAllByRole("group")).toHaveLength(4);
     const css = readCss("components.css");
     // rótulo em uma linha só, sem quebrar nem cortar
     expect(css).toMatch(/\.overlay-body \.item span \{\s*white-space: nowrap;\s*\}/);
@@ -131,7 +131,7 @@ describe("painel sobre a tela (PET-85)", () => {
     setViewport(false);
     render(<AppShell>conteúdo</AppShell>);
     fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Menu" })).getByRole("link", { name: "Agenda de vagas" }));
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Menu" })).getByRole("link", { name: "Painel" }));
     expect(screen.queryByRole("dialog", { name: "Menu" })).toBeNull();
   });
 
