@@ -138,4 +138,55 @@ describe('autenticação', () => {
       .send({ shopName: 'X', name: 'X', email: res.body.user.email, password: PASSWORD }) // scan-allow: fake
       .expect(409);
   });
+
+  describe('login por código do e-mail', () => {
+    const create = async () => (await signup(ctx)).user.email;
+
+    it('pede o código, entra com ele e o código não vale duas vezes', async () => {
+      const email = await create();
+      await ctx.http().post('/v1/auth/code').send({ email }).expect(202);
+      const code = ctx.mailer.lastCode(email)!;
+      expect(code).toMatch(/^\d{6}$/);
+      const res = await ctx.http().post('/v1/auth/code/verify').send({ email, code }).expect(200);
+      expect(res.body.user.email).toBe(email);
+      expect(res.body.accessToken).toBeTruthy();
+      const again = await ctx.http().post('/v1/auth/code/verify').send({ email, code }).expect(400);
+      expect(again.body.code).toBe('INVALID_CODE');
+    });
+
+    it('e-mail sem conta responde igual e não envia nada', async () => {
+      const email = uniqueEmail();
+      const before = ctx.mailer.sent.length;
+      await ctx.http().post('/v1/auth/code').send({ email }).expect(202);
+      expect(ctx.mailer.sent.length).toBe(before);
+      await ctx.http().post('/v1/auth/code/verify').send({ email, code: '123456' }).expect(400);
+    });
+
+    it('trava depois de 5 erros, mesmo com o código certo', async () => {
+      const email = await create();
+      await ctx.http().post('/v1/auth/code').send({ email }).expect(202);
+      const code = ctx.mailer.lastCode(email)!;
+      const wrong = code === '000000' ? '111111' : '000000';
+      for (let i = 0; i < 5; i++)
+        await ctx.http().post('/v1/auth/code/verify').send({ email, code: wrong }).expect(400);
+      await ctx.http().post('/v1/auth/code/verify').send({ email, code }).expect(400);
+    });
+
+    it('limita os pedidos de código por conta', async () => {
+      const email = await create();
+      const before = ctx.mailer.sent.length;
+      for (let i = 0; i < 5; i++)
+        await ctx.http().post('/v1/auth/code').send({ email }).expect(202);
+      await new Promise((r) => setTimeout(r, 200));
+      expect(ctx.mailer.sent.length - before).toBe(3);
+    });
+
+    it('código com formato errado dá 400', async () => {
+      await ctx
+        .http()
+        .post('/v1/auth/code/verify')
+        .send({ email: uniqueEmail(), code: 'abc' })
+        .expect(400);
+    });
+  });
 });

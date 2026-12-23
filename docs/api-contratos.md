@@ -15,6 +15,8 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | --- | --- | --- | --- |
 | `POST` | `/auth/signup` | `signupSchema` | `AuthResponse` |
 | `POST` | `/auth/login` | `loginSchema` | `AuthResponse` |
+| `POST` | `/auth/code` | `staffCodeRequestSchema` | `CodeRequested` |
+| `POST` | `/auth/code/verify` | `staffCodeVerifySchema` | `AuthResponse` |
 | `POST` | `/auth/demo` | nenhuma entrada | `AuthResponse` |
 | `GET` | `/auth/invites/:token` | nenhuma entrada (`:token` normalizado) | `InvitePreview` |
 | `POST` | `/auth/invites/accept` | `inviteAcceptSchema` | `AuthResponse` |

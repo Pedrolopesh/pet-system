@@ -1,3 +1,5 @@
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
+
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type AuthResponse,
@@ -20,11 +22,21 @@ import { PlansService } from '../account/plans.service.js';
 import { SHOP_SELECT, toShop } from '../account/shop-view.js';
 import { DEMO_EMAIL, DemoService } from '../demo/demo.service.js';
 import { SampleDataService } from '../demo/sample-data.service.js';
+import { NotificationOutboxService } from '../notifications/outbox.service.js';
 import { dummyHash, hashPassword, verifyPassword } from './passwords.js';
 import { TokensService } from './tokens.service.js';
 
 const invalidInvite = (): AppError =>
   new AppError(400, ERROR_CODES.INVALID_INVITE, 'Convite inválido, expirado ou já usado');
+
+const CODE_TTL_MS = 10 * 60_000;
+const MAX_ATTEMPTS = 5;
+/** No máximo 3 códigos por conta a cada 15 minutos (o resto é ignorado em silêncio). */
+const MAX_CODES = 3;
+const codeHash = (userId: string, code: string): string =>
+  createHash('sha256').update(`${userId}:${code}`).digest('hex');
+const invalidCode = (): AppError =>
+  new AppError(400, ERROR_CODES.INVALID_CODE, 'Código inválido ou vencido. Peça um novo.');
 
 const invalidCredentials = (): AppError =>
   new AppError(401, ERROR_CODES.INVALID_CREDENTIALS, 'E-mail ou senha incorretos');
@@ -38,6 +50,7 @@ export class AuthService {
     @Inject(DemoService) private readonly demo: DemoService,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(PlansService) private readonly plans: PlansService,
+    @Inject(NotificationOutboxService) private readonly outbox: NotificationOutboxService,
   ) {}
 
   /** Cria a loja e a conta do dono. Opcionalmente já com dados de exemplo. */
@@ -87,6 +100,69 @@ export class AuthService {
       where: { id: user.id },
       data: { lastLoginAt: this.clock.now() },
     });
+    return this.session(user.id);
+  }
+
+  /**
+   * Login sem senha, passo 1. Responde sempre igual, exista ou não a conta: não revela quem
+   * tem cadastro. A conta da demonstração não entra por aqui.
+   */
+  async requestCode(email: string): Promise<void> {
+    if (email === DEMO_EMAIL) return;
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, name: true, shopId: true, shop: { select: { name: true } } },
+    });
+    if (!user) return;
+    const now = this.clock.now();
+    const recent = await this.prisma.staffLoginCode.count({
+      where: { userId: user.id, createdAt: { gt: new Date(now.getTime() - 15 * 60_000) } },
+    });
+    if (recent >= MAX_CODES) return;
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    await this.prisma.staffLoginCode.create({
+      data: {
+        userId: user.id,
+        codeHash: codeHash(user.id, code),
+        expiresAt: new Date(now.getTime() + CODE_TTL_MS),
+        createdAt: now,
+      },
+    });
+    // Sai pelo outbox: se o envio falhar, fica lá para reenvio.
+    void this.outbox
+      .send(user.shopId, {
+        to: email,
+        subject: `Seu código de acesso: ${code}`,
+        text: `Seu código para entrar no Pet System (${user.shop.name}) é ${code}. Ele vale por 10 minutos.\n\nSe não foi você, ignore este e-mail.`,
+      })
+      .catch(() => undefined);
+  }
+
+  /** Login sem senha, passo 2: confere o código (5 tentativas, uso único) e abre a sessão. */
+  async verifyCode(email: string, code: string): Promise<AuthResponse> {
+    const user = await this.prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (!user || email === DEMO_EMAIL) throw invalidCode();
+    const now = this.clock.now();
+    const stored = await this.prisma.staffLoginCode.findFirst({
+      where: { userId: user.id, usedAt: null, expiresAt: { gt: now } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!stored) throw invalidCode();
+    // Conta a tentativa antes de comparar, de forma condicional: o limite vale mesmo em paralelo.
+    const counted = await this.prisma.staffLoginCode.updateMany({
+      where: { id: stored.id, attempts: { lt: MAX_ATTEMPTS }, usedAt: null },
+      data: { attempts: { increment: 1 } },
+    });
+    if (counted.count !== 1) throw invalidCode();
+    const expected = Buffer.from(stored.codeHash, 'hex');
+    const received = Buffer.from(codeHash(user.id, code), 'hex');
+    if (!timingSafeEqual(expected, received)) throw invalidCode();
+    const used = await this.prisma.staffLoginCode.updateMany({
+      where: { id: stored.id, usedAt: null },
+      data: { usedAt: now },
+    });
+    if (used.count !== 1) throw invalidCode();
+    await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: now } });
     return this.session(user.id);
   }
 

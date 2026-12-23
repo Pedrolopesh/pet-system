@@ -22,6 +22,16 @@ export type SignupInput = z.input<typeof signupSchema>;
 export const loginSchema = z.object({ email, password: z.string().min(1).max(128) });
 export type LoginInput = z.infer<typeof loginSchema>;
 
+/** Login sem senha: pede o código por e-mail e depois confirma com ele. */
+export const staffCodeRequestSchema = z.object({ email });
+export const staffCodeVerifySchema = z.object({
+  email,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'o código tem 6 dígitos'),
+});
+
 export const refreshSchema = z.object({ refreshToken: z.string().min(10).max(200) });
 
 export type AuthTokens = { accessToken: string; refreshToken: string; expiresIn: number };

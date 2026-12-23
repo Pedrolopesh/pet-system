@@ -2,12 +2,15 @@ import { Body, Controller, Get, HttpCode, Inject, Param, Post } from '@nestjs/co
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import {
   type AuthResponse,
+  type CodeRequested,
   inviteAcceptSchema,
   type InvitePreview,
   loginSchema,
   type Me,
   refreshSchema,
   signupSchema,
+  staffCodeRequestSchema,
+  staffCodeVerifySchema,
 } from '@petsystem/contracts';
 import type { z } from 'zod';
 
@@ -36,6 +39,26 @@ export class AuthController {
     @Body(new ZodValidationPipe(loginSchema)) body: z.infer<typeof loginSchema>,
   ): Promise<AuthResponse> {
     return this.auth.login(body);
+  }
+
+  @Public()
+  @Post('code')
+  @HttpCode(202)
+  async requestCode(
+    @Body(new ZodValidationPipe(staffCodeRequestSchema))
+    body: z.infer<typeof staffCodeRequestSchema>,
+  ): Promise<CodeRequested> {
+    await this.auth.requestCode(body.email);
+    return { ok: true };
+  }
+
+  @Public()
+  @Post('code/verify')
+  @HttpCode(200)
+  verifyCode(
+    @Body(new ZodValidationPipe(staffCodeVerifySchema)) body: z.infer<typeof staffCodeVerifySchema>,
+  ): Promise<AuthResponse> {
+    return this.auth.verifyCode(body.email, body.code);
   }
 
   @Public()
