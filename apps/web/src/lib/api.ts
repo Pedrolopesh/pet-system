@@ -1,4 +1,5 @@
 import type {
+  CodeRequested,
   CalendarItem,
   CalendarItemInput,
   CapacityException,
@@ -110,6 +111,9 @@ const qs = (params: Record<string, string | number | boolean | undefined>) => {
 
 export const authApi = {
   login: (body: LoginInput) => request<AuthResponse>("/auth/login", json("POST", body)),
+  requestCode: (email: string) => request<CodeRequested>("/auth/code", json("POST", { email })),
+  verifyCode: (email: string, code: string) =>
+    request<AuthResponse>("/auth/code/verify", json("POST", { email, code })),
   signup: (body: SignupInput) => request<AuthResponse>("/auth/signup", json("POST", body)),
   demo: () => request<AuthResponse>("/auth/demo", json("POST")),
   me: () => request<Me>("/auth/me"),

@@ -250,8 +250,25 @@ model User {
   instagramMarked    InstagramImport[] @relation("InstagramMarkedBy")
   instagramDismissed InstagramImport[] @relation("InstagramDismissedBy")
   permissions        UserPermission[]
+  loginCodes         StaffLoginCode[]
 
   @@map("users")
+}
+
+/// Código de 6 dígitos enviado por e-mail para entrar sem senha (dono e equipe). Guarda só o hash.
+model StaffLoginCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  attempts  Int       @default(0)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("staff_login_codes")
 }
 
 /// Liberação por pessoa: o dono libera um item (ex.: editBrand) para um membro da loja, além do papel.
