@@ -452,3 +452,16 @@ export const sellPackageSchema = z.object({
 export type SellPackageInput = z.input<typeof sellPackageSchema>;
 
 export type SellPackageResult = { saleId: string; petName: string; available: number };
+
+/** Dia consultado junto do pet, para o contador do mensal. */
+export const reservePetQuerySchema = z.object({
+  day: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+});
+
+/** Reservar a partir da lista de espera: aceita a diária avulsa acima do limite do mensal. */
+export const promoteSchema = z
+  .object({ single: z.boolean().default(false) })
+  .default({ single: false });
