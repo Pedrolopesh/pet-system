@@ -29,6 +29,7 @@ import { AgendaService } from '../agenda/agenda.service.js';
 import { CalendarService } from '../calendar/calendar.service.js';
 import { CapacityService } from '../capacity/capacity.service.js';
 import { atLocalTime } from '../creche/creche.rules.js';
+import { RequestEmails } from './request-emails.js';
 
 type Quoted = z.output<typeof quoteSchema>;
 type Actor = { id: string; allow: boolean };
@@ -86,6 +87,7 @@ export class RequestsService {
     @Inject(AgendaService) private readonly agenda: AgendaService,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
+    @Inject(RequestEmails) private readonly emails: RequestEmails,
   ) {}
 
   private get tz(): string {
@@ -552,7 +554,7 @@ export class RequestsService {
       },
       select: ROW,
     });
-    return this.view(row);
+    return this.answered(shopId, r.clientId, row);
   }
 
   /** Confirma como o tutor pediu. `overbook` (dono e gerente) encaixa acima do limite. */
@@ -585,7 +587,7 @@ export class RequestsService {
       },
       select: ROW,
     });
-    return this.view(row);
+    return this.answered(shopId, r.clientId, row);
   }
 
   /** Confirma mudando algo: tira a van de um trecho e/ou troca as datas; o tutor decide. */
@@ -651,7 +653,7 @@ export class RequestsService {
       },
       select: ROW,
     });
-    return this.view(row);
+    return this.answered(shopId, r.clientId, row);
   }
 
   /* ---------- respostas do tutor ---------- */
@@ -713,7 +715,7 @@ export class RequestsService {
         },
         select: ROW,
       });
-      return this.view(row);
+      return this.answered(shopId, clientId, row);
     } catch (e) {
       if (!(e instanceof AppError) || e.getStatus() !== 409) throw e;
       const row = await this.prisma.bookingRequest.update({
@@ -726,8 +728,15 @@ export class RequestsService {
         },
         select: ROW,
       });
-      return this.view(row);
+      return this.answered(shopId, clientId, row);
     }
+  }
+
+  /** Resposta que muda a situação do pedido: avisa o tutor por e-mail (PET-10). */
+  private async answered(shopId: string, clientId: string, row: Row): Promise<RequestView> {
+    const view = this.view(row);
+    await this.emails.notify(shopId, clientId, view);
+    return view;
   }
 
   /* ---------- vira reserva ---------- */

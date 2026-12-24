@@ -32,9 +32,11 @@ import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { AgendaModule } from '../agenda/agenda.controller.js';
 import { CalendarModule } from '../calendar/calendar.module.js';
 import { CapacityModule } from '../capacity/capacity.module.js';
+import { NotificationsModule } from '../notifications/notifications.controller.js';
 import { PortalModule } from '../portal/portal.module.js';
 import { CurrentTutor, TutorGuard } from '../portal/tutor.guard.js';
 import type { TutorClaims } from '../portal/tutor-auth.service.js';
+import { RequestEmails } from './request-emails.js';
 import { RequestsService } from './requests.service.js';
 
 const needClient = (t: TutorClaims): string => {
@@ -158,8 +160,8 @@ export class CrechePedidosController {
 }
 
 @Module({
-  imports: [AgendaModule, CalendarModule, CapacityModule, PortalModule],
+  imports: [AgendaModule, CalendarModule, CapacityModule, NotificationsModule, PortalModule],
   controllers: [TutorRequestsController, CrechePedidosController],
-  providers: [RequestsService, TutorGuard],
+  providers: [RequestsService, RequestEmails, TutorGuard],
 })
 export class RequestsModule {}

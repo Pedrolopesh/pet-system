@@ -20,6 +20,7 @@ export * from './people.js';
 export * from './portal.js';
 export * from './reports.js';
 export * from './requests.js';
+export * from './reminders.js';
 export * from './rules.js';
 export * from './saas.js';
 export * from './sales.js';

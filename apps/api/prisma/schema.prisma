@@ -204,7 +204,9 @@ model Shop {
   userPermissions      UserPermission[]
   records              MedicalRecord[]
   vaccinations         Vaccination[]
-  tutorCodes           TutorLoginCode[]
+  vaccineReminder      VaccineReminderSettings?
+  vaccineReminderSends VaccineReminderSend[]
+  tutorCodes          TutorLoginCode[]
   capacityExceptions   CapacityException[]
   rules                ShopRules?
   notices              ShopNotice[]
@@ -746,6 +748,37 @@ model Vaccination {
   @@index([shopId, nextDoseAt])
   @@index([petId, appliedAt])
   @@map("vaccinations")
+}
+
+/// Aviso de vacina por e-mail (PET-10), por loja. Sem linha vale o padrão (desligado).
+model VaccineReminderSettings {
+  shopId     String   @id @map("shop_id") @db.Uuid
+  enabled    Boolean  @default(false)
+  daysBefore Int      @default(30) @map("days_before")
+  repeatDays Int      @default(7) @map("repeat_days")
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@map("vaccine_reminder_settings")
+}
+
+/// E-mail de vacina já mandado: a chave única garante um por tutor por dia; a lista de vacinas
+/// controla a repetição.
+model VaccineReminderSend {
+  id             String   @id @default(uuid()) @db.Uuid
+  shopId         String   @map("shop_id") @db.Uuid
+  email          String   @db.VarChar(254)
+  /// Dia local (AAAA-MM-DD)
+  day            String   @db.VarChar(10)
+  vaccinationIds String[] @map("vaccination_ids") @db.Uuid
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, email, day])
+  @@index([shopId, day])
+  @@map("vaccine_reminder_sends")
 }
 
 /// Aviso que a loja manda aos tutores (ex.: "amanhã não tem transporte"). Fica registrado e visível no portal.

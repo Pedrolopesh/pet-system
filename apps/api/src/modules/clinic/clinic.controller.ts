@@ -107,5 +107,5 @@ export class ClinicController {
   }
 }
 
-@Module({ controllers: [ClinicController], providers: [ClinicService] })
+@Module({ controllers: [ClinicController], providers: [ClinicService], exports: [ClinicService] })
 export class ClinicModule {}
