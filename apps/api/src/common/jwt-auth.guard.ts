@@ -1,6 +1,12 @@
 import { type CanActivate, type ExecutionContext, Inject, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { can, ERROR_CODES, isGrantable, type PERMISSIONS, type UserRole } from '@petsystem/contracts';
+import {
+  can,
+  ERROR_CODES,
+  isGrantable,
+  type PERMISSIONS,
+  type UserRole,
+} from '@petsystem/contracts';
 import type { Request } from 'express';
 
 import { TokensService } from '../modules/auth/tokens.service.js';
