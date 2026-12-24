@@ -56,15 +56,17 @@ describe("menu no topo (Design A)", () => {
     types = ["creche", "petshop", "clinica"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const nav = within(container.querySelector(".top-nav")!);
-    expect(nav.getByRole("link", { name: "Hoje" }).getAttribute("href")).toBe("/app/hoje/");
-    expect(nav.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/app/vagas/");
-    expect(nav.getByRole("link", { name: "Pets e tutores" }).getAttribute("href")).toBe("/app/clientes/");
-    expect(nav.getByRole("link", { name: "Vendas" }).getAttribute("href")).toBe("/app/vendas/");
-    expect(nav.getByRole("link", { name: "Gestão" }).getAttribute("href")).toBe("/app/configuracoes/");
+    expect(nav.getByRole("link", { name: "Hoje" }).getAttribute("href")).toBe("/app/hoje");
+    expect(nav.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/app/vagas");
+    expect(nav.getByRole("link", { name: "Pets e tutores" }).getAttribute("href")).toBe("/app/clientes");
+    expect(nav.getByRole("link", { name: "Vendas" }).getAttribute("href")).toBe("/app/vendas");
+    expect(nav.getByRole("link", { name: "Gestão" }).getAttribute("href")).toBe("/app/configuracoes");
     // Mais abre os grupos com as demais rotas
     fireEvent.click(within(container.querySelector(".bottom-nav")!).getByRole("button", { name: "Mais" }));
     const mais = within(container.querySelector(".mais-panel")!);
+    fireEvent.click(mais.getByRole("button", { name: /Dia a dia/ }));
     expect(mais.getByRole("link", { name: "Agenda de vagas" })).toBeTruthy();
+    fireEvent.click(mais.getByRole("button", { name: /^Gestão/ }));
     expect(mais.getByRole("link", { name: "Financeiro" })).toBeTruthy();
   });
 

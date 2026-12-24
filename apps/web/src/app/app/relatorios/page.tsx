@@ -16,7 +16,7 @@ import { friendly } from "@/lib/messages";
 
 const PAY_COLORS: Record<string, string> = {
   pix: "#0d9488",
-  credito: "#ba2bd2",
+  credito: "#0b6570",
   debito: "#2563eb",
   dinheiro: "#d97706",
 };

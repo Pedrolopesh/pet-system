@@ -39,13 +39,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [maisOpen, setMaisOpen] = useState(false);
+  const [maisPath, setMaisPath] = useState("");
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   useBrandTheme(me?.shop.brandColor, me?.shop.businessTypes);
 
+  // Ao trocar de rota, o painel "Mais" fecha (ajuste na renderização, sem efeito).
+  if (maisPath !== path) {
+    setMaisPath(path);
+    if (maisOpen) setMaisOpen(false);
+  }
+
   const menu = menuFor(me?.shop.businessTypes ?? [], can);
   const current = menuPath(menu.creche, path);
+  const activeGroup = menu.groups.find((g) => g.items.some((i) => i.href === current))?.title;
   const onReports = path.startsWith("/app/relatorios");
   const onSettings = path.startsWith("/app/configuracoes");
 
@@ -111,9 +119,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.title = `${TITLES[path] ?? "Pet System"} · Pet System`;
   }, [path]);
-  useEffect(() => {
-    setMaisOpen(false);
-  }, [path]);
 
   if (!me)
     return (
@@ -147,13 +152,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button
             type="button"
             className="nav-title group-toggle"
-            aria-expanded={openGroup === g.title}
-            onClick={() => setOpenGroup((o) => (o === g.title ? null : g.title))}
+            aria-expanded={(openGroup ?? activeGroup) === g.title}
+            onClick={() => setOpenGroup((o) => ((o ?? activeGroup) === g.title ? "" : g.title))}
           >
             <span>{g.title}</span>
             <Icon name="right" size={14} />
           </button>
-          {openGroup === g.title && g.items.map(link)}
+          {(openGroup ?? activeGroup) === g.title && g.items.map(link)}
         </div>
       ))}
     </>
