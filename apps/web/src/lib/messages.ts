@@ -26,6 +26,7 @@ export function friendly(error: unknown): string {
         "SLOT_TAKEN",
         "INVALID_STATUS",
         "PLAN_LIMIT",
+        "WEEKLY_LIMIT",
         "RECORD_LOCKED",
         "TOO_LATE",
         "INVALID_IMAGE",

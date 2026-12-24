@@ -1,11 +1,13 @@
 "use client";
 
 import type { ReservePet, VagasDay, VagasDayDetail, VagasWeek, WaitEntry } from "@petsystem/contracts";
+import { needsSingle, weekPlanText } from "@petsystem/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Modal } from "@/components/Modal";
 import { Avatar, Skeletons } from "@/components/ui";
 import { capacityApi, crecheApi } from "@/lib/api";
+import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
@@ -332,17 +334,29 @@ function ReserveDrawer({
   const [time, setTime] = useState("08:00");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!pick) return;
-    crecheApi.vagasPet(pick).then(setPetInfo, (e) => toast(friendly(e), "error"));
-  }, [pick, toast]);
+  // PET-76: o contador do mensal é do dia escolhido, e o aceite da avulsa vale só para ele.
+  const [planDay, setPlanDay] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState<string | null>(null);
 
   const days = week ? week.days.filter((d) => d.day >= week.today) : [];
   const dayChoice = chosen ?? initialDay ?? days[0]?.day ?? null;
+
+  useEffect(() => {
+    if (!pick || !dayChoice) return;
+    crecheApi.vagasPet(pick, dayChoice).then(
+      (p) => (setPetInfo(p), setPlanDay(dayChoice)),
+      (e) => toast(friendly(e), "error"),
+    );
+  }, [pick, dayChoice, toast]);
+
   const info = days.find((d) => d.day === dayChoice) ?? null;
   const full = info?.situation === "lotada";
   const closed = info?.situation === "fechada" || info?.situation === "so_hotel";
   const pet = pick && petInfo?.petId === pick ? petInfo : null;
+  const plan = pet && planDay === dayChoice ? (pet.plan ?? null) : null;
+  const overPlan = !!plan && needsSingle(plan);
+  const acceptKey = `${pick}-${dayChoice}`;
+  const single = overPlan && accepted === acceptKey;
 
   const close = () => {
     setPick(null);
@@ -362,6 +376,7 @@ function ReserveDrawer({
         repeat: waitlist ? "dia" : repeat,
         time,
         waitlist,
+        ...(single ? { single } : {}),
       });
       setPick(null);
       setPetInfo(null);
@@ -391,7 +406,11 @@ function ReserveDrawer({
           <button type="button" className="btn ghost" onClick={close}>
             Cancelar
           </button>
-          <ActionButton busy={busy} disabled={!pet || !dayChoice || full || closed} onClick={() => submit(false)}>
+          <ActionButton
+            busy={busy}
+            disabled={!pet || !dayChoice || full || closed || (overPlan && !single)}
+            onClick={() => submit(false)}
+          >
             {dayChoice ? `Reservar ${dayName(dayChoice).split("-")[0]}, ${dm(dayChoice)}` : "Reservar"}
           </ActionButton>
         </>
@@ -436,6 +455,21 @@ function ReserveDrawer({
           ))}
         </div>
       </fieldset>
+
+      {plan && !closed && (
+        <>
+          <p className="cr-sub">Mensal: {weekPlanText(plan)}</p>
+          {overPlan && (
+            <label className={`cr-check${single ? " on" : ""}`}>
+              <input type="checkbox" checked={single} onChange={(e) => setAccepted(e.target.checked ? acceptKey : null)} />
+              <span>
+                <strong>Reservar como diária avulsa</strong>
+                <small>O plano já usou os dias desta semana.</small>
+              </span>
+            </label>
+          )}
+        </>
+      )}
 
       {full && pet && (
         <div className="cr-alert warn">
@@ -533,13 +567,16 @@ function WaitDrawer({
       setBusy("");
     }
   }
+  const [askSingle, setAskSingle] = useState("");
   async function promote(e: WaitEntry) {
     setBusy(e.id);
     try {
-      await crecheApi.promote(e.id);
+      await crecheApi.promote(e.id, askSingle === e.id);
       toast(`${e.petName} reservado.`, "ok");
+      setAskSingle("");
       onChanged();
     } catch (err) {
+      if (err instanceof ApiError && err.code === "WEEKLY_LIMIT") setAskSingle(e.id);
       toast(friendly(err), "error");
     } finally {
       setBusy("");
@@ -604,7 +641,7 @@ function WaitDrawer({
                 ) : null}
               </div>
               <button type="button" className="cr-link" disabled={busy === e.id} onClick={() => void promote(e)}>
-                Reservar
+                {askSingle === e.id ? "Reservar como avulsa" : "Reservar"}
               </button>
               <button type="button" className="cr-link" disabled={busy === e.id} onClick={() => void remove(e.id)}>
                 Tirar

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "r
 import { Icon } from "@/components/Icon";
 import { EmptyState, Skeletons } from "@/components/ui";
 import { addDays, localIso, minutesOf, shortDay, toDay } from "@/lib/dates";
+import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
 import { publicApi, tutorApi, tutorToken } from "@/lib/tutor";
 import { PortalFrame } from "./PortalFrame";
@@ -32,6 +33,10 @@ export function BookingFlow() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  // Plano semanal esgotado (PET-76): guarda para qual pedido a diária avulsa foi oferecida e aceita.
+  const [offer, setOffer] = useState<{ key: string; accepted: boolean } | null>(null);
+  const offerKey = `${petId}-${service?.id}-${day}`;
+  const single = offer?.key === offerKey ? offer : null;
 
   useEffect(() => {
     if (!slug) return;
@@ -78,11 +83,21 @@ export function BookingFlow() {
     setBusy(true);
     setError("");
     try {
-      const updated = await tutorApi.book(slug, { petId, serviceId: service.id, startsAt: localIso(day, minutesOf(time)), notes });
+      const updated = await tutorApi.book(slug, {
+        petId,
+        serviceId: service.id,
+        startsAt: localIso(day, minutesOf(time)),
+        notes,
+        ...(single?.accepted ? { single: true } : {}),
+      });
       setMe(updated);
       setDone(true);
     } catch (e) {
       setError(friendly(e));
+      if (e instanceof ApiError && e.code === "WEEKLY_LIMIT") {
+        setOffer({ key: offerKey, accepted: false });
+        return;
+      }
       // horário pode ter acabado de ser ocupado: atualiza a lista
       publicApi.slots(slug, service.id, day).then((s) => setSlots({ key: `${service.id}-${day}`, list: s.slots }), () => null);
       setStep(2);
@@ -212,9 +227,18 @@ export function BookingFlow() {
               <textarea className="input" rows={2} maxLength={300} placeholder="Ex.: ele fica nervoso com secador" value={notes} onChange={(e) => setNotes(e.target.value)} />
             </label>
             {error && <p className="error" role="alert">{error}</p>}
+            {single && (
+              <label className={`cr-check${single.accepted ? " on" : ""}`}>
+                <input type="checkbox" checked={single.accepted} onChange={(e) => setOffer({ key: offerKey, accepted: e.target.checked })} />
+                <span>
+                  <strong>Reservar como diária avulsa</strong>
+                  <small>{brl(service.price)}, fora do plano.</small>
+                </span>
+              </label>
+            )}
             <div className="form-actions">
               <button className="btn quiet" onClick={() => setStep(2)}>Voltar</button>
-              <button className="btn lg" disabled={busy || !petId} onClick={confirm}>{busy ? "Agendando..." : "Confirmar agendamento"}</button>
+              <button className="btn lg" disabled={busy || !petId || (!!single && !single.accepted)} onClick={confirm}>{busy ? "Agendando..." : "Confirmar agendamento"}</button>
             </div>
             <p className="muted small">Não é você? <button className="link-btn" onClick={() => (tutorToken.clear(slug), setMe(null), setStep(3))}>Entrar com outro e-mail</button></p>
           </div>

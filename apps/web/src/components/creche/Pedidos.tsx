@@ -1,13 +1,14 @@
 "use client";
 
-import type { Queue, QueueItem, RequestView } from "@petsystem/contracts";
+import type { ConfirmationAccess, Queue, QueueItem, RequestView } from "@petsystem/contracts";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Skeletons } from "@/components/ui";
-import { crecheApi } from "@/lib/api";
+import { accountApi, crecheApi } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { friendly } from "@/lib/messages";
+import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
 
@@ -25,6 +26,13 @@ export function PedidosCreche() {
   const [error, setError] = useState("");
   const [panel, setPanel] = useState<Panel>(null);
   const [busy, setBusy] = useState("");
+  const { can } = useSession();
+  const [access, setAccess] = useState<ConfirmationAccess | null>(null);
+  useEffect(() => {
+    accountApi.confirmation().then(setAccess, (e) => setError(friendly(e)));
+  }, []);
+  // Enquanto não se sabe, não oferece a ação (a API também recusa).
+  const allowed = access?.canConfirm === true;
 
   const load = useCallback(
     () =>
@@ -63,10 +71,20 @@ export function PedidosCreche() {
             : "Fila de pedidos dos tutores"
         }
       >
-        <Link className="btn ghost" href="/app/configuracoes/">
-          Regras da creche
-        </Link>
+        {can("manageShop") && (
+          <Link className="btn ghost" href="/app/configuracoes/#regras">
+            Regras da creche
+          </Link>
+        )}
       </PageHeader>
+      {access && !access.canConfirm && (
+        <div className="cr-alert warn" role="status">
+          <div>
+            <strong>Você não confirma pedidos nesta creche</strong>
+            <p>Para confirmar, mudar ou recusar, chame {access.approvers.join(" ou ")}.</p>
+          </div>
+        </div>
+      )}
       {error && (
         <p className="cr-error" role="alert">
           {error}
@@ -83,7 +101,8 @@ export function PedidosCreche() {
         <div className="cr-grid-2">
           <div className="tq-stack">
             {data.pending.map((it) => (
-              <article key={it.id} className="cr-card">
+              <article key={it.id} className={`cr-card${it.overdue ? " overdue" : ""}`}>
+                {it.overdue && <span className="cr-pill danger">Fora do prazo de resposta</span>}
                 <header>
                   <div>
                     <h3>
@@ -130,10 +149,10 @@ export function PedidosCreche() {
                     </div>
                   </div>
                 )}
-                <div className="tq-actions">
+                {allowed && <div className="tq-actions">
                   <ActionButton
                     busy={busy === it.id}
-                    disabled={!it.fits || it.vanIdaFull || it.vanVoltaFull}
+                    disabled={!it.fits || it.vanIdaFull || it.vanVoltaFull || it.noVanDay}
                     onClick={() =>
                       void run(it.id, () => crecheApi.confirmarPedido(it.id), "Pedido confirmado e reserva criada.")
                     }
@@ -166,7 +185,7 @@ export function PedidosCreche() {
                   >
                     Recusar
                   </button>
-                </div>
+                </div>}
               </article>
             ))}
           </div>

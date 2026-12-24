@@ -42,14 +42,17 @@ import SettingsPage from "@/app/app/configuracoes/page";
 beforeEach(() => {
   role.value = "dono";
   role.demo = false;
-  api.rules.mockReset().mockResolvedValue({ daycareSlots: 20, boardingSlots: 15, vanSeats: 10, overbookPercent: 110 });
+  api.rules.mockReset().mockResolvedValue({
+    daycareSlots: 20, boardingSlots: 15, vanSeats: 10, overbookPercent: 110,
+    attendantCanConfirm: true, responseHours: 24, vanWeekdays: [1, 2, 3, 4, 5],
+  });
   api.updateRules.mockReset();
 });
 afterEach(cleanup);
 
 async function openBlock() {
   render(<SettingsPage />);
-  fireEvent.click(await screen.findByRole("button", { name: /Configuração de regras/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Regras da creche/ }));
   return screen.findByLabelText("Vagas por dia");
 }
 

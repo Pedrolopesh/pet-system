@@ -321,3 +321,6 @@ div.tq-svc { grid-template-columns: 1fr auto; }
 /* Entrada: a marca segue o tema, não o roxo da plataforma. */
 .auth.creche .logo svg rect { fill: var(--brand); }
 .auth.creche .logo svg g { fill: var(--on-brand); }
+/* PET-76: dias da van e pedido fora do prazo */
+.rules-days .chip { min-height: 40px; min-width: 52px; }
+.cr-card.overdue { border-color: var(--danger); border-width: 2px; }

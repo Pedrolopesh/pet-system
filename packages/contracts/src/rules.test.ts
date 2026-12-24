@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_SHOP_RULES,
+  needsSingle,
   overbookCeiling,
   overbookVerdict,
   PERMISSIONS,
   shopRulesSchema,
+  weekPlanText,
 } from './index.js';
 
 describe('regras da creche', () => {
@@ -15,7 +17,24 @@ describe('regras da creche', () => {
       boardingSlots: 15,
       vanSeats: 10,
       overbookPercent: 110,
+      attendantCanConfirm: null,
+      responseHours: null,
+      vanWeekdays: null,
     });
+  });
+
+  it('regras de reserva: aceita vazio, limita o prazo e tira dia repetido', () => {
+    expect(shopRulesSchema.safeParse({ responseHours: 0 }).success).toBe(false);
+    expect(shopRulesSchema.safeParse({ responseHours: null, vanWeekdays: null }).success).toBe(true);
+    expect(shopRulesSchema.safeParse({ vanWeekdays: [7] }).success).toBe(false);
+    expect(shopRulesSchema.parse({ vanWeekdays: [5, 1, 5] }).vanWeekdays).toEqual([1, 5]);
+  });
+
+  it('contador do mensal: o 4º dia de um plano de 3 é diária avulsa', () => {
+    expect(weekPlanText({ used: 2, limit: 3 })).toBe('2 de 3 nesta semana');
+    expect(needsSingle({ used: 2, limit: 3, dayIncluded: false })).toBe(false);
+    expect(needsSingle({ used: 3, limit: 3, dayIncluded: false })).toBe(true);
+    expect(needsSingle({ used: 3, limit: 3, dayIncluded: true })).toBe(false);
   });
 
   it('valida as faixas', () => {

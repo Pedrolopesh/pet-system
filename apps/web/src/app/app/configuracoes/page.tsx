@@ -23,9 +23,10 @@ type Group = "loja" | "agendamento" | "plano" | "pessoas" | "marca" | "regras" |
 export default function SettingsPage() {
   const { me, can, reload } = useSession();
   // Um hash conhecido abre o grupo; um hash desconhecido deixa o primeiro grupo (sua loja) aberto.
-  const [open, setOpen] = useState<Group>(() =>
-    typeof window !== "undefined" && window.location.hash.replace("#", "") === "plano" ? "plano" : "loja",
-  );
+  const [open, setOpen] = useState<Group>(() => {
+    const hash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
+    return hash === "plano" || hash === "regras" ? hash : "loja";
+  });
   const toast = useToast();
   const owner = can("manageAccount");
   const manager = can("manageShop");
@@ -228,7 +229,12 @@ export default function SettingsPage() {
       />
 
       {manager && (
-        <RulesSettingsCard canEdit={!me.shop.isDemo} open={open === "regras"} onToggle={() => setOpen("regras")} />
+        <RulesSettingsCard
+          canEdit={!me.shop.isDemo}
+          creche={creche}
+          open={open === "regras"}
+          onToggle={() => setOpen("regras")}
+        />
       )}
 
       {creche && instagram && (

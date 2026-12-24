@@ -1,6 +1,7 @@
 "use client";
 
 import type { EntryPrep, ExitPrep, Hoje, HojePet, HojeSearchHit } from "@petsystem/contracts";
+import { needsSingle, weekPlanText } from "@petsystem/contracts";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -480,6 +481,15 @@ function EntryDrawer({
                 </label>
               )}
             </fieldset>
+          )}
+
+          {prep.plan && (
+            <div className={`cr-alert${needsSingle(prep.plan) ? " warn" : ""}`} role="status">
+              <div>
+                <strong>Mensal: {weekPlanText(prep.plan)}</strong>
+                {needsSingle(prep.plan) && <p>A visita de hoje só entra como diária avulsa; o plano não é usado.</p>}
+              </div>
+            </div>
           )}
 
           {!prep.reserved || prep.balance ? (
