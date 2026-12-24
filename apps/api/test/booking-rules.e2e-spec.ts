@@ -1,4 +1,11 @@
-import type { AuthResponse, InviteLink, ReservePet } from '@petsystem/contracts';
+import type {
+  AuthResponse,
+  InviteLink,
+  QuoteOptions,
+  ReservePet,
+  TutorMe,
+  TutorSession,
+} from '@petsystem/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { bearer, createTestApp, type Ctx, PASSWORD, signup, uniqueEmail } from './helpers.js';
@@ -143,5 +150,66 @@ describe('quem confirma', () => {
     await post(attendant, `/creche/pedidos/${id}/mudanca`).expect(403);
     await post(attendant, `/creche/pedidos/${id}/recusar`).expect(403);
     await post(owner, `/appointments/${appt.id}/status`, { status: 'confirmado' }).expect(201);
+  });
+});
+
+describe('pedido do tutor', () => {
+  // 14/11/2026 é um sábado.
+  const saturday = '2026-11-14';
+
+  async function tutor(slug: string) {
+    const email = uniqueEmail('tutor');
+    await ctx.http().post(`/v1/public/shops/${slug}/code`).send({ email }).expect(202);
+    const code = ctx.mailer.lastCode(email)!;
+    const session = (
+      await ctx.http().post(`/v1/public/shops/${slug}/verify`).send({ email, code }).expect(200)
+    ).body as TutorSession;
+    const phone = '(48) 99999-1111'; // scan-allow: telefone falso de teste
+    const token = (
+      await ctx
+        .http()
+        .post('/v1/tutor/profile')
+        .set('Authorization', `Bearer ${session.token}`)
+        .send({ name: 'Ana Souza', phone, pet: { name: 'Bidu', species: 'cao' } })
+        .expect(200)
+    ).body.token as string;
+    const auth = `Bearer ${token}`;
+    const me = (await ctx.http().get('/v1/tutor/me').set('Authorization', auth).expect(200))
+      .body as TutorMe;
+    return { auth, petId: me.pets[0]!.id };
+  }
+
+  it('dia da semana sem van não é oferecido, e a API recusa o pedido com transporte', async () => {
+    const slug = `regras-${Date.now().toString(36)}`;
+    await patch('/account/booking', { slug, bookingEnabled: true }).expect(200);
+    const transportId = await product({
+      name: 'Transporte',
+      price: 3000,
+      billingType: 'transporte',
+      serviceLine: 'transporte',
+      occupiesSlot: false,
+    });
+    await patch('/account/rules', { vanWeekdays: [1, 2, 3, 4, 5] }).expect(200);
+    const a = await tutor(slug);
+
+    const options = (
+      await ctx.http().get('/v1/tutor/reservas/opcoes').set('Authorization', a.auth).expect(200)
+    ).body as QuoteOptions;
+    expect(options.noVanDays).toContain(saturday);
+
+    const order = {
+      petId: a.petId,
+      kind: 'creche',
+      startDay: saturday,
+      days: [saturday],
+      transportId,
+      ida: true,
+    };
+    await ctx
+      .http()
+      .post('/v1/tutor/reservas/pedidos')
+      .set('Authorization', a.auth)
+      .send(order)
+      .expect(409);
   });
 });

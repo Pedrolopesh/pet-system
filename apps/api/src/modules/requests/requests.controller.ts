@@ -74,6 +74,7 @@ export class TutorRequestsController {
       checks: q.checks,
       blocked: q.blocked,
       notes: q.notes,
+      plan: q.plan ?? null,
     };
   }
 
