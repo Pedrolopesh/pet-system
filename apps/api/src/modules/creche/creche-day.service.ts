@@ -33,6 +33,7 @@ const APPT = {
   petId: true,
   startsAt: true,
   status: true,
+  planCoverage: true,
   arrivedAt: true,
   arrivedByName: true,
   departedAt: true,
@@ -87,7 +88,9 @@ export class CrecheDayService {
     return new Map(petIds.map((id) => [id, vaccineStatus(by.get(id) ?? [], today)]));
   }
 
-  async balanceLabel(shopId: string, petId: string): Promise<string> {
+  async balanceLabel(shopId: string, petId: string, planCoverage?: boolean | null): Promise<string> {
+    // Reservado como diária avulsa (PET-115): o dia não gasta o mensal.
+    if (planCoverage === false) return 'Avulsa';
     const b = await this.packages.petBalance(shopId, petId);
     if (!b || !b.purchases.length) return 'Avulsa';
     const first = b.purchases[0]!;
@@ -115,7 +118,8 @@ export class CrecheDayService {
   }
 
   /** "Pacote 8 · saldo 3", "Mensal" ou "Diária avulsa" (tela de vagas). */
-  async packageLabel(shopId: string, petId: string): Promise<string> {
+  async packageLabel(shopId: string, petId: string, planCoverage?: boolean | null): Promise<string> {
+    if (planCoverage === false) return 'Diária avulsa';
     const b = await this.packages.petBalance(shopId, petId);
     if (!b || !b.purchases.length) return 'Diária avulsa';
     const first = b.purchases[0]!;
@@ -145,7 +149,7 @@ export class CrecheDayService {
       tutorName: r.pet.client.name,
       time: hhmmOf(r.arrivedAt ?? r.startsAt, this.tz),
       vaccine: vac.get(r.petId)!,
-      balance: await this.balanceLabel(shopId, r.petId),
+      balance: await this.balanceLabel(shopId, r.petId, r.planCoverage),
       line: r.service.serviceLine === 'hospedagem' ? 'hospedagem' : 'creche',
     });
 
@@ -314,7 +318,8 @@ export class CrecheDayService {
       balance:
         bal && bal.available > 0
           ? {
-              available: bal.available,
+              // Mensal não tem saldo de diárias.
+              available: Number.isFinite(bal.available) ? bal.available : null,
               label: await this.balanceLabel(shopId, petId),
               purchaseLabel,
             }

@@ -158,6 +158,7 @@ export class CrecheVagasService {
         id: true,
         petId: true,
         arrivedAt: true,
+        planCoverage: true,
         fixedReservation: { select: { weekdays: true } },
         pet: { select: { name: true, breed: true, client: { select: { name: true } } } },
       },
@@ -177,7 +178,7 @@ export class CrecheVagasService {
           petName: r.pet.name,
           breed: r.pet.breed,
           tutorName: r.pet.client.name,
-          packageLabel: await this.day.packageLabel(shopId, r.petId),
+          packageLabel: await this.day.packageLabel(shopId, r.petId, r.planCoverage),
           vaccine: vac.get(r.petId)!,
           kind: days.length
             ? `Reserva fixa: ${[...days]

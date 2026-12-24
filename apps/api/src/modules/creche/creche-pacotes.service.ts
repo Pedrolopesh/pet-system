@@ -88,7 +88,20 @@ export class CrechePacotesService {
     for (const [petId, list] of byPet) {
       const mine = byExpiry(list);
       const first = mine[0]!;
-      if (first.kind === 'mensal') continue;
+      // O mensal também aparece na lista: sem ele, "1 pacote ativo" convivia com a lista vazia.
+      if (first.kind === 'mensal') {
+        balances.push({
+          petId,
+          petName: first.pet.name,
+          tutorName: first.pet.client.name,
+          packageName: first.service.name,
+          left: null,
+          total: null,
+          expiresAt: first.expiresAt ? localDay(first.expiresAt, this.env.SHOP_TIMEZONE) : null,
+          state: 'ok',
+        });
+        continue;
+      }
       const left = mine.reduce((s, x) => s + remainingOf(x), 0);
       balances.push({
         petId,
@@ -168,6 +181,8 @@ export class CrechePacotesService {
       items: [{ productId: product.id, qty: 1 }],
     });
     const balance = await this.balances.petBalance(shopId, pet.id);
-    return { saleId: sale.id, petName: pet.name, available: balance?.available ?? 0 };
+    const available = balance?.available ?? 0;
+    // Com mensal em vigor não há total de diárias (Infinity viraria "null" na tela).
+    return { saleId: sale.id, petName: pet.name, available: Number.isFinite(available) ? available : null };
   }
 }

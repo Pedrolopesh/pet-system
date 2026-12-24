@@ -164,15 +164,21 @@ export function PacotesCreche() {
                     </span>
                     <span>{b.total ? `${b.total} diárias` : b.packageName}</span>
                     <span className="cr-bal">
-                      <b className={b.state === "zerado" ? "danger" : b.state === "acabando" ? "warn" : ""}>
-                        {b.left} de {b.total}
-                      </b>
-                      <span className="cr-bar">
-                        <i
-                          className={b.state}
-                          style={{ width: b.total ? `${Math.max(2, (b.left / b.total) * 100)}%` : 0 }}
-                        />
-                      </span>
+                      {b.left === null ? (
+                        <b>{b.expiresAt ? `Vale até ${dm(b.expiresAt)}` : "Sem prazo"}</b>
+                      ) : (
+                        <>
+                          <b className={b.state === "zerado" ? "danger" : b.state === "acabando" ? "warn" : ""}>
+                            {b.left} de {b.total}
+                          </b>
+                          <span className="cr-bar">
+                            <i
+                              className={b.state}
+                              style={{ width: b.total ? `${Math.max(2, (b.left / b.total) * 100)}%` : 0 }}
+                            />
+                          </span>
+                        </>
+                      )}
                     </span>
                     <span>
                       {b.state === "ok" ? (
@@ -263,7 +269,11 @@ function SellDrawer({
       });
       reset();
       onDone(
-        `Pacote vendido. ${r.petName} agora tem saldo de ${r.available} ${r.available === 1 ? "diária" : "diárias"}.`,
+        type.kind === "mensal"
+          ? `Mensal vendido para ${r.petName}.`
+          : r.available === null
+            ? `Pacote vendido para ${r.petName}.`
+            : `Pacote vendido. ${r.petName} agora tem saldo de ${r.available} ${r.available === 1 ? "diária" : "diárias"}.`,
       );
     } catch (e) {
       toast(friendly(e), "error");
