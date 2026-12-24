@@ -1,5 +1,6 @@
 import type {
   CodeRequested,
+  ConfirmationAccess,
   CalendarItem,
   CalendarItemInput,
   CapacityException,
@@ -129,6 +130,7 @@ export const accountApi = {
   updateShop: (body: ShopSettings) => request<Shop>("/account/shop", json("PATCH", body)),
   updateBooking: (body: BookingSettings) => request<Shop>("/account/booking", json("PATCH", body)),
   rules: () => request<ShopRules>("/account/rules"),
+  confirmation: () => request<ConfirmationAccess>("/account/rules/confirmacao"),
   updateRules: (body: ShopRulesInput) => request<ShopRules>("/account/rules", json("PATCH", body)),
   changePlan: (plan: "basico" | "pro") => request<Shop>("/account/plan", json("POST", { plan })),
   invite: (role: "gerente" | "atendente") => request<InviteLink>("/account/invites", json("POST", { role })),
@@ -276,12 +278,16 @@ export const crecheApi = {
     request<RequestView>(`/creche/pedidos/${id}/recusar`, json("POST", { reason })),
   vagas: (from?: string) => request<VagasWeek>(`/creche/vagas${from ? `?from=${from}` : ""}`),
   vagasDay: (day: string) => request<VagasDayDetail>(`/creche/vagas/dia/${day}`),
-  vagasPet: (petId: string) => request<ReservePet>(`/creche/vagas/pet/${petId}`),
+  vagasPet: (petId: string, day?: string, appointmentId?: string) =>
+    request<ReservePet>(
+      `/creche/vagas/pet/${petId}${day ? `?day=${day}${appointmentId ? `&appointmentId=${appointmentId}` : ""}` : ""}`,
+    ),
   reserve: (body: ReserveInput) => request<ReserveResult>("/creche/vagas/reservar", json("POST", body)),
   release: (body: ReleaseInput) => request<ReleaseResult>("/creche/vagas/liberar", json("POST", body)),
   addWait: (body: WaitInput) => request<WaitEntry[]>("/creche/vagas/espera", json("POST", body)),
   removeWait: (id: string) => request<WaitEntry[]>(`/creche/vagas/espera/${id}`, { method: "DELETE" }),
-  promote: (id: string) => request<ReserveResult>(`/creche/vagas/espera/${id}/reservar`, json("POST")),
+  promote: (id: string, single = false) =>
+    request<ReserveResult>(`/creche/vagas/espera/${id}/reservar`, json("POST", { single })),
   pets: (q: string, filter: PetFilter, page: number) =>
     request<PetList>(`/creche/pets${qs({ q, filter, page: String(page) })}`),
   ficha: (id: string) => request<PetFicha>(`/creche/pets/${id}`),

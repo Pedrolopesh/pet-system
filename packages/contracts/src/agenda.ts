@@ -75,6 +75,8 @@ export const appointmentInputSchema = z
     withTransport: z.boolean().default(false),
     /** Confirmação do aviso de lotação: só dono e gerente encaixam acima do limite. */
     confirmOverCapacity: z.boolean().default(false),
+    /** Acima do limite do mensal: confirma que o dia entra como diária avulsa (PET-76). */
+    single: z.boolean().default(false),
   })
   .refine(endsAtOrDuration.check, endsAtOrDuration.issue);
 export type AppointmentInput = z.input<typeof appointmentInputSchema>;
@@ -98,6 +100,8 @@ export const appointmentUpdateSchema = z
      * Ausente é como false (a rota aplica o padrão).
      */
     confirmOverCapacity: z.boolean().optional(),
+    /** Remarcação para um dia acima do limite do mensal: aceita a diária avulsa (PET-76). */
+    single: z.boolean().optional(),
   })
   .refine(endsAtOrDuration.check, endsAtOrDuration.issue);
 export type AppointmentUpdate = z.input<typeof appointmentUpdateSchema>;

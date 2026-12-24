@@ -8,6 +8,7 @@ import {
   type QuoteOptions,
   type RequestView,
   type TutorMe,
+  weekPlanText,
 } from "@petsystem/contracts";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -83,7 +84,8 @@ export function TutorReservas() {
     return () => clearTimeout(t);
   }, [f, slug]);
 
-  const set = (patch: Partial<QuoteInput>) => f && setForm({ ...f, ...patch });
+  // Mudou o pedido, o aceite da diária avulsa precisa ser dado de novo.
+  const set = (patch: Partial<QuoteInput>) => f && setForm({ ...f, single: false, ...patch });
   const shopName = shop?.name ?? "";
 
   async function submit() {
@@ -414,7 +416,7 @@ function Orcamento({
                   <input
                     type="checkbox"
                     checked={f.ida}
-                    disabled={noVanToday(f.startDay)}
+                    disabled={noVanToday(f.startDay) && !f.ida}
                     onChange={(e) => toggleTransport("ida", e.target.checked)}
                   />
                   <span>
@@ -427,12 +429,14 @@ function Orcamento({
                   <input
                     type="checkbox"
                     checked={f.volta}
-                    disabled={hotel ? !!f.endDay && noVanToday(f.endDay) : noVanToday(f.startDay)}
+                    disabled={(hotel ? !!f.endDay && noVanToday(f.endDay) : noVanToday(f.startDay)) && !f.volta}
                     onChange={(e) => toggleTransport("volta", e.target.checked)}
                   />
                   <span>
                     <strong>Transporte, volta · {wd(hotel ? (f.endDay ?? f.startDay) : f.startDay)}</strong>
-                    <small>Entrega em casa</small>
+                    <small>
+                      {noVanToday(hotel ? (f.endDay ?? f.startDay) : f.startDay) ? "Sem van neste dia" : "Entrega em casa"}
+                    </small>
                   </span>
                   <b>{tier ? brl(tier.price) : ""}</b>
                 </label>
@@ -516,6 +520,29 @@ function Orcamento({
               </div>
             )}
           </section>
+          {quote?.plan && (
+            <section className="cr-card" aria-label="Seu plano">
+              <h3>Seu plano</h3>
+              {quote.plan.weeks.map((w) => (
+                <div key={w.from} className="tq-check">
+                  <span>Semana de {dm(w.from)}</span>
+                  <i className={`cr-pill ${w.used >= w.limit ? "warn" : "ok"}`}>{weekPlanText(w)}</i>
+                </div>
+              ))}
+              {quote.plan.singleDays.length > 0 && (
+                <label className={`cr-check${f.single ? " on" : ""}`}>
+                  <input type="checkbox" checked={!!f.single} onChange={(e) => set({ single: e.target.checked })} />
+                  <span>
+                    <strong>Reservar como diária avulsa</strong>
+                    <small>
+                      O plano não cobre {quote.plan.singleDays.map(wd).join(", ")}. Valor avulso:{" "}
+                      {brl((f.half ? options.half : options.daycare)?.price ?? 0)} por dia.
+                    </small>
+                  </span>
+                </label>
+              )}
+            </section>
+          )}
           <section className="cr-card">
             <h3>Resumo</h3>
             {quote ? (
@@ -537,7 +564,12 @@ function Orcamento({
               <p className="cr-sub">O valor aparece aqui.</p>
             )}
             <p className="cr-sub">Pagamento: combinado com a creche na confirmação.</p>
-            <button type="button" className="btn" disabled={!quote || !!quote.blocked} onClick={onNext}>
+            <button
+              type="button"
+              className="btn"
+              disabled={!quote || !!quote.blocked || (!!quote.plan?.singleDays.length && !f.single)}
+              onClick={onNext}
+            >
               Enviar pedido de reserva
             </button>
             <p className="cr-sub">O pedido nasce pendente e não garante vaga até a creche confirmar.</p>

@@ -223,6 +223,7 @@ export class TutorService {
       withTransport: input.withTransport,
       // O tutor nunca encaixa acima do limite: sem vaga ou sem lugar, é 409.
       allowOverbook: false,
+      single: input.single,
     });
     return this.me(t);
   }

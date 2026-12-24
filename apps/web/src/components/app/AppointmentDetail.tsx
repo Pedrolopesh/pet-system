@@ -1,16 +1,18 @@
 "use client";
 
-import type { Appointment, AppointmentStatus, Employee } from "@petsystem/contracts";
+import type { Appointment, AppointmentStatus, ConfirmationAccess, Employee } from "@petsystem/contracts";
 import { FINAL_STATUSES, LABELS, NEXT_STATUS } from "@petsystem/contracts";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
 import { Icon, type IconName } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Overlay } from "@/components/Overlay";
 import { hasCreche } from "@/lib/theme";
-import { agendaApi } from "@/lib/api";
+import { accountApi, agendaApi } from "@/lib/api";
 import { hhmm, localIso, minuteOfDay, minutesOf, toDay } from "@/lib/dates";
 import { brl, phone } from "@/lib/format";
+import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 
@@ -43,6 +45,17 @@ export function AppointmentDetail({
   const [moving, setMoving] = useState(false);
   const [draft, setDraft] = useState({ day: "", time: "", employeeId: "" });
   const a = appointment;
+  // PET-76: a creche decide se o atendente confirma; quem não pode vê quem chamar.
+  const [access, setAccess] = useState<ConfirmationAccess | null>(null);
+  const asksConfirmation = creche && me?.user.role === "atendente" && a?.status === "agendado";
+  useEffect(() => {
+    if (asksConfirmation) accountApi.confirmation().then(setAccess, () => setAccess(null));
+  }, [asksConfirmation]);
+  const blocked = asksConfirmation && access?.canConfirm === false ? access : null;
+  // PET-76: remarcar para outro dia conta na semana de destino, sem contar este atendimento.
+  const newDay =
+    moving && a?.service.occupiesSlot && a.service.serviceLine === "creche" && draft.day !== toDay(new Date(a.startsAt));
+  const offer = usePlanOffer(newDay ? a.pet.id : null, draft.day, a?.id);
 
   async function setStatus(status: AppointmentStatus) {
     if (!a) return;
@@ -69,10 +82,15 @@ export function AppointmentDetail({
     setError("");
     try {
       onChanged(
-        await agendaApi.update(a.id, { startsAt: localIso(draft.day, minutesOf(draft.time)), employeeId: draft.employeeId || null }),
+        await agendaApi.update(a.id, {
+          startsAt: localIso(draft.day, minutesOf(draft.time)),
+          employeeId: draft.employeeId || null,
+          ...(offer.single ? { single: true } : {}),
+        }),
       );
       setMoving(false);
     } catch (e) {
+      if (e instanceof ApiError && e.code === "WEEKLY_LIMIT") offer.reload();
       setError(friendly(e));
     } finally {
       setBusy(false);
@@ -105,7 +123,12 @@ export function AppointmentDetail({
 
           {!final && !moving && (
             <div className="flow">
-              {forward.map((s) => (
+              {blocked && (
+                <p className="muted small" role="status">
+                  Quem confirma nesta creche é o dono ou o gerente: chame {blocked.approvers.join(" ou ")}.
+                </p>
+              )}
+              {forward.filter((s) => !(blocked && s === "confirmado")).map((s) => (
                 <button key={s} className="btn" disabled={busy} onClick={() => setStatus(s)}>
                   {STEP_ICON[s] && <Icon name={STEP_ICON[s]!} size={16} />} {s === "concluido" ? "Concluir sem cobrar" : LABELS.status[s]}
                 </button>
@@ -123,9 +146,10 @@ export function AppointmentDetail({
                   {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
                 </select>
               </label>
+              <PlanOffer offer={offer} />
               <div className="full form-actions">
                 <button className="btn quiet" onClick={() => setMoving(false)}>Voltar</button>
-                <button className="btn" disabled={busy} onClick={saveMove}>Salvar novo horário</button>
+                <button className="btn" disabled={busy || (offer.over && !offer.single)} onClick={saveMove}>Salvar novo horário</button>
               </div>
             </div>
           )}

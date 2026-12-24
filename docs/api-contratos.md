@@ -66,12 +66,12 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/creche/saida` | `exitSchema` | `ExitResult` |
 | `GET` | `/creche/vagas` | nenhuma entrada (`from` na query) | `VagasWeek` |
 | `GET` | `/creche/vagas/dia/:day` | nenhuma entrada | `VagasDayDetail` |
-| `GET` | `/creche/vagas/pet/:petId` | nenhuma entrada | `ReservePet` |
+| `GET` | `/creche/vagas/pet/:petId` | `reservePetQuerySchema` | `ReservePet` |
 | `POST` | `/creche/vagas/reservar` | `reserveSchema` | `ReserveResult` |
 | `POST` | `/creche/vagas/liberar` | `releaseSchema` | `ReleaseResult` |
 | `POST` | `/creche/vagas/espera` | `waitSchema` | `WaitEntry[]` |
 | `DELETE` | `/creche/vagas/espera/:id` | nenhuma entrada | `WaitEntry[]` |
-| `POST` | `/creche/vagas/espera/:id/reservar` | nenhuma entrada | `ReserveResult` |
+| `POST` | `/creche/vagas/espera/:id/reservar` | `promoteSchema` | `ReserveResult` |
 | `GET` | `/creche/pets` | nenhuma entrada (`q`, `filter` e `page` na query) | `PetList` |
 | `GET` | `/creche/pets/:id` | nenhuma entrada | `PetFicha` |
 | `POST` | `/creche/pets/:id/autorizados` | `authorizedSchema` | `PetFicha` |

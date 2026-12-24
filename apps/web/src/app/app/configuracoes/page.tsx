@@ -7,7 +7,7 @@ import { BrandSettingsCard } from "@/components/app/BrandSettingsCard";
 import { InstagramSettingsCard } from "@/components/app/InstagramSettingsCard";
 import { RulesSettingsCard } from "@/components/app/RulesSettingsCard";
 import { PageHeader } from "@/components/app/PageHeader";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Avatar, Skeletons } from "@/components/ui";
 import { accountApi, instagramApi } from "@/lib/api";
@@ -23,9 +23,10 @@ type Group = "loja" | "agendamento" | "plano" | "pessoas" | "marca" | "regras" |
 export default function SettingsPage() {
   const { me, can, reload } = useSession();
   // Um hash conhecido abre o grupo; um hash desconhecido deixa o primeiro grupo (sua loja) aberto.
-  const [open, setOpen] = useState<Group>(() =>
-    typeof window !== "undefined" && window.location.hash.replace("#", "") === "plano" ? "plano" : "loja",
-  );
+  const [open, setOpen] = useState<Group>(() => {
+    const hash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
+    return hash === "plano" || hash === "regras" ? hash : "loja";
+  });
   const toast = useToast();
   const owner = can("manageAccount");
   const manager = can("manageShop");
@@ -44,9 +45,13 @@ export default function SettingsPage() {
   const [instagram, setInstagram] = useState<InstagramSettings | null>(null);
   const creche = hasCreche(me?.shop.businessTypes);
 
+  // Na navegação por link o endereço só muda depois do primeiro desenho: confere de novo aqui.
+  const hashChecked = useRef(false);
   const load = useCallback(() => {
     accountApi.get().then(
       (a) => {
+        if (!hashChecked.current && window.location.hash === "#regras") setOpen("regras");
+        hashChecked.current = true;
         setAccount(a);
         setShop({
           name: a.shop.name,
@@ -228,7 +233,12 @@ export default function SettingsPage() {
       />
 
       {manager && (
-        <RulesSettingsCard canEdit={!me.shop.isDemo} open={open === "regras"} onToggle={() => setOpen("regras")} />
+        <RulesSettingsCard
+          canEdit={!me.shop.isDemo}
+          creche={creche}
+          open={open === "regras"}
+          onToggle={() => setOpen("regras")}
+        />
       )}
 
       {creche && instagram && (

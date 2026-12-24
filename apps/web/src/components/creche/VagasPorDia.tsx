@@ -1,12 +1,15 @@
 "use client";
 
 import type { CapacityException, CapacitySettings } from "@petsystem/contracts";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Skeletons } from "@/components/ui";
 import { capacityApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
+import { RULES_TEXTS } from "@/lib/rules-texts";
 import { useSession } from "@/lib/session";
+import { hasCreche } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
 
@@ -18,7 +21,7 @@ type Ex = { id: string | null; day: string; daycare: string; boarding: string; v
 
 export function VagasPorDia() {
   const toast = useToast();
-  const { can } = useSession();
+  const { can, me } = useSession();
   const canEdit = can("manageShop");
   const [settings, setSettings] = useState<CapacitySettings | null>(null);
   const [form, setForm] = useState({ daycare: "", boarding: "", van: "" });
@@ -159,10 +162,13 @@ export function VagasPorDia() {
                 onChange={(e) => setForm({ ...form, van: e.target.value })}
               />
             </label>
-            <p className="cr-sub">
-              Acima do limite, o encaixe só vale com a confirmação do dono ou gerente. O teto de encaixe fica em
-              Configurações, Regras.
-            </p>
+            <p className="cr-sub">Acima do limite, o encaixe só vale com a confirmação do dono ou gerente.</p>
+            {canEdit && (
+              <Link className="cr-link rules-link" href="/app/configuracoes/#regras">
+                Mudar o teto de encaixe em{" "}
+                {hasCreche(me?.shop.businessTypes) ? RULES_TEXTS.crecheTitle : RULES_TEXTS.title}
+              </Link>
+            )}
             {canEdit && (
               <ActionButton busy={busy} onClick={() => void saveSettings()}>
                 Salvar limites

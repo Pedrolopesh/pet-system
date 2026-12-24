@@ -1,21 +1,46 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
+  type ConfirmationAccess,
   DEFAULT_SHOP_RULES,
   ERROR_CODES,
   type ShopRules,
   type ShopRulesInput,
+  type UserRole,
 } from '@petsystem/contracts';
 
 import { AppError } from '../../common/app-error.js';
 import { defined } from '../../common/defined.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { dayOf, dbDay } from '../capacity/capacity.rules.js';
+import {
+  canConfirmReservations,
+  isCrecheShop,
+  maskToWeekdays,
+  vanRunsOn,
+  weekdaysToMask,
+} from './booking-rules.js';
 
 const SELECT = {
   daycareSlots: true,
   boardingSlots: true,
   vanSeats: true,
   overbookPercent: true,
+  attendantCanConfirm: true,
+  responseHours: true,
+  vanWeekdays: true,
 } as const;
+
+type Row = Omit<ShopRules, 'vanWeekdays'> & { vanWeekdays: number | null };
+
+const toRules = (row: Row): ShopRules => ({
+  ...row,
+  vanWeekdays: row.vanWeekdays === null ? null : maskToWeekdays(row.vanWeekdays),
+});
+
+export type BookingRules = Pick<
+  ShopRules,
+  'attendantCanConfirm' | 'responseHours' | 'vanWeekdays'
+> & { isCreche: boolean };
 
 /**
  * Regras da creche por loja (PET-41). Sem linha salva valem os padrões do contrato.
@@ -29,7 +54,7 @@ export class RulesService {
 
   async get(shopId: string): Promise<ShopRules> {
     const row = await this.prisma.shopRules.findUnique({ where: { shopId }, select: SELECT });
-    return row ?? { ...DEFAULT_SHOP_RULES };
+    return row ? toRules(row) : { ...DEFAULT_SHOP_RULES };
   }
 
   /** Para a checagem de vagas: se a leitura falhar, usa os padrões para não travar o dia. */
@@ -42,6 +67,71 @@ export class RulesService {
     }
   }
 
+  /** As regras de reserva que valem de verdade: só em loja com creche, sempre da própria loja. */
+  async booking(shopId: string): Promise<BookingRules> {
+    const shop = await this.prisma.shop.findUnique({
+      where: { id: shopId },
+      select: { businessTypes: true },
+    });
+    const isCreche = !!shop && isCrecheShop(shop.businessTypes);
+    const rules = isCreche ? await this.get(shopId) : DEFAULT_SHOP_RULES;
+    return {
+      isCreche,
+      attendantCanConfirm: rules.attendantCanConfirm,
+      responseHours: rules.responseHours,
+      vanWeekdays: rules.vanWeekdays,
+    };
+  }
+
+  /** Quem está logado pode confirmar? E quem chamar quando não pode. */
+  async confirmationAccess(shopId: string, role: UserRole): Promise<ConfirmationAccess> {
+    const rules = await this.booking(shopId);
+    const users = await this.prisma.user.findMany({
+      where: { shopId, role: { in: ['dono', 'gerente'] } },
+      select: { name: true },
+      orderBy: { name: 'asc' },
+    });
+    return {
+      canConfirm: canConfirmReservations(role, rules.isCreche, rules.attendantCanConfirm),
+      approvers: users.map((u) => u.name),
+    };
+  }
+
+  /** 403 para quem a creche não deixa confirmar (fila de pedidos e agenda). */
+  async assertCanConfirm(shopId: string, role: UserRole): Promise<void> {
+    const rules = await this.booking(shopId);
+    if (canConfirmReservations(role, rules.isCreche, rules.attendantCanConfirm)) return;
+    const { approvers } = await this.confirmationAccess(shopId, role);
+    throw new AppError(
+      403,
+      ERROR_CODES.FORBIDDEN,
+      `Nesta creche quem confirma reservas é o dono ou o gerente. Chame ${approvers.join(' ou ')}.`,
+    );
+  }
+
+  /** Diz se há van em cada dia do período (dia da semana, exceção da data e calendário). */
+  async vanDays(shopId: string, from: string, to: string): Promise<(day: string) => boolean> {
+    const rules = await this.booking(shopId);
+    const [items, exceptions] = await Promise.all([
+      this.prisma.calendarItem.findMany({
+        where: { shopId, kind: 'sem_transporte' },
+        select: { startDay: true, endDay: true },
+      }),
+      this.prisma.capacityException.findMany({
+        where: { shopId, day: { gte: dbDay(from), lte: dbDay(to) } },
+        select: { day: true, transportSeats: true },
+      }),
+    ]);
+    const seats = new Map(exceptions.map((e) => [dayOf(e.day), e.transportSeats]));
+    return (day) =>
+      vanRunsOn(day, {
+        weekdays: rules.vanWeekdays,
+        // Sem a regra dos dias da semana, a exceção continua tratada pelos lugares (PET-4).
+        exceptionSeats: rules.vanWeekdays === null ? undefined : seats.get(day),
+        calendarBlocked: items.some((i) => i.startDay <= day && day <= (i.endDay ?? i.startDay)),
+      });
+  }
+
   /** Grava só o que veio; o resto fica como está (ou no padrão, se a loja nunca salvou). */
   async update(shopId: string, isDemo: boolean, input: ShopRulesInput): Promise<ShopRules> {
     if (isDemo) {
@@ -51,12 +141,20 @@ export class RulesService {
         'Na loja de demonstração isso fica desligado',
       );
     }
-    const patch = defined(input);
-    return this.prisma.shopRules.upsert({
+    const { vanWeekdays, ...rest } = defined(input);
+    const patch = {
+      ...rest,
+      ...(vanWeekdays === undefined
+        ? {}
+        : { vanWeekdays: vanWeekdays === null ? null : weekdaysToMask(vanWeekdays) }),
+    };
+    const { daycareSlots, boardingSlots, vanSeats, overbookPercent } = DEFAULT_SHOP_RULES;
+    const row = await this.prisma.shopRules.upsert({
       where: { shopId },
-      create: { shopId, ...DEFAULT_SHOP_RULES, ...patch },
+      create: { shopId, daycareSlots, boardingSlots, vanSeats, overbookPercent, ...patch },
       update: patch,
       select: SELECT,
     });
+    return toRules(row);
   }
 }

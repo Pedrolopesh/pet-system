@@ -14,7 +14,7 @@ import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
 import { notFound } from '../../common/not-found.js';
-import { startOfLocalDay } from '../../common/time.js';
+import { localDay, startOfLocalDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -23,7 +23,7 @@ import {
   overCapacityStamp,
 } from '../capacity/capacity.rules.js';
 import { CapacityService } from '../capacity/capacity.service.js';
-import { PackageBalanceService } from '../packages/package-balance.service.js';
+import { PackageBalanceService, weeklyLimitError } from '../packages/package-balance.service.js';
 
 export const APPOINTMENT_SELECT = {
   id: true,
@@ -60,8 +60,16 @@ const invalid = (message: string): AppError =>
 const cannotOverbook = (): AppError =>
   new AppError(403, ERROR_CODES.FORBIDDEN, 'Só o dono e o gerente podem encaixar acima do limite.');
 
-/** Quem fez a reserva no balcão: `allow` é se pode encaixar acima do limite (dono e gerente). */
-export type Actor = { id: string; allow: boolean };
+/**
+ * Quem fez a reserva no balcão: `allow` é se pode encaixar acima do limite (dono e gerente).
+ * `askSingle`: a tela mostrou o contador do mensal, então dia acima do limite só entra se a
+ * diária avulsa foi aceita (PET-76).
+ */
+export type Actor = { id: string; allow: boolean; askSingle?: boolean };
+
+/** Só a diária ou o turno de creche gasta o mensal. */
+const isDaycareSlot = (s: { occupiesSlot: boolean; serviceLine: string }): boolean =>
+  s.occupiesSlot && s.serviceLine === 'creche';
 
 @Injectable()
 export class AgendaService {
@@ -104,7 +112,8 @@ export class AgendaService {
 
   async create(
     shopId: string,
-    input: z.infer<typeof appointmentInputSchema>,
+    // `single` é da rota: aqui quem decide é `actor.askSingle` (chamadas internas não perguntam).
+    input: Omit<z.infer<typeof appointmentInputSchema>, 'single'>,
     actor: Actor,
   ): Promise<Appointment> {
     if (input.confirmOverCapacity && !actor.allow) throw cannotOverbook();
@@ -139,8 +148,14 @@ export class AgendaService {
         allow: actor.allow,
         confirmed: input.confirmOverCapacity,
       });
+      // Depois da trava de vagas, a mesma ordem da entrada na creche (dia, depois pet).
+      const planCoverage = isDaycareSlot(service)
+        ? await this.packages.coverDay(tx, shopId, input.petId, startsAt)
+        : null;
+      if (planCoverage === false && actor.askSingle) throw weeklyLimitError();
       return tx.appointment.create({
         data: {
+          planCoverage,
           shopId,
           clientId: input.clientId,
           petId: input.petId,
@@ -208,9 +223,17 @@ export class AgendaService {
         ignoreId: id,
       });
       const stamp = overCapacityStamp(conflicts, actor.allow ? actor.id : null, new Date());
+      // Remarcado para outro dia: conta de novo na semana de destino. Só trocar a hora não muda.
+      const tz = this.env.SHOP_TIMEZONE;
+      const coverage =
+        localDay(startsAt, tz) !== localDay(current.startsAt, tz) && isDaycareSlot(service)
+          ? { planCoverage: await this.packages.coverDay(tx, shopId, current.petId, startsAt, id) }
+          : {};
+      if (coverage.planCoverage === false && actor.askSingle) throw weeklyLimitError();
       return tx.appointment.update({
         where: { id },
         data: {
+          ...coverage,
           employeeId,
           startsAt,
           endsAt,

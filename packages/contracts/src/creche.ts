@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Usage } from './capacity.js';
+import type { DayPlan } from './rules.js';
 
 /** Situação de um dia da creche no painel do dono. */
 export type DaySituation = 'aberta' | 'lotada' | 'fechada' | 'so_hotel';
@@ -115,6 +116,8 @@ export type EntryPrep = {
   balance: { available: number; label: string; purchaseLabel: string | null } | null;
   bringers: PersonOption[];
   suggestedTime: string;
+  /** Contador do mensal na semana de hoje; null = sem limite semanal. */
+  plan?: DayPlan | null;
 };
 
 export const ENTRY_VACCINE_ACTIONS = ['conferida', 'entrar', 'nao_receber'] as const;
@@ -262,6 +265,8 @@ export type ReservePet = {
   tutorName: string;
   /** "Pacote 4 diárias · saldo agora: 1" ou "Diária avulsa". */
   packageLabel: string;
+  /** Contador do mensal na semana do dia consultado; null = sem limite semanal. */
+  plan?: DayPlan | null;
 };
 
 export const reserveSchema = z.object({
@@ -274,6 +279,8 @@ export const reserveSchema = z.object({
     .default('08:00'),
   /** Dia lotado: entra na lista de espera em vez de reservar. */
   waitlist: z.boolean().default(false),
+  /** Acima do limite do mensal: confirma que o dia entra como diária avulsa. */
+  single: z.boolean().default(false),
 });
 export type ReserveInput = z.input<typeof reserveSchema>;
 
@@ -445,3 +452,18 @@ export const sellPackageSchema = z.object({
 export type SellPackageInput = z.input<typeof sellPackageSchema>;
 
 export type SellPackageResult = { saleId: string; petName: string; available: number };
+
+/** Dia consultado junto do pet, para o contador do mensal. */
+export const reservePetQuerySchema = z.object({
+  day: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
+  /** Remarcação: o atendimento que está sendo movido não conta. */
+  appointmentId: z.uuid().optional(),
+});
+
+/** Reservar a partir da lista de espera: aceita a diária avulsa acima do limite do mensal. */
+export const promoteSchema = z
+  .object({ single: z.boolean().default(false) })
+  .default({ single: false });

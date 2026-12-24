@@ -3,6 +3,7 @@ import {
   type CalendarItem,
   type DaySituation,
   ERROR_CODES,
+  needsSingle,
   type ReleaseResult,
   type releaseSchema,
   type ReservePet,
@@ -26,6 +27,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { AgendaService } from '../agenda/agenda.service.js';
 import { CalendarService } from '../calendar/calendar.service.js';
 import { CapacityService } from '../capacity/capacity.service.js';
+import { PackageBalanceService, weeklyLimitError } from '../packages/package-balance.service.js';
 import { atLocalTime } from './creche.rules.js';
 import { CrecheDayService } from './creche-day.service.js';
 
@@ -61,6 +63,7 @@ export class CrecheVagasService {
     @Inject(CalendarService) private readonly calendar: CalendarService,
     @Inject(AgendaService) private readonly agenda: AgendaService,
     @Inject(CrecheDayService) private readonly day: CrecheDayService,
+    @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
   ) {}
@@ -224,7 +227,12 @@ export class CrecheVagasService {
     }));
   }
 
-  async petInfo(shopId: string, petId: string): Promise<ReservePet> {
+  async petInfo(
+    shopId: string,
+    petId: string,
+    day?: string,
+    ignoreId?: string,
+  ): Promise<ReservePet> {
     const pet = await this.prisma.pet.findFirst({
       where: { id: petId, client: { shopId } },
       select: { id: true, name: true, breed: true, client: { select: { name: true } } },
@@ -236,6 +244,15 @@ export class CrecheVagasService {
       breed: pet.breed,
       tutorName: pet.client.name,
       packageLabel: await this.day.packageLabel(shopId, pet.id),
+      plan: day
+        ? await this.packages.dayPlan(
+            this.prisma,
+            shopId,
+            pet.id,
+            this.startsAt(day, '08:00'),
+            ignoreId,
+          )
+        : null,
     };
   }
 
@@ -260,6 +277,7 @@ export class CrecheVagasService {
     time: string,
     fixedId: string | null,
     closed: (day: string) => boolean,
+    askSingle = false,
   ): Promise<string | null> {
     if (closed(day)) return 'A creche não abre nesse dia.';
     const from = startOfLocalDay(new Date(`${day}T12:00:00Z`), this.tz);
@@ -288,7 +306,7 @@ export class CrecheVagasService {
           withTransport: false,
           confirmOverCapacity: false,
         },
-        { id: '', allow: false },
+        { id: '', allow: false, askSingle },
       );
       if (fixedId)
         await this.prisma.appointment.update({
@@ -297,6 +315,7 @@ export class CrecheVagasService {
         });
       return null;
     } catch (e) {
+      if (e instanceof AppError && e.code === ERROR_CODES.WEEKLY_LIMIT) throw e;
       if (e instanceof AppError && e.getStatus() === 409) return 'O dia está lotado.';
       throw e;
     }
@@ -328,12 +347,20 @@ export class CrecheVagasService {
         body.time,
         null,
         closed,
+        !body.single,
       );
       if (why) throw bad(why, why.includes('lotado') ? 409 : 400);
       await this.markWaitReserved(shopId, pet.id, body.day);
       return { reserved: [body.day], skipped: [], waitlisted: false };
     }
 
+    const plan = await this.packages.dayPlan(
+      this.prisma,
+      shopId,
+      pet.id,
+      this.startsAt(body.day, body.time),
+    );
+    if (plan && needsSingle(plan) && !body.single) throw weeklyLimitError();
     const fixed = await this.prisma.fixedReservation.create({
       data: {
         shopId,
@@ -467,7 +494,7 @@ export class CrecheVagasService {
   }
 
   /** Dá a vaga ao pet da espera (se o dia tiver vaga). */
-  async promote(shopId: string, id: string): Promise<ReserveResult> {
+  async promote(shopId: string, id: string, single = false): Promise<ReserveResult> {
     const entry = await this.prisma.waitlistEntry.findFirst({
       where: { id, shopId, status: { in: [...ACTIVE_WAIT] } },
     });
@@ -478,6 +505,7 @@ export class CrecheVagasService {
       repeat: 'dia',
       time: entry.arrivalTime,
       waitlist: false,
+      single,
     });
   }
 

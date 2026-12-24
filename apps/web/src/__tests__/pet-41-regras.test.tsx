@@ -42,16 +42,29 @@ import SettingsPage from "@/app/app/configuracoes/page";
 beforeEach(() => {
   role.value = "dono";
   role.demo = false;
-  api.rules.mockReset().mockResolvedValue({ daycareSlots: 20, boardingSlots: 15, vanSeats: 10, overbookPercent: 110 });
+  api.rules.mockReset().mockResolvedValue({
+    daycareSlots: 20, boardingSlots: 15, vanSeats: 10, overbookPercent: 110,
+    attendantCanConfirm: true, responseHours: 24, vanWeekdays: [1, 2, 3, 4, 5],
+  });
   api.updateRules.mockReset();
 });
 afterEach(cleanup);
 
 async function openBlock() {
   render(<SettingsPage />);
-  fireEvent.click(await screen.findByRole("button", { name: /Configuração de regras/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Regras da creche/ }));
   return screen.findByLabelText("Vagas por dia");
 }
+
+describe("PET-76 link para as regras", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("chegando por #regras o cartão já vem aberto, mesmo se o endereço mudar depois do primeiro desenho", async () => {
+    render(<SettingsPage />);
+    window.history.replaceState(null, "", "/app/configuracoes/#regras");
+    expect(await screen.findByLabelText("Vagas por dia")).toBeTruthy();
+  });
+});
 
 describe("PET-41 bloco Configuração de regras", () => {
   it("mostra as quatro perguntas com o valor atual e o resumo com o teto", async () => {
