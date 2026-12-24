@@ -191,6 +191,7 @@ export function VagasCreche() {
                       {firstWaiting
                         ? `Ao liberar uma vaga, você pode avisar a primeira da espera (${firstWaiting.petName}, da ${firstWaiting.tutorName}).`
                         : "Ao liberar uma vaga, ela volta para quem pedir. Ponha na lista de espera quem quiser entrar."}
+                      {current.canOverbook ?" Para encaixar acima do limite, use Reservar vaga." : ""}
                     </p>
                   </div>
                 </div>
@@ -265,6 +266,7 @@ export function VagasCreche() {
         open={reserving}
         week={week}
         initialDay={day}
+        onStale={() => void refresh()}
         onClose={() => setReserving(false)}
         onDone={(msg) => {
           setReserving(false);
@@ -275,6 +277,7 @@ export function VagasCreche() {
       <WaitDrawer
         open={waitOpen}
         day={day}
+        overbook={!!current?.canOverbook && current.situation === "lotada"}
         entries={shownDetail?.waiting ?? []}
         summary={
           current
@@ -319,12 +322,14 @@ function ReserveDrawer({
   initialDay,
   onClose,
   onDone,
+  onStale,
 }: {
   open: boolean;
   week: VagasWeek | null;
   initialDay: string | null;
   onClose: () => void;
   onDone: (msg: string) => void;
+  onStale: () => void;
 }) {
   const toast = useToast();
   const [petInfo, setPetInfo] = useState<ReservePet | null>(null);
@@ -351,6 +356,7 @@ function ReserveDrawer({
 
   const info = days.find((d) => d.day === dayChoice) ?? null;
   const full = info?.situation === "lotada";
+  const canOverbook = !!info?.canOverbook;
   const closed = info?.situation === "fechada" || info?.situation === "so_hotel";
   const pet = pick && petInfo?.petId === pick ? petInfo : null;
   const plan = pet && planDay === dayChoice ? (pet.plan ?? null) : null;
@@ -366,7 +372,7 @@ function ReserveDrawer({
     onClose();
   };
 
-  async function submit(waitlist: boolean) {
+  async function submit(waitlist: boolean, confirmOverCapacity = false) {
     if (!pet || !dayChoice || busy) return;
     setBusy(true);
     try {
@@ -377,6 +383,7 @@ function ReserveDrawer({
         time,
         waitlist,
         ...(single ? { single } : {}),
+        ...(confirmOverCapacity ? { confirmOverCapacity } : {}),
       });
       setPick(null);
       setPetInfo(null);
@@ -391,6 +398,8 @@ function ReserveDrawer({
       );
     } catch (e) {
       toast(friendly(e), "error");
+      // O dia pode ter lotado (ou a regra mudado) depois que a tela abriu.
+      if (e instanceof ApiError && e.status === 409) onStale();
     } finally {
       setBusy(false);
     }
@@ -472,11 +481,25 @@ function ReserveDrawer({
       )}
 
       {full && pet && (
-        <div className="cr-alert warn">
+        <div className="cr-alert warn over-capacity">
           <div>
             <strong>{cap(dayName(dayChoice!))} está lotada</strong>
-            <p>Nesse dia, {pet.petName} só pode entrar na lista de espera.</p>
+            <p>
+              {canOverbook
+                ? `Você pode encaixar ${pet.petName} acima do limite ou pôr na lista de espera.`
+                : `Nesse dia, ${pet.petName} só pode entrar na lista de espera.`}
+            </p>
           </div>
+          {canOverbook && (
+            <button
+              type="button"
+              className="btn"
+              disabled={busy || (overPlan && !single)}
+              onClick={() => submit(false, true)}
+            >
+              Confirmar encaixe
+            </button>
+          )}
           <button type="button" className="btn ghost" disabled={busy} onClick={() => submit(true)}>
             Pôr na espera
           </button>
@@ -539,6 +562,7 @@ function ReserveDrawer({
 function WaitDrawer({
   open,
   day,
+  overbook,
   entries,
   summary,
   onClose,
@@ -546,6 +570,7 @@ function WaitDrawer({
 }: {
   open: boolean;
   day: string | null;
+  overbook: boolean;
   entries: WaitEntry[];
   summary: string;
   onClose: () => void;
@@ -571,7 +596,7 @@ function WaitDrawer({
   async function promote(e: WaitEntry) {
     setBusy(e.id);
     try {
-      await crecheApi.promote(e.id, askSingle === e.id);
+      await crecheApi.promote(e.id, askSingle === e.id, overbook);
       toast(`${e.petName} reservado.`, "ok");
       setAskSingle("");
       onChanged();
@@ -641,7 +666,7 @@ function WaitDrawer({
                 ) : null}
               </div>
               <button type="button" className="cr-link" disabled={busy === e.id} onClick={() => void promote(e)}>
-                {askSingle === e.id ? "Reservar como avulsa" : "Reservar"}
+                {askSingle === e.id ? "Reservar como avulsa" : overbook ? "Confirmar encaixe" : "Reservar"}
               </button>
               <button type="button" className="cr-link" disabled={busy === e.id} onClick={() => void remove(e.id)}>
                 Tirar

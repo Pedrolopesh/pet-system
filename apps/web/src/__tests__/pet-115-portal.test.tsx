@@ -73,6 +73,27 @@ describe("PET-115 portal do tutor, datas do hotel", () => {
   });
 });
 
+describe("PET-116 textos do orçamento", () => {
+  it("uma noite aparece como '1 noite'", async () => {
+    api.quote.mockResolvedValue({
+      ...quote,
+      lines: [{ kind: "hotel", productId: "h", label: "Hotel", qty: 1, unit: 8000, total: 8000 }],
+    });
+    render(<TutorReservas />);
+    type(await entrada(), START);
+    expect(await screen.findByText(/^1 noite ×/)).toBeTruthy();
+    expect(screen.queryByText(/1 noites/)).toBeNull();
+  });
+
+  it("entrada no passado diz que a data já passou", async () => {
+    render(<TutorReservas />);
+    type(await entrada(), "2020-01-10");
+    expect(screen.getByRole("alert").textContent).toContain("A data de entrada já passou.");
+    type(screen.getByLabelText("Entrada"), START);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
 describe("PET-115 portal do tutor, van fechada", () => {
   it("não oferece a ida na entrada sem van, e desmarca o que já estava marcado", async () => {
     api.options.mockResolvedValue(options([CLOSED]));

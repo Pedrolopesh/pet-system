@@ -6,7 +6,7 @@ import type {
   ProductUpdate,
   StockAdjust,
 } from '@petsystem/contracts';
-import { ERROR_CODES, serviceBillingIssues } from '@petsystem/contracts';
+import { ERROR_CODES, serviceBillingIssues, validityDaysOf } from '@petsystem/contracts';
 import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
@@ -40,7 +40,7 @@ type ProductRow = Prisma.ProductGetPayload<{ select: typeof SELECT }>;
 /** Forma de cobrança, linha e "ocupa vaga" só existem nos serviços: nos outros produtos saem no padrão. */
 const toProduct = (row: ProductRow): Product =>
   row.category === 'servico'
-    ? row
+    ? { ...row, validityDays: validityDaysOf(row.billingType, row.validityDays) }
     : { ...row, billingType: null, serviceLine: null, occupiesSlot: false };
 
 /** Campos de cobrança de quem deixa de ser serviço: voltam ao padrão do banco. */

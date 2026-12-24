@@ -20,7 +20,12 @@ describe('regras da creche', () => {
       attendantCanConfirm: null,
       responseHours: null,
       vanWeekdays: null,
+      overbookOnVagas: true,
     });
+  });
+
+  it('PET-116: o encaixe na Agenda de vagas pode ser desligado', () => {
+    expect(shopRulesSchema.parse({ overbookOnVagas: false })).toEqual({ overbookOnVagas: false });
   });
 
   it('regras de reserva: aceita vazio, limita o prazo e tira dia repetido', () => {

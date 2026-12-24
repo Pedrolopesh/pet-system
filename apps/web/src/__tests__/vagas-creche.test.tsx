@@ -35,10 +35,10 @@ const week: VagasWeek = {
   today: "2026-12-15",
   limit: 30,
   days: [
-    { day: "2026-12-14", situation: "aberta", used: 27, limit: 30, waiting: 0, isToday: false, note: "" },
-    { day: "2026-12-15", situation: "aberta", used: 23, limit: 30, waiting: 0, isToday: true, note: "" },
-    { day: "2026-12-16", situation: "lotada", used: 30, limit: 30, waiting: 2, isToday: false, note: "" },
-    { day: "2026-12-20", situation: "fechada", used: 0, limit: 30, waiting: 0, isToday: false, note: "" },
+    { day: "2026-12-14", situation: "aberta", used: 27, limit: 30, waiting: 0, isToday: false, note: "", canOverbook: false },
+    { day: "2026-12-15", situation: "aberta", used: 23, limit: 30, waiting: 0, isToday: true, note: "", canOverbook: false },
+    { day: "2026-12-16", situation: "lotada", used: 30, limit: 30, waiting: 2, isToday: false, note: "", canOverbook: false },
+    { day: "2026-12-20", situation: "fechada", used: 0, limit: 30, waiting: 0, isToday: false, note: "", canOverbook: false },
   ],
 };
 const detail: VagasDayDetail = {

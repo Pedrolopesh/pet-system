@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { productInputSchema, productQuerySchema, serviceBillingIssues } from './index.js';
+import { productInputSchema, productQuerySchema, serviceBillingIssues, validityDaysOf } from './index.js';
 
 const service = { name: 'Serviço', category: 'servico', price: 8000, cost: 0, stock: null } as const;
 const paths = (body: Record<string, unknown>) => {
@@ -43,16 +43,22 @@ describe('forma de cobrança dos serviços', () => {
     expect(paths({ ...service, billingType: 'pacote', packageDays: 1 })).toEqual([]);
   });
 
-  it('validade é opcional, inteira >= 1 e só vale para pacote', () => {
+  it('PET-116: o mensal vale 30 dias quando vazio; o pacote vazio segue sem prazo', () => {
+    expect(validityDaysOf('mensal', null)).toBe(30);
+    expect(validityDaysOf('mensal', 45)).toBe(45);
+    expect(validityDaysOf('pacote', null)).toBeNull();
+    expect(validityDaysOf('pacote', 60)).toBe(60);
+  });
+
+  it('validade é opcional, inteira >= 1 e só vale para pacote e mensal', () => {
     const pacote = { ...service, billingType: 'pacote', packageDays: 10 };
     expect(paths({ ...pacote, validityDays: null })).toEqual([]);
     expect(paths({ ...pacote, validityDays: 0 })).toEqual(['validityDays']);
     expect(paths({ ...service, billingType: 'diaria', validityDays: 30 })).toEqual([
       'validityDays',
     ]);
-    expect(paths({ ...service, billingType: 'mensal', validityDays: 30 })).toEqual([
-      'validityDays',
-    ]);
+    expect(paths({ ...service, billingType: 'mensal', validityDays: 45 })).toEqual([]);
+    expect(paths({ ...service, billingType: 'mensal', validityDays: 0 })).toEqual(['validityDays']);
   });
 
   it('dias por semana vão de 1 a 7 e só valem para mensal', () => {

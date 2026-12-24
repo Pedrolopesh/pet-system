@@ -103,7 +103,7 @@ describe('cadastro dos serviços da creche', () => {
       billingType: 'mensal',
       serviceLine: 'creche',
       packageDays: null,
-      validityDays: null,
+      validityDays: 30,
       daysPerWeek: 3,
     });
     expect(byName.get('Pernoite')).toMatchObject({
@@ -247,7 +247,7 @@ describe('regras recusadas com 400, sem gravar nada', () => {
     expect(ok.body).toMatchObject({
       billingType: 'mensal',
       packageDays: null,
-      validityDays: null,
+      validityDays: 30,
       daysPerWeek: 5,
     });
     // Troca de linha sozinha passa.

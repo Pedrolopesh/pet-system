@@ -1,5 +1,5 @@
 import type { BillingType, Product, ServiceLine } from "@petsystem/contracts";
-import { LABELS } from "@petsystem/contracts";
+import { LABELS, MONTHLY_VALIDITY_DAYS } from "@petsystem/contracts";
 
 /** Campos de cobrança do formulário de serviço, como a pessoa digita. */
 export type BillingForm = {
@@ -41,7 +41,8 @@ export function billingPayload(f: BillingForm) {
     billingType: f.billingType,
     serviceLine: f.serviceLine,
     packageDays: f.billingType === "pacote" ? intOrNull(f.packageDays) : null,
-    validityDays: f.billingType === "pacote" ? intOrNull(f.validityDays) : null,
+    validityDays:
+      f.billingType === "pacote" || f.billingType === "mensal" ? intOrNull(f.validityDays) : null,
     daysPerWeek: f.billingType === "mensal" ? intOrNull(f.daysPerWeek) : null,
   };
 }
@@ -65,7 +66,11 @@ export function billingSummary(p: Product): string {
         " · ",
       );
     case "mensal":
-      return p.daysPerWeek ? `Mensal · ${p.daysPerWeek}x por semana` : "Mensal · uso livre";
+      return [
+        "Mensal",
+        p.daysPerWeek ? `${p.daysPerWeek}x por semana` : "uso livre",
+        `vale ${p.validityDays ?? MONTHLY_VALIDITY_DAYS} dias`,
+      ].join(" · ");
     default:
       return LABELS.billingType[p.billingType];
   }

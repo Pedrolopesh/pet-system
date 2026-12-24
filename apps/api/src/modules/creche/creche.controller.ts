@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import {
   authorizedSchema,
+  can,
   type CrechePainel,
   type EntryPrep,
   type EntryResult,
@@ -47,6 +48,7 @@ import type { z } from 'zod';
 import type { Principal } from '../../common/jwt-auth.guard.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
+import type { Actor } from '../agenda/agenda.service.js';
 import { CrecheService } from './creche.service.js';
 import { CrecheDayService } from './creche-day.service.js';
 import { CrechePacotesService } from './creche-pacotes.service.js';
@@ -122,7 +124,7 @@ export class CrecheController {
     @CurrentPrincipal() p: Principal,
     @Query(new ZodValidationPipe(weekQuerySchema)) query: z.output<typeof weekQuerySchema>,
   ): Promise<VagasWeek> {
-    return this.vagas.week(p.shopId, query.from);
+    return this.vagas.week(p.shopId, query.from, actor(p));
   }
 
   @Get('vagas/dia/:day')
@@ -145,7 +147,7 @@ export class CrecheController {
     @CurrentPrincipal() p: Principal,
     @Body(new ZodValidationPipe(reserveSchema)) body: z.output<typeof reserveSchema>,
   ): Promise<ReserveResult> {
-    return this.vagas.reserve(p.shopId, body);
+    return this.vagas.reserve(p.shopId, body, actor(p));
   }
 
   @Post('vagas/liberar')
@@ -179,7 +181,7 @@ export class CrecheController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(promoteSchema)) body: z.output<typeof promoteSchema>,
   ): Promise<ReserveResult> {
-    return this.vagas.promote(p.shopId, id, body.single);
+    return this.vagas.promote(p.shopId, id, body, actor(p));
   }
 
   /* ---------- Pets e tutores, ficha e pacotes ---------- */
@@ -232,6 +234,9 @@ export class CrecheController {
     return this.pacotes.sell(p.shopId, body);
   }
 }
+
+/** Quem pode encaixar acima do limite: a mesma permissão da Agenda. */
+const actor = (p: Principal): Actor => ({ id: p.userId, allow: can(p.role, 'overbook') });
 
 /** Dia na URL: AAAA-MM-DD ou 400. */
 function dayParam(day: string): string {

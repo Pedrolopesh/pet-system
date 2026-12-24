@@ -660,6 +660,7 @@ model ShopRules {
   responseHours       Int?     @map("response_hours")
   /// Dias com van em bits (bit 0 = domingo)
   vanWeekdays         Int?     @map("van_weekdays")
+  overbookOnVagas     Boolean  @default(true) @map("overbook_on_vagas")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 

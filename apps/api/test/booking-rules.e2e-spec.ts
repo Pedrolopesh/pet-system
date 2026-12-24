@@ -6,6 +6,7 @@ import type {
   TutorMe,
   TutorSession,
   VagasDayDetail,
+  VagasWeek,
 } from '@petsystem/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -309,5 +310,85 @@ describe('pedido do tutor', () => {
       await ctx.http().get('/v1/tutor/reservas/opcoes').set('Authorization', a.auth).expect(200)
     ).body as QuoteOptions;
     expect(options.noVanDays).toContain(monday);
+  });
+});
+
+describe('PET-116 encaixe pela Agenda de vagas', () => {
+  const day = '2026-12-07';
+  const week = async (s: AuthResponse) =>
+    (
+      await ctx
+        .http()
+        .get(`/v1/creche/vagas?from=${day}`)
+        .set(...bearer(s))
+        .expect(200)
+    ).body as VagasWeek;
+
+  it('ligado de partida: o dono confirma, o atendente não; desligado, só a espera', async () => {
+    await post(owner, '/capacity/exceptions', { day, daycareCapacity: 1 }).expect(201);
+    await reserve(await newPet('Primeiro'), day).expect(201);
+    const petId = await newPet('Segundo');
+
+    const open = async (s: AuthResponse) => (await week(s)).days[0]!.canOverbook;
+    expect(await open(owner)).toBe(true);
+    expect(await open(attendant)).toBe(false);
+    await reserve(petId, day).expect(409);
+    await post(attendant, '/creche/vagas/reservar', {
+      petId,
+      day,
+      confirmOverCapacity: true,
+    }).expect(403);
+    await reserve(petId, day, { confirmOverCapacity: true }).expect(201);
+    const saved = await ctx.prisma.appointment.findFirstOrThrow({ where: { petId } });
+    expect(saved.overCapacity).toBe(true);
+
+    // Limite 1 a 110%: o teto é 2, então o 3º não entra nem confirmando.
+    const third = await newPet('Terceiro');
+    expect(await open(owner)).toBe(false);
+    const barred = await reserve(third, day, { confirmOverCapacity: true }).expect(409);
+    expect(barred.body.message).toContain('teto de encaixe');
+    // Toda semana: barrado no dia confirmado, não sobra reserva fixa.
+    await reserve(third, day, { repeat: 'semana', confirmOverCapacity: true }).expect(409);
+    expect(await ctx.prisma.fixedReservation.count({ where: { petId: third } })).toBe(0);
+    expect(await ctx.prisma.appointment.count({ where: { petId: third } })).toBe(0);
+
+    await patch('/account/rules', { overbookOnVagas: false }).expect(200);
+    expect(await open(owner)).toBe(false);
+    await reserve(third, day, { confirmOverCapacity: true }).expect(409);
+    await reserve(third, day, { waitlist: true }).expect(201);
+    expect(await ctx.prisma.appointment.count({ where: { petId: third } })).toBe(0);
+  });
+
+  it('com 100% não há encaixe', async () => {
+    const full = '2026-12-09';
+    await patch('/account/rules', { overbookOnVagas: true, overbookPercent: 100 }).expect(200);
+    await post(owner, '/capacity/exceptions', { day: full, daycareCapacity: 1 }).expect(201);
+    await reserve(await newPet('Cheio'), full).expect(201);
+    const petId = await newPet('Barrado');
+
+    await reserve(petId, full, { confirmOverCapacity: true }).expect(409);
+    expect(await ctx.prisma.appointment.count({ where: { petId } })).toBe(0);
+    await patch('/account/rules', { overbookPercent: 110 }).expect(200);
+  });
+});
+
+describe('PET-116 validade do mensal', () => {
+  const expiresAfter = async (petId: string) => {
+    const p = await ctx.prisma.packagePurchase.findFirstOrThrow({ where: { petId } });
+    return Math.round((p.expiresAt!.getTime() - p.purchasedAt.getTime()) / 86_400_000);
+  };
+
+  it('vale 30 dias de partida; mudar no serviço vale só para as próximas vendas', async () => {
+    const before = await petWithPlan('Antes');
+    await ctx
+      .http()
+      .patch(`/v1/products/${mensalId}`)
+      .set(...bearer(owner))
+      .send({ validityDays: 45 })
+      .expect(200);
+    const after = await petWithPlan('Depois');
+
+    expect(await expiresAfter(before)).toBe(30);
+    expect(await expiresAfter(after)).toBe(45);
   });
 });

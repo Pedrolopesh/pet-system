@@ -4,6 +4,7 @@ import {
   type DaySituation,
   ERROR_CODES,
   needsSingle,
+  overbookVerdict,
   type ReleaseResult,
   type releaseSchema,
   type ReservePet,
@@ -24,10 +25,11 @@ import { notFound } from '../../common/not-found.js';
 import { localDay, startOfLocalDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import { AgendaService } from '../agenda/agenda.service.js';
+import { type Actor, AgendaService } from '../agenda/agenda.service.js';
 import { CalendarService } from '../calendar/calendar.service.js';
 import { CapacityService } from '../capacity/capacity.service.js';
 import { PackageBalanceService, weeklyLimitError } from '../packages/package-balance.service.js';
+import { RulesService } from '../rules/rules.service.js';
 import { atLocalTime } from './creche.rules.js';
 import { CrecheDayService } from './creche-day.service.js';
 
@@ -55,6 +57,9 @@ const bad = (message: string, status = 400): AppError =>
 
 const ACTIVE_WAIT = ['esperando', 'avisada'] as const;
 
+/** Sem confirmação de encaixe (e nas reservas fixas geradas sozinhas). */
+const NO_ACTOR: Actor = { id: '', allow: false };
+
 @Injectable()
 export class CrecheVagasService {
   constructor(
@@ -66,6 +71,7 @@ export class CrecheVagasService {
     @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
+    @Inject(RulesService) private readonly rules: RulesService,
   ) {}
 
   private get tz(): string {
@@ -107,8 +113,18 @@ export class CrecheVagasService {
     return limit !== null && used >= limit ? 'lotada' : 'aberta';
   }
 
+  /**
+   * Quem encaixa por esta tela: papel e regra da creche precisam deixar, e o teto vai junto para
+   * ser conferido na transação. Sem permissão ou com a opção desligada, ninguém.
+   */
+  private async overbooker(shopId: string, actor: Actor): Promise<Actor> {
+    if (!actor.allow) return NO_ACTOR;
+    const rules = await this.rules.get(shopId);
+    return rules.overbookOnVagas ? { ...actor, ceilingPercent: rules.overbookPercent } : NO_ACTOR;
+  }
+
   /** Semana (7 dias) a partir de `from`; sem `from`, a semana de hoje começando na segunda. */
-  async week(shopId: string, from?: string): Promise<VagasWeek> {
+  async week(shopId: string, from?: string, actor: Actor = NO_ACTOR): Promise<VagasWeek> {
     const today = this.today();
     await this.rollForward(shopId);
     const monday = addDays(today, -((weekdayOf(today) + 6) % 7));
@@ -127,6 +143,7 @@ export class CrecheVagasService {
       }),
     ]);
     const waiting = new Map(waits.map((w) => [w.day, w._count._all]));
+    const { ceilingPercent } = await this.overbooker(shopId, actor);
     const days: VagasDay[] = occupancy.map((o) => {
       const closedItem = items.find((i) => i.kind === 'sem_creche' && covers(i, o.day));
       return {
@@ -137,6 +154,10 @@ export class CrecheVagasService {
         waiting: waiting.get(o.day) ?? 0,
         isToday: o.day === today,
         note: closedItem?.description ?? '',
+        canOverbook:
+          ceilingPercent !== undefined &&
+          o.daycare.limit !== null &&
+          overbookVerdict(o.daycare.used + 1, o.daycare.limit, ceilingPercent) !== 'barrado',
       };
     });
     return { from: start, today, limit: occupancy[0]?.daycare.limit ?? null, days };
@@ -279,6 +300,7 @@ export class CrecheVagasService {
     fixedId: string | null,
     closed: (day: string) => boolean,
     askSingle = false,
+    overbook: Actor = NO_ACTOR,
   ): Promise<string | null> {
     if (closed(day)) return 'A creche não abre nesse dia.';
     const from = startOfLocalDay(new Date(`${day}T12:00:00Z`), this.tz);
@@ -305,9 +327,10 @@ export class CrecheVagasService {
           durationMinutes: serviceMinutes ?? 600,
           notes: '',
           withTransport: false,
-          confirmOverCapacity: false,
+          // Só chega um ator que encaixa quando a pessoa confirmou o aviso.
+          confirmOverCapacity: overbook.allow,
         },
-        { id: '', allow: false, askSingle },
+        { ...overbook, askSingle },
       );
       if (fixedId)
         await this.prisma.appointment.update({
@@ -317,6 +340,7 @@ export class CrecheVagasService {
       return null;
     } catch (e) {
       if (e instanceof AppError && e.code === ERROR_CODES.WEEKLY_LIMIT) throw e;
+      if (e instanceof AppError && e.details?.ceilingReached) throw e;
       if (e instanceof AppError && e.getStatus() === 409) return 'O dia está lotado.';
       throw e;
     }
@@ -327,13 +351,25 @@ export class CrecheVagasService {
     return (day) => items.some((i) => i.kind === 'sem_creche' && covers(i, day));
   }
 
-  async reserve(shopId: string, body: ReserveBody): Promise<ReserveResult> {
+  async reserve(shopId: string, body: ReserveBody, actor: Actor): Promise<ReserveResult> {
     const today = this.today();
     if (body.day < today) throw bad('Escolha um dia de hoje em diante.');
     const pet = await this.petOrFail(shopId, body.petId);
     if (body.waitlist) {
       await this.addWait(shopId, { petId: body.petId, day: body.day, time: body.time });
       return { reserved: [], skipped: [], waitlisted: true };
+    }
+    let overbook = NO_ACTOR;
+    if (body.confirmOverCapacity) {
+      if (!actor.allow)
+        throw new AppError(
+          403,
+          ERROR_CODES.FORBIDDEN,
+          'Só o dono e o gerente podem encaixar acima do limite.',
+        );
+      overbook = await this.overbooker(shopId, actor);
+      if (!overbook.allow)
+        throw bad('O encaixe pela Agenda de vagas está desligado nas Regras da creche.', 409);
     }
     const service = await this.daycareService(shopId);
     const closed = await this.closedFn(shopId);
@@ -349,6 +385,7 @@ export class CrecheVagasService {
         null,
         closed,
         !body.single,
+        overbook,
       );
       if (why) throw bad(why, why.includes('lotado') ? 409 : 400);
       await this.markWaitReserved(shopId, pet.id, body.day);
@@ -362,6 +399,23 @@ export class CrecheVagasService {
       this.startsAt(body.day, body.time),
     );
     if (plan && needsSingle(plan) && !body.single) throw weeklyLimitError();
+    // O encaixe vale só para o dia confirmado e vem antes da reserva fixa: se o teto barrar, nada
+    // fica gravado. As outras semanas seguem o limite.
+    if (overbook.allow) {
+      const why = await this.reserveOne(
+        shopId,
+        pet,
+        service.id,
+        service.durationMinutes,
+        body.day,
+        body.time,
+        null,
+        closed,
+        false,
+        overbook,
+      );
+      if (why) throw bad(why);
+    }
     const fixed = await this.prisma.fixedReservation.create({
       data: {
         shopId,
@@ -373,7 +427,21 @@ export class CrecheVagasService {
         startsOn: body.day,
       },
     });
+    if (overbook.allow) {
+      const from = startOfLocalDay(new Date(`${body.day}T12:00:00Z`), this.tz);
+      await this.prisma.appointment.updateMany({
+        where: {
+          shopId,
+          petId: pet.id,
+          startsAt: { gte: from, lt: new Date(from.getTime() + DAY_MS) },
+          status: { notIn: ['cancelado', 'faltou'] },
+          service: { occupiesSlot: true, serviceLine: 'creche' },
+        },
+        data: { fixedReservationId: fixed.id },
+      });
+    }
     const result = await this.materialize(shopId, fixed.id, today, closed);
+    if (overbook.allow) result.reserved.unshift(body.day);
     if (!result.reserved.length)
       throw bad(result.skipped[0]?.reason ?? 'Não foi possível reservar.', 409);
     await this.markWaitReserved(shopId, pet.id, body.day);
@@ -495,19 +563,28 @@ export class CrecheVagasService {
   }
 
   /** Dá a vaga ao pet da espera (se o dia tiver vaga). */
-  async promote(shopId: string, id: string, single = false): Promise<ReserveResult> {
+  async promote(
+    shopId: string,
+    id: string,
+    body: { single: boolean; confirmOverCapacity: boolean },
+    actor: Actor,
+  ): Promise<ReserveResult> {
     const entry = await this.prisma.waitlistEntry.findFirst({
       where: { id, shopId, status: { in: [...ACTIVE_WAIT] } },
     });
     if (!entry) throw notFound('Pedido da lista de espera');
-    return this.reserve(shopId, {
-      petId: entry.petId,
-      day: entry.day,
-      repeat: 'dia',
-      time: entry.arrivalTime,
-      waitlist: false,
-      single,
-    });
+    return this.reserve(
+      shopId,
+      {
+        petId: entry.petId,
+        day: entry.day,
+        repeat: 'dia',
+        time: entry.arrivalTime,
+        waitlist: false,
+        ...body,
+      },
+      actor,
+    );
   }
 
   private async markWaitReserved(shopId: string, petId: string, day: string): Promise<void> {

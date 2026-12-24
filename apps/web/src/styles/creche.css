@@ -142,6 +142,7 @@
 .cr-who small { color: var(--muted); font-size: 12px; }
 .cr-link { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 700; color: var(--brand-ink, var(--ink)); text-decoration: underline; cursor: pointer; }
 .cr-link:disabled { opacity: .5; cursor: not-allowed; }
+.cr-list .cr-link { min-height: 40px; }
 .cr-sub { color: var(--muted); font-size: 14px; margin: 2px 0 0; }
 .cr-picker { position: relative; }
 .cr-hits.inline { position: static; margin-top: 6px; }

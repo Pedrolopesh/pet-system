@@ -52,12 +52,16 @@ export const BOOKING_TEXTS = {
   hoursHint: "Pedido fora do prazo fica em destaque na fila. Vazio = sem prazo.",
   daysQuestion: "Em quais dias tem van?",
   daysHint: "Vale para toda semana. A exceção de uma data continua mandando.",
+  overbookQuestion: "Encaixar em dia lotado pela Agenda de vagas?",
+  overbookLabel: "Permitir o encaixe na Agenda de vagas",
+  overbookHint: "Dono e gerente confirmam. Desligado: só lista de espera.",
   suggested: "Já preenchemos uma sugestão: ela só vale depois de salvar.",
 } as const;
 
 export const WEEKDAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export const bookingSummary = {
+  overbook: (on: boolean) => (on ? "Encaixe na Agenda de vagas ligado" : "Agenda de vagas só com lista de espera"),
   attendant: (can: boolean) => (can ? "Dono, gerente e atendente confirmam" : "Só dono e gerente confirmam"),
   hours: (h: number | null) => (h === null ? "Pedidos sem prazo de resposta" : `Responder em até ${h} h`),
   days: (days: number[]) =>

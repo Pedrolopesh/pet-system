@@ -25,7 +25,7 @@ const data: Pacotes = {
   today: "2026-12-24",
   now: "2026-12-24T12:00:00.000Z",
   activeCount: 1,
-  types: [{ productId: "m1", name: "Mensal 3x", price: 40000, days: null, validityDays: null, kind: "mensal", pets: 1 }],
+  types: [{ productId: "m1", name: "Mensal 3x", price: 40000, days: null, validityDays: 30, kind: "mensal", pets: 1 }],
   balances: [
     {
       petId: "p1",

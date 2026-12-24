@@ -24,6 +24,7 @@ import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import {
   assertCapacity,
+  assertCeiling,
   type Booking,
   bookingDays,
   dayOf,
@@ -264,7 +265,7 @@ export class CapacityService {
     tx: Txs,
     shopId: string,
     booking: Booking,
-    opts: { allow: boolean; confirmed: boolean; ignoreId?: string },
+    opts: { allow: boolean; confirmed: boolean; ignoreId?: string; ceilingPercent?: number },
   ): Promise<CapacityConflict[]> {
     const tz = this.env.SHOP_TIMEZONE;
     const days = bookingDays(booking, tz);
@@ -279,6 +280,8 @@ export class CapacityService {
       used,
       (day) => limitOn(limits, exceptions.get(day) ?? null),
     );
+    // Depois da trava do dia: dois encaixes ao mesmo tempo não passam juntos do teto.
+    if (opts.ceilingPercent !== undefined) assertCeiling(conflicts, opts.ceilingPercent);
     return assertCapacity(conflicts, opts.allow, opts.confirmed);
   }
 

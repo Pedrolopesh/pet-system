@@ -4,6 +4,8 @@ import {
   type CapacityException,
   type CapacitySettings,
   ERROR_CODES,
+  overbookCeiling,
+  overbookVerdict,
   type ServiceLine,
   type SlotUsage,
   slotUsage,
@@ -128,6 +130,23 @@ export function assertCapacity(
     );
   }
   return conflicts;
+}
+
+/**
+ * Teto de encaixe das Regras da creche (vaga de creche e de hotel; a van não tem percentual). Acima
+ * dele nem quem encaixa passa, e por isso não vai `needsConfirmation`.
+ */
+export function assertCeiling(conflicts: CapacityConflict[], percent: number): void {
+  const barred = conflicts.find(
+    (c) => c.kind !== 'transporte' && overbookVerdict(c.used, c.limit, percent) === 'barrado',
+  );
+  if (!barred) return;
+  throw new AppError(
+    409,
+    codeOf(barred.kind),
+    `O teto de encaixe desse dia já foi atingido (máximo de ${overbookCeiling(barred.limit, percent)}).`,
+    { conflicts, ceilingReached: true },
+  );
 }
 
 /** A marca de encaixe (quem confirmou e quando) que grava no atendimento; null se não encaixou. */

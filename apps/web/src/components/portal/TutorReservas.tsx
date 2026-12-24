@@ -52,6 +52,9 @@ function toRequest(f: QuoteInput, noVanDays: string[]): QuoteInput {
   };
 }
 
+/** Data completa e anterior a hoje (o ano pela metade, como 0002, não conta). */
+const isPast = (day: string) => isDay(day) && day >= "2000" && day < today();
+
 /** Só dá para orçar com as datas completas e de hoje em diante. */
 function datesReady(f: QuoteInput): boolean {
   if (!isDay(f.startDay) || f.startDay < today()) return false;
@@ -399,6 +402,11 @@ function Orcamento({
                 </div>
               </>
             )}
+            {isPast(f.startDay) && (
+              <p className="cr-error" role="alert">
+                {hotel ? "A data de entrada já passou." : "Essa data já passou."} Escolha de hoje em diante.
+              </p>
+            )}
             <small className="cr-sub">
               {hotel
                 ? quote?.nights
@@ -618,7 +626,7 @@ function Orcamento({
 function summarize(q: Quote): { label: string; total: number }[] {
   const out: { label: string; total: number }[] = [];
   const hotel = q.lines.find((l) => l.kind === "hotel");
-  if (hotel) out.push({ label: `${hotel.qty} noites × ${brl(hotel.unit)}`, total: hotel.total });
+  if (hotel) out.push({ label: `${hotel.qty} ${hotel.qty === 1 ? "noite" : "noites"} × ${brl(hotel.unit)}`, total: hotel.total });
   const days = q.lines.filter((l) => l.kind === "creche" || l.kind === "meia");
   if (days.length)
     out.push({

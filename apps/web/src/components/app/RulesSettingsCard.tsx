@@ -24,7 +24,7 @@ import {
 } from "@/lib/rules-texts";
 import { useToast } from "@/lib/toast";
 
-type Form = Record<RuleField, string> & { attendant: boolean; hours: string; days: number[] };
+type Form = Record<RuleField, string> & { attendant: boolean; hours: string; days: number[]; overbook: boolean };
 
 /** O que a loja ainda não preencheu aparece com a sugestão; só vale depois de salvar. */
 const toForm = (r: ShopRules): Form => {
@@ -37,6 +37,7 @@ const toForm = (r: ShopRules): Form => {
     attendant: r.attendantCanConfirm ?? SUGGESTED_BOOKING_RULES.attendantCanConfirm,
     hours: String(r.responseHours ?? (untouched ? SUGGESTED_BOOKING_RULES.responseHours : "")),
     days: r.vanWeekdays ?? SUGGESTED_BOOKING_RULES.vanWeekdays,
+    overbook: r.overbookOnVagas,
   };
 };
 
@@ -55,6 +56,7 @@ function bookingChanges(saved: ShopRules, form: Form): ShopRulesInput {
   const hours = form.hours.trim() === "" ? null : parseIn(form.hours, RESPONSE_HOURS_RANGE);
   if (hours !== (saved.responseHours ?? null)) body.responseHours = hours;
   if (saved.vanWeekdays == null || form.days.join() !== saved.vanWeekdays.join()) body.vanWeekdays = form.days;
+  if (form.overbook !== saved.overbookOnVagas) body.overbookOnVagas = form.overbook;
   return body;
 }
 
@@ -205,6 +207,19 @@ export function RulesSettingsCard({
                   <small className="muted">{BOOKING_TEXTS.attendantHint}</small>
                 </div>
                 <div className="rules-q">
+                  <h4>{BOOKING_TEXTS.overbookQuestion}</h4>
+                  <label className={`cr-check${form.overbook ? " on" : ""}`}>
+                    <input
+                      type="checkbox"
+                      disabled={locked}
+                      checked={form.overbook}
+                      onChange={(e) => setForm({ ...form, overbook: e.target.checked })}
+                    />
+                    <span>{BOOKING_TEXTS.overbookLabel}</span>
+                  </label>
+                  <small className="muted">{BOOKING_TEXTS.overbookHint}</small>
+                </div>
+                <div className="rules-q">
                   <h4>{BOOKING_TEXTS.hoursQuestion}</h4>
                   <label className="field">
                     <span>{BOOKING_TEXTS.hoursLabel}</span>
@@ -256,6 +271,7 @@ export function RulesSettingsCard({
                   <li>{bookingSummary.attendant(form.attendant)}</li>
                   <li>{bookingSummary.hours(parseIn(form.hours, RESPONSE_HOURS_RANGE))}</li>
                   <li>{bookingSummary.days(form.days)}</li>
+                  <li>{bookingSummary.overbook(form.overbook)}</li>
                 </>
               )}
             </ul>

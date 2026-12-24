@@ -4,9 +4,6 @@
 
 import { localDay, startOfLocalDay } from '../../common/time.js';
 
-/** Vence 30 dias corridos depois da compra (PET-44). */
-export const MONTHLY_DAYS = 30;
-
 /** Diárias que ainda podem ser usadas numa compra (mensal não tem total). */
 export const remainingOf = (p: { daysBought: number | null; daysUsed: number }): number =>
   p.daysBought === null ? Infinity : p.daysBought - p.daysUsed;
