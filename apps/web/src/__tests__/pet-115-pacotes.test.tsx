@@ -8,6 +8,9 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("pet=p1") }));
 vi.mock("@/lib/toast", () => ({ useToast: () => toast }));
 vi.mock("@/lib/api", () => ({ crecheApi: api }));
+vi.mock("@/components/app/PageHeader", () => ({
+  PageHeader: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+}));
 
 HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
   this.setAttribute("open", "");
