@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-/** Marca do Pet System, usada quando a loja não configurou a dela. */
-export const DEFAULT_BRAND_COLOR = '#ba2bd2';
+/** Marca do Pet System, usada quando a loja não configurou a dela. Design A: ação petróleo. */
+export const DEFAULT_BRAND_COLOR = '#0b6570';
 
 /** Contraste mínimo da cor principal com texto branco (WCAG AA). */
 export const MIN_BRAND_CONTRAST = 4.5;
@@ -21,7 +21,7 @@ export const BRAND_WEBP_QUALITY = 85;
 
 /** As 10 cores prontas da seção Marca. Todas passam no contraste com o branco. */
 export const BRAND_PRESETS: readonly { name: string; color: string }[] = [
-  { name: 'Roxo Pet System', color: DEFAULT_BRAND_COLOR },
+  { name: 'Petróleo Pet System', color: DEFAULT_BRAND_COLOR },
   { name: 'Violeta', color: '#7c3aed' },
   { name: 'Anil', color: '#4f46e5' },
   { name: 'Azul', color: '#2563eb' },
@@ -75,8 +75,8 @@ const mix = (hex: string, target: Rgb, amount: number): string => {
 export type BrandTones = { brand: string; deep: string; ink: string; soft: string; mist: string };
 
 /**
- * Os 4 tons derivados da cor principal, nas mesmas proporções da paleta original
- * (#ba2bd2 → deep #7e1d94, ink #5b1470, soft #f6e8fa, mist #fbf4fd).
+ * Os 4 tons derivados da cor principal, nas mesmas proporções de sempre
+ * (#0b6570 → deep #08454c, ink #053237, soft #e2ecee, mist #f0f6f6).
  */
 export function brandTones(color: string): BrandTones {
   const brand = color.toLowerCase();

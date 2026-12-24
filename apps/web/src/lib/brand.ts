@@ -16,7 +16,7 @@ export const BRAND_VARS = [
   "--side-glow",
 ] as const;
 
-/** Cor principal e os 4 tons como variáveis de CSS. Sem cor, nada muda (vale o roxo do base.css). */
+/** Cor principal e os 4 tons como variáveis de CSS. Sem cor, nada muda (vale o Design A do base.css). */
 export function brandVars(color: string | null | undefined): Record<(typeof BRAND_VARS)[number], string> | null {
   if (!color) return null;
   const t = brandTones(color);

@@ -64,13 +64,13 @@ describe('tons da marca', () => {
     expect(Math.max(...diff)).toBeLessThanOrEqual(10);
   };
 
-  it('calcula deep, ink, soft e mist perto da paleta original a partir de #ba2bd2', () => {
+  it('calcula deep, ink, soft e mist a partir do petróleo do Design A', () => {
     const t = brandTones(DEFAULT_BRAND_COLOR);
-    expect(t.brand).toBe('#ba2bd2');
-    near(t.deep, '#7e1d94');
-    near(t.ink, '#5b1470');
-    near(t.soft, '#f6e8fa');
-    near(t.mist, '#fbf4fd');
+    expect(t.brand).toBe('#0b6570');
+    near(t.deep, '#08454c');
+    near(t.ink, '#053237');
+    near(t.soft, '#e2ecee');
+    near(t.mist, '#f0f6f6');
   });
 
   it('devolve #RRGGBB, mais escuros em deep/ink e mais claros em soft/mist', () => {
