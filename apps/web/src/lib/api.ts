@@ -49,6 +49,8 @@ import type {
   BookingSettings,
   ShopRules,
   ShopRulesInput,
+  VaccineReminderInput,
+  VaccineReminderSettings,
   BrandImageKind,
   AppointmentInput,
   AppointmentStatus,
@@ -290,6 +292,12 @@ export const crecheApi = {
   pacotes: () => request<Pacotes>("/creche/pacotes"),
   sellPackage: (body: SellPackageInput) => request<SellPackageResult>("/creche/pacotes/vender", json("POST", body)),
   exit: (body: ExitInput) => request<ExitResult>("/creche/saida", json("POST", body)),
+};
+
+export const vaccineRemindersApi = {
+  get: () => request<VaccineReminderSettings>("/vaccine-reminders"),
+  update: (body: VaccineReminderInput) =>
+    request<VaccineReminderSettings>("/vaccine-reminders", json("PATCH", body)),
 };
 
 export const noticesApi = {

@@ -1,6 +1,7 @@
 "use client";
 
 import type { CalendarItem, DayOccupancy } from "@petsystem/contracts";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Skeletons } from "@/components/ui";
@@ -313,6 +314,11 @@ export function CalendarioCreche() {
               </b>
             </li>
           </ul>
+        )}
+        {canEdit && selected && (
+          <Link className="btn ghost" href={`/app/avisos/?dia=${selected}`}>
+            Avisar tutores
+          </Link>
         )}
         <h3 className="tq-h2">No calendário do tutor</h3>
         {dayItems.length === 0 && <p className="cr-sub">Nada marcado para este dia.</p>}

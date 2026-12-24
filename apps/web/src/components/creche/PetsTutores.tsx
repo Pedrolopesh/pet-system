@@ -2,7 +2,7 @@
 
 import type { PetFilter, PetList, PetListItem } from "@petsystem/contracts";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Avatar, Skeletons } from "@/components/ui";
 import { clientsApi, clinicApi, crecheApi } from "@/lib/api";
@@ -24,9 +24,12 @@ const vaccineTone = (s: PetListItem["vaccine"]) =>
 export function PetsTutores({
   initialFilter = "todos",
   title = "Pets e tutores",
+  extra,
 }: {
   initialFilter?: PetFilter;
   title?: string;
+  /** Bloco da tela que entra entre o cabeçalho e os filtros. */
+  extra?: ReactNode;
 }) {
   const toast = useToast();
   const [q, setQ] = useState("");
@@ -86,6 +89,7 @@ export function PetsTutores({
           {error}
         </p>
       )}
+      {extra}
       <div className="cr-chips" role="group" aria-label="Filtros">
         {FILTERS.map(([f, label]) => (
           <button

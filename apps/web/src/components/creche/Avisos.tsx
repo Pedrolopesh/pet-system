@@ -9,11 +9,11 @@ import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton } from "./Drawer";
 
-export function AvisosCreche() {
+export function AvisosCreche({ initialDay = "" }: { initialDay?: string }) {
   const toast = useToast();
   const [list, setList] = useState<TutorNotice[] | null>(null);
   const [text, setText] = useState("");
-  const [day, setDay] = useState("");
+  const [day, setDay] = useState(initialDay);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => noticesApi.list().then(setList, (e) => toast(friendly(e), "error")), [toast]);
   useEffect(() => {
@@ -84,7 +84,7 @@ export function AvisosCreche() {
           <ActionButton busy={busy} disabled={!text.trim()} onClick={() => void send()}>
             Enviar aviso
           </ActionButton>
-          <p className="cr-sub">O tutor vê o aviso ao abrir a área dele. Não há envio por e-mail.</p>
+          <p className="cr-sub">O tutor vê o aviso na área dele e, se tiver e-mail cadastrado, recebe também por e-mail.</p>
         </aside>
       </div>
     </div>

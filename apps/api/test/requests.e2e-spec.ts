@@ -200,6 +200,8 @@ describe('Orçamento, pedido de reserva e fila (PET-33)', () => {
     ).body as { notes: string; status: string }[];
     expect(agenda.map((x) => x.status)).toContain('confirmado');
     await act(sent.id, 'confirmar').expect(409);
+    // PET-10: uma mudança de situação, um e-mail (o 409 não manda outro).
+    expect(ctx.mailer.sent.filter((m) => m.subject.startsWith('Pedido confirmado'))).toHaveLength(1);
   });
 
   it('dia lotado: o pedido não envia; se lotar depois, a fila avisa, recusa tem motivo e encaixe é do dono', async () => {
@@ -245,6 +247,9 @@ describe('Orçamento, pedido de reserva e fila (PET-33)', () => {
       refusedBy: 'creche',
       refuseReason: 'Sem vaga nessa semana',
     });
+    const mail = ctx.mailer.sent.at(-1);
+    expect(mail?.subject).toMatch(/^Pedido recusado/);
+    expect(mail?.text).toContain('Sem vaga nessa semana');
   });
 
   it('confirmação com mudança: sem van na ida, o tutor vê o novo total e aceita (vira reserva) ou recusa', async () => {
@@ -273,6 +278,7 @@ describe('Orçamento, pedido de reserva e fila (PET-33)', () => {
       changes: ['Sem transporte na ida'],
       message: 'Van cheia na ida',
     });
+    expect(ctx.mailer.sent.at(-1)?.subject).toMatch(/^Mudança proposta/);
 
     const ok = (
       await ctx
