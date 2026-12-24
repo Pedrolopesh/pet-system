@@ -25,11 +25,15 @@ import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CapacityModule } from '../capacity/capacity.module.js';
 import { PackageBalanceModule } from '../packages/package-balance.module.js';
+import { RulesService } from '../rules/rules.service.js';
 import { type Actor,AgendaService } from './agenda.service.js';
 
 @Controller('appointments')
 export class AgendaController {
-  constructor(@Inject(AgendaService) private readonly agenda: AgendaService) {}
+  constructor(
+    @Inject(AgendaService) private readonly agenda: AgendaService,
+    @Inject(RulesService) private readonly rules: RulesService,
+  ) {}
 
   @Get()
   list(
@@ -67,12 +71,13 @@ export class AgendaController {
   }
 
   @Post(':id/status')
-  status(
+  async status(
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(appointmentStatusInputSchema))
     body: z.infer<typeof appointmentStatusInputSchema>,
   ): Promise<Appointment> {
+    if (body.status === 'confirmado') await this.rules.assertCanConfirm(p.shopId, p.role);
     return this.agenda.setStatus(p.shopId, id, body.status);
   }
 }

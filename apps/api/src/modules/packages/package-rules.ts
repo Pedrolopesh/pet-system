@@ -78,3 +78,24 @@ export function weeklyCount<T extends { usedAt: Date; appointmentId: string }>(
     return inWeek.length + 1;
   return inWeek.length;
 }
+
+/**
+ * Reparte os dias pedidos de uma semana entre o plano e a diária avulsa (PET-76). `booked` são os
+ * dias já agendados pelo plano na semana: eles não contam de novo.
+ */
+export function splitByPlan(
+  booked: ReadonlySet<string>,
+  days: readonly string[],
+  limit: number,
+): { covered: string[]; single: string[] } {
+  const counted = new Set(booked);
+  const covered: string[] = [];
+  const single: string[] = [];
+  for (const day of days) {
+    if (counted.has(day) || counted.size < limit) {
+      counted.add(day);
+      covered.push(day);
+    } else single.push(day);
+  }
+  return { covered, single };
+}

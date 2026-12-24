@@ -10,11 +10,13 @@ import {
   type Quote,
   type QuoteCheck,
   type QuoteOptions,
+  type QuotePlan,
   type quoteSchema,
   type RequestLine,
   type RequestProposal,
   type RequestView,
   type TutorRequests,
+  weekPlanText,
 } from '@petsystem/contracts';
 import type { z } from 'zod';
 
@@ -29,6 +31,10 @@ import { AgendaService } from '../agenda/agenda.service.js';
 import { CalendarService } from '../calendar/calendar.service.js';
 import { CapacityService } from '../capacity/capacity.service.js';
 import { atLocalTime } from '../creche/creche.rules.js';
+import { PackageBalanceService, weeklyLimitError } from '../packages/package-balance.service.js';
+import { splitByPlan } from '../packages/package-rules.js';
+import { isOverdue } from '../rules/booking-rules.js';
+import { type BookingRules, RulesService } from '../rules/rules.service.js';
 import { RequestEmails } from './request-emails.js';
 
 type Quoted = z.output<typeof quoteSchema>;
@@ -88,10 +94,40 @@ export class RequestsService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
     @Inject(RequestEmails) private readonly emails: RequestEmails,
+    @Inject(RulesService) private readonly rules: RulesService,
+    @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
   ) {}
 
   private get tz(): string {
     return this.env.SHOP_TIMEZONE;
+  }
+
+  /** Mensal com limite (PET-76): o que cada semana do pedido já usou e o que vira diária avulsa. */
+  private async planFor(shopId: string, petId: string, days: string[]): Promise<QuotePlan | null> {
+    const weeks: QuotePlan['weeks'] = [];
+    const singleDays: string[] = [];
+    for (const day of days) {
+      if (weeks.some((w) => w.from <= day && day <= addDays(w.from, 6))) continue;
+      const at = atLocalTime(startOfLocalDay(new Date(`${day}T12:00:00Z`), this.tz), '08:00');
+      const week = await this.packages.weekBooking(this.prisma, shopId, petId, at);
+      if (!week) continue;
+      const inWeek = days.filter((d) => week.from <= d && d <= addDays(week.from, 6));
+      singleDays.push(...splitByPlan(week.days, inWeek, week.limit).single);
+      weeks.push({ from: week.from, used: week.days.size, limit: week.limit });
+    }
+    return weeks.length ? { weeks, singleDays } : null;
+  }
+
+  /** Com os dias da van preenchidos, pedido com transporte em dia sem van não vira reserva. */
+  private async assertVan(shopId: string, lines: RequestLine[]): Promise<void> {
+    const days = lines
+      .filter((l) => l.kind === 'transporte_ida' || l.kind === 'transporte_volta')
+      .flatMap((l) => (l.day ? [l.day] : []))
+      .sort();
+    if (!days.length || (await this.rules.booking(shopId)).vanWeekdays === null) return;
+    const runs = await this.rules.vanDays(shopId, days[0]!, days[days.length - 1]!);
+    const off = days.find((d) => !runs(d));
+    if (off) throw bad(`Não há van em ${wd(off)}. Tire o transporte desse trecho.`, 409);
   }
 
   /* ---------- catálogo e opções do orçamento ---------- */
@@ -158,6 +194,9 @@ export class RequestsService {
           for (let d = i.startDay, n = 0; d <= end && n < 400; d = addDays(d, 1), n++) out.push(d);
           return out;
         });
+    const today = localDay(this.clock.now(), this.tz);
+    const horizon = Array.from({ length: 401 }, (_, i) => addDays(today, i));
+    const vanRuns = await this.rules.vanDays(shopId, today, horizon[horizon.length - 1]!);
     return {
       shopName: shop.name,
       pets: client.pets,
@@ -168,7 +207,7 @@ export class RequestsService {
       transport: cat.transport.map((p) => cat.offer(p, 'Por trecho')),
       prices,
       closedDays: covered('sem_creche'),
-      noVanDays: covered('sem_transporte'),
+      noVanDays: [...new Set([...covered('sem_transporte'), ...horizon.filter((d) => !vanRuns(d))])],
       customerSince: client.createdAt.getUTCFullYear(),
     };
   }
@@ -213,10 +252,7 @@ export class RequestsService {
       items.some(
         (i) => i.kind === 'sem_creche' && i.startDay <= d && d <= (i.endDay ?? i.startDay),
       );
-    const noVan = (d: string) =>
-      items.some(
-        (i) => i.kind === 'sem_transporte' && i.startDay <= d && d <= (i.endDay ?? i.startDay),
-      );
+    const vanRuns = await this.rules.vanDays(shopId, from, addDays(last, 1));
 
     const slotDays = hotel
       ? Array.from({ length: diff(input.startDay, input.endDay!) }, (_, i) =>
@@ -325,14 +361,20 @@ export class RequestsService {
           limit: u?.limit ?? null,
           ok: free === null || free >= 1,
         });
-        if (noVan(l.day)) block(`Não há van em ${wd(l.day)}. Tire o transporte desse trecho.`);
+        if (!vanRuns(l.day)) block(`Não há van em ${wd(l.day)}. Tire o transporte desse trecho.`);
         else if (u && u.limit === 0) block('A creche ainda não tem lugares na van.');
         else if (free !== null && free < 1)
           block(`A van de ${wd(l.day)} está cheia. Tire o transporte desse trecho para enviar.`);
       }
     }
+    const plan = hotel ? null : await this.planFor(shopId, input.petId, days);
+    for (const l of lines) {
+      if ((l.kind === 'creche' || l.kind === 'meia') && l.day && plan?.singleDays.includes(l.day))
+        l.label += ' · diária avulsa';
+    }
     const total = lines.reduce((s, l) => s + l.total, 0);
     return {
+      plan,
       lines,
       total,
       nights,
@@ -347,6 +389,7 @@ export class RequestsService {
   async send(shopId: string, clientId: string, input: Quoted): Promise<RequestView> {
     const q = await this.quote(shopId, clientId, input);
     if (q.blocked) throw bad(q.blocked, 409);
+    if (q.plan?.singleDays.length && !input.single) throw weeklyLimitError();
     const norm = q._input;
     const hotel = norm.kind === 'hotel';
     const ida = q.lines.find((l) => l.kind === 'transporte_ida');
@@ -453,10 +496,11 @@ export class RequestsService {
       this.capacity.limits(shopId),
     ]);
     const shopRules = rules ?? { ...DEFAULT_SHOP_RULES };
+    const booking = await this.rules.booking(shopId);
     const pendingRows = rows.filter((r) => r.status === 'pendente');
     const pending: QueueItem[] = [];
     for (const r of pendingRows)
-      pending.push(await this.queueItem(shopId, r, shopRules.overbookPercent));
+      pending.push(await this.queueItem(shopId, r, shopRules.overbookPercent, booking));
     return {
       today: localDay(now, this.tz),
       now: now.toISOString(),
@@ -476,7 +520,12 @@ export class RequestsService {
     };
   }
 
-  private async queueItem(shopId: string, r: Row, overbookPercent: number): Promise<QueueItem> {
+  private async queueItem(
+    shopId: string,
+    r: Row,
+    overbookPercent: number,
+    booking: BookingRules,
+  ): Promise<QueueItem> {
     const snap = r.snapshot as unknown as Snapshot;
     const input = snap.input;
     const hotel = r.kind === 'hotel';
@@ -525,6 +574,27 @@ export class RequestsService {
     };
     const vanIdaFull = vanFull(snap.vanIda);
     const vanVoltaFull = vanFull(snap.vanVolta);
+    const plan = hotel ? null : await this.planFor(shopId, r.petId, input.days);
+    for (const week of plan?.weeks ?? []) {
+      const single = plan!.singleDays.filter(
+        (d) => week.from <= d && d <= addDays(week.from, 6),
+      );
+      checks.push({
+        text: `Mensal: ${weekPlanText(week)}${single.length ? `; ${single.map(wd).join(', ')} como diária avulsa` : ''}`,
+        tone: single.length ? 'warn' : 'ok',
+      });
+    }
+    let noVanLeg = false;
+    const transport = (r.lines as unknown as RequestLine[]).filter(
+      (l) => l.kind === 'transporte_ida' || l.kind === 'transporte_volta',
+    );
+    if (booking.vanWeekdays !== null && transport.length) {
+      const runs = await this.rules.vanDays(shopId, r.startDay, r.endDay);
+      for (const d of new Set(transport.flatMap((l) => (l.day && !runs(l.day) ? [l.day] : [])))) {
+        noVanLeg = true;
+        checks.push({ text: `Van ${wd(d)}: não roda nesse dia`, tone: 'danger' });
+      }
+    }
     const ceiling = limit === null ? null : Math.ceil((limit * overbookPercent) / 100);
     const worstUsed = slotUse.reduce((m, u) => Math.max(m, u!.used), 0);
     return {
@@ -535,6 +605,8 @@ export class RequestsService {
       canOverbook: !fits && ceiling !== null && worstUsed + 1 <= ceiling,
       vanIdaFull,
       vanVoltaFull,
+      noVanDay: noVanLeg,
+      overdue: isOverdue(r.createdAt, booking.responseHours, this.clock.now()),
     };
   }
 
@@ -568,6 +640,7 @@ export class RequestsService {
         'Só o dono e o gerente podem encaixar acima do limite.',
       );
     const snap = r.snapshot as unknown as Snapshot;
+    await this.assertVan(shopId, r.lines as unknown as RequestLine[]);
     const ids = await this.book(
       shopId,
       r.clientId,
@@ -635,6 +708,8 @@ export class RequestsService {
     if (!changes.length) throw bad('Escolha pelo menos uma mudança, ou use Confirmar como pedido.');
     const q = await this.quote(shopId, r.clientId, input);
     if (q.blocked) throw bad(q.blocked, 409);
+    // O tutor precisa ver, antes de aceitar, o que entra fora do plano.
+    for (const d of q.plan?.singleDays ?? []) changes.push(`${wd(d)} como diária avulsa`);
     const store: ProposalStore = {
       lines: q.lines,
       total: q.total,
@@ -692,6 +767,8 @@ export class RequestsService {
     if (r.status !== 'aguardando_tutor')
       throw bad('Esse pedido não está esperando a sua resposta.', 409);
     const proposal = r.proposal as unknown as ProposalStore;
+    // Antes do try: dia sem van não é "vagas acabaram", e o pedido continua aberto.
+    await this.assertVan(shopId, proposal.lines);
     try {
       const ids = await this.book(
         shopId,

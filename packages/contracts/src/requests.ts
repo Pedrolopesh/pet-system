@@ -39,6 +39,8 @@ export const quoteSchema = z
     transportId: z.uuid().nullable().default(null),
     ida: z.boolean().default(false),
     volta: z.boolean().default(false),
+    /** O tutor aceitou que os dias acima do limite do mensal entrem como diária avulsa. */
+    single: z.boolean().default(false),
   })
   .refine((q) => q.kind !== 'hotel' || (q.endDay !== undefined && q.endDay > q.startDay), {
     path: ['endDay'],
@@ -59,6 +61,15 @@ export type Quote = {
   blocked: string | null;
   /** Aviso que não impede (ex.: sem van na ida). */
   notes: string[];
+  /** Mensal com limite por semana; null/ausente = sem contador. */
+  plan?: QuotePlan | null;
+};
+
+export type QuotePlan = {
+  /** Por semana do pedido (`from` = a segunda-feira). */
+  weeks: { from: string; used: number; limit: number }[];
+  /** Dias do pedido que passam do limite e entram como diária avulsa. */
+  singleDays: string[];
 };
 
 export type OfferService = { productId: string; name: string; price: number; note: string };
@@ -139,6 +150,10 @@ export type QueueItem = RequestView & {
   /** Pode tirar a van da ida. */
   vanIdaFull: boolean;
   vanVoltaFull: boolean;
+  /** Transporte num dia em que a van não roda (PET-76): não confirma como está. */
+  noVanDay?: boolean;
+  /** Passou do prazo de resposta da creche (PET-76). */
+  overdue?: boolean;
 };
 
 export type Queue = {

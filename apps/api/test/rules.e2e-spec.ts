@@ -52,6 +52,9 @@ describe('regras da creche', () => {
       boardingSlots: 15,
       vanSeats: 10,
       overbookPercent: 110,
+      attendantCanConfirm: null,
+      responseHours: null,
+      vanWeekdays: null,
     } satisfies ShopRules);
   });
 
@@ -69,6 +72,9 @@ describe('regras da creche', () => {
       boardingSlots: 15,
       vanSeats: 8,
       overbookPercent: 110,
+      attendantCanConfirm: null,
+      responseHours: null,
+      vanWeekdays: null,
     });
     const gerente = await member('gerente');
     await patch(gerente, { boardingSlots: 12 }).expect(200);
@@ -76,9 +82,9 @@ describe('regras da creche', () => {
     expect(res.body).toMatchObject({ daycareSlots: 30, boardingSlots: 12, vanSeats: 8 });
   });
 
-  it('atendente lê, mas recebe 403 ao salvar', async () => {
+  it('atendente não lê nem salva: recebe 403', async () => {
     const atendente = await member('atendente');
-    await get(atendente).expect(200);
+    await get(atendente).expect(403);
     await patch(atendente, { daycareSlots: 5 }).expect(403);
   });
 

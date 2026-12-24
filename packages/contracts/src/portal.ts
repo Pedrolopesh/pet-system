@@ -96,6 +96,8 @@ export const tutorBookingSchema = z.object({
   withTransport: z.boolean().default(false),
   /** O tutor não encaixa acima do limite: true é recusado com 403. */
   confirmOverCapacity: z.boolean().default(false),
+  /** Acima do limite do mensal: o tutor aceitou a diária avulsa. */
+  single: z.boolean().default(false),
 });
 export type TutorBookingInput = z.input<typeof tutorBookingSchema>;
 

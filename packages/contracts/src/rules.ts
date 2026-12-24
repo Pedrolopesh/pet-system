@@ -14,6 +14,12 @@ export type ShopRules = {
   vanSeats: number;
   /** Teto de encaixe, em % do limite do dia (110 = até 10% acima). */
   overbookPercent: number;
+  /** O atendente também confirma reservas (PET-76). null = não preenchido: confirma, como antes. */
+  attendantCanConfirm: boolean | null;
+  /** Horas para responder um pedido; passado o prazo ele aparece em destaque. null = sem prazo. */
+  responseHours: number | null;
+  /** Dias da semana com van (0 = domingo). null = não preenchido: todos os dias. */
+  vanWeekdays: number[] | null;
 };
 
 /** Padrões provisórios: valem só enquanto a loja não salvou regra. */
@@ -22,7 +28,38 @@ export const DEFAULT_SHOP_RULES: Readonly<ShopRules> = {
   boardingSlots: 15,
   vanSeats: 10,
   overbookPercent: 110,
+  attendantCanConfirm: null,
+  responseHours: null,
+  vanWeekdays: null,
 };
+
+/** Já vem preenchido no formulário de uma creche que ainda não salvou; só vale depois de salvar. */
+export const SUGGESTED_BOOKING_RULES = {
+  attendantCanConfirm: true,
+  responseHours: 24,
+  vanWeekdays: [1, 2, 3, 4, 5],
+};
+
+export const RESPONSE_HOURS_RANGE = { min: 1, max: 168 } as const;
+
+/** Se quem está logado confirma reservas e, se não, quem chamar. */
+export type ConfirmationAccess = {
+  canConfirm: boolean;
+  /** Nomes de quem confirma sempre (dono e gerente). */
+  approvers: string[];
+};
+
+/** Contador do mensal numa semana: dias já agendados pelo plano e o limite do plano. */
+export type WeekPlan = { used: number; limit: number };
+
+/** O contador visto de um dia: `dayIncluded` = o dia já está entre os contados. */
+export type DayPlan = WeekPlan & { dayIncluded: boolean };
+
+/** "2 de 3 nesta semana". */
+export const weekPlanText = (p: WeekPlan): string => `${p.used} de ${p.limit} nesta semana`;
+
+/** O dia só entra como diária avulsa. */
+export const needsSingle = (p: DayPlan): boolean => !p.dayIncluded && p.used >= p.limit;
 
 export const SHOP_RULES_RANGES = {
   daycareSlots: { min: 1, max: 500 },
@@ -41,6 +78,18 @@ export const shopRulesSchema = z
     boardingSlots: range('boardingSlots'),
     vanSeats: range('vanSeats'),
     overbookPercent: range('overbookPercent'),
+    attendantCanConfirm: z.boolean().nullable(),
+    responseHours: z
+      .number()
+      .int()
+      .min(RESPONSE_HOURS_RANGE.min)
+      .max(RESPONSE_HOURS_RANGE.max)
+      .nullable(),
+    vanWeekdays: z
+      .array(z.number().int().min(0).max(6))
+      .max(7)
+      .transform((days) => [...new Set(days)].sort())
+      .nullable(),
   })
   .partial();
 export type ShopRulesInput = z.infer<typeof shopRulesSchema>;

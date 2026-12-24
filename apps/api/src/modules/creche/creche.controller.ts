@@ -26,9 +26,11 @@ import {
   type PetFicha,
   type PetList,
   petsQuerySchema,
+  promoteSchema,
   type ReleaseResult,
   releaseSchema,
   type ReservePet,
+  reservePetQuerySchema,
   type ReserveResult,
   reserveSchema,
   searchQuerySchema,
@@ -132,8 +134,10 @@ export class CrecheController {
   vagasPet(
     @CurrentPrincipal() p: Principal,
     @Param('petId', ParseUUIDPipe) petId: string,
+    @Query(new ZodValidationPipe(reservePetQuerySchema))
+    query: z.output<typeof reservePetQuerySchema>,
   ): Promise<ReservePet> {
-    return this.vagas.petInfo(p.shopId, petId);
+    return this.vagas.petInfo(p.shopId, petId, query.day);
   }
 
   @Post('vagas/reservar')
@@ -173,8 +177,9 @@ export class CrecheController {
   promote(
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(promoteSchema)) body: z.output<typeof promoteSchema>,
   ): Promise<ReserveResult> {
-    return this.vagas.promote(p.shopId, id);
+    return this.vagas.promote(p.shopId, id, body.single);
   }
 
   /* ---------- Pets e tutores, ficha e pacotes ---------- */

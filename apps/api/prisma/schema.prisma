@@ -589,6 +589,8 @@ model Appointment {
   overCapacity       Boolean           @default(false) @map("over_capacity")
   overCapacityBy     String?           @map("over_capacity_by") @db.Uuid
   overCapacityAt     DateTime?         @map("over_capacity_at") @db.Timestamptz
+  /// Mensal com limite semanal (PET-76): true = dia pelo plano; false = diária avulsa; null = sem contador
+  planCoverage       Boolean?          @map("plan_coverage")
   /// Entrada na creche (hora real, quem trouxe, observação e o que a equipe decidiu sobre a vacina)
   arrivedAt          DateTime?         @map("arrived_at") @db.Timestamptz
   arrivedByKind      PersonKind?       @map("arrived_by_kind")
@@ -653,6 +655,11 @@ model ShopRules {
   boardingSlots   Int      @map("boarding_slots")
   vanSeats        Int      @map("van_seats")
   overbookPercent Int      @map("overbook_percent")
+  /// PET-76: vazio = como antes (atendente confirma, sem prazo, van todos os dias)
+  attendantCanConfirm Boolean? @map("attendant_can_confirm")
+  responseHours       Int?     @map("response_hours")
+  /// Dias com van em bits (bit 0 = domingo)
+  vanWeekdays         Int?     @map("van_weekdays")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 

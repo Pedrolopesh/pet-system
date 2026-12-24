@@ -33,9 +33,11 @@ import { AgendaModule } from '../agenda/agenda.controller.js';
 import { CalendarModule } from '../calendar/calendar.module.js';
 import { CapacityModule } from '../capacity/capacity.module.js';
 import { NotificationsModule } from '../notifications/notifications.controller.js';
+import { PackageBalanceModule } from '../packages/package-balance.module.js';
 import { PortalModule } from '../portal/portal.module.js';
 import { CurrentTutor, TutorGuard } from '../portal/tutor.guard.js';
 import type { TutorClaims } from '../portal/tutor-auth.service.js';
+import { RulesService } from '../rules/rules.service.js';
 import { RequestEmails } from './request-emails.js';
 import { RequestsService } from './requests.service.js';
 
@@ -119,7 +121,10 @@ export class TutorRequestsController {
 /** Painel da creche: fila de pedidos e respostas. */
 @Controller('creche/pedidos')
 export class CrechePedidosController {
-  constructor(@Inject(RequestsService) private readonly requests: RequestsService) {}
+  constructor(
+    @Inject(RequestsService) private readonly requests: RequestsService,
+    @Inject(RulesService) private readonly rules: RulesService,
+  ) {}
 
   @Get()
   queue(@CurrentPrincipal() p: Principal): Promise<Queue> {
@@ -127,11 +132,12 @@ export class CrechePedidosController {
   }
 
   @Post(':id/confirmar')
-  confirm(
+  async confirm(
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(confirmRequestSchema)) body: z.output<typeof confirmRequestSchema>,
   ): Promise<RequestView> {
+    await this.rules.assertCanConfirm(p.shopId, p.role);
     return this.requests.confirm(
       p.shopId,
       id,
@@ -141,26 +147,35 @@ export class CrechePedidosController {
   }
 
   @Post(':id/mudanca')
-  change(
+  async change(
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(proposalSchema)) body: z.output<typeof proposalSchema>,
   ): Promise<RequestView> {
+    await this.rules.assertCanConfirm(p.shopId, p.role);
     return this.requests.propose(p.shopId, id, body);
   }
 
   @Post(':id/recusar')
-  refuse(
+  async refuse(
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(refuseSchema)) body: z.output<typeof refuseSchema>,
   ): Promise<RequestView> {
+    await this.rules.assertCanConfirm(p.shopId, p.role);
     return this.requests.refuse(p.shopId, id, body.reason);
   }
 }
 
 @Module({
-  imports: [AgendaModule, CalendarModule, CapacityModule, NotificationsModule, PortalModule],
+  imports: [
+    AgendaModule,
+    CalendarModule,
+    CapacityModule,
+    NotificationsModule,
+    PackageBalanceModule,
+    PortalModule,
+  ],
   controllers: [TutorRequestsController, CrechePedidosController],
   providers: [RequestsService, RequestEmails, TutorGuard],
 })

@@ -14,6 +14,8 @@ import type { Prisma, Product, Shop } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { Booking, Txs } from '../capacity/capacity.rules.js';
 import { CapacityService } from '../capacity/capacity.service.js';
+import { PackageBalanceService, weeklyLimitError } from '../packages/package-balance.service.js';
+import { RulesService } from '../rules/rules.service.js';
 
 /** De quanto em quanto tempo o portal oferece horários. */
 export const SLOT_STEP_MINUTES = 30;
@@ -38,6 +40,8 @@ export class AvailabilityService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
     @Inject(CapacityService) private readonly capacity: CapacityService,
+    @Inject(RulesService) private readonly rules: RulesService,
+    @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
   ) {}
 
   async shopBySlug(slug: string): Promise<Shop> {
@@ -169,6 +173,7 @@ export class AvailabilityService {
       notes: string;
       withTransport: boolean;
       allowOverbook: boolean;
+      single: boolean;
     },
   ): Promise<string> {
     const tz = this.env.SHOP_TIMEZONE;
@@ -206,6 +211,11 @@ export class AvailabilityService {
       startsAt: data.startsAt,
       endsAt,
     };
+    if (data.withTransport) {
+      const runs = await this.rules.vanDays(shop.id, day, day);
+      if (!runs(day))
+        throw new AppError(409, ERROR_CODES.TRANSPORT_FULL, 'Não há van nesse dia.');
+    }
     const create = async (tx: Txs, employeeId: string | null) => {
       // Preço do transporte do serviço de transporte da loja, gravado na reserva.
       const transportPrice = data.withTransport ? await this.transportPrice(tx, shop.id) : null;
@@ -213,8 +223,15 @@ export class AvailabilityService {
         allow: data.allowOverbook,
         confirmed: false,
       });
+      const planCoverage =
+        service.occupiesSlot && service.serviceLine === 'creche'
+          ? await this.packages.coverDay(tx, shop.id, data.petId, data.startsAt)
+          : null;
+      if (planCoverage === false && !data.single) throw weeklyLimitError();
       return (
-        await tx.appointment.create({ data: { ...base, employeeId, transportPrice } })
+        await tx.appointment.create({
+          data: { ...base, employeeId, transportPrice, planCoverage },
+        })
       ).id;
     };
     if (people.length === 0)

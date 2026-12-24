@@ -6,6 +6,7 @@ import { CalendarModule } from '../calendar/calendar.module.js';
 import { CapacityModule } from '../capacity/capacity.module.js';
 import { DiaryModule } from '../diary/diary.module.js';
 import { NotificationsModule } from '../notifications/notifications.controller.js';
+import { PackageBalanceModule } from '../packages/package-balance.module.js';
 import { PetPhotoModule } from '../pet-photo/pet-photo.module.js';
 import { AvailabilityService } from './availability.service.js';
 import { PublicShopController, TutorController } from './portal.controller.js';
@@ -17,6 +18,7 @@ import { TutorAuthService } from './tutor-auth.service.js';
   imports: [
     CalendarModule,
     CapacityModule,
+    PackageBalanceModule,
     DiaryModule,
     // Foto do pet (PET-35): link assinado no TutorMe e envio pelo portal.
     PetPhotoModule,

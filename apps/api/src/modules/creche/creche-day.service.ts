@@ -310,6 +310,7 @@ export class CrecheDayService {
       vaccine: vac,
       reserved: !!appt,
       slots: occ.daycare,
+      plan: await this.packages.dayPlan(this.prisma, shopId, petId, now),
       balance:
         bal && bal.available > 0
           ? {
@@ -433,8 +434,10 @@ export class CrecheDayService {
           },
           { allow: false, confirmed: false },
         );
+        const planCoverage = await this.packages.coverDay(tx, shopId, pet.id, arrivedAt);
         appt = await tx.appointment.create({
           data: {
+            planCoverage,
             shopId,
             clientId: pet.clientId,
             petId: pet.id,
@@ -447,6 +450,16 @@ export class CrecheDayService {
           },
           select: { id: true, arrivedAt: true },
         });
+      }
+
+      // Reserva feita como avulsa: se um dia da semana voltou (falta ou cancelamento), entra no plano.
+      const avulsa = await tx.appointment.findFirst({
+        where: { id: appt.id, shopId, planCoverage: false },
+        select: { id: true },
+      });
+      if (avulsa) {
+        const planCoverage = await this.packages.coverDay(tx, shopId, pet.id, arrivedAt, appt.id);
+        await tx.appointment.update({ where: { id: appt.id }, data: { planCoverage } });
       }
 
       const before = (await this.packages.petBalance(shopId, pet.id))?.available ?? 0;
