@@ -14,14 +14,15 @@ const everything = () => true;
 const nothing = () => false;
 
 describe("contraste do botão principal", () => {
-  it("dourado da CTD leva texto escuro, com 7,8:1", () => {
-    expect(onPrimary(CTD_THEME.primary)).toBe("#111111");
-    expect(contrast(CTD_THEME.primary, "#111111")).toBeGreaterThan(7.7);
-    expect(contrast(CTD_THEME.primary, "#111111")).toBeLessThan(8);
+  it("petróleo do Design A leva texto branco, com mais de 4,5:1", () => {
+    expect(onPrimary(CTD_THEME.primary)).toBe("#ffffff");
+    expect(contrast(CTD_THEME.primary, "#ffffff")).toBeGreaterThan(4.5);
   });
 
-  it("roxo do Pet System continua com texto branco", () => {
-    expect(onPrimary("#ba2bd2")).toBe("#ffffff");
+  it("destaque dourado leva texto escuro", () => {
+    expect(onPrimary("#c9a227")).toBe("#111111");
+    expect(contrast("#c9a227", "#111111")).toBeGreaterThan(7.7);
+    expect(contrast("#c9a227", "#111111")).toBeLessThan(8);
   });
 
   it("qualquer marca fica com pelo menos 4,5:1, sem exceção", () => {
@@ -45,23 +46,34 @@ describe("contraste do botão principal", () => {
 });
 
 describe("tokens do tema", () => {
-  it("loja sem creche não recebe tema (vale o roxo)", () => {
+  it("loja sem creche não recebe tema (vale o Design A do base.css)", () => {
     expect(themeVars(["petshop"])).toBeNull();
     expect(themeVars(["clinica"])).toBeNull();
     expect(themeVars(undefined)).toBeNull();
   });
 
-  it("loja com creche recebe a CTD: dourado, texto escuro e preto", () => {
+  it("loja com creche recebe o Design A: ação petróleo, barra petróleo-escuro e destaque dourado", () => {
     const v = themeVars(["creche", "petshop"])!;
-    expect(v["--brand"]).toBe("#c9a227");
-    expect(v["--on-brand"]).toBe("#111111");
-    expect(v["--theme-dark"]).toBe("#111111");
+    expect(v["--brand"]).toBe("#0b6570");
+    expect(v["--on-brand"]).toBe("#ffffff");
+    expect(v["--theme-dark"]).toBe("#17313b");
+    expect(v["--barra"]).toBe("#17313b");
+    expect(v["--acao"]).toBe("#0b6570");
+    expect(v["--destaque"]).toBe("#c9a227");
+    expect(v["--svc-creche"]).toBe("#a03a7a");
+    expect(v["--svc-hotel"]).toBe("#43378c");
+    expect(v["--svc-banho"]).toBe("#1c66b2");
   });
 
-  it("outra marca troca só os tokens, e o texto do botão acompanha a luminância", () => {
+  it("outra marca troca só barra, ação e destaque; estado e serviço ficam fixos", () => {
     const azul = themeVars(["creche"], "#2563eb")!;
     expect(azul["--brand"]).toBe("#2563eb");
     expect(azul["--on-brand"]).toBe("#ffffff");
+    expect(azul["--barra"]).toBe("#2563eb");
+    expect(azul["--acao"]).toBe("#2563eb");
+    expect(azul["--destaque"]).toBe("#2563eb");
+    expect(azul["--svc-creche"]).toBe("#a03a7a");
+    expect(azul["--ok"]).toBe("#23633e");
     const outra = themeVars(["creche"], null, { ...CTD_THEME, primary: "#2563eb", dark: "#1e293b" })!;
     expect(outra["--brand"]).toBe("#2563eb");
     expect(outra["--theme-dark"]).toBe("#1e293b");
@@ -73,8 +85,8 @@ describe("tokens do tema", () => {
       return null;
     }
     const { unmount } = render(<Probe types={["creche"]} />);
-    expect(root().getPropertyValue("--brand")).toBe("#c9a227");
-    expect(root().getPropertyValue("--on-brand")).toBe("#111111");
+    expect(root().getPropertyValue("--brand")).toBe("#0b6570");
+    expect(root().getPropertyValue("--on-brand")).toBe("#ffffff");
     unmount();
     expect(root().getPropertyValue("--brand")).toBe("");
     expect(root().getPropertyValue("--on-brand")).toBe("");
@@ -94,7 +106,7 @@ describe("menu por tipo de negócio", () => {
     expect(grupos["Comunicação"]).toEqual(["Avisos", "Atendimento", "Marketing"]);
     for (const g of m.groups) expect(m.top.length + g.items.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
     expect(grupos["Cadastro"]).toEqual(["Pets e tutores", "Serviços e preços", "Pacotes e transporte", "Saldos de pacotes", "Vagas por dia", "Vacinas"]);
-    expect(grupos["Gestão"]).toEqual(["Financeiro", "Equipe", "Produtos e serviços", "Marca da creche", "Permissões", "Configurações"]);
+    expect(grupos["Gestão"]).toEqual(["Financeiro", "Equipe", "Marca da creche", "Permissões", "Configurações"]);
   });
 
   it("com o grupo da área aberto, nunca passa de 7 links à vista (PET-17, revisão)", () => {

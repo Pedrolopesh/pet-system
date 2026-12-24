@@ -38,6 +38,10 @@ const PATHS = {
   copy: "M8 8h12v12H8zM16 8V4H4v12h4",
   chat: "M4 5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9.5L5 20v-4H5a1 1 0 0 1-1-1z",
   chevron: "M6 9l6 6 6-6",
+  hoje: "M4 20V9l8-5 8 5v11M9 20v-6h6v6",
+  reservas: "M3 18V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12M3 18h18M6 18v-5h12v5M6 11h12",
+  vendas: "M5 8h14l-1.2 12H6.2L5 8zM8.5 8V6a3.5 3.5 0 0 1 7 0v2",
+  gestao: "M4 7h9M17 7h3M4 17h3M11 17h9M13 5v4M13 15v4",
 } as const;
 
 export type IconName = keyof typeof PATHS;

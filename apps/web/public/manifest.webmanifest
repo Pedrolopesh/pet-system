@@ -5,8 +5,8 @@
   "start_url": "/portal/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#ba2bd2",
-  "theme_color": "#ba2bd2",
+  "background_color": "#0b6570",
+  "theme_color": "#0b6570",
   "lang": "pt-BR",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

@@ -45,7 +45,7 @@ export function EmptyState({ icon = "paw", title, text, children }: { icon?: Ico
   );
 }
 
-const TONES = ["#ba2bd2", "#2563eb", "#0d9488", "#d97706", "#db2777", "#7c3aed", "#15803d"];
+const TONES = ["#0b6570", "#2563eb", "#0d9488", "#d97706", "#db2777", "#43378c", "#15803d"];
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   const tone = TONES[[...name].reduce((h, c) => h + c.charCodeAt(0), 0) % TONES.length];
   return (

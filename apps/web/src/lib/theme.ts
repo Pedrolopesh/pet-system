@@ -23,18 +23,18 @@ export type ThemeTokens = {
 };
 
 export const CTD_THEME: ThemeTokens = {
-  name: "CTD",
+  name: "Pet System",
   subtitle: "Centro de Treinamento Canino",
   logo: "/img/ctd-logo.png",
-  primary: "#c9a227",
-  dark: "#111111",
-  darkSoft: "#2a2a2a",
-  darkInk: "#f3e3ae",
-  bg: "#f7f6f2",
+  primary: "#0b6570",
+  dark: "#17313b",
+  darkSoft: "#24424e",
+  darkInk: "#ffffff",
+  bg: "#e6ecee",
   surface: "#ffffff",
-  line: "#e4e2dc",
-  ink: "#1d2129",
-  muted: "#646b78",
+  line: "#c3d0d4",
+  ink: "#17313b",
+  muted: "#4a626b",
 };
 
 export const DARK_TEXT = "#111111";
@@ -90,12 +90,31 @@ export const THEME_VARS = [
   "--theme-dark",
   "--theme-dark-soft",
   "--theme-dark-ink",
+  "--barra",
+  "--acao",
+  "--destaque",
+  "--on-barra",
+  "--on-acao",
+  "--on-destaque",
+  "--svc-creche",
+  "--svc-creche-soft",
+  "--svc-hotel",
+  "--svc-hotel-soft",
+  "--svc-banho",
+  "--svc-banho-soft",
+  "--ok",
+  "--ok-soft",
+  "--danger",
+  "--danger-soft",
+  "--sun",
+  "--sun-soft",
 ] as const;
 export type ThemeVar = (typeof THEME_VARS)[number];
 
 /**
- * Variáveis de CSS do tema. Loja sem creche: null (vale o roxo do base.css). Loja com creche: a CTD,
- * e, se a loja tiver cor própria, ela troca só a cor principal e os tons dela.
+ * Variáveis de CSS do tema (Design A). Loja sem creche: null (vale o base.css).
+ * Loja com creche: os fixos do desenho valem sempre; a cor própria da loja troca só
+ * barra, ação e destaque (logo e guia da casa). Estado e serviço nunca mudam.
  */
 export function themeVars(
   businessTypes: readonly string[] | undefined,
@@ -105,6 +124,8 @@ export function themeVars(
   if (!hasCreche(businessTypes)) return null;
   const primary = brandColor ? brandColor.toLowerCase() : tokens.primary;
   const t = brandTones(primary);
+  const barra = brandColor ? brandColor.toLowerCase() : tokens.dark;
+  const destaque = brandColor ? brandColor.toLowerCase() : "#c9a227";
   return {
     "--brand": t.brand,
     "--brand-deep": t.deep,
@@ -112,19 +133,37 @@ export function themeVars(
     "--brand-soft": t.soft,
     "--brand-mist": t.mist,
     "--on-brand": onPrimary(primary),
-    "--side-top": tokens.dark,
-    "--side-bottom": tokens.dark,
+    "--side-top": barra,
+    "--side-bottom": barra,
     "--side-glow": "transparent",
     "--bg": tokens.bg,
     "--surface": tokens.surface,
     "--line": tokens.line,
-    "--line-strong": tokens.line,
+    "--line-strong": "#748a93",
     "--ink": tokens.ink,
     "--muted": tokens.muted,
     "--soft": tokens.muted,
     "--portal-glow": "transparent",
-    "--theme-dark": tokens.dark,
+    "--theme-dark": barra,
     "--theme-dark-soft": tokens.darkSoft,
     "--theme-dark-ink": tokens.darkInk,
+    "--barra": barra,
+    "--acao": primary,
+    "--destaque": destaque,
+    "--on-barra": onPrimary(barra),
+    "--on-acao": onPrimary(primary),
+    "--on-destaque": onPrimary(destaque),
+    "--svc-creche": "#a03a7a",
+    "--svc-creche-soft": "#f5e4ee",
+    "--svc-hotel": "#43378c",
+    "--svc-hotel-soft": "#e4e2f3",
+    "--svc-banho": "#1c66b2",
+    "--svc-banho-soft": "#dfebf7",
+    "--ok": "#23633e",
+    "--ok-soft": "#dcebdf",
+    "--danger": "#b3261e",
+    "--danger-soft": "#f9e1de",
+    "--sun": "#8a4f00",
+    "--sun-soft": "#f8e8cf",
   };
 }

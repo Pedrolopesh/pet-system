@@ -58,8 +58,8 @@ describe("/entrar e /convite: visual novo sempre", () => {
   it("/entrar usa o visual da creche e o tema da CTD, sem conhecer a loja", () => {
     const { container } = render(<EntrarPage />);
     expect(container.querySelector("main.auth.creche")).not.toBeNull();
-    expect(root().getPropertyValue("--brand")).toBe("#c9a227");
-    expect(root().getPropertyValue("--theme-dark")).toBe("#111111");
+    expect(root().getPropertyValue("--brand")).toBe("#0b6570");
+    expect(root().getPropertyValue("--theme-dark")).toBe("#17313b");
   });
 
   it("/convite usa o visual da creche, mesmo de uma loja que não é creche", async () => {
@@ -67,7 +67,7 @@ describe("/entrar e /convite: visual novo sempre", () => {
     expect(await screen.findByRole("heading", { name: "Entrar na equipe" })).toBeTruthy();
     expect(container.querySelector("main.auth.creche")).not.toBeNull();
     // O tema entra por efeito da página, que o React roda depois do commit: espera o valor chegar.
-    await waitFor(() => expect(root().getPropertyValue("--brand")).toBe("#c9a227"));
+    await waitFor(() => expect(root().getPropertyValue("--brand")).toBe("#0b6570"));
   });
 
   it("ao sair da tela o tema é desfeito", () => {
@@ -87,7 +87,7 @@ describe.each([
     expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
     expect(container.querySelector(".portal.creche")).not.toBeNull();
     // O tema entra por efeito da página (o dado da loja chega depois): espera o valor chegar.
-    await waitFor(() => expect(root().getPropertyValue("--brand")).toBe("#c9a227"));
+    await waitFor(() => expect(root().getPropertyValue("--brand")).toBe("#0b6570"));
   });
 
   it.each([["petshop"], ["clinica"]] as const)("loja só de %s fica como hoje", async (tipo) => {

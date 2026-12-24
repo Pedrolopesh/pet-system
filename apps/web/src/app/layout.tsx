@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fredoka, Nunito_Sans } from "next/font/google";
+import { Montserrat, Open_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { SessionProvider } from "@/lib/session";
 import { ToastProvider } from "@/lib/toast";
@@ -8,12 +8,14 @@ import "@/styles/components.css";
 import "@/styles/marketing.css";
 import "@/styles/app.css";
 import "@/styles/creche.css";
+import "@/styles/design.css";
 
 // Baixadas no build e servidas pelo próprio site (sem Google Fonts em produção).
-const display = Fredoka({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-display", display: "swap" });
-const body = Nunito_Sans({
+// Design A: Montserrat 700 nos títulos e nomes de pets; Open Sans no resto.
+const display = Montserrat({ subsets: ["latin"], weight: ["700"], variable: "--font-display", display: "swap" });
+const body = Open_Sans({
   subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
+  weight: ["400", "600", "700"],
   variable: "--font-body",
   display: "swap",
 });
@@ -28,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: { images: ["/img/hero-poster.webp"], locale: "pt_BR", siteName: "Pet System" },
 };
 
-export const viewport: Viewport = { themeColor: "#ba2bd2" };
+export const viewport: Viewport = { themeColor: "#17313b" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

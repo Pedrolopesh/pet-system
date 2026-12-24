@@ -1,0 +1,563 @@
+/* Design A · Porta de Entrada: menu no topo, barra embaixo no celular,
+   etiqueta de guia, placa de turma e selos. Cores só por tokens. */
+
+/* ---------- casca: topo em vez de menu lateral ---------- */
+.shell {
+  display: block;
+  min-height: 100svh;
+}
+.shell .side,
+.shell .scrim {
+  display: none;
+}
+.shell .main {
+  min-width: 0;
+}
+.shell .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 64px;
+  padding: 0 32px;
+  background: var(--barra);
+  color: var(--on-barra);
+  border-bottom: 0;
+  backdrop-filter: none;
+}
+.shell .topbar .brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  text-decoration: none;
+  color: var(--on-barra);
+  flex: none;
+}
+.shell .topbar .brand strong {
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.shell .topbar .brand small {
+  display: block;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--on-barra) 70%, transparent);
+}
+.shell .topbar .creche-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--destaque) !important; /* vence o tom inline do avatar */
+  color: var(--on-destaque);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  object-fit: cover;
+}
+.shell .topbar .shop-logo {
+  max-height: 40px;
+  border-radius: 50%;
+}
+.shell .top-nav {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline: auto;
+}
+.shell .top-nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--on-barra);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.shell .top-nav a:hover {
+  background: color-mix(in srgb, var(--on-barra) 12%, transparent);
+}
+.shell .top-nav a.active {
+  background: var(--surface);
+  color: var(--ink);
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+.shell .top-nav a.active svg {
+  color: var(--acao);
+}
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.topbar-user .avatar {
+  background: var(--destaque) !important; /* vence o tom inline do avatar */
+  color: var(--on-destaque);
+}
+.topbar-user .who-name {
+  display: grid;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.topbar-user .who-name small {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--on-barra) 70%, transparent);
+}
+.topbar-user .icon-btn {
+  color: var(--on-barra);
+}
+.topbar-user .icon-btn:hover {
+  background: color-mix(in srgb, var(--on-barra) 12%, transparent);
+  color: var(--on-barra);
+}
+.shell .content {
+  padding: 26px 32px 60px;
+  max-width: 1280px;
+  margin-inline: auto;
+  width: 100%;
+}
+.shell .content:has(.bottom-nav) {
+  padding-bottom: 96px;
+}
+
+/* ---------- abas das telas do destino (computador) ---------- */
+.shell .sub-nav {
+  display: none;
+}
+@media (min-width: 961px) {
+  .shell .sub-nav {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 0 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .shell .sub-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 14px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+  }
+  .shell .sub-nav a:hover {
+    color: var(--ink);
+  }
+  .shell .sub-nav a.active {
+    color: var(--ink);
+    border-bottom-color: var(--acao);
+  }
+}
+
+/* ---------- faixa intermediária: cabe sem cortar ---------- */
+.shell .top-nav .nav-label {
+  white-space: nowrap;
+}
+.shell .topbar .brand-text strong {
+  white-space: normal;
+  max-width: 200px;
+}
+@media (min-width: 961px) and (max-width: 1599px) {
+  .topbar-user .who-name {
+    display: none;
+  }
+}
+@media (min-width: 961px) and (max-width: 1439px) {
+  .shell .topbar .brand-text {
+    display: none;
+  }
+  .shell .topbar {
+    padding: 0 16px;
+    gap: 8px;
+  }
+  .shell .top-nav a {
+    padding: 0 10px;
+    gap: 6px;
+  }
+}
+@media (min-width: 961px) and (max-width: 1279px) {
+  /* só o texto: sem ícone, para o rótulo inteiro caber em uma linha */
+  .shell .top-nav a svg {
+    display: none;
+  }
+}
+@media (min-width: 961px) and (max-width: 1023px) {
+  /* abaixo de 1024 px só o ícone; o nome fica no title e no texto acessível */
+  .shell .top-nav a svg {
+    display: block;
+  }
+  .shell .top-nav a {
+    position: relative;
+  }
+  .shell .top-nav .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* ---------- barra embaixo (celular) ---------- */
+.bottom-nav {
+  display: none;
+}
+.mais-panel {
+  display: none;
+}
+@media (max-width: 960px) {
+  .shell .topbar {
+    padding: 0 14px;
+    gap: 10px;
+  }
+  .shell .top-nav {
+    display: none;
+  }
+  .topbar-user .who-name {
+    display: none;
+  }
+  .shell .content {
+    padding: 18px 14px calc(96px + env(safe-area-inset-bottom, 0px));
+  }
+  .bottom-nav {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    height: calc(72px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    align-items: center;
+    background: var(--barra);
+    color: var(--on-barra);
+  }
+  .bottom-nav a,
+  .bottom-nav button {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 2px;
+    min-height: 56px;
+    line-height: 1.25;
+    border: 0;
+    background: none;
+    color: var(--on-barra);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .bottom-nav a.active {
+    color: var(--ink);
+  }
+  .bottom-nav a.active::before {
+    content: "";
+    position: absolute;
+    width: 76px;
+    height: 56px;
+    background: var(--surface);
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+    z-index: -1;
+  }
+  .bottom-nav a,
+  .bottom-nav button {
+    position: relative;
+  }
+  .mais-panel {
+    position: fixed;
+    inset: auto 0 calc(72px + env(safe-area-inset-bottom, 0px)) 0;
+    z-index: 39;
+    display: block;
+    max-height: 70dvh;
+    overflow-y: auto;
+    padding: 16px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+  .mais-panel nav {
+    display: grid;
+    gap: 4px;
+  }
+  .mais-panel .item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 9px 12px;
+    border-radius: 6px;
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .mais-panel .item.active {
+    background: var(--brand-soft);
+    color: var(--brand-ink);
+  }
+  .mais-panel .nav-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+    cursor: pointer;
+  }
+}
+@media (max-width: 560px) {
+  .shell .topbar .brand small {
+    display: none;
+  }
+}
+
+/* ---------- alvos de toque no celular: 44 px nas ações do balcão ---------- */
+@media (max-width: 960px) {
+  .shell .content .btn,
+  .shell .content .chip,
+  .shell .content .select,
+  .shell .content select,
+  .shell .content .input,
+  .shell .content .tab,
+  .shell .content a.badge,
+  .shell .content .icon-btn {
+    min-height: 44px;
+  }
+  .shell .content .icon-btn {
+    min-width: 44px;
+  }
+  .shell .content input[type="checkbox"],
+  .shell .content input[type="radio"] {
+    min-width: 24px;
+    min-height: 24px;
+  }
+  .shell .content label:has(> input[type="checkbox"]),
+  .shell .content label:has(> input[type="radio"]) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+/* ---------- logo na entrada: cores do tema, sem rosa fixo ---------- */
+.logo.light b {
+  color: var(--destaque);
+}
+
+/* ---------- etiqueta de guia ---------- */
+.guide-tag {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-height: 72px;
+  padding: 10px 30px 10px 30px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  clip-path: polygon(16px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 16px);
+}
+.guide-tag strong {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.guide-tag-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.guide-tag-hole {
+  position: absolute;
+  left: 15px;
+  top: 29px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.4px solid var(--line);
+}
+.guide-tag.compact {
+  min-height: 50px;
+  padding: 5px 28px 5px 28px;
+}
+.guide-tag.compact strong {
+  font-size: 16px;
+}
+.guide-tag.alert {
+  border-color: var(--sun);
+}
+.guide-tag.alert .guide-tag-line {
+  color: var(--sun);
+  font-weight: 600;
+}
+.guide-tag.selected {
+  background: var(--barra);
+  border-color: var(--barra);
+}
+.guide-tag.selected strong {
+  color: var(--on-barra);
+}
+.guide-tag.selected .guide-tag-line {
+  color: color-mix(in srgb, var(--on-barra) 75%, transparent);
+}
+
+/* ---------- placa de turma ---------- */
+.turma-plate {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 4px 12px 4px 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.turma-plate-service {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  padding: 0 10px;
+  border-radius: 6px 0 0 6px;
+}
+.turma-plate-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.dog-by-size {
+  flex: none;
+}
+
+/* ---------- selos e fitas ---------- */
+.design-service-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.design-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.design-status-sucesso {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.design-status-atencao {
+  background: var(--sun-soft);
+  color: var(--sun);
+}
+.design-status-erro {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.design-status-tinta {
+  background: var(--brand-mist);
+  color: var(--ink);
+}
+.service-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  color: #fff;
+  font-weight: 600;
+}
+.guide-rail {
+  height: 18px;
+  border-top: 2px dashed var(--destaque);
+  border-bottom: 2px dashed var(--destaque);
+  opacity: 0.7;
+}
+.price-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 12px 4px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  clip-path: polygon(10px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 10px);
+  font-family: var(--display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.price-tag-hole {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1.4px solid var(--line-strong);
+}
+
+/* ---------- entrada e portal: barra da marca ---------- */
+.auth.creche .auth-side {
+  background: linear-gradient(160deg, var(--barra), var(--theme-dark-soft));
+}
+.portal.creche .portal-top {
+  background: var(--barra);
+  color: var(--on-barra);
+}
+.portal.creche .portal-mark {
+  background: var(--destaque) !important; /* vence o tom inline do avatar */
+  color: var(--on-destaque);
+}
+.portal.creche .portal-logo {
+  border-radius: 50%;
+  background: var(--destaque);
+  object-fit: cover;
+}
+.portal.creche .portal-bar .btn.quiet {
+  color: var(--on-barra);
+}
+.portal.creche .portal-bar .btn.ghost {
+  background: var(--surface);
+  color: var(--ink);
+}

@@ -37,7 +37,7 @@ const shop = (brand: Partial<Pick<Shop, "logoUrl" | "coverUrl" | "brandColor" | 
 });
 
 describe("tema da marca", () => {
-  it("sem cor configurada não mexe em nada (vale o roxo do CSS)", () => {
+  it("sem cor configurada não mexe em nada (vale o Design A do CSS)", () => {
     expect(brandVars(null)).toBeNull();
     render(<PortalFrame slug="patinhas" shop={shop()}>conteúdo</PortalFrame>);
     expect(root().getPropertyValue("--brand")).toBe("");
@@ -90,7 +90,7 @@ describe("seção Marca", () => {
     renderCard();
     expect(screen.getAllByRole("radio")).toHaveLength(10);
     expect(screen.getByRole("slider", { name: /círculo/ })).toBeTruthy();
-    expect(screen.getByRole("radio", { name: "Roxo Pet System" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("radio", { name: "Petróleo Pet System" }).getAttribute("aria-checked")).toBe("true");
   });
 
   it("ao escolher uma cor, a prévia mostra os 4 tons calculados antes de salvar", () => {

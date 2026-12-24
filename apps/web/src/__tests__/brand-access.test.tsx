@@ -69,16 +69,15 @@ describe("menu do app", () => {
   it("sem marca, mostra o logo do Pet System", () => {
     as("atendente");
     const { container } = render(<AppShell>x</AppShell>);
-    expect(container.querySelector(".side .logo")).not.toBeNull();
+    expect(container.querySelector(".topbar .brand .logo")).not.toBeNull();
     expect(container.querySelector(".shop-logo")).toBeNull();
-    expect(document.documentElement.style.getPropertyValue("--brand")).toBe("");
   });
 
   it("com logo e cor da loja, mostra o logo dela e troca --brand", () => {
     as("atendente", shop({ logoUrl: "https://img.exemplo.com/l.webp", brandColor: "#047857" }));
     const { container } = render(<AppShell>x</AppShell>);
     expect(container.querySelector<HTMLImageElement>(".shop-logo")!.src).toBe("https://img.exemplo.com/l.webp");
-    expect(container.querySelector(".side .logo")).toBeNull();
+    expect(container.querySelector(".topbar .brand .logo")).toBeNull();
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("#047857");
   });
 });
