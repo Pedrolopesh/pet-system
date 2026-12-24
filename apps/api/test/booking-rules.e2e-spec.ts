@@ -282,4 +282,17 @@ describe('pedido do tutor', () => {
       .send(order)
       .expect(409);
   });
+
+  it('van zerada na exceção de uma data tira o dia das opções, mesmo sem a regra dos dias (PET-115)', async () => {
+    const slug = `excecao-${Date.now().toString(36)}`;
+    await patch('/account/booking', { slug, bookingEnabled: true }).expect(200);
+    const monday = '2026-11-16';
+    await post(owner, '/capacity/exceptions', { day: monday, transportSeats: 0 }).expect(201);
+    const a = await tutor(slug);
+
+    const options = (
+      await ctx.http().get('/v1/tutor/reservas/opcoes').set('Authorization', a.auth).expect(200)
+    ).body as QuoteOptions;
+    expect(options.noVanDays).toContain(monday);
+  });
 });
