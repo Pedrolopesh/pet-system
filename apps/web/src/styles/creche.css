@@ -77,6 +77,8 @@
 
 .cr-alert { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
 .cr-alert p { margin: 2px 0 0; font-size: 13.5px; }
+.cr-alert.over-capacity { flex-wrap: wrap; }
+.cr-alert.over-capacity .btn { min-height: 40px; }
 .cr-alert.danger { background: var(--danger-soft); border-color: #f1b9b3; color: var(--danger); }
 .cr-alert.danger p { color: var(--ink); }
 .cr-alert.warn { background: var(--sun-soft); border-color: #ecd39b; color: #8a5a00; }

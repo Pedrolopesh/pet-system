@@ -3,6 +3,7 @@
 import type { Appointment, Client, Employee, Product } from "@petsystem/contracts";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
+import { OverCapacityPrompt, useOverCapacity } from "@/components/app/OverCapacity";
 import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
 import { Modal } from "@/components/Modal";
 import { agendaApi } from "@/lib/api";
@@ -96,8 +97,14 @@ function Form({
     setPetId(c.pets.length === 1 ? c.pets[0]!.id : "");
   }
 
-  async function submit(e: FormEvent) {
+  const over = useOverCapacity([clientId, petId, serviceId, employeeId, day, time, offer.single].join("|"));
+
+  function submit(e: FormEvent) {
     e.preventDefault();
+    void save(false);
+  }
+
+  async function save(confirmOverCapacity: boolean) {
     setError("");
     if (!client) return setError("Escolha o tutor.");
     if (!petId) return setError("Escolha o pet.");
@@ -112,11 +119,12 @@ function Form({
         startsAt: localIso(day, minutesOf(time)),
         notes,
         ...(offer.single ? { single: true } : {}),
+        ...(confirmOverCapacity ? { confirmOverCapacity: true } : {}),
       });
       onSaved(created);
     } catch (err) {
       if (err instanceof ApiError && err.code === "WEEKLY_LIMIT") offer.reload();
-      setError(friendly(err));
+      if (!over.take(err)) setError(friendly(err));
       setBusy(false);
     }
   }
@@ -187,6 +195,7 @@ function Form({
         <textarea className="input" rows={2} maxLength={500} placeholder="Ex.: tosa bebê, alergia a frango" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
       {error && <p className="error full" role="alert">{error}</p>}
+      <OverCapacityPrompt message={over.message} busy={busy} onConfirm={() => void save(true)} />
       <div className="full form-actions">
         <button className="btn" disabled={busy || (offer.over && !offer.single)}>{busy ? "Agendando..." : "Agendar"}</button>
       </div>
