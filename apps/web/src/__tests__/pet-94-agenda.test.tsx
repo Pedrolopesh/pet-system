@@ -14,7 +14,8 @@ vi.mock("@/lib/session", () => ({
     can: () => true,
   }),
 }));
-vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
+const toast = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/toast", () => ({ useToast: () => toast }));
 
 const line: ServiceLine = "creche";
 const appt = (id: string, start: string): Appointment => ({
@@ -48,21 +49,33 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import { AgendaBoard } from "@/components/app/AgendaBoard";
+import { agendaApi } from "@/lib/api";
 
 afterEach(cleanup);
 
 describe("PET-94 agenda /app/agenda/", () => {
-  it("coluna com mais de dois atendimentos vira lista empilhada em ordem de horário", async () => {
+  it("cada cartão fica na altura do próprio horário", async () => {
     const { container } = render(<AgendaBoard />);
     await screen.findByText("Sem profissional");
     // só os cartões da grade (a lista do dia abaixo também nomeia os pets)
     const cards = Array.from(container.querySelectorAll(".col .appt")) as HTMLElement[];
     expect(cards.length).toBe(4);
-    // todos na largura toda da coluna (lista empilhada), não lado a lado
-    for (const c of cards) expect(c.style.left).toBe("3px");
-    // ordem de horário: o das 09h fica acima do das 10h
-    const tops = cards.map((c) => parseInt(c.style.top));
-    expect(tops[0]!).toBeLessThan(tops[1]!);
+    for (const c of cards) expect(c.style.left).toBe("calc(0% + 3px)");
+    // uma hora de diferença entre os atendimentos é uma hora de distância na grade
+    const [a, b, c] = cards.map((el) => parseFloat(el.style.top));
+    expect(b! - a!).toBeCloseTo(c! - b!);
+    expect(b! - a!).toBeCloseTo(parseFloat(cards[0]!.style.height) + 3);
+  });
+
+  it("atendimento antes da abertura puxa o começo da grade, e os que coincidem ficam lado a lado", async () => {
+    vi.mocked(agendaApi.list).mockResolvedValueOnce([appt("5", at(7)), appt("6", at(9)), appt("7", at(9))]);
+    const { container } = render(<AgendaBoard />);
+    await screen.findAllByText("07:00");
+    const first = container.querySelector(".hours span") as HTMLElement;
+    expect([first.textContent, first.style.top]).toEqual(["07:00", "14px"]);
+    const cards = Array.from(container.querySelectorAll(".col .appt")) as HTMLElement[];
+    expect(cards[0]!.style.top).toBe("14px");
+    expect(cards.slice(1).map((el) => el.style.left)).toEqual(["calc(0% + 3px)", "calc(50% + 3px)"]);
   });
 
   it("a grade tem espaço no topo para o 08:00 e coluna de 240 px com alvos de 44 px", async () => {

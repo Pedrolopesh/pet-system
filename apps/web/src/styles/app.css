@@ -1811,7 +1811,7 @@ tr.off td {
   position: absolute;
   left: 50px;
   right: 0;
-  z-index: 2;
+  z-index: 0; /* atrás dos cartões: não risca o texto */
   height: 2px;
   background: var(--danger);
   pointer-events: none;

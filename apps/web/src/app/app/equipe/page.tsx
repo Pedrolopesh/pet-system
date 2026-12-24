@@ -4,6 +4,7 @@ import type { Employee } from "@petsystem/contracts";
 import { LABELS, ROLES } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { PageHeader } from "@/components/app/PageHeader";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Avatar, EmptyState, Skeletons } from "@/components/ui";
@@ -58,6 +59,7 @@ export default function TeamPage() {
 
   return (
     <div className="stack-page equipe">
+      <PageHeader title="Equipe" subtitle="Quem atende e o ranking do mês." />
       <div className="toolbar">
         <p className="muted">
           Profissionais que atendem e vendem. Ranking de {month}. Quem está inativo não aparece no caixa nem na agenda.
@@ -83,15 +85,17 @@ export default function TeamPage() {
               className={`member card rise${e.active ? "" : " off"}`}
               style={{ "--i": i } as CSSProperties}
             >
-              {i === 0 && e.active && e.revenueThisMonth > 0 && (
-                <span className="crown" title="Mais vendas no mês">
-                  🏆
-                </span>
-              )}
               <div className="head">
                 <Avatar name={e.name} size={46} />
                 <div>
-                  <strong>{e.name}</strong>
+                  <strong>
+                    {e.name}
+                    {i === 0 && e.active && e.revenueThisMonth > 0 && (
+                      <span className="crown" title="Mais vendas no mês">
+                        🏆
+                      </span>
+                    )}
+                  </strong>
                   <span className={`badge${e.active ? "" : " gray"}`}>
                     {LABELS.role[e.role]}
                     {e.active ? "" : " · inativo"}

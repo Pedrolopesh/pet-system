@@ -53,7 +53,7 @@ export const NAV: NavItem[] = [
    quatro no topo e grupos de até três itens. */
 const CRECHE_TOP_HREFS = ["/app/"];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  { title: "Dia a dia", hrefs: ["/app/hoje/", "/app/vagas/", "/app/pedidos/", "/app/calendario/", "/app/avisos/"] },
+  { title: "Dia a dia", hrefs: ["/app/hoje/", "/app/agenda/", "/app/diario/", "/app/vagas/", "/app/pedidos/", "/app/calendario/"] },
   {
     title: "Cadastro",
     hrefs: [
@@ -65,12 +65,18 @@ const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
       "/app/vacinas/",
     ],
   },
-  { title: "Gestão", hrefs: ["/app/financeiro/", "/app/marca/", "/app/permissoes/", "/app/configuracoes/"] },
   {
-    title: "Mais",
-    hrefs: ["/app/agenda/", "/app/diario/", "/app/atendimento/", "/app/marketing/", "/app/equipe/", "/app/produtos/"],
+    title: "Gestão",
+    hrefs: ["/app/financeiro/", "/app/equipe/", "/app/produtos/", "/app/marca/", "/app/permissoes/", "/app/configuracoes/"],
   },
+  { title: "Comunicação", hrefs: ["/app/avisos/", "/app/atendimento/", "/app/marketing/"] },
 ];
+
+/** Telas sem item no menu da creche marcam o item de onde se chega nelas. */
+export function menuPath(creche: boolean, path: string): string {
+  const money = path === "/app/vender/" || path === "/app/vendas/" || path.startsWith("/app/relatorios/");
+  return creche && money ? "/app/financeiro/" : path;
+}
 /** Limite do critério: itens à vista com todos os grupos fechados. */
 export const CRECHE_MAX_VISIBLE = 7;
 

@@ -90,9 +90,11 @@ describe("menu por tipo de negócio", () => {
     if (!m.creche) return;
     expect(m.top.map((i) => i.label)).toEqual(["Painel"]);
     const grupos = Object.fromEntries(m.groups.map((g) => [g.title, g.items.map((i) => i.label)]));
-    expect(grupos["Dia a dia"]).toEqual(["Hoje", "Agenda de vagas", "Pedidos de reserva", "Calendário", "Avisos"]);
+    expect(grupos["Dia a dia"]).toEqual(["Hoje", "Agenda", "Diário", "Agenda de vagas", "Pedidos de reserva", "Calendário"]);
+    expect(grupos["Comunicação"]).toEqual(["Avisos", "Atendimento", "Marketing"]);
+    for (const g of m.groups) expect(m.top.length + g.items.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
     expect(grupos["Cadastro"]).toEqual(["Pets e tutores", "Serviços e preços", "Pacotes e transporte", "Saldos de pacotes", "Vagas por dia", "Vacinas"]);
-    expect(grupos["Gestão"]).toEqual(["Financeiro", "Marca da creche", "Permissões", "Configurações"]);
+    expect(grupos["Gestão"]).toEqual(["Financeiro", "Equipe", "Produtos e serviços", "Marca da creche", "Permissões", "Configurações"]);
   });
 
   it("com o grupo da área aberto, nunca passa de 7 links à vista (PET-17, revisão)", () => {

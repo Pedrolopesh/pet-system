@@ -4,6 +4,7 @@ import type { PetFilter, PetList, PetListItem } from "@petsystem/contracts";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
+import { Icon } from "@/components/Icon";
 import { Avatar, Skeletons } from "@/components/ui";
 import { clientsApi, clinicApi, crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
@@ -71,6 +72,13 @@ export function PetsTutores({
         title={title}
         subtitle={data ? `${data.allPets} pets de ${data.tutors} tutores · saldos de agora, ${now}` : undefined}
       >
+        <button type="button" className="btn" onClick={() => setCreating(true)}>
+          Cadastrar pet
+        </button>
+      </PageHeader>
+
+      <div className="search cr-find">
+        <Icon name="search" size={18} />
         <input
           className="input"
           type="search"
@@ -79,10 +87,7 @@ export function PetsTutores({
           value={q}
           onChange={(e) => setQ(e.target.value)}
         />
-        <button type="button" className="btn" onClick={() => setCreating(true)}>
-          Cadastrar pet
-        </button>
-      </PageHeader>
+      </div>
 
       {error && (
         <p className="cr-error" role="alert">
@@ -142,11 +147,12 @@ export function PetsTutores({
                 </span>
                 <span className={p.packageLabel ? "" : "cr-muted"}>{p.packageLabel ?? "Sem pacote"}</span>
                 <span>
-                  <i className={`cr-pill ${vaccineTone(p.vaccine)}`}>{p.vaccine.label}</i>
+                  {/* o nome longo da vacina fica na ficha do pet; aqui o selo é curto */}
+                  <i className={`cr-pill ${vaccineTone(p.vaccine)}`}>{p.vaccine.label.replace(/\s*\([^)]*\)/g, "")}</i>
                 </span>
                 <span>{p.lastVisit ? (p.lastVisit === data.today ? "Hoje" : dm(p.lastVisit)) : "—"}</span>
                 <span>
-                  <Link className="cr-link" href={`/app/clientes/ficha/?id=${p.petId}`}>
+                  <Link className="btn ghost cr-open" href={`/app/clientes/ficha/?id=${p.petId}`}>
                     Abrir
                   </Link>
                 </span>

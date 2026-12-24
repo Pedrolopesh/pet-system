@@ -19,8 +19,8 @@ export function AuthShell({ children }: { children: ReactNode }) {
         </Link>
         <div className="quote">
           <img src="/img/carrinho.webp" alt="" width={570} height={452} />
-          <p>Agenda, caixa, estoque e pets no mesmo lugar.</p>
-          <small>Para pet shops, creches e clínicas veterinárias.</small>
+          <p>Vagas, transporte e diário do pet no mesmo lugar.</p>
+          <small>Para creches de pets.</small>
         </div>
       </section>
       <section className="auth-panel">
