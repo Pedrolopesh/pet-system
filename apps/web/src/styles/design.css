@@ -62,13 +62,16 @@
   max-height: 40px;
   border-radius: 50%;
 }
-.top-nav {
+.shell .top-nav {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 2px;
   margin-inline: auto;
 }
-.top-nav a {
+.shell .top-nav a {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -80,15 +83,15 @@
   text-decoration: none;
   white-space: nowrap;
 }
-.top-nav a:hover {
+.shell .top-nav a:hover {
   background: color-mix(in srgb, var(--on-barra) 12%, transparent);
 }
-.top-nav a.active {
+.shell .top-nav a.active {
   background: var(--surface);
   color: var(--ink);
   clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
 }
-.top-nav a.active svg {
+.shell .top-nav a.active svg {
   color: var(--acao);
 }
 .topbar-user {
@@ -129,22 +132,23 @@
 }
 
 /* ---------- abas das telas do destino (computador) ---------- */
-.sub-nav {
+.shell .sub-nav {
   display: none;
 }
 @media (min-width: 961px) {
-  .sub-nav {
+  .shell .sub-nav {
     display: flex;
+    flex-direction: row;
     flex-wrap: wrap;
     gap: 4px;
     padding: 0 32px;
     background: var(--surface);
     border-bottom: 1px solid var(--line);
   }
-  .sub-nav a {
+  .shell .sub-nav a {
     display: flex;
     align-items: center;
-    min-height: 44px;
+    min-height: 48px;
     padding: 0 14px;
     color: var(--muted);
     font-size: 14px;
@@ -153,17 +157,17 @@
     white-space: nowrap;
     border-bottom: 3px solid transparent;
   }
-  .sub-nav a:hover {
+  .shell .sub-nav a:hover {
     color: var(--ink);
   }
-  .sub-nav a.active {
+  .shell .sub-nav a.active {
     color: var(--ink);
     border-bottom-color: var(--acao);
   }
 }
 
 /* ---------- faixa intermediária: cabe sem cortar ---------- */
-.top-nav .nav-label {
+.shell .top-nav .nav-label {
   white-space: nowrap;
 }
 .shell .topbar .brand-text strong {
@@ -176,27 +180,38 @@
   }
 }
 @media (min-width: 961px) and (max-width: 1439px) {
-  /* só o ícone no topo; o nome fica no title e no rótulo acessível */
-  .top-nav a {
-    padding: 0 12px;
-  }
-  .top-nav .nav-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .top-nav a {
-    position: relative;
-  }
-}
-@media (min-width: 961px) and (max-width: 1279px) {
   .shell .topbar .brand-text {
     display: none;
   }
   .shell .topbar {
     padding: 0 16px;
+    gap: 8px;
+  }
+  .shell .top-nav a {
+    padding: 0 10px;
+    gap: 6px;
+  }
+}
+@media (min-width: 961px) and (max-width: 1279px) {
+  /* só o texto: sem ícone, para o rótulo inteiro caber em uma linha */
+  .shell .top-nav a svg {
+    display: none;
+  }
+}
+@media (min-width: 961px) and (max-width: 1023px) {
+  /* abaixo de 1024 px só o ícone; o nome fica no title e no texto acessível */
+  .shell .top-nav a svg {
+    display: block;
+  }
+  .shell .top-nav a {
+    position: relative;
+  }
+  .shell .top-nav .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -212,14 +227,14 @@
     padding: 0 14px;
     gap: 10px;
   }
-  .top-nav {
+  .shell .top-nav {
     display: none;
   }
   .topbar-user .who-name {
     display: none;
   }
   .shell .content {
-    padding: 18px 14px 96px;
+    padding: 18px 14px calc(96px + env(safe-area-inset-bottom, 0px));
   }
   .bottom-nav {
     position: fixed;
@@ -227,7 +242,9 @@
     z-index: 40;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    height: 64px;
+    height: calc(72px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    align-items: center;
     background: var(--barra);
     color: var(--on-barra);
   }
@@ -237,7 +254,8 @@
     place-items: center;
     align-content: center;
     gap: 2px;
-    min-height: 44px;
+    min-height: 56px;
+    line-height: 1.25;
     border: 0;
     background: none;
     color: var(--on-barra);
@@ -254,7 +272,7 @@
     content: "";
     position: absolute;
     width: 76px;
-    height: 52px;
+    height: 56px;
     background: var(--surface);
     clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
     z-index: -1;
@@ -265,7 +283,7 @@
   }
   .mais-panel {
     position: fixed;
-    inset: auto 0 64px 0;
+    inset: auto 0 calc(72px + env(safe-area-inset-bottom, 0px)) 0;
     z-index: 39;
     display: block;
     max-height: 70dvh;
@@ -317,6 +335,40 @@
   .shell .topbar .brand small {
     display: none;
   }
+}
+
+/* ---------- alvos de toque no celular: 44 px nas ações do balcão ---------- */
+@media (max-width: 960px) {
+  .shell .content .btn,
+  .shell .content .chip,
+  .shell .content .select,
+  .shell .content select,
+  .shell .content .input,
+  .shell .content .tab,
+  .shell .content a.badge,
+  .shell .content .icon-btn {
+    min-height: 44px;
+  }
+  .shell .content .icon-btn {
+    min-width: 44px;
+  }
+  .shell .content input[type="checkbox"],
+  .shell .content input[type="radio"] {
+    min-width: 24px;
+    min-height: 24px;
+  }
+  .shell .content label:has(> input[type="checkbox"]),
+  .shell .content label:has(> input[type="radio"]) {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+}
+
+/* ---------- logo na entrada: cores do tema, sem rosa fixo ---------- */
+.logo.light b {
+  color: var(--destaque);
 }
 
 /* ---------- etiqueta de guia ---------- */

@@ -120,10 +120,15 @@ const DEST_OF: Record<string, DestKey> = {
   "/app/configuracoes/": "gestao",
 };
 
-export function destOf(path: string): DestKey {
+/** Com creche não há destino Vendas: Financeiro e Relatórios ficam em Gestão. */
+export const destinosFor = (creche: boolean) => (creche ? DESTINOS.filter((d) => d.key !== "vendas") : DESTINOS);
+
+export function destOf(path: string, creche = false): DestKey {
+  if (creche && (path.startsWith("/app/financeiro/") || path.startsWith("/app/relatorios/"))) return "gestao";
   if (path === "/app/") return "hoje";
   const hit = Object.keys(DEST_OF).find((h) => h !== "/app/" && path.startsWith(h));
-  return hit ? DEST_OF[hit]! : "gestao";
+  const dest = hit ? DEST_OF[hit]! : "gestao";
+  return creche && dest === "vendas" ? "gestao" : dest;
 }
 
 /** Limite do critério: itens à vista com todos os grupos fechados. */
@@ -143,12 +148,16 @@ const PADRAO_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
 ];
 
 /** Páginas atuais visíveis para este usuário, com as permissões e os tipos de negócio de hoje. */
+/** Venda, caixa e produtos de pet shop ficam fora do menu de quem tem creche (fora do escopo da V1 da creche). */
+export const FORA_DA_CRECHE = ["/app/vender/", "/app/vendas/", "/app/produtos/"];
+
 export function visibleNav(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): NavItem[] {
   return NAV.filter(
     (n) =>
       (!n.needs || can(n.needs)) &&
       (!n.clinic || businessTypes.includes("clinica")) &&
-      (!n.creche || hasCreche(businessTypes)),
+      (!n.creche || hasCreche(businessTypes)) &&
+      !(hasCreche(businessTypes) && FORA_DA_CRECHE.includes(n.href)),
   );
 }
 

@@ -106,7 +106,7 @@ describe("menu por tipo de negócio", () => {
     expect(grupos["Comunicação"]).toEqual(["Avisos", "Atendimento", "Marketing"]);
     for (const g of m.groups) expect(m.top.length + g.items.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);
     expect(grupos["Cadastro"]).toEqual(["Pets e tutores", "Serviços e preços", "Pacotes e transporte", "Saldos de pacotes", "Vagas por dia", "Vacinas"]);
-    expect(grupos["Gestão"]).toEqual(["Financeiro", "Equipe", "Produtos e serviços", "Marca da creche", "Permissões", "Configurações"]);
+    expect(grupos["Gestão"]).toEqual(["Financeiro", "Equipe", "Marca da creche", "Permissões", "Configurações"]);
   });
 
   it("com o grupo da área aberto, nunca passa de 7 links à vista (PET-17, revisão)", () => {

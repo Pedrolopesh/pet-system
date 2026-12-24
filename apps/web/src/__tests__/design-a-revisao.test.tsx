@@ -74,11 +74,19 @@ describe("alcance de todas as telas (computador e celular)", () => {
     }, 60_000);
   }
 
-  it("Vender tem caminho fixo na creche, no computador e no celular", () => {
+  it("creche não mostra Vendas, Vender nem Produtos; pet shop mostra Vendas e Vender", () => {
     types = ["creche"];
+    path = "/app/financeiro/";
+    const a = render(<AppShell>x</AppShell>);
+    const todos = [...hrefs(a.container.querySelector(".top-nav")), ...hrefs(a.container.querySelector(".sub-nav")), ...hrefs(a.container.querySelector(".mais-panel"))];
+    for (const h of ["/app/vendas/", "/app/vender/", "/app/produtos/"]) expect(todos).not.toContain(h);
+    expect(hrefs(a.container.querySelector(".sub-nav"))).toContain("/app/relatorios/");
+    a.unmount();
+    types = ["petshop"];
     path = "/app/vendas/";
-    const { container } = render(<AppShell>x</AppShell>);
-    expect(hrefs(container.querySelector(".sub-nav"))).toContain("/app/vender/");
+    const b = render(<AppShell>x</AppShell>);
+    expect(hrefs(b.container.querySelector(".top-nav"))).toContain("/app/vendas/");
+    expect(hrefs(b.container.querySelector(".sub-nav"))).toContain("/app/vender/");
   });
 });
 
@@ -146,9 +154,32 @@ describe("peças do desenho", () => {
 describe("topo sem corte entre 961 e 1440 px", () => {
   it("há ajuste para a faixa intermediária: ícones sem texto, sem nome de loja e sem nome do usuário", () => {
     const d = css("design.css");
-    expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1439px\)[\s\S]*?\.top-nav \.nav-label \{[^}]*clip-path/);
-    expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1279px\)[\s\S]*?\.brand-text \{\s*display: none/);
+    // rótulo visível a partir de 1024 px; só o ícone (com title) abaixo disso
+    expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1023px\)[\s\S]*?\.top-nav \.nav-label \{[^}]*clip-path/);
+    expect(d).not.toMatch(/@media \(min-width: 961px\) and \(max-width: 1439px\)[^{]*\{[\s\S]{0,80}\.nav-label/);
+    expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1439px\)[\s\S]*?\.brand-text \{\s*display: none/);
     expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1599px\)[\s\S]*?\.who-name \{\s*display: none/);
+  });
+
+  it("topo e abas ficam em uma linha e não dependem do estilo global de nav; celular só tem a barra de baixo", () => {
+    const d = css("design.css");
+    expect(d).toMatch(/\.shell \.top-nav \{\s*flex-direction: row;\s*flex-wrap: nowrap;/);
+    expect(d).toMatch(/\.shell \.sub-nav \{\s*display: none;/);
+    expect(d).toMatch(/\.shell \.sub-nav \{\s*display: flex;\s*flex-direction: row;/);
+    expect(d).toMatch(/\.shell \.sub-nav a \{[^}]*min-height: 48px;/);
+    // celular: topo e abas escondidos, barra de baixo com altura para ícone e rótulo mais a área segura
+    expect(d).toMatch(/@media \(max-width: 960px\) \{[\s\S]*?\.shell \.top-nav \{\s*display: none;/);
+    expect(d).toMatch(/\.bottom-nav \{[^}]*height: calc\(72px \+ env\(safe-area-inset-bottom/);
+    expect(d).toMatch(/\.bottom-nav a,\s*\.bottom-nav button \{[^}]*min-height: 56px;/);
+  });
+
+  it("no celular, botões, chips, campos e ícones têm 44 px", () => {
+    const d = css("design.css");
+    expect(d).toMatch(/@media \(max-width: 960px\) \{\s*\.shell \.content \.btn,[\s\S]*?\.shell \.content \.chip,[\s\S]*?\{\s*min-height: 44px;/);
+  });
+
+  it("a entrada usa o tema: sem rosa fixo no logo", () => {
+    expect(css("design.css")).toMatch(/\.logo\.light b \{\s*color: var\(--destaque\)/);
   });
 
   it("os destinos mantêm nome acessível quando só o ícone aparece", () => {

@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
-import { DESTINOS, destOf, menuFor, menuPath, NAV, visibleNav, type DestKey, type NavItem } from "@/lib/menu";
+import { destinosFor, destOf, menuFor, menuPath, NAV, visibleNav, type DestKey, type NavItem } from "@/lib/menu";
 import { CTD_THEME } from "@/lib/theme";
 import { useSession } from "@/lib/session";
 
@@ -65,10 +65,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     mensagens: menu.creche && !can("manageShop") ? "/app/avisos/" : "/app/atendimento/",
     gestao: "/app/configuracoes/",
   };
-  const destinations = DESTINOS.map((d) => ({ ...d, href: hrefOf[d.key] }));
-  const activeKey = destOf(path);
+  const destinations = destinosFor(menu.creche).map((d) => ({ ...d, href: hrefOf[d.key] }));
+  const activeKey = destOf(path, menu.creche);
   // Telas de cada destino (abas no computador). Inclui as que o menu do celular agrupa e a Vender.
-  const screens = visibleNav(types, can).filter((i) => destOf(i.href) === activeKey);
+  const screens = visibleNav(types, can).filter((i) => destOf(i.href, menu.creche) === activeKey);
   // Telas visíveis que nenhum grupo do menu do celular traz (ex.: Vender na creche).
   const inMenu = new Set([...menu.top, ...menu.groups.flatMap((g) => g.items)].map((i) => i.href));
   const extras = visibleNav(types, can).filter((i) => !inMenu.has(i.href));
@@ -182,7 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </header>
       {screens.length > 1 && (
-        <nav className="sub-nav" aria-label={`Telas de ${DESTINOS.find((d) => d.key === activeKey)?.label}`}>
+        <nav className="sub-nav" aria-label={`Telas de ${destinations.find((d) => d.key === activeKey)?.label}`}>
           {screens.map((s) => {
             const on = path === s.href || (s.href === "/app/clinica/" && path.startsWith("/app/clinica/"));
             return (
@@ -210,10 +210,17 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Icon name="clock" size={22} />
           Agenda
         </Link>
-        <Link href="/app/vendas/" className={activeKey === "vendas" ? "active" : ""} aria-current={activeKey === "vendas" ? "page" : undefined}>
-          <Icon name="vendas" size={22} />
-          Vendas
-        </Link>
+        {menu.creche ? (
+          <Link href={hrefOf.reservas} className={activeKey === "reservas" ? "active" : ""} aria-current={activeKey === "reservas" ? "page" : undefined}>
+            <Icon name="reservas" size={22} />
+            Reservas
+          </Link>
+        ) : (
+          <Link href="/app/vendas/" className={activeKey === "vendas" ? "active" : ""} aria-current={activeKey === "vendas" ? "page" : undefined}>
+            <Icon name="vendas" size={22} />
+            Vendas
+          </Link>
+        )}
         <button type="button" aria-expanded={maisOpen} onClick={() => setMaisOpen((o) => !o)}>
           <Icon name="menu" size={22} />
           Mais

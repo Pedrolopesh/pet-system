@@ -38,28 +38,28 @@ afterEach(() => {
 });
 
 describe("menu no topo (Design A)", () => {
-  const DESTINOS = ["Hoje", "Agenda", "Reservas", "Pets e tutores", "Vendas", "Mensagens", "Gestão"];
+  const DESTINOS = ["Hoje", "Agenda", "Reservas", "Pets e tutores", "Mensagens", "Gestão"];
 
-  it("creche: sete destinos no topo, na ordem do desenho, e o resto em Mais", () => {
+  it("creche: seis destinos no topo (sem Vendas, fora da V1 da creche) e o resto em Mais", () => {
     types = ["creche", "petshop"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     expect(container.querySelector(".shell.creche")).not.toBeNull();
     const nav = within(container.querySelector(".top-nav")!);
     for (const l of DESTINOS) expect(nav.getByRole("link", { name: l })).toBeTruthy();
-    expect(nav.getAllByRole("link")).toHaveLength(7);
+    expect(nav.getAllByRole("link")).toHaveLength(6);
+    expect(nav.queryByRole("link", { name: "Vendas" })).toBeNull();
     // o menu lateral antigo saiu: o resto fica no painel Mais
     expect(container.querySelector(".side")).toBeNull();
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("#0b6570");
   });
 
-  it("toda rota de hoje continua alcançável pelos sete destinos ou pelo Mais", () => {
+  it("toda rota de hoje continua alcançável pelos destinos ou pelo Mais", () => {
     types = ["creche", "petshop", "clinica"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const nav = within(container.querySelector(".top-nav")!);
     expect(nav.getByRole("link", { name: "Hoje" }).getAttribute("href")).toBe("/app/hoje");
     expect(nav.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/app/vagas");
     expect(nav.getByRole("link", { name: "Pets e tutores" }).getAttribute("href")).toBe("/app/clientes");
-    expect(nav.getByRole("link", { name: "Vendas" }).getAttribute("href")).toBe("/app/vendas");
     expect(nav.getByRole("link", { name: "Gestão" }).getAttribute("href")).toBe("/app/configuracoes");
     // Mais abre os grupos com as demais rotas
     fireEvent.click(within(container.querySelector(".bottom-nav")!).getByRole("button", { name: "Mais" }));
@@ -70,19 +70,20 @@ describe("menu no topo (Design A)", () => {
     expect(mais.getByRole("link", { name: "Financeiro" })).toBeTruthy();
   });
 
-  it("no celular a barra embaixo tem Hoje, Agenda, Vendas e Mais", () => {
+  it("no celular a barra embaixo tem Hoje, Agenda, Reservas e Mais (Vendas só fora da creche)", () => {
     types = ["creche"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const bottom = within(container.querySelector(".bottom-nav")!);
     expect(bottom.getByRole("link", { name: "Hoje" })).toBeTruthy();
     expect(bottom.getByRole("link", { name: "Agenda" })).toBeTruthy();
-    expect(bottom.getByRole("link", { name: "Vendas" })).toBeTruthy();
+    expect(bottom.getByRole("link", { name: "Reservas" })).toBeTruthy();
+    expect(bottom.queryByRole("link", { name: "Vendas" })).toBeNull();
     expect(bottom.getByRole("button", { name: "Mais" })).toBeTruthy();
   });
 
   it("a barra embaixo e o menu do topo medem 44 px e o item ativo tem canto cortado", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
-    expect(css).toMatch(/\.bottom-nav a,\s*\.bottom-nav button \{[^}]*min-height: 44px;/);
+    expect(css).toMatch(/\.bottom-nav a,\s*\.bottom-nav button \{[^}]*min-height: 56px;/);
     expect(css).toMatch(/\.top-nav a \{[^}]*min-height: 44px;/);
     expect(css).toMatch(/\.top-nav a\.active \{[^}]*clip-path: polygon\(0 0, calc\(100% - 12px\) 0, 100% 12px/);
   });
