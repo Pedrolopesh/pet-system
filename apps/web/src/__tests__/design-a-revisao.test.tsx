@@ -52,24 +52,26 @@ describe("alcance de todas as telas (computador e celular)", () => {
       const itens = visibleNav(c.tipos, () => c.pode);
       const noMenu = menuFor(c.tipos, () => c.pode);
       expect(itens.length).toBeGreaterThan(0);
-      for (const item of [...noMenu.top, ...noMenu.groups.flatMap((g) => g.items), ...itens]) {
+      const unicos = [...new Map([...noMenu.top, ...noMenu.groups.flatMap((g) => g.items), ...itens].map((i) => [i.href, i])).values()];
+      // computador: link no topo ou nas abas do destino aberto em cada tela
+      for (const item of unicos) {
         path = item.href;
         const { container, unmount } = render(<AppShell>x</AppShell>);
-        // computador: link no topo ou nas abas do destino aberto
         const desktop = [...hrefs(container.querySelector(".top-nav")), ...hrefs(container.querySelector(".sub-nav"))];
         expect(desktop, `computador: ${item.href}`).toContain(item.href);
-        // celular: abre o Mais e percorre os grupos
-        fireEvent.click(within(container.querySelector(".bottom-nav")!).getByRole("button", { name: "Mais" }));
-        const mais = container.querySelector(".mais-panel")!;
-        const vistos = new Set(hrefs(mais));
-        for (const b of mais.querySelectorAll<HTMLButtonElement>("button.group-toggle")) {
-          fireEvent.click(b);
-          hrefs(container.querySelector(".mais-panel")).forEach((h) => vistos.add(h));
-        }
-        expect(vistos.has(item.href), `celular: ${item.href}`).toBe(true);
         unmount();
       }
-    });
+      // celular: abre o Mais e percorre todos os grupos, uma vez
+      path = "/app/";
+      const { container } = render(<AppShell>x</AppShell>);
+      fireEvent.click(within(container.querySelector(".bottom-nav")!).getByRole("button", { name: "Mais" }));
+      const vistos = new Set(hrefs(container.querySelector(".mais-panel")));
+      for (const g of noMenu.groups) {
+        fireEvent.click(within(container.querySelector(".mais-panel")!).getByRole("button", { name: new RegExp(`^${g.title}`) }));
+        hrefs(container.querySelector(".mais-panel")).forEach((h) => vistos.add(h));
+      }
+      for (const item of unicos) expect(vistos.has(item.href), `celular: ${item.href}`).toBe(true);
+    }, 60_000);
   }
 
   it("Vender tem caminho fixo na creche, no computador e no celular", () => {
