@@ -8,7 +8,7 @@ import {
   SUGGESTED_BOOKING_RULES,
   overbookCeiling,
 } from "@petsystem/contracts";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { accountApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
@@ -86,6 +86,15 @@ export function RulesSettingsCard({
     );
   }, []);
 
+  // Quem chega por um link para #regras vê o cartão: só dá para rolar depois que ele tem conteúdo.
+  const box = useRef<HTMLElement>(null);
+  const shownByLink = useRef(false);
+  useEffect(() => {
+    if (!open || !saved || shownByLink.current || window.location.hash !== "#regras") return;
+    shownByLink.current = true;
+    box.current?.scrollIntoView?.({ block: "start" });
+  }, [open, saved]);
+
   const values = {} as Record<RuleField, number | null>;
   for (const f of RULE_FIELDS) values[f] = parse(f, form[f]);
   const badHours = creche && form.hours.trim() !== "" && parseIn(form.hours, RESPONSE_HOURS_RANGE) === null;
@@ -130,7 +139,7 @@ export function RulesSettingsCard({
     });
 
   return (
-    <section className="card panel rise rules-card" id="regras" data-testid="rules-card">
+    <section ref={box} className="card panel rise rules-card" id="regras" data-testid="rules-card">
       <header>
         {onToggle ? (
           <button type="button" className="acc-head" aria-expanded={open} onClick={onToggle}>

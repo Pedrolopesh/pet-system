@@ -4,7 +4,7 @@ import type { ShopRules } from "@petsystem/contracts";
 export const RULES_TEXTS = {
   title: "Configuração de regras",
   crecheTitle: "Regras da creche",
-  crecheSubtitle: "Vagas, quem confirma pedidos, prazo para responder e dias com van.",
+  crecheSubtitle: "Vagas, encaixe, quem confirma pedidos, prazo para responder e dias com van.",
   subtitle: "Quantos pets cabem e até onde a creche aceita encaixar.",
   intro: "O número que já aparece é o atual. Mantenha ou troque e confira o resumo antes de salvar.",
   defaultTag: "Padrão da plataforma",

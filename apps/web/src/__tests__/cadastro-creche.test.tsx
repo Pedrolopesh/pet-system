@@ -48,6 +48,8 @@ describe("Vagas por dia", () => {
     render(<VagasPorDia />);
     expect(await screen.findByText("Dedetização")).toBeTruthy();
     expect(screen.getByText("Creche fechada")).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Mudar o teto de encaixe em Regras da creche" });
+    expect(link.getAttribute("href")).toContain("#regras");
     fireEvent.change(screen.getByLabelText("Vagas de creche"), { target: { value: "35" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar limites" }));
     await waitFor(() =>

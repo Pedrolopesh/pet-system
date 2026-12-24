@@ -7,7 +7,7 @@ import { BrandSettingsCard } from "@/components/app/BrandSettingsCard";
 import { InstagramSettingsCard } from "@/components/app/InstagramSettingsCard";
 import { RulesSettingsCard } from "@/components/app/RulesSettingsCard";
 import { PageHeader } from "@/components/app/PageHeader";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Avatar, Skeletons } from "@/components/ui";
 import { accountApi, instagramApi } from "@/lib/api";
@@ -45,9 +45,13 @@ export default function SettingsPage() {
   const [instagram, setInstagram] = useState<InstagramSettings | null>(null);
   const creche = hasCreche(me?.shop.businessTypes);
 
+  // Na navegação por link o endereço só muda depois do primeiro desenho: confere de novo aqui.
+  const hashChecked = useRef(false);
   const load = useCallback(() => {
     accountApi.get().then(
       (a) => {
+        if (!hashChecked.current && window.location.hash === "#regras") setOpen("regras");
+        hashChecked.current = true;
         setAccount(a);
         setShop({
           name: a.shop.name,

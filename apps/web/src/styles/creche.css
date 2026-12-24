@@ -327,3 +327,5 @@ div.tq-svc { grid-template-columns: 1fr auto; }
 .cr-card.overdue { border-color: var(--danger); border-width: 2px; }
 .tq-checks .cr-pill { white-space: normal; }
 .cr-card > .cr-pill.danger { justify-self: start; }
+.rules-link { display: inline-flex; align-items: center; justify-self: start; min-height: 40px; }
+.rules-card { scroll-margin-top: 88px; }

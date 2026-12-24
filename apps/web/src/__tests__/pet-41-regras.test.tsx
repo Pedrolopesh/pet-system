@@ -56,6 +56,16 @@ async function openBlock() {
   return screen.findByLabelText("Vagas por dia");
 }
 
+describe("PET-76 link para as regras", () => {
+  afterEach(() => window.history.replaceState(null, "", "/"));
+
+  it("chegando por #regras o cartão já vem aberto, mesmo se o endereço mudar depois do primeiro desenho", async () => {
+    render(<SettingsPage />);
+    window.history.replaceState(null, "", "/app/configuracoes/#regras");
+    expect(await screen.findByLabelText("Vagas por dia")).toBeTruthy();
+  });
+});
+
 describe("PET-41 bloco Configuração de regras", () => {
   it("mostra as quatro perguntas com o valor atual e o resumo com o teto", async () => {
     const creche = (await openBlock()) as HTMLInputElement;
