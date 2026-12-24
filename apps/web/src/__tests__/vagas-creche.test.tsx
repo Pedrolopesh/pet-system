@@ -34,6 +34,7 @@ const week: VagasWeek = {
   from: "2026-12-14",
   today: "2026-12-15",
   limit: 30,
+  canOverbook: false,
   days: [
     { day: "2026-12-14", situation: "aberta", used: 27, limit: 30, waiting: 0, isToday: false, note: "" },
     { day: "2026-12-15", situation: "aberta", used: 23, limit: 30, waiting: 0, isToday: true, note: "" },

@@ -34,7 +34,7 @@ describe("formulário de serviço da creche", () => {
       validityDays: 60,
       daysPerWeek: null,
     });
-    expect(billingPayload({ ...f, billingType: "mensal" })).toMatchObject({ packageDays: null, validityDays: null, daysPerWeek: 3 });
+    expect(billingPayload({ ...f, billingType: "mensal" })).toMatchObject({ packageDays: null, validityDays: 60, daysPerWeek: 3 });
     expect(billingPayload({ ...f, billingType: "transporte", serviceLine: "transporte" })).toMatchObject({ packageDays: null, validityDays: null, daysPerWeek: null });
   });
 
@@ -60,8 +60,8 @@ describe("formulário de serviço da creche", () => {
   it("resumo da cobrança na lista", () => {
     expect(billingSummary(product({ billingType: "pacote", packageDays: 10, validityDays: 60 }))).toBe("Pacote · 10 diárias · vale 60 dias");
     expect(billingSummary(product({ billingType: "pacote", packageDays: 5 }))).toBe("Pacote · 5 diárias · sem prazo");
-    expect(billingSummary(product({ billingType: "mensal", daysPerWeek: 3 }))).toBe("Mensal · 3x por semana");
-    expect(billingSummary(product({ billingType: "mensal" }))).toBe("Mensal · uso livre");
+    expect(billingSummary(product({ billingType: "mensal", daysPerWeek: 3 }))).toBe("Mensal · 3x por semana · vale 30 dias");
+    expect(billingSummary(product({ billingType: "mensal", validityDays: 45 }))).toBe("Mensal · uso livre · vale 45 dias");
     expect(billingSummary(product({ billingType: "transporte" }))).toBe("Transporte (por dia)");
     expect(billingSummary(product({ category: "racao", billingType: null }))).toBe("");
   });

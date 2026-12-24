@@ -89,7 +89,7 @@ export function PacotesCreche() {
                       {t.kind === "diaria"
                         ? "1 diária"
                         : t.kind === "mensal"
-                          ? "Mensal"
+                          ? `Mensal · vale ${t.validityDays} dias`
                           : `Vale ${t.validityDays ?? "—"} dias`}
                     </small>
                   </div>
@@ -397,13 +397,22 @@ function SellDrawer({
         <div className="cr-confirm">
           <p>Ao confirmar</p>
           <div>
-            <span>Saldo do pet</span>
-            <span>
-              +{" "}
-              <b>
-                {type.days ?? "mensal"} {type.days === 1 ? "diária" : "diárias"}
-              </b>
-            </span>
+            {type.kind === "mensal" ? (
+              <>
+                <span>Plano do pet</span>
+                <b>Mensal, vale {type.validityDays} dias</b>
+              </>
+            ) : (
+              <>
+                <span>Saldo do pet</span>
+                <span>
+                  +{" "}
+                  <b>
+                    {type.days} {type.days === 1 ? "diária" : "diárias"}
+                  </b>
+                </span>
+              </>
+            )}
           </div>
         </div>
       )}

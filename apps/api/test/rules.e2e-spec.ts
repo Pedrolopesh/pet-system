@@ -55,6 +55,7 @@ describe('regras da creche', () => {
       attendantCanConfirm: null,
       responseHours: null,
       vanWeekdays: null,
+      overbookOnVagas: true,
     } satisfies ShopRules);
   });
 
@@ -75,6 +76,7 @@ describe('regras da creche', () => {
       attendantCanConfirm: null,
       responseHours: null,
       vanWeekdays: null,
+      overbookOnVagas: true,
     });
     const gerente = await member('gerente');
     await patch(gerente, { boardingSlots: 12 }).expect(200);

@@ -1,6 +1,12 @@
 "use client";
 
-import type { BillingType, Product, ProductInput, ServiceLine } from "@petsystem/contracts";
+import {
+  type BillingType,
+  MONTHLY_VALIDITY_DAYS,
+  type Product,
+  type ProductInput,
+  type ServiceLine,
+} from "@petsystem/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Skeletons } from "@/components/ui";
@@ -105,6 +111,10 @@ export function ServicosCreche({ mode }: { mode: Mode }) {
     if (!draft) return;
     const price = parse(draft.price);
     if (price === null) return toast("Informe o preço, por exemplo 80,00.", "error");
+    const validity = draft.validityDays.trim();
+    const validDays = /^\d+$/.test(validity) && +validity >= 1 && +validity <= 3650;
+    if (draft.billing === "mensal" && validity && !validDays)
+      return toast("A validade vai de 1 a 3650 dias.", "error");
     setBusy(true);
     try {
       if (draft.id) {
@@ -114,6 +124,8 @@ export function ServicosCreche({ mode }: { mode: Mode }) {
           onlineBooking: draft.online,
           occupiesSlot: draft.slot,
           active,
+          // Vazio volta ao valor de partida.
+          ...(draft.billing === "mensal" ? { validityDays: validity ? Number(validity) : null } : {}),
         });
       } else {
         const body: ProductInput = {
@@ -221,6 +233,7 @@ export function ServicosCreche({ mode }: { mode: Mode }) {
                           · {p.packageDays} diárias, {p.validityDays} dias
                         </small>
                       ) : null}
+                      {p.billingType === "mensal" && <small> · vale {p.validityDays} dias</small>}
                     </td>
                     <td>{HOW[p.billingType ?? "diaria"]}</td>
                     <td>
@@ -346,6 +359,19 @@ export function ServicosCreche({ mode }: { mode: Mode }) {
                   />
                 </label>
               </div>
+            )}
+            {draft.billing === "mensal" && (
+              <label className="field">
+                <span>Validade (dias)</span>
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  placeholder={String(MONTHLY_VALIDITY_DAYS)}
+                  value={draft.validityDays}
+                  onChange={(e) => setDraft({ ...draft, validityDays: e.target.value })}
+                />
+                <small>Vale para as próximas vendas.</small>
+              </label>
             )}
             <label className="tq-svc">
               <input

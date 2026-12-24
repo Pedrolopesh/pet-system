@@ -242,7 +242,7 @@ export class RequestsService {
       ? []
       : [...new Set([input.startDay, ...input.days])].sort().filter((d) => d >= today);
     if (!hotel && !days.length) throw bad('Escolha pelo menos um dia de hoje em diante.');
-    if (hotel && input.startDay < today) throw bad('A entrada precisa ser de hoje em diante.');
+    if (hotel && input.startDay < today) throw bad('A data de entrada já passou.');
 
     const lines: RequestLine[] = [];
     const notes: string[] = [];

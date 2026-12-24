@@ -218,6 +218,8 @@ export type VagasWeek = {
   today: string;
   limit: number | null;
   days: VagasDay[];
+  /** Quem está logado pode encaixar em dia lotado por esta tela (papel e regra da creche). */
+  canOverbook: boolean;
 };
 
 export type VagaRow = {
@@ -282,6 +284,8 @@ export const reserveSchema = z.object({
   waitlist: z.boolean().default(false),
   /** Acima do limite do mensal: confirma que o dia entra como diária avulsa. */
   single: z.boolean().default(false),
+  /** Dia lotado: confirma o encaixe acima do limite (dono e gerente). */
+  confirmOverCapacity: z.boolean().default(false),
 });
 export type ReserveInput = z.input<typeof reserveSchema>;
 
@@ -468,5 +472,8 @@ export const reservePetQuerySchema = z.object({
 
 /** Reservar a partir da lista de espera: aceita a diária avulsa acima do limite do mensal. */
 export const promoteSchema = z
-  .object({ single: z.boolean().default(false) })
-  .default({ single: false });
+  .object({
+    single: z.boolean().default(false),
+    confirmOverCapacity: z.boolean().default(false),
+  })
+  .default({ single: false, confirmOverCapacity: false });

@@ -20,6 +20,8 @@ export type ShopRules = {
   responseHours: number | null;
   /** Dias da semana com van (0 = domingo). null = não preenchido: todos os dias. */
   vanWeekdays: number[] | null;
+  /** Em dia lotado, o dono e o gerente encaixam também pela Agenda de vagas. */
+  overbookOnVagas: boolean;
 };
 
 /** Padrões provisórios: valem só enquanto a loja não salvou regra. */
@@ -31,6 +33,7 @@ export const DEFAULT_SHOP_RULES: Readonly<ShopRules> = {
   attendantCanConfirm: null,
   responseHours: null,
   vanWeekdays: null,
+  overbookOnVagas: true,
 };
 
 /** Já vem preenchido no formulário de uma creche que ainda não salvou; só vale depois de salvar. */
@@ -90,6 +93,7 @@ export const shopRulesSchema = z
       .max(7)
       .transform((days) => [...new Set(days)].sort())
       .nullable(),
+    overbookOnVagas: z.boolean(),
   })
   .partial();
 export type ShopRulesInput = z.infer<typeof shopRulesSchema>;

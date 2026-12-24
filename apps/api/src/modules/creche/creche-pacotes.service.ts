@@ -6,6 +6,7 @@ import {
   type Pacotes,
   type SellPackageResult,
   type sellPackageSchema,
+  validityDaysOf,
 } from '@petsystem/contracts';
 import type { z } from 'zod';
 
@@ -69,7 +70,7 @@ export class CrechePacotesService {
       name: p.name,
       price: p.price,
       days: p.billingType === 'diaria' ? 1 : p.billingType === 'mensal' ? null : p.packageDays,
-      validityDays: p.validityDays,
+      validityDays: validityDaysOf(p.billingType, p.validityDays),
       kind:
         p.billingType === 'mensal' ? 'mensal' : p.billingType === 'pacote' ? 'pacote' : 'diaria',
       pets: usedBy.get(p.id)?.size ?? 0,

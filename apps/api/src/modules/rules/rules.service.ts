@@ -28,6 +28,7 @@ const SELECT = {
   attendantCanConfirm: true,
   responseHours: true,
   vanWeekdays: true,
+  overbookOnVagas: true,
 } as const;
 
 type Row = Omit<ShopRules, 'vanWeekdays'> & { vanWeekdays: number | null };

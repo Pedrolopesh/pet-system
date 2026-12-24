@@ -286,8 +286,11 @@ export const crecheApi = {
   release: (body: ReleaseInput) => request<ReleaseResult>("/creche/vagas/liberar", json("POST", body)),
   addWait: (body: WaitInput) => request<WaitEntry[]>("/creche/vagas/espera", json("POST", body)),
   removeWait: (id: string) => request<WaitEntry[]>(`/creche/vagas/espera/${id}`, { method: "DELETE" }),
-  promote: (id: string, single = false) =>
-    request<ReserveResult>(`/creche/vagas/espera/${id}/reservar`, json("POST", { single })),
+  promote: (id: string, single = false, confirmOverCapacity = false) =>
+    request<ReserveResult>(
+      `/creche/vagas/espera/${id}/reservar`,
+      json("POST", { single, confirmOverCapacity }),
+    ),
   pets: (q: string, filter: PetFilter, page: number) =>
     request<PetList>(`/creche/pets${qs({ q, filter, page: String(page) })}`),
   ficha: (id: string) => request<PetFicha>(`/creche/pets/${id}`),

@@ -256,6 +256,9 @@ export function ProductsBoard() {
                 </>
               )}
               {bill.billingType === "mensal" && (
+                <label className="field"><span>Validade em dias</span><input className="input" type="number" min={1} max={3650} step={1} placeholder="30" value={bill.validityDays} onChange={(e) => setBill((b) => ({ ...b, validityDays: e.target.value }))} /></label>
+              )}
+              {bill.billingType === "mensal" && (
                 <label className="field"><span>Dias por semana</span><input className="input" type="number" min={1} max={7} step={1} placeholder="Uso livre" value={bill.daysPerWeek} onChange={(e) => setBill((b) => ({ ...b, daysPerWeek: e.target.value }))} /></label>
               )}
               {bill.billingType === "transporte" && <p className="muted small full">O preço é por dia de uso, ida e volta.</p>}

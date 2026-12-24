@@ -32,7 +32,17 @@ export type ServiceLine = z.infer<typeof serviceLineSchema>;
 
 /** Diárias no pacote (só pacote, obrigatório). */
 const packageDaysSchema = z.number().int().min(1).max(365);
-/** Validade do pacote em dias (só pacote, opcional: vazio = sem prazo). */
+/** Validade do mensal quando o serviço não tem valor cadastrado. */
+export const MONTHLY_VALIDITY_DAYS = 30;
+
+/** Validade que vale na venda: no mensal o vazio é o valor de partida; no pacote, sem prazo. */
+export const validityDaysOf = (
+  billingType: BillingType | null | undefined,
+  validityDays: number | null,
+): number | null =>
+  billingType === 'mensal' ? (validityDays ?? MONTHLY_VALIDITY_DAYS) : validityDays;
+
+/** Validade em dias (pacote: vazio = sem prazo; mensal: vazio = MONTHLY_VALIDITY_DAYS). */
 const validityDaysSchema = z.number().int().min(1).max(3650);
 /** Dias por semana do mensal (só mensal, opcional: vazio = uso livre). */
 const daysPerWeekSchema = z.number().int().min(1).max(7);
@@ -86,8 +96,8 @@ export function serviceBillingIssues(p: ServiceBilling): BillingIssue[] {
   if (billing !== 'pacote' && has(p.packageDays)) {
     issues.push({ path: 'packageDays', message: 'só o pacote tem diárias no pacote' });
   }
-  if (billing !== 'pacote' && has(p.validityDays)) {
-    issues.push({ path: 'validityDays', message: 'só o pacote tem validade' });
+  if (billing !== 'pacote' && billing !== 'mensal' && has(p.validityDays)) {
+    issues.push({ path: 'validityDays', message: 'só o pacote e o mensal têm validade' });
   }
   if (billing !== 'mensal' && has(p.daysPerWeek)) {
     issues.push({ path: 'daysPerWeek', message: 'só o mensal tem dias por semana' });

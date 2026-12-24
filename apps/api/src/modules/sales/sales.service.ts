@@ -5,6 +5,7 @@ import {
   type Sale,
   type saleInputSchema,
   type saleQuerySchema,
+  validityDaysOf,
 } from '@petsystem/contracts';
 import type { z } from 'zod';
 
@@ -14,7 +15,7 @@ import { notFound } from '../../common/not-found.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PackageBalanceService } from '../packages/package-balance.service.js';
-import { expiresOn,MONTHLY_DAYS } from '../packages/package-rules.js';
+import { expiresOn } from '../packages/package-rules.js';
 
 /** A venda com o que o painel precisa; o saldo e a diária coberta vêm de `packagesPurchases` e `packages`. */
 export const SALE_SELECT = {
@@ -197,7 +198,7 @@ export class SalesService {
             daysBought: p.packageDays,
             daysPerWeek: p.daysPerWeek,
             // Gravado agora: mudar a validade do serviço depois não altera esta compra.
-            expiresAt: expiresOn(at, p.billingType === 'mensal' ? MONTHLY_DAYS : p.validityDays),
+            expiresAt: expiresOn(at, validityDaysOf(p.billingType, p.validityDays)),
           };
         }),
       );
