@@ -7,7 +7,16 @@ import type { PrismaClient } from '../../generated/prisma/client.js';
 import { QA_SHOPS, qaEmails, seedQaShops } from './qa-seed.js';
 
 function fakePrisma(existing: unknown[] = [], taken: unknown[] = []) {
+  const del = () => ({
+    deleteMany: vi.fn<(args: unknown) => Promise<unknown>>(() => Promise.resolve()),
+  });
   const tx = {
+    appointment: del(),
+    fixedReservation: del(),
+    packagePurchase: del(),
+    sale: del(),
+    shopNotice: del(),
+    diaryPost: del(),
     shop: {
       deleteMany: vi.fn<(args: unknown) => Promise<unknown>>(() => Promise.resolve()),
       create: vi.fn<(args: unknown) => Promise<unknown>>(() => Promise.resolve({ id: 'id' })),
@@ -50,6 +59,20 @@ describe('seed das lojas de teste do QA', () => {
     expect(tx.shop.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
       tx.shop.create.mock.invocationCallOrder[0]!,
     );
+    // Filhos com chave RESTRICT saem antes da loja.
+    const children = [
+      tx.appointment,
+      tx.fixedReservation,
+      tx.packagePurchase,
+      tx.sale,
+      tx.shopNotice,
+      tx.diaryPost,
+    ];
+    for (const child of children) {
+      expect(child.deleteMany.mock.invocationCallOrder[0]).toBeLessThan(
+        tx.shop.deleteMany.mock.invocationCallOrder[0]!,
+      );
+    }
   });
 
   it('não apaga loja com usuário real nem e-mail de teste de outra loja', async () => {

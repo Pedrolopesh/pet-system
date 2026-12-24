@@ -67,6 +67,15 @@ export async function seedQaShops(prisma: PrismaClient): Promise<string[]> {
   // Ninguém entra por senha: o acesso é pelo código enviado ao e-mail .test (capturado).
   const passwordHash = await hashPassword(randomBytes(32).toString('base64url'));
   await prisma.$transaction(async (tx) => {
+    // O cascade da loja esbarra em chaves RESTRICT (serviço, profissional e autor): o QA cria
+    // agendamentos, vendas, avisos e posts, então os filhos que seguram os outros saem antes.
+    const where = { shop: { slug: { in: slugs } } };
+    await tx.appointment.deleteMany({ where });
+    await tx.fixedReservation.deleteMany({ where });
+    await tx.packagePurchase.deleteMany({ where });
+    await tx.sale.deleteMany({ where });
+    await tx.shopNotice.deleteMany({ where });
+    await tx.diaryPost.deleteMany({ where });
     await tx.shop.deleteMany({ where: { slug: { in: slugs } } });
     for (const def of QA_SHOPS) {
       const mail = qaEmails(def.key);
