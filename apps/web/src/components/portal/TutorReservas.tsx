@@ -20,12 +20,43 @@ import { publicApi, requestsApi, tutorApi, tutorToken } from "@/lib/tutor";
 import { PortalFrame } from "./PortalFrame";
 
 const WEEK = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
-const wd = (day: string) => `${WEEK[new Date(`${day}T12:00:00Z`).getUTCDay()]} ${day.slice(8, 10)}/${day.slice(5, 7)}`;
+/** Data completa: enquanto a pessoa digita, o campo entrega vazio ou um ano pela metade. */
+const isDay = (day: string | undefined): day is string =>
+  !!day && /^\d{4}-\d{2}-\d{2}$/.test(day) && !Number.isNaN(Date.parse(`${day}T12:00:00Z`));
+const wd = (day: string) =>
+  isDay(day) ? `${WEEK[new Date(`${day}T12:00:00Z`).getUTCDay()]} ${day.slice(8, 10)}/${day.slice(5, 7)}` : "";
 const wdFull = (day: string) => `${wd(day)}/${day.slice(0, 4)}`;
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 const today = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
 const addDays = (day: string, n: number) =>
-  new Date(new Date(`${day}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10);
+  isDay(day) ? new Date(new Date(`${day}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10) : "";
+
+/** Os dias sem van de cada trecho: na creche, todos os dias pedidos; no hotel, entrada (ida) e saída (volta). */
+function vanOff(f: QuoteInput, noVanDays: string[]) {
+  const days = [...new Set([f.startDay, ...(f.days ?? [])])].filter(isDay).sort();
+  const off = (list: (string | undefined)[]) => list.filter((d): d is string => !!d && noVanDays.includes(d));
+  return {
+    ida: off(f.kind === "hotel" ? [f.startDay] : days),
+    volta: off(f.kind === "hotel" ? [f.endDay] : days),
+  };
+}
+
+/** O pedido como vai para a API: sem data pela metade e sem transporte em dia sem van. */
+function toRequest(f: QuoteInput, noVanDays: string[]): QuoteInput {
+  const off = vanOff(f, noVanDays);
+  return {
+    ...f,
+    days: (f.days ?? []).filter(isDay),
+    ida: f.ida && !off.ida.length,
+    volta: f.volta && !off.volta.length,
+  };
+}
+
+/** Só dá para orçar com as datas completas e de hoje em diante. */
+function datesReady(f: QuoteInput): boolean {
+  if (!isDay(f.startDay) || f.startDay < today()) return false;
+  return f.kind !== "hotel" || (isDay(f.endDay) && f.endDay > f.startDay);
+}
 
 type View = "orcamento" | "revisar" | "enviado" | "minhas";
 
@@ -70,29 +101,31 @@ export function TutorReservas() {
       : null;
   }, [options]);
   const f = form ?? initial;
+  const request = useMemo(() => (f ? toRequest(f, options?.noVanDays ?? []) : null), [f, options]);
+  const ready = !!f && datesReady(f);
+  // Com a data incompleta o orçamento anterior não vale mais.
+  const shownQuote = ready ? quote : null;
 
   useEffect(() => {
-    if (!f || !slug) return;
+    if (!request || !ready || !slug) return;
     const t = setTimeout(() => {
-      const valid = f.kind === "hotel" ? !!f.endDay && f.endDay > f.startDay : true;
-      if (!valid) return;
-      requestsApi.quote(slug, f).then(
+      requestsApi.quote(slug, request).then(
         (q) => (setQuote(q), setError("")),
         (e) => (setQuote(null), setError(friendly(e))),
       );
     }, 300);
     return () => clearTimeout(t);
-  }, [f, slug]);
+  }, [request, ready, slug]);
 
   // Mudou o pedido, o aceite da diária avulsa precisa ser dado de novo.
   const set = (patch: Partial<QuoteInput>) => f && setForm({ ...f, single: false, ...patch });
   const shopName = shop?.name ?? "";
 
   async function submit() {
-    if (!f || busy) return;
+    if (!request || busy) return;
     setBusy(true);
     try {
-      setSent(await requestsApi.send(slug, f));
+      setSent(await requestsApi.send(slug, request));
       setView("enviado");
     } catch (e) {
       toast(friendly(e), "error");
@@ -151,16 +184,16 @@ export function TutorReservas() {
             options={options}
             f={f}
             set={set}
-            quote={quote}
+            quote={shownQuote}
             shopName={shopName}
             onNext={() => setView("revisar")}
           />
         )}
-        {view === "revisar" && options && f && quote && (
+        {view === "revisar" && options && request && shownQuote && (
           <Revisar
             options={options}
-            f={f}
-            quote={quote}
+            f={request}
+            quote={shownQuote}
             tutor={me?.client.name ?? ""}
             busy={busy}
             onBack={() => setView("orcamento")}
@@ -220,7 +253,8 @@ function Orcamento({
   const tier = options.transport.find((t) => t.productId === f.transportId) ?? options.transport[0] ?? null;
   const [extraDay, setExtraDay] = useState("");
   const minDay = today();
-  const noVanToday = (d: string) => options.noVanDays.includes(d);
+  const off = vanOff(f, options.noVanDays);
+  const offDays = [...new Set([...off.ida, ...off.volta])].sort();
 
   const toggleTransport = (leg: "ida" | "volta", on: boolean) =>
     set({
@@ -287,12 +321,12 @@ function Orcamento({
                     type="date"
                     min={minDay}
                     value={f.startDay}
-                    onChange={(e) =>
-                      set({
-                        startDay: e.target.value,
-                        endDay: f.endDay && f.endDay > e.target.value ? f.endDay : addDays(e.target.value, 1),
-                      })
-                    }
+                    onChange={(e) => {
+                      const start = e.target.value;
+                      // A saída só acompanha quando a entrada já é uma data que vale.
+                      const move = isDay(start) && start >= minDay && !(f.endDay && f.endDay > start);
+                      set({ startDay: start, ...(move ? { endDay: addDays(start, 1) } : {}) });
+                    }}
                   />
                 </label>
                 <label className="field">
@@ -300,7 +334,7 @@ function Orcamento({
                   <input
                     className="input"
                     type="date"
-                    min={addDays(f.startDay, 1)}
+                    min={addDays(f.startDay, 1) || minDay}
                     value={f.endDay ?? ""}
                     onChange={(e) => set({ endDay: e.target.value })}
                   />
@@ -323,9 +357,9 @@ function Orcamento({
                     }
                   />
                 </label>
-                {days.length > 1 && (
+                {days.filter(isDay).length > 1 && (
                   <div className="cr-chips">
-                    {days.map((d) => (
+                    {days.filter(isDay).map((d) => (
                       <span key={d} className="cr-chip on">
                         {wd(d)}{" "}
                         {d !== f.startDay && (
@@ -354,9 +388,9 @@ function Orcamento({
                   <button
                     type="button"
                     className="btn ghost"
-                    disabled={!extraDay || days.includes(extraDay)}
+                    disabled={!isDay(extraDay) || extraDay < minDay || days.includes(extraDay)}
                     onClick={() => {
-                      set({ days: [...new Set([f.startDay, ...days, extraDay])].sort() });
+                      set({ days: [...new Set([f.startDay, ...days, extraDay])].filter(isDay).sort() });
                       setExtraDay("");
                     }}
                   >
@@ -370,7 +404,7 @@ function Orcamento({
                 ? quote?.nights
                   ? `${quote.nights} ${quote.nights === 1 ? "noite" : "noites"} de hotel`
                   : "Escolha entrada e saída"
-                : `${Math.max(1, days.length)} dia(s) de creche`}
+                : `${Math.max(1, days.filter(isDay).length)} dia(s) de creche`}
             </small>
           </section>
 
@@ -412,35 +446,36 @@ function Orcamento({
             )}
             {options.transport.length > 0 && (
               <>
-                <label className={`tq-svc${f.ida ? " on" : ""}`}>
-                  <input
-                    type="checkbox"
-                    checked={f.ida}
-                    disabled={noVanToday(f.startDay) && !f.ida}
-                    onChange={(e) => toggleTransport("ida", e.target.checked)}
-                  />
-                  <span>
-                    <strong>Transporte, ida · {wd(f.startDay)}</strong>
-                    <small>{noVanToday(f.startDay) ? "Sem van neste dia" : "Busca em casa"}</small>
-                  </span>
-                  <b>{tier ? brl(tier.price) : ""}</b>
-                </label>
-                <label className={`tq-svc${f.volta ? " on" : ""}`}>
-                  <input
-                    type="checkbox"
-                    checked={f.volta}
-                    disabled={(hotel ? !!f.endDay && noVanToday(f.endDay) : noVanToday(f.startDay)) && !f.volta}
-                    onChange={(e) => toggleTransport("volta", e.target.checked)}
-                  />
-                  <span>
-                    <strong>Transporte, volta · {wd(hotel ? (f.endDay ?? f.startDay) : f.startDay)}</strong>
-                    <small>
-                      {noVanToday(hotel ? (f.endDay ?? f.startDay) : f.startDay) ? "Sem van neste dia" : "Entrega em casa"}
-                    </small>
-                  </span>
-                  <b>{tier ? brl(tier.price) : ""}</b>
-                </label>
-                {options.transport.length > 1 && (f.ida || f.volta) && (
+                {!off.ida.length && (
+                  <label className={`tq-svc${f.ida ? " on" : ""}`}>
+                    <input type="checkbox" checked={f.ida} onChange={(e) => toggleTransport("ida", e.target.checked)} />
+                    <span>
+                      <strong>Transporte, ida · {wd(f.startDay)}</strong>
+                      <small>Busca em casa</small>
+                    </span>
+                    <b>{tier ? brl(tier.price) : ""}</b>
+                  </label>
+                )}
+                {!off.volta.length && (
+                  <label className={`tq-svc${f.volta ? " on" : ""}`}>
+                    <input
+                      type="checkbox"
+                      checked={f.volta}
+                      onChange={(e) => toggleTransport("volta", e.target.checked)}
+                    />
+                    <span>
+                      <strong>Transporte, volta · {wd(hotel ? (f.endDay ?? f.startDay) : f.startDay)}</strong>
+                      <small>Entrega em casa</small>
+                    </span>
+                    <b>{tier ? brl(tier.price) : ""}</b>
+                  </label>
+                )}
+                {offDays.length > 0 && (
+                  <p className="cr-sub" role="status">
+                    Sem van em {offDays.map(wd).join(", ")}.
+                  </p>
+                )}
+                {options.transport.length > 1 && ((f.ida && !off.ida.length) || (f.volta && !off.volta.length)) && (
                   <label className="field">
                     <span>Faixa de distância</span>
                     <select

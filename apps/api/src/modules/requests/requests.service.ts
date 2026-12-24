@@ -197,6 +197,11 @@ export class RequestsService {
     const today = localDay(this.clock.now(), this.tz);
     const horizon = Array.from({ length: 401 }, (_, i) => addDays(today, i));
     const vanRuns = await this.rules.vanDays(shopId, today, horizon[horizon.length - 1]!);
+    // Van zerada na exceção da data: o tutor não vê transporte, com ou sem a regra dos dias da semana.
+    const vanClosed = await this.prisma.capacityException.findMany({
+      where: { shopId, transportSeats: 0, day: { gte: new Date(`${today}T00:00:00Z`) } },
+      select: { day: true },
+    });
     return {
       shopName: shop.name,
       pets: client.pets,
@@ -207,7 +212,13 @@ export class RequestsService {
       transport: cat.transport.map((p) => cat.offer(p, 'Por trecho')),
       prices,
       closedDays: covered('sem_creche'),
-      noVanDays: [...new Set([...covered('sem_transporte'), ...horizon.filter((d) => !vanRuns(d))])],
+      noVanDays: [
+        ...new Set([
+          ...covered('sem_transporte'),
+          ...horizon.filter((d) => !vanRuns(d)),
+          ...vanClosed.map((e) => e.day.toISOString().slice(0, 10)),
+        ]),
+      ],
       customerSince: client.createdAt.getUTCFullYear(),
     };
   }
