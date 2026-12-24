@@ -4,6 +4,7 @@ import type { Appointment, AppointmentStatus, ConfirmationAccess, Employee } fro
 import { FINAL_STATUSES, LABELS, NEXT_STATUS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
 import { Icon, type IconName } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Overlay } from "@/components/Overlay";
@@ -11,6 +12,7 @@ import { hasCreche } from "@/lib/theme";
 import { accountApi, agendaApi } from "@/lib/api";
 import { hhmm, localIso, minuteOfDay, minutesOf, toDay } from "@/lib/dates";
 import { brl, phone } from "@/lib/format";
+import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 
@@ -50,6 +52,10 @@ export function AppointmentDetail({
     if (asksConfirmation) accountApi.confirmation().then(setAccess, () => setAccess(null));
   }, [asksConfirmation]);
   const blocked = asksConfirmation && access?.canConfirm === false ? access : null;
+  // PET-76: remarcar para outro dia conta na semana de destino, sem contar este atendimento.
+  const newDay =
+    moving && a?.service.occupiesSlot && a.service.serviceLine === "creche" && draft.day !== toDay(new Date(a.startsAt));
+  const offer = usePlanOffer(newDay ? a.pet.id : null, draft.day, a?.id);
 
   async function setStatus(status: AppointmentStatus) {
     if (!a) return;
@@ -76,10 +82,15 @@ export function AppointmentDetail({
     setError("");
     try {
       onChanged(
-        await agendaApi.update(a.id, { startsAt: localIso(draft.day, minutesOf(draft.time)), employeeId: draft.employeeId || null }),
+        await agendaApi.update(a.id, {
+          startsAt: localIso(draft.day, minutesOf(draft.time)),
+          employeeId: draft.employeeId || null,
+          ...(offer.single ? { single: true } : {}),
+        }),
       );
       setMoving(false);
     } catch (e) {
+      if (e instanceof ApiError && e.code === "WEEKLY_LIMIT") offer.reload();
       setError(friendly(e));
     } finally {
       setBusy(false);
@@ -135,9 +146,10 @@ export function AppointmentDetail({
                   {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
                 </select>
               </label>
+              <PlanOffer offer={offer} />
               <div className="full form-actions">
                 <button className="btn quiet" onClick={() => setMoving(false)}>Voltar</button>
-                <button className="btn" disabled={busy} onClick={saveMove}>Salvar novo horário</button>
+                <button className="btn" disabled={busy || (offer.over && !offer.single)} onClick={saveMove}>Salvar novo horário</button>
               </div>
             </div>
           )}

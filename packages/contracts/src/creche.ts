@@ -459,6 +459,8 @@ export const reservePetQuerySchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .optional(),
+  /** Remarcação: o atendimento que está sendo movido não conta. */
+  appointmentId: z.uuid().optional(),
 });
 
 /** Reservar a partir da lista de espera: aceita a diária avulsa acima do limite do mensal. */

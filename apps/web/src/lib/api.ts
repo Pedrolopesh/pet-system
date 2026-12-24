@@ -278,8 +278,10 @@ export const crecheApi = {
     request<RequestView>(`/creche/pedidos/${id}/recusar`, json("POST", { reason })),
   vagas: (from?: string) => request<VagasWeek>(`/creche/vagas${from ? `?from=${from}` : ""}`),
   vagasDay: (day: string) => request<VagasDayDetail>(`/creche/vagas/dia/${day}`),
-  vagasPet: (petId: string, day?: string) =>
-    request<ReservePet>(`/creche/vagas/pet/${petId}${day ? `?day=${day}` : ""}`),
+  vagasPet: (petId: string, day?: string, appointmentId?: string) =>
+    request<ReservePet>(
+      `/creche/vagas/pet/${petId}${day ? `?day=${day}${appointmentId ? `&appointmentId=${appointmentId}` : ""}` : ""}`,
+    ),
   reserve: (body: ReserveInput) => request<ReserveResult>("/creche/vagas/reservar", json("POST", body)),
   release: (body: ReleaseInput) => request<ReleaseResult>("/creche/vagas/liberar", json("POST", body)),
   addWait: (body: WaitInput) => request<WaitEntry[]>("/creche/vagas/espera", json("POST", body)),

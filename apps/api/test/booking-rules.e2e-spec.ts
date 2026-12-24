@@ -131,6 +131,76 @@ describe('mensal de 3 dias', () => {
   });
 });
 
+describe('mensal pela agenda', () => {
+  const at = (day: string) => `${day}T11:00:00.000Z`;
+
+  const setup = async (name: string) => {
+    const petId = await petWithPlan(name);
+    const { clientId } = await ctx.prisma.pet.findUniqueOrThrow({
+      where: { id: petId },
+      select: { clientId: true },
+    });
+    const { id: serviceId } = await ctx.prisma.product.findFirstOrThrow({
+      where: { shopId: owner.shop.id, name: 'Diária avulsa' },
+      select: { id: true },
+    });
+    const book = (day: string, extra: Record<string, unknown> = {}) =>
+      post(owner, '/appointments', {
+        clientId,
+        petId,
+        serviceId,
+        startsAt: at(day),
+        ...extra,
+      });
+    return { petId, book };
+  };
+
+  it('o 4º dia por POST /appointments só entra com a diária avulsa aceita', async () => {
+    const { petId, book } = await setup('Nina');
+    for (const day of ['2026-11-16', '2026-11-17', '2026-11-18']) await book(day).expect(201);
+
+    const refused = await book('2026-11-19').expect(409);
+    expect(refused.body.code).toBe('WEEKLY_LIMIT');
+    expect(await ctx.prisma.appointment.count({ where: { petId } })).toBe(3);
+
+    const accepted = await book('2026-11-19', { single: true }).expect(201);
+    const saved = await ctx.prisma.appointment.findUniqueOrThrow({
+      where: { id: accepted.body.id as string },
+    });
+    expect(saved.planCoverage).toBe(false);
+  });
+
+  it('remarcar para uma semana cheia pede o aceite; dentro da própria semana não', async () => {
+    const { petId, book } = await setup('Bob');
+    for (const day of ['2026-11-16', '2026-11-17', '2026-11-18']) await book(day).expect(201);
+    const next = (await book('2026-11-23').expect(201)).body.id as string;
+    const move = (id: string, day: string, extra: Record<string, unknown> = {}) =>
+      ctx
+        .http()
+        .patch(`/v1/appointments/${id}`)
+        .set(...bearer(owner))
+        .send({ startsAt: at(day), ...extra });
+
+    const refused = await move(next, '2026-11-19').expect(409);
+    expect(refused.body.code).toBe('WEEKLY_LIMIT');
+    await move(next, '2026-11-19', { single: true }).expect(200);
+
+    const covered = await ctx.prisma.appointment.findFirstOrThrow({
+      where: { petId, planCoverage: true },
+      orderBy: { startsAt: 'asc' },
+    });
+    await move(covered.id, '2026-11-20').expect(200);
+    const info = (
+      await ctx
+        .http()
+        .get(`/v1/creche/vagas/pet/${petId}?day=2026-11-20&appointmentId=${covered.id}`)
+        .set(...bearer(owner))
+        .expect(200)
+    ).body as ReservePet;
+    expect(info.plan).toEqual({ used: 2, limit: 3, dayIncluded: false });
+  });
+});
+
 describe('quem confirma', () => {
   it('atendente sem permissão vê quem chamar e recebe 403', async () => {
     const petId = await newPet('Luna');

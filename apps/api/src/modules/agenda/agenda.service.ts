@@ -14,7 +14,7 @@ import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
 import { notFound } from '../../common/not-found.js';
-import { startOfLocalDay } from '../../common/time.js';
+import { localDay, startOfLocalDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -112,7 +112,8 @@ export class AgendaService {
 
   async create(
     shopId: string,
-    input: z.infer<typeof appointmentInputSchema>,
+    // `single` é da rota: aqui quem decide é `actor.askSingle` (chamadas internas não perguntam).
+    input: Omit<z.infer<typeof appointmentInputSchema>, 'single'>,
     actor: Actor,
   ): Promise<Appointment> {
     if (input.confirmOverCapacity && !actor.allow) throw cannotOverbook();
@@ -222,11 +223,13 @@ export class AgendaService {
         ignoreId: id,
       });
       const stamp = overCapacityStamp(conflicts, actor.allow ? actor.id : null, new Date());
-      // Remarcado para outro horário: o dia conta de novo na semana de destino.
+      // Remarcado para outro dia: conta de novo na semana de destino. Só trocar a hora não muda.
+      const tz = this.env.SHOP_TIMEZONE;
       const coverage =
-        startsAt.getTime() !== current.startsAt.getTime() && isDaycareSlot(service)
+        localDay(startsAt, tz) !== localDay(current.startsAt, tz) && isDaycareSlot(service)
           ? { planCoverage: await this.packages.coverDay(tx, shopId, current.petId, startsAt, id) }
           : {};
+      if (coverage.planCoverage === false && actor.askSingle) throw weeklyLimitError();
       return tx.appointment.update({
         where: { id },
         data: {

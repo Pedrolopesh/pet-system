@@ -3,10 +3,12 @@
 import type { Appointment, Client, Employee, Product } from "@petsystem/contracts";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
+import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
 import { Modal } from "@/components/Modal";
 import { agendaApi } from "@/lib/api";
 import { hhmm, localIso, minutesOf } from "@/lib/dates";
 import { brl } from "@/lib/format";
+import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
 
 export type Draft = { day: string; minute: number; employeeId: string | null };
@@ -79,6 +81,8 @@ function Form({
 
   const client = clients.find((c) => c.id === clientId);
   const service = services.find((s) => s.id === serviceId);
+  const usesPlan = !!service?.occupiesSlot && service.serviceLine === "creche";
+  const offer = usePlanOffer(usesPlan ? petId || null : null, day);
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return clients.slice(0, 6);
@@ -107,9 +111,11 @@ function Form({
         employeeId: employeeId || null,
         startsAt: localIso(day, minutesOf(time)),
         notes,
+        ...(offer.single ? { single: true } : {}),
       });
       onSaved(created);
     } catch (err) {
+      if (err instanceof ApiError && err.code === "WEEKLY_LIMIT") offer.reload();
       setError(friendly(err));
       setBusy(false);
     }
@@ -176,12 +182,13 @@ function Form({
         <label className="field"><span>Dia</span><input className="input" type="date" required value={day} onChange={(e) => setDay(e.target.value)} /></label>
         <label className="field"><span>Horário</span><input className="input" type="time" required step={300} min={opensAt} max={closesAt} value={time} onChange={(e) => setTime(e.target.value)} /></label>
       </div>
+      <PlanOffer offer={offer} />
       <label className="field full"><span>Observações</span>
         <textarea className="input" rows={2} maxLength={500} placeholder="Ex.: tosa bebê, alergia a frango" value={notes} onChange={(e) => setNotes(e.target.value)} />
       </label>
       {error && <p className="error full" role="alert">{error}</p>}
       <div className="full form-actions">
-        <button className="btn" disabled={busy}>{busy ? "Agendando..." : "Agendar"}</button>
+        <button className="btn" disabled={busy || (offer.over && !offer.single)}>{busy ? "Agendando..." : "Agendar"}</button>
       </div>
     </form>
   );

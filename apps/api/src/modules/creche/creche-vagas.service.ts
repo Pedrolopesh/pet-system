@@ -227,7 +227,12 @@ export class CrecheVagasService {
     }));
   }
 
-  async petInfo(shopId: string, petId: string, day?: string): Promise<ReservePet> {
+  async petInfo(
+    shopId: string,
+    petId: string,
+    day?: string,
+    ignoreId?: string,
+  ): Promise<ReservePet> {
     const pet = await this.prisma.pet.findFirst({
       where: { id: petId, client: { shopId } },
       select: { id: true, name: true, breed: true, client: { select: { name: true } } },
@@ -240,7 +245,13 @@ export class CrecheVagasService {
       tutorName: pet.client.name,
       packageLabel: await this.day.packageLabel(shopId, pet.id),
       plan: day
-        ? await this.packages.dayPlan(this.prisma, shopId, pet.id, this.startsAt(day, '08:00'))
+        ? await this.packages.dayPlan(
+            this.prisma,
+            shopId,
+            pet.id,
+            this.startsAt(day, '08:00'),
+            ignoreId,
+          )
         : null,
     };
   }

@@ -57,7 +57,8 @@ export class AgendaController {
     @Body(new ZodValidationPipe(appointmentInputSchema))
     body: z.infer<typeof appointmentInputSchema>,
   ): Promise<Appointment> {
-    return this.agenda.create(p.shopId, body, actor(p));
+    // Pela agenda, dia acima do mensal só entra com a diária avulsa aceita (PET-76).
+    return this.agenda.create(p.shopId, body, { ...actor(p), askSingle: !body.single });
   }
 
   @Patch(':id')
@@ -67,7 +68,7 @@ export class AgendaController {
     @Body(new ZodValidationPipe(appointmentUpdateSchema))
     body: z.infer<typeof appointmentUpdateSchema>,
   ): Promise<Appointment> {
-    return this.agenda.update(p.shopId, id, body, actor(p));
+    return this.agenda.update(p.shopId, id, body, { ...actor(p), askSingle: !body.single });
   }
 
   @Post(':id/status')
