@@ -322,5 +322,8 @@ div.tq-svc { grid-template-columns: 1fr auto; }
 .auth.creche .logo svg rect { fill: var(--brand); }
 .auth.creche .logo svg g { fill: var(--on-brand); }
 /* PET-76: dias da van e pedido fora do prazo */
-.rules-days .chip { min-height: 40px; min-width: 52px; }
+.rules-days.chips { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding: 0; }
+.rules-days .chip { min-width: 52px; }
 .cr-card.overdue { border-color: var(--danger); border-width: 2px; }
+.tq-checks .cr-pill { white-space: normal; }
+.cr-card > .cr-pill.danger { justify-self: start; }
