@@ -44,8 +44,7 @@ const week = (canOverbook: boolean): VagasWeek => ({
   from: DAY,
   today: DAY,
   limit: 1,
-  canOverbook,
-  days: [{ day: DAY, situation: "lotada", used: 1, limit: 1, waiting: 0, isToday: true, note: "" }],
+  days: [{ day: DAY, situation: "lotada", used: 1, limit: 1, waiting: 0, isToday: true, note: "", canOverbook }],
 });
 const detail: VagasDayDetail = {
   day: DAY,
@@ -104,7 +103,7 @@ describe("PET-116 encaixe na Agenda de vagas", () => {
     );
   });
 
-  it("desligado ou sem permissão: só a lista de espera", async () => {
+  it("desligado, sem permissão ou no teto: só a lista de espera", async () => {
     await openReserve(false);
     expect(screen.queryByRole("button", { name: "Confirmar encaixe" })).toBeNull();
   });

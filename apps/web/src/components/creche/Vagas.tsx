@@ -191,7 +191,7 @@ export function VagasCreche() {
                       {firstWaiting
                         ? `Ao liberar uma vaga, você pode avisar a primeira da espera (${firstWaiting.petName}, da ${firstWaiting.tutorName}).`
                         : "Ao liberar uma vaga, ela volta para quem pedir. Ponha na lista de espera quem quiser entrar."}
-                      {week.canOverbook ? " Para encaixar acima do limite, use Reservar vaga." : ""}
+                      {current.canOverbook ?" Para encaixar acima do limite, use Reservar vaga." : ""}
                     </p>
                   </div>
                 </div>
@@ -277,7 +277,7 @@ export function VagasCreche() {
       <WaitDrawer
         open={waitOpen}
         day={day}
-        overbook={!!week?.canOverbook && current?.situation === "lotada"}
+        overbook={!!current?.canOverbook && current.situation === "lotada"}
         entries={shownDetail?.waiting ?? []}
         summary={
           current
@@ -356,7 +356,7 @@ function ReserveDrawer({
 
   const info = days.find((d) => d.day === dayChoice) ?? null;
   const full = info?.situation === "lotada";
-  const canOverbook = !!week?.canOverbook;
+  const canOverbook = !!info?.canOverbook;
   const closed = info?.situation === "fechada" || info?.situation === "so_hotel";
   const pet = pick && petInfo?.petId === pick ? petInfo : null;
   const plan = pet && planDay === dayChoice ? (pet.plan ?? null) : null;

@@ -65,7 +65,13 @@ const cannotOverbook = (): AppError =>
  * `askSingle`: a tela mostrou o contador do mensal, então dia acima do limite só entra se a
  * diária avulsa foi aceita (PET-76).
  */
-export type Actor = { id: string; allow: boolean; askSingle?: boolean };
+export type Actor = {
+  id: string;
+  allow: boolean;
+  askSingle?: boolean;
+  /** Teto do encaixe em % do limite do dia; sem ele o encaixe confirmado não tem teto. */
+  ceilingPercent?: number | undefined;
+};
 
 /** Só a diária ou o turno de creche gasta o mensal. */
 const isDaycareSlot = (s: { occupiesSlot: boolean; serviceLine: string }): boolean =>
@@ -147,6 +153,7 @@ export class AgendaService {
       const conflicts = await this.capacity.reserve(tx, shopId, booking, {
         allow: actor.allow,
         confirmed: input.confirmOverCapacity,
+        ...(actor.ceilingPercent === undefined ? {} : { ceilingPercent: actor.ceilingPercent }),
       });
       // Depois da trava de vagas, a mesma ordem da entrada na creche (dia, depois pet).
       const planCoverage = isDaycareSlot(service)

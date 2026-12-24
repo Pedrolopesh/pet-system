@@ -4,6 +4,7 @@ import {
   type DaySituation,
   ERROR_CODES,
   needsSingle,
+  overbookVerdict,
   type ReleaseResult,
   type releaseSchema,
   type ReservePet,
@@ -112,9 +113,14 @@ export class CrecheVagasService {
     return limit !== null && used >= limit ? 'lotada' : 'aberta';
   }
 
-  /** Papel e regra da creche: os dois precisam deixar para encaixar por esta tela. */
-  private async canOverbook(shopId: string, actor: Actor): Promise<boolean> {
-    return actor.allow && (await this.rules.get(shopId)).overbookOnVagas;
+  /**
+   * Quem encaixa por esta tela: papel e regra da creche precisam deixar, e o teto vai junto para
+   * ser conferido na transação. Sem permissão ou com a opção desligada, ninguém.
+   */
+  private async overbooker(shopId: string, actor: Actor): Promise<Actor> {
+    if (!actor.allow) return NO_ACTOR;
+    const rules = await this.rules.get(shopId);
+    return rules.overbookOnVagas ? { ...actor, ceilingPercent: rules.overbookPercent } : NO_ACTOR;
   }
 
   /** Semana (7 dias) a partir de `from`; sem `from`, a semana de hoje começando na segunda. */
@@ -137,6 +143,7 @@ export class CrecheVagasService {
       }),
     ]);
     const waiting = new Map(waits.map((w) => [w.day, w._count._all]));
+    const { ceilingPercent } = await this.overbooker(shopId, actor);
     const days: VagasDay[] = occupancy.map((o) => {
       const closedItem = items.find((i) => i.kind === 'sem_creche' && covers(i, o.day));
       return {
@@ -147,15 +154,13 @@ export class CrecheVagasService {
         waiting: waiting.get(o.day) ?? 0,
         isToday: o.day === today,
         note: closedItem?.description ?? '',
+        canOverbook:
+          ceilingPercent !== undefined &&
+          o.daycare.limit !== null &&
+          overbookVerdict(o.daycare.used + 1, o.daycare.limit, ceilingPercent) !== 'barrado',
       };
     });
-    return {
-      from: start,
-      today,
-      limit: occupancy[0]?.daycare.limit ?? null,
-      days,
-      canOverbook: await this.canOverbook(shopId, actor),
-    };
+    return { from: start, today, limit: occupancy[0]?.daycare.limit ?? null, days };
   }
 
   /** Reservas do dia (creche) e a lista de espera. */
@@ -335,6 +340,7 @@ export class CrecheVagasService {
       return null;
     } catch (e) {
       if (e instanceof AppError && e.code === ERROR_CODES.WEEKLY_LIMIT) throw e;
+      if (e instanceof AppError && e.details?.ceilingReached) throw e;
       if (e instanceof AppError && e.getStatus() === 409) return 'O dia está lotado.';
       throw e;
     }
@@ -361,9 +367,9 @@ export class CrecheVagasService {
           ERROR_CODES.FORBIDDEN,
           'Só o dono e o gerente podem encaixar acima do limite.',
         );
-      if (!(await this.canOverbook(shopId, actor)))
+      overbook = await this.overbooker(shopId, actor);
+      if (!overbook.allow)
         throw bad('O encaixe pela Agenda de vagas está desligado nas Regras da creche.', 409);
-      overbook = actor;
     }
     const service = await this.daycareService(shopId);
     const closed = await this.closedFn(shopId);
@@ -393,6 +399,23 @@ export class CrecheVagasService {
       this.startsAt(body.day, body.time),
     );
     if (plan && needsSingle(plan) && !body.single) throw weeklyLimitError();
+    // O encaixe vale só para o dia confirmado e vem antes da reserva fixa: se o teto barrar, nada
+    // fica gravado. As outras semanas seguem o limite.
+    if (overbook.allow) {
+      const why = await this.reserveOne(
+        shopId,
+        pet,
+        service.id,
+        service.durationMinutes,
+        body.day,
+        body.time,
+        null,
+        closed,
+        false,
+        overbook,
+      );
+      if (why) throw bad(why);
+    }
     const fixed = await this.prisma.fixedReservation.create({
       data: {
         shopId,
@@ -404,25 +427,21 @@ export class CrecheVagasService {
         startsOn: body.day,
       },
     });
-    // O encaixe vale só para o dia confirmado; as outras semanas seguem o limite.
-    const forced: string[] = [];
     if (overbook.allow) {
-      const why = await this.reserveOne(
-        shopId,
-        pet,
-        service.id,
-        service.durationMinutes,
-        body.day,
-        body.time,
-        fixed.id,
-        closed,
-        false,
-        overbook,
-      );
-      if (!why) forced.push(body.day);
+      const from = startOfLocalDay(new Date(`${body.day}T12:00:00Z`), this.tz);
+      await this.prisma.appointment.updateMany({
+        where: {
+          shopId,
+          petId: pet.id,
+          startsAt: { gte: from, lt: new Date(from.getTime() + DAY_MS) },
+          status: { notIn: ['cancelado', 'faltou'] },
+          service: { occupiesSlot: true, serviceLine: 'creche' },
+        },
+        data: { fixedReservationId: fixed.id },
+      });
     }
     const result = await this.materialize(shopId, fixed.id, today, closed);
-    result.reserved.unshift(...forced);
+    if (overbook.allow) result.reserved.unshift(body.day);
     if (!result.reserved.length)
       throw bad(result.skipped[0]?.reason ?? 'Não foi possível reservar.', 409);
     await this.markWaitReserved(shopId, pet.id, body.day);

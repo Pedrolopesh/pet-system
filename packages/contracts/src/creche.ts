@@ -211,6 +211,8 @@ export type VagasDay = {
   isToday: boolean;
   /** Motivo do dia fechado (calendário), quando houver. */
   note: string;
+  /** Quem está logado ainda pode encaixar neste dia: papel, regra da creche e teto de encaixe. */
+  canOverbook: boolean;
 };
 
 export type VagasWeek = {
@@ -218,8 +220,6 @@ export type VagasWeek = {
   today: string;
   limit: number | null;
   days: VagasDay[];
-  /** Quem está logado pode encaixar em dia lotado por esta tela (papel e regra da creche). */
-  canOverbook: boolean;
 };
 
 export type VagaRow = {

@@ -329,8 +329,9 @@ describe('PET-116 encaixe pela Agenda de vagas', () => {
     await reserve(await newPet('Primeiro'), day).expect(201);
     const petId = await newPet('Segundo');
 
-    expect((await week(owner)).canOverbook).toBe(true);
-    expect((await week(attendant)).canOverbook).toBe(false);
+    const open = async (s: AuthResponse) => (await week(s)).days[0]!.canOverbook;
+    expect(await open(owner)).toBe(true);
+    expect(await open(attendant)).toBe(false);
     await reserve(petId, day).expect(409);
     await post(attendant, '/creche/vagas/reservar', {
       petId,
@@ -341,12 +342,33 @@ describe('PET-116 encaixe pela Agenda de vagas', () => {
     const saved = await ctx.prisma.appointment.findFirstOrThrow({ where: { petId } });
     expect(saved.overCapacity).toBe(true);
 
-    await patch('/account/rules', { overbookOnVagas: false }).expect(200);
+    // Limite 1 a 110%: o teto é 2, então o 3º não entra nem confirmando.
     const third = await newPet('Terceiro');
-    expect((await week(owner)).canOverbook).toBe(false);
+    expect(await open(owner)).toBe(false);
+    const barred = await reserve(third, day, { confirmOverCapacity: true }).expect(409);
+    expect(barred.body.message).toContain('teto de encaixe');
+    // Toda semana: barrado no dia confirmado, não sobra reserva fixa.
+    await reserve(third, day, { repeat: 'semana', confirmOverCapacity: true }).expect(409);
+    expect(await ctx.prisma.fixedReservation.count({ where: { petId: third } })).toBe(0);
+    expect(await ctx.prisma.appointment.count({ where: { petId: third } })).toBe(0);
+
+    await patch('/account/rules', { overbookOnVagas: false }).expect(200);
+    expect(await open(owner)).toBe(false);
     await reserve(third, day, { confirmOverCapacity: true }).expect(409);
     await reserve(third, day, { waitlist: true }).expect(201);
     expect(await ctx.prisma.appointment.count({ where: { petId: third } })).toBe(0);
+  });
+
+  it('com 100% não há encaixe', async () => {
+    const full = '2026-12-09';
+    await patch('/account/rules', { overbookOnVagas: true, overbookPercent: 100 }).expect(200);
+    await post(owner, '/capacity/exceptions', { day: full, daycareCapacity: 1 }).expect(201);
+    await reserve(await newPet('Cheio'), full).expect(201);
+    const petId = await newPet('Barrado');
+
+    await reserve(petId, full, { confirmOverCapacity: true }).expect(409);
+    expect(await ctx.prisma.appointment.count({ where: { petId } })).toBe(0);
+    await patch('/account/rules', { overbookPercent: 110 }).expect(200);
   });
 });
 

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AppError } from '../../common/app-error.js';
 import {
   assertCapacity,
+  assertCeiling,
   type Booking,
   bookingDays,
   bookingLockDays,
@@ -155,6 +156,22 @@ describe('recusa e encaixe', () => {
       expect((error as AppError).code).toBe('TRANSPORT_FULL');
       expect((error as AppError).message).toContain('7/6');
     }
+  });
+
+  it('PET-116: o teto de 110% deixa o encaixe até o arredondado para cima e barra o seguinte', () => {
+    const day = (used: number, limit: number) => [
+      { kind: 'creche' as const, day: '2026-11-11', used, limit, label: `${used}/${limit}` },
+    ];
+    expect(() => assertCeiling(day(22, 20), 110)).not.toThrow();
+    expect(() => assertCeiling(day(23, 20), 110)).toThrow('máximo de 22');
+    expect(() => assertCeiling(day(2, 1), 110)).not.toThrow();
+    expect(() => assertCeiling(day(3, 1), 110)).toThrow('máximo de 2');
+    expect(() => assertCeiling(day(2, 1), 100)).toThrow('máximo de 1');
+  });
+
+  it('PET-116: a van não tem percentual de encaixe', () => {
+    const van = [{ kind: 'transporte' as const, day: '2026-11-11', used: 9, limit: 6, label: '9/6' }];
+    expect(() => assertCeiling(van, 100)).not.toThrow();
   });
 
   it('a marca de encaixe guarda quem e quando', () => {
