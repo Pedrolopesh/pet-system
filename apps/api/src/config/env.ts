@@ -21,6 +21,8 @@ const envSchema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
   /** Origens web permitidas (CORS), separadas por vírgula. Vazio = CORS desligado. */
   CORS_ORIGINS: z.string().default(''),
+  /** Endereço do web usado nos links dos e-mails. Vazio = a primeira origem de CORS_ORIGINS. */
+  WEB_URL: z.preprocess(emptyToUndefined, z.url().optional()),
   /** Ligue atrás de um proxy reverso para o rate limit ver o IP real. */
   TRUST_PROXY: bool('false'),
   /** Requisições por minuto por IP: geral e nas rotas de autenticação. */

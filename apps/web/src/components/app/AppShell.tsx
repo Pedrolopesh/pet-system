@@ -8,7 +8,7 @@ import { Logo } from "@/components/Logo";
 import { Overlay } from "@/components/Overlay";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
-import { menuFor, NAV, type NavItem } from "@/lib/menu";
+import { menuFor, menuPath, NAV, type NavItem } from "@/lib/menu";
 import { CTD_THEME } from "@/lib/theme";
 import { useSession } from "@/lib/session";
 
@@ -63,6 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   useBrandTheme(me?.shop.brandColor, me?.shop.businessTypes);
 
   const menu = menuFor(me?.shop.businessTypes ?? [], can);
+  const current = menuPath(menu.creche, path);
   /** PET-65: a rota de relatórios marca a casca para os alvos de clique medirem 40 px. */
   const onReports = path.startsWith("/app/relatorios");
   /** PET-82: a rota de configurações marca a casca para os alvos medirem 40 px em 1440 e 1024 px. */
@@ -70,7 +71,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   /** Título do grupo que contém a tela em uso; null quando a tela está no topo do menu. */
   const pathGroup =
     me
-      ? menu.groups.find((g) => g.items.some((i) => i.href === path))?.title ?? null
+      ? menu.groups.find((g) => g.items.some((i) => i.href === current))?.title ?? null
       : null;
 
   /** Grupo aberto do menu da creche: um por vez, com o da área atual (PET-55, critério 7). */
@@ -117,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       : null;
 
   const link = (item: NavItem) => (
-    <Link key={item.href} href={item.href} onClick={() => { setOpen(false); setOverlayOpen(false); }} className={`item${path === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>
+    <Link key={item.href} href={item.href} onClick={() => { setOpen(false); setOverlayOpen(false); }} className={`item${current === item.href ||(item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}${item.href === "/app/vender/" ? " cta" : ""}`}>
       <Icon name={item.icon} size={20} />
       <span>{item.label}</span>
     </Link>
@@ -208,7 +209,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link className="btn sm ghost hide-sm" href="/app/agenda/?novo=1"><Icon name="calendar" size={16} /> Agendar</Link>
           )}
           {path !== "/app/vender/" && (
-            <Link className="btn sm" href="/app/vender/"><Icon name="plus" size={16} /> Venda</Link>
+            <Link className={`btn sm${menu.creche ? " ghost" : ""}`} href="/app/vender/"><Icon name="plus" size={16} /> Venda</Link>
           )}
         </header>
         <main className="content" key={path}>

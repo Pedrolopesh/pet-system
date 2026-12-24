@@ -4,6 +4,7 @@ import type { Report } from "@petsystem/contracts";
 import { LABELS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
+import { PageHeader } from "@/components/app/PageHeader";
 import { BarChart } from "@/components/BarChart";
 import { Icon } from "@/components/Icon";
 import { EmptyState, Skeletons, StatCard } from "@/components/ui";
@@ -99,6 +100,7 @@ export default function ReportsPage() {
 
   return (
     <div className="stack-page reports">
+      <PageHeader title="Relatórios" subtitle="Receita, serviços e pagamentos do período." />
       <div className="toolbar">
         <Link className="btn sm ghost" href="/app/relatorios/financeiro/">
           <Icon name="chart" size={16} /> Financeiro por serviço
@@ -115,7 +117,7 @@ export default function ReportsPage() {
           <Icon name="download" size={16} /> Exportar CSV
         </button>
       </div>
-      <div className="tabs" role="tablist" aria-label="Seções do relatório">
+      <div className="segmented report-tabs" role="tablist" aria-label="Seções do relatório">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
             {t.label}

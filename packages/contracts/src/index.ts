@@ -18,6 +18,7 @@ export * from './notifications.js';
 export * from './packages.js';
 export * from './people.js';
 export * from './portal.js';
+export * from './reminders.js';
 export * from './reports.js';
 export * from './requests.js';
 export * from './rules.js';

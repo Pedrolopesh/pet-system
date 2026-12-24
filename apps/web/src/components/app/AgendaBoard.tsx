@@ -18,7 +18,8 @@ const ROW = 30; // minutos por linha da grade
 const PX_MAX = 2; // pixels por minuto no desktop
 const NONE = "__none";
 const TOP = 14; // PET-94: espaço no topo da grade para o rótulo 08:00 não ficar atrás do cabeçalho fixo
-const STACK_H = 46; // PET-94: altura de cada cartão na lista empilhada de colunas com mais de dois
+const CARD_MIN = 44; // altura mínima do cartão (alvo de toque)
+const SLICE_MIN = 120; // largura mínima de cada fatia quando atendimentos coincidem
 
 export function AgendaBoard() {
   const { me } = useSession();
@@ -50,6 +51,10 @@ export function AgendaBoard() {
 
   const opens = minutesOf(me?.shop.opensAt ?? "08:00");
   const closes = minutesOf(me?.shop.closesAt ?? "19:00");
+  // A grade vai do primeiro ao último atendimento quando eles passam do horário de funcionamento.
+  const shownItems = (loaded?.items ?? []).filter((a) => a.status !== "cancelado");
+  const gridStart = Math.min(opens, ...shownItems.map((a) => Math.floor(minuteOfDay(a.startsAt) / 60) * 60));
+  const gridEnd = Math.max(closes, ...shownItems.map((a) => Math.ceil(minuteOfDay(a.endsAt) / 60) * 60));
   const from = view === "dia" ? day : weekStart(day);
 
   useEffect(() => {
@@ -71,12 +76,12 @@ export function AgendaBoard() {
       const avail = window.innerHeight - 240;
       // Revisão de experiência: linha de hora com no mínimo 40 px (ROW é 30 minutos); abaixo
       // disso a grade rola dentro do cartão em vez de comprimir os slots.
-      setPx(Math.max(4 / 3, Math.min(PX_MAX, avail / ((closes - opens) * 60))));
+      setPx(Math.max(4 / 3, Math.min(PX_MAX, avail / ((gridEnd - gridStart) * 60))));
     };
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, [closes, opens]);
+  }, [gridEnd, gridStart]);
 
   const key = `${view}-${from}-${tick}`;
   const items = loaded?.key === key ? loaded.items : null;
@@ -103,7 +108,22 @@ export function AgendaBoard() {
     return cols;
   }, [employees, visible]);
 
-  const rows = Array.from({ length: Math.ceil((closes - opens) / ROW) }, (_, i) => opens + i * ROW);
+  const rows = Array.from({ length: Math.ceil((gridEnd - gridStart) / ROW) }, (_, i) => gridStart + i * ROW);
+  /** Cada coluna com os cartões no horário deles; os que coincidem ficam lado a lado. */
+  const laidColumns = columns.map((c) => {
+    const mine = visible.filter((a) => (c.id === NONE ? !a.employee : a.employee?.id === c.id));
+    const minMinutes = CARD_MIN / px;
+    const laid = layoutOverlaps(
+      mine.map((a) => {
+        const start = minuteOfDay(a.startsAt);
+        // cartão curto ocupa a altura mínima: conta para não cobrir o seguinte
+        return { a, start, end: Math.max(minuteOfDay(a.endsAt), start + minMinutes) };
+      }),
+    );
+    return { ...c, laid, parallel: Math.max(1, ...laid.map((l) => l.cols)) };
+  });
+  // Coluna com muitos atendimentos ao mesmo tempo alarga (a grade rola) para o cartão seguir legível.
+  const template = `56px ${laidColumns.map((c) => `minmax(${Math.max(240, c.parallel * SLICE_MIN)}px, 1fr)`).join(" ")}`;
   const isToday = day === toDay(now);
   const nowMinute = now.getHours() * 60 + now.getMinutes();
 
@@ -147,58 +167,40 @@ export function AgendaBoard() {
       {view === "dia" ? (
         <>
           <div className="day-grid card" style={{ "--cols": columns.length, "--px": px } as CSSProperties}>
-            <div className="grid-head">
+            <div className="grid-head" style={{ gridTemplateColumns: template }}>
               <span />
               {columns.map((c) => (
                 <div key={c.id} className="col-head"><strong>{c.name}</strong><small>{c.role}</small></div>
               ))}
             </div>
-            <div className="grid-body" style={{ height: (closes - opens) * px + TOP }}>
+            <div className="grid-body" style={{ height: (gridEnd - gridStart) * px + TOP, gridTemplateColumns: template }}>
               <div className="hours">
-                {rows.map((m) => <span key={m} style={{ top: TOP + (m - opens) * px }}>{m % 60 === 0 ? hhmm(m) : ""}</span>)}
+                {rows.map((m) => <span key={m} style={{ top: TOP + (m - gridStart) * px }}>{m % 60 === 0 ? hhmm(m) : ""}</span>)}
               </div>
-              {columns.map((c) => {
-                const mine = visible.filter((a) => (c.id === NONE ? !a.employee : a.employee?.id === c.id));
-                // PET-94: mais de dois atendimentos na mesma coluna viram lista empilhada, em ordem
-                // de horário; um ou dois continuam lado a lado como no Google Agenda.
-                const stacked = mine.length > 2;
-                const stack = [...mine].sort((x, y) => x.startsAt.localeCompare(y.startsAt));
-                const laid = stacked ? [] : layoutOverlaps(mine.map((a) => ({ a, start: minuteOfDay(a.startsAt), end: minuteOfDay(a.endsAt) })));
-                return (
-                  <div key={c.id} className="col">
-                    {rows.map((m) => (
-                      <button
-                        key={m}
-                        className="slot"
-                        style={{ top: TOP + (m - opens) * px, height: Math.max(40, ROW * px) }}
-                        aria-label={`Agendar às ${hhmm(m)} com ${c.name}`}
-                        onClick={() => setDraft({ day, minute: m, employeeId: c.id === NONE ? null : c.id })}
-                      />
-                    ))}
-                    {laid.map(({ a, start, end, col, cols }, i) =>
-                      card(a, {
-                        top: TOP + (Math.max(start, opens) - opens) * px,
-                        height: Math.max(40, (Math.min(end, closes) - Math.max(start, opens)) * px - 3),
-                        left: `calc(${(col / cols) * 100}% + 3px)`,
-                        width: `calc(${100 / cols}% - 6px)`,
-                        animationDelay: `${i * 30}ms`,
-                      }),
-                    )}
-                    {stacked &&
-                      stack.map((a, i) =>
-                        card(a, {
-                          top: TOP + i * STACK_H,
-                          height: STACK_H - 3,
-                          left: "3px",
-                          width: "calc(100% - 6px)",
-                          animationDelay: `${i * 30}ms`,
-                        }),
-                      )}
-                  </div>
-                );
-              })}
-              {isToday && nowMinute >= opens && nowMinute <= closes && (
-                <div className="now-line" style={{ top: TOP + (nowMinute - opens) * px }} aria-hidden="true"><span /></div>
+              {laidColumns.map((c) => (
+                <div key={c.id} className="col">
+                  {rows.map((m) => (
+                    <button
+                      key={m}
+                      className="slot"
+                      style={{ top: TOP + (m - gridStart) * px, height: Math.max(40, ROW * px) }}
+                      aria-label={`Agendar às ${hhmm(m)} com ${c.name}`}
+                      onClick={() => setDraft({ day, minute: m, employeeId: c.id === NONE ? null : c.id })}
+                    />
+                  ))}
+                  {c.laid.map(({ a, start, end, col, cols }, i) =>
+                    card(a, {
+                      top: TOP + (start - gridStart) * px,
+                      height: Math.max(CARD_MIN, (end - start) * px - 3),
+                      left: `calc(${(col / cols) * 100}% + 3px)`,
+                      width: `calc(${100 / cols}% - 6px)`,
+                      animationDelay: `${i * 30}ms`,
+                    }),
+                  )}
+                </div>
+              ))}
+              {isToday && nowMinute >= gridStart && nowMinute <= gridEnd && (
+                <div className="now-line" style={{ top: TOP + (nowMinute - gridStart) * px }} aria-hidden="true"><span /></div>
               )}
               {/* Revisão de experiência: o dia sem atendimentos diz isso sobre a grade, com o botão
                   Agendar, igual ao estado vazio do painel. */}

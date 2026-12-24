@@ -48,7 +48,8 @@ describe("Painel da creche (FigCraft PET-24)", () => {
   it("mostra os quatro números de hoje e as linhas dos próximos dias com a situação de cada um", async () => {
     painel.mockResolvedValue(base);
     render(<PainelCreche />);
-    expect((await screen.findAllByText("32 de 40")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("32 de 40 vagas")).toBeTruthy();
+    expect(screen.getAllByText("32 de 40").length).toBeGreaterThan(0);
     expect(screen.getByText("8 vagas livres")).toBeTruthy();
     expect(screen.getAllByText("6 de 10").length).toBeGreaterThan(0);
     expect(screen.getByText("Tem transporte")).toBeTruthy();
@@ -73,7 +74,8 @@ describe("Painel da creche (FigCraft PET-24)", () => {
   it("sem limite cadastrado não inventa vagas, e sem pendência diz que está tudo pronto", async () => {
     painel.mockResolvedValue({ ...base, daycare: usage(3, null), tasks: [], birthdays: [], nextClosed: null });
     render(<PainelCreche />);
-    expect(await screen.findByText("Sem limite cadastrado")).toBeTruthy();
+    expect(await screen.findByText("3 pets")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Definir vagas" }).getAttribute("href")).toMatch(/\/app\/vagas-por-dia/);
     expect(screen.getByText(/Nada pendente/)).toBeTruthy();
     expect(screen.getByText("Nenhum")).toBeTruthy();
   });

@@ -254,6 +254,13 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/tutor/appointments` | `tutorBookingSchema` | `TutorMe` |
 | `POST` | `/tutor/appointments/:id/cancel` | nenhuma entrada | `TutorMe` |
 
+## Aviso de vacina (`/vaccine-reminders`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/vaccine-reminders` | nenhuma entrada | `VaccineReminderSettings` |
+| `PATCH` | `/vaccine-reminders` | `vaccineReminderSchema` | `VaccineReminderSettings` |
+
 ## Fora do contrato
 
 | Método | Caminho | Entrada | Saída |

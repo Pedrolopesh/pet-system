@@ -4,7 +4,10 @@ import { ENV, type Env } from '../config/env.js';
 
 export type Mail = { to: string; subject: string; text: string };
 
-/** Envia e-mail transacional. Nos testes é trocado por um falso que guarda as mensagens. */
+/**
+ * Envia e-mail transacional. `send` rejeita quando o provedor falha (é o que põe a mensagem na
+ * fila de reenvio). Nos testes é trocado por um falso que guarda as mensagens.
+ */
 export abstract class Mailer {
   abstract send(message: Mail): Promise<void>;
 
@@ -38,8 +41,9 @@ export class ResendMailer extends Mailer {
       }
       return;
     }
+    let response: Response;
     try {
-      const response = await fetch('https://api.resend.com/emails', {
+      response = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${this.env.RESEND_API_KEY}`,
@@ -53,12 +57,15 @@ export class ResendMailer extends Mailer {
         }),
         signal: AbortSignal.timeout(10_000),
       });
-      if (!response.ok)
-        this.logger.error(`Falha ao enviar e-mail pelo Resend (HTTP ${response.status})`);
     } catch (error) {
       this.logger.error(
         `Falha de rede ao enviar e-mail: ${error instanceof Error ? error.name : 'desconhecido'}`,
       );
+      throw new Error('Falha de rede ao enviar e-mail');
+    }
+    if (!response.ok) {
+      this.logger.error(`Falha ao enviar e-mail pelo Resend (HTTP ${response.status})`);
+      throw new Error(`Resend respondeu HTTP ${response.status}`);
     }
   }
 }

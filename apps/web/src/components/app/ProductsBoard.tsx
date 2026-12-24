@@ -140,7 +140,7 @@ export function ProductsBoard() {
   const set = (k: Exclude<keyof typeof EMPTY, "online">, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
   return (
-    <div className="stack-page">
+    <div className="stack-page products">
       <div className="toolbar">
         <div className="search">
           <Icon name="search" size={18} />
@@ -175,16 +175,16 @@ export function ProductsBoard() {
             <tbody>
               {visible.map((p, i) => (
                 <tr key={p.id} className={`rise${p.active ? "" : " off"}`} style={{ "--i": Math.min(i, 14) } as CSSProperties}>
-                  <td>
+                  <td className="name">
                     <strong>{p.name}</strong> {!p.active && <span className="badge gray">desativado</span>}
                     {p.billingType && <><br /><span className="muted small">{billingSummary(p)}</span></>}
                   </td>
-                  <td data-hide-mobile>
+                  <td className="cat">
                     <span className="badge gray">{p.serviceLine ? `${LABELS.category[p.category]} · ${LABELS.serviceLine[p.serviceLine]}` : LABELS.category[p.category]}</span>
                   </td>
-                  <td className="right num">{brl(p.price)}</td>
+                  <td className="right num price">{brl(p.price)}</td>
                   <td className="right num" data-hide-mobile>{margin(p)}%</td>
-                  <td className="right">
+                  <td className="right stock">
                     {p.stock === null ? (
                       <span className="muted small"><Icon name="clock" size={14} /> {p.durationMinutes ?? 60} min</span>
                     ) : (

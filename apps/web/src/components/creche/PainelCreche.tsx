@@ -33,9 +33,9 @@ const SITUATION: Record<DaySituation, { label: string; tone: "ok" | "danger" | "
   so_hotel: { label: "Só hotel", tone: "muted" },
 };
 
-/** Barra de uso: dourada, vermelha quando lotou. Sem limite cadastrado, mostra só o número. */
+/** Barra de uso: dourada, vermelha quando lotou. Sem limite cadastrado não há barra. */
 function Meter({ usage, wide = false }: { usage: Usage; wide?: boolean }) {
-  if (usage.limit === null) return <span className="cr-meter-none">{usage.used}</span>;
+  if (usage.limit === null) return null;
   const pct = usage.limit === 0 ? 0 : Math.min(100, Math.round((usage.used / usage.limit) * 100));
   return (
     <span className={`cr-meter${wide ? " wide" : ""}`} role="img" aria-label={`${usage.used} de ${usage.limit}`}>
@@ -45,11 +45,23 @@ function Meter({ usage, wide = false }: { usage: Usage; wide?: boolean }) {
 }
 
 const ofLimit = (u: Usage) => (u.limit === null ? `${u.used}` : `${u.used} de ${u.limit}`);
-const free = (u: Usage, word: string) =>
-  u.limit === null ? "Sem limite cadastrado" : `${Math.max(0, u.limit - u.used)} ${word} livres`;
+/** Valor do cartão com a unidade: "4 de 20 vagas" ou, sem limite cadastrado, "4 pets". */
+const headline = (u: Usage) =>
+  u.limit === null ? `${u.used} ${u.used === 1 ? "pet" : "pets"}` : `${ofLimit(u)} vagas`;
+
+function Free({ usage, word, canSet }: { usage: Usage; word: string; canSet: boolean }) {
+  if (usage.limit !== null) return <small>{`${Math.max(0, usage.limit - usage.used)} ${word} livres`}</small>;
+  if (!canSet) return null;
+  return (
+    <Link href="/app/vagas-por-dia/" className="cr-set">
+      Definir vagas
+    </Link>
+  );
+}
 
 export function PainelCreche() {
-  const { me } = useSession();
+  const { me, can } = useSession();
+  const canSet = can("manageShop");
   const [data, setData] = useState<CrechePainel | null>(null);
   const [error, setError] = useState("");
 
@@ -79,18 +91,18 @@ export function PainelCreche() {
       {!data && !error && <Skeletons count={3} height={120} />}
       {data && (
         <>
-          <section className="cr-kpis" aria-label="Hoje">
+          <section className="cr-kpis painel" aria-label="Hoje">
             <article className="cr-kpi">
               <p>Creche hoje</p>
-              <strong>{ofLimit(data.daycare)}</strong>
+              <strong>{headline(data.daycare)}</strong>
               <Meter usage={data.daycare} wide />
-              <small>{free(data.daycare, "vagas")}</small>
+              <Free usage={data.daycare} word="vagas" canSet={canSet} />
             </article>
             <article className="cr-kpi">
               <p>Hotel hoje</p>
-              <strong>{ofLimit(data.boarding)}</strong>
+              <strong>{headline(data.boarding)}</strong>
               <Meter usage={data.boarding} wide />
-              <small>{free(data.boarding, "pernoites")}</small>
+              <Free usage={data.boarding} word="pernoites" canSet={canSet} />
             </article>
             <article className="cr-kpi">
               <p>Transporte hoje</p>

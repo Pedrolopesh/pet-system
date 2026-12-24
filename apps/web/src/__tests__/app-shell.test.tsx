@@ -66,7 +66,7 @@ describe("menu lateral", () => {
     // Configurações fica no grupo Gestão, fechado por padrão
     const admin = nav.getByRole("group", { name: "Gestão" });
     expect(within(admin).queryByText("Configurações")).toBeNull();
-    expect(nav.getByRole("group", { name: "Mais" })).toBeTruthy();
+    expect(nav.getByRole("group", { name: "Comunicação" })).toBeTruthy();
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("#c9a227");
   });
 
@@ -90,12 +90,22 @@ describe("menu lateral", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     expect(nav.getByRole("link", { name: /Configurações/ })).toBeTruthy();
     // abrir o outro grupo fecha este
-    const outro = within(nav.getByRole("group", { name: "Mais" })).getByRole("button", { name: /Mais/ });
+    const outro = within(nav.getByRole("group", { name: "Comunicação" })).getByRole("button", { name: /Comunicação/ });
     fireEvent.click(outro);
     expect(nav.queryByRole("link", { name: /Configurações/ })).toBeNull();
-    expect(nav.getByRole("link", { name: /Diário/ })).toBeTruthy();
+    expect(nav.getByRole("link", { name: /Atendimento/ })).toBeTruthy();
     fireEvent.click(outro);
-    expect(nav.queryByRole("link", { name: /Diário/ })).toBeNull();
+    expect(nav.queryByRole("link", { name: /Atendimento/ })).toBeNull();
+  });
+
+  it("creche: em Vendas e Vender o menu marca o Financeiro", () => {
+    types = ["creche"];
+    for (const p of ["/app/vendas/", "/app/vender/"]) {
+      path = p;
+      const { container, unmount } = render(<AppShell>conteúdo</AppShell>);
+      expect(container.querySelector("nav a.active")?.textContent).toBe("Financeiro");
+      unmount();
+    }
   });
 
   it("creche: o grupo da área atual fica sempre aberto", () => {
