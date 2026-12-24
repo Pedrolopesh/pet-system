@@ -103,6 +103,8 @@
 .cr-choices label span, .cr-check span { display: grid; }
 .cr-choices small, .cr-check small { color: var(--muted); font-size: 12.5px; }
 .cr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* Rótulos longos: os campos empilham em vez de quebrar a linha no celular. */
+.cr-two.cr-fit { grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); align-items: start; }
 .cr-check { display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
 .cr-confirm { background: var(--bg); border-radius: 12px; padding: 14px 16px; display: grid; gap: 8px; font-size: 14px; }
 .cr-confirm p { margin: 0; color: var(--muted); font-weight: 700; font-size: 13px; }

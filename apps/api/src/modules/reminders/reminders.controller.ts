@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Inject, Patch } from '@nestjs/common';
-import { type VaccineReminderSettings, vaccineReminderSchema } from '@petsystem/contracts';
+import { vaccineReminderSchema,type VaccineReminderSettings } from '@petsystem/contracts';
 import type { z } from 'zod';
 
 import type { Principal } from '../../common/jwt-auth.guard.js';

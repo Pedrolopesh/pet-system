@@ -80,7 +80,7 @@ function setup(options: {
         return Promise.resolve();
       },
     } as never,
-    { now: () => now } as never,
+    { now: () => now },
     env,
   );
   return {

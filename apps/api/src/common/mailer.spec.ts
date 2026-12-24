@@ -15,12 +15,15 @@ describe('ResendMailer com falha do provedor', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it('a falha de envio vai para a fila de reenvio', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(new Response('', { status: 500 }))),
+    );
     const create = vi.fn(() => Promise.resolve({}));
     const outbox = new NotificationOutboxService(
       { notificationOutbox: { create } } as never,
       new ResendMailer(env),
-      { now: () => new Date() } as never,
+      { now: () => new Date() },
     );
     await outbox.send('loja-a', mail);
     expect(create).toHaveBeenCalledWith({

@@ -100,7 +100,7 @@ export function AvisosDeVacina() {
             />
             <span>{T.toggle}</span>
           </label>
-          <div className="cr-two">
+          <div className="cr-two cr-fit">
             {FIELDS.map((f) => {
               const { min, max } = VACCINE_REMINDER_RANGES[f];
               const bad = parse(f, form[f]) === null;
