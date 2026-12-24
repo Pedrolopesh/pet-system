@@ -42,20 +42,20 @@ const DESENHO: Record<string, string> = {
 };
 
 /** Imagem do serviço (grade 32): bola = creche, casinha = hotel, banheira = banho. */
-export function ServiceIcon({ service, size = 20 }: { service: ServiceKind; size?: number }) {
-  const color = SERVICE_VAR[service];
+export function ServiceIcon({ service, size = 20, color: forced, accent = "#fff" }: { service: ServiceKind; size?: number; color?: string; accent?: string }) {
+  const color = forced ?? SERVICE_VAR[service];
   if (service === "creche")
     return (
       <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
         <circle cx="16" cy="16" r="14" fill={color} />
-        <path d="M6 6.5 C13 11 13 21 6 25.5 M26 6.5 C19 11 19 21 26 25.5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M6 6.5 C13 11 13 21 6 25.5 M26 6.5 C19 11 19 21 26 25.5" fill="none" stroke={accent} strokeWidth="2.6" strokeLinecap="round" />
       </svg>
     );
   if (service === "hotel")
     return (
       <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
         <path d="M16 2 L31 15 L28.5 17.5 L27 16.2 V30 H5 V16.2 L3.5 17.5 L1 15 Z" fill={color} />
-        <path d="M10.5 30 V21.5 C10.5 14.5 21.5 14.5 21.5 21.5 V30 Z" fill="#fff" />
+        <path d="M10.5 30 V21.5 C10.5 14.5 21.5 14.5 21.5 21.5 V30 Z" fill={accent} />
       </svg>
     );
   return (
@@ -123,9 +123,9 @@ export function TurmaPlate({ turma, count, service }: { turma: Turma | "Hotel" |
   return (
     <div className="turma-plate">
       <span className="turma-plate-service" style={{ background: SERVICE_VAR[svc] }}>
-        <ServiceIcon service={svc} size={20} />
+        <ServiceIcon service={svc} size={20} color="#fff" accent={SERVICE_VAR[svc]} />
       </span>
-      {dog && <DogBySize turma={dog} height={32} />}
+      {dog && <DogBySize turma={dog} height={Math.round(46 * TURMA_SCALE[dog])} />}
       <span className="turma-plate-name">
         {turma}
         {count !== undefined ? ` · ${count}` : ""}
@@ -261,7 +261,7 @@ export function DogBySize({ turma, height = 46, silhouette = false }: { turma: T
         fill ? (
           <path key={i} d={d} fill={silhouette ? DESENHO.trama : DESENHO[fill]} />
         ) : (
-          <path key={i} d={d} fill="none" stroke={DESENHO[stroke as string]} strokeWidth={(width as number) * scale} strokeLinecap="round" />
+          <path key={i} d={d} fill="none" stroke={DESENHO[stroke as string]} strokeWidth={width as number} strokeLinecap="round" />
         ),
       )}
     </svg>

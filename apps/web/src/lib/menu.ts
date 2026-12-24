@@ -77,6 +77,55 @@ export function menuPath(creche: boolean, path: string): string {
   const money = path === "/app/vender/" || path === "/app/vendas/" || path.startsWith("/app/relatorios/");
   return creche && money ? "/app/financeiro/" : path;
 }
+/* ---------- Design A: os sete destinos do topo e as telas de cada um ---------- */
+export type DestKey = "hoje" | "agenda" | "reservas" | "pets" | "vendas" | "mensagens" | "gestao";
+export const DESTINOS: { key: DestKey; label: string; icon: IconName }[] = [
+  { key: "hoje", label: "Hoje", icon: "hoje" },
+  { key: "agenda", label: "Agenda", icon: "clock" },
+  { key: "reservas", label: "Reservas", icon: "reservas" },
+  { key: "pets", label: "Pets e tutores", icon: "paw" },
+  { key: "vendas", label: "Vendas", icon: "vendas" },
+  { key: "mensagens", label: "Mensagens", icon: "chat" },
+  { key: "gestao", label: "Gestão", icon: "gestao" },
+];
+
+/** A que destino cada tela pertence. Tela fora da lista cai em Gestão. */
+const DEST_OF: Record<string, DestKey> = {
+  "/app/": "hoje",
+  "/app/hoje/": "hoje",
+  "/app/agenda/": "agenda",
+  "/app/vagas/": "reservas",
+  "/app/pedidos/": "reservas",
+  "/app/calendario/": "reservas",
+  "/app/vagas-por-dia/": "reservas",
+  "/app/servicos/": "reservas",
+  "/app/pacotes-e-transporte/": "reservas",
+  "/app/pacotes/": "reservas",
+  "/app/clientes/": "pets",
+  "/app/vacinas/": "pets",
+  "/app/diario/": "pets",
+  "/app/clinica/": "pets",
+  "/app/vendas/": "vendas",
+  "/app/vender/": "vendas",
+  "/app/financeiro/": "vendas",
+  "/app/produtos/": "vendas",
+  "/app/relatorios/": "vendas",
+  "/app/avisos/": "mensagens",
+  "/app/atendimento/": "mensagens",
+  "/app/marketing/": "mensagens",
+  "/app/instagram/": "mensagens",
+  "/app/equipe/": "gestao",
+  "/app/marca/": "gestao",
+  "/app/permissoes/": "gestao",
+  "/app/configuracoes/": "gestao",
+};
+
+export function destOf(path: string): DestKey {
+  if (path === "/app/") return "hoje";
+  const hit = Object.keys(DEST_OF).find((h) => h !== "/app/" && path.startsWith(h));
+  return hit ? DEST_OF[hit]! : "gestao";
+}
+
 /** Limite do critério: itens à vista com todos os grupos fechados. */
 export const CRECHE_MAX_VISIBLE = 7;
 

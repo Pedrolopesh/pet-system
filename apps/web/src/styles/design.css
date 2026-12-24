@@ -51,8 +51,8 @@
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: var(--destaque);
-  color: var(--ink);
+  background: var(--destaque) !important; /* vence o tom inline do avatar */
+  color: var(--on-destaque);
   display: grid;
   place-items: center;
   font-weight: 700;
@@ -98,8 +98,8 @@
   flex: none;
 }
 .topbar-user .avatar {
-  background: var(--destaque);
-  color: var(--ink);
+  background: var(--destaque) !important; /* vence o tom inline do avatar */
+  color: var(--on-destaque);
 }
 .topbar-user .who-name {
   display: grid;
@@ -126,6 +126,78 @@
 }
 .shell .content:has(.bottom-nav) {
   padding-bottom: 96px;
+}
+
+/* ---------- abas das telas do destino (computador) ---------- */
+.sub-nav {
+  display: none;
+}
+@media (min-width: 961px) {
+  .sub-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 0 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .sub-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 3px solid transparent;
+  }
+  .sub-nav a:hover {
+    color: var(--ink);
+  }
+  .sub-nav a.active {
+    color: var(--ink);
+    border-bottom-color: var(--acao);
+  }
+}
+
+/* ---------- faixa intermediária: cabe sem cortar ---------- */
+.top-nav .nav-label {
+  white-space: nowrap;
+}
+.shell .topbar .brand-text strong {
+  white-space: normal;
+  max-width: 200px;
+}
+@media (min-width: 961px) and (max-width: 1599px) {
+  .topbar-user .who-name {
+    display: none;
+  }
+}
+@media (min-width: 961px) and (max-width: 1439px) {
+  /* só o ícone no topo; o nome fica no title e no rótulo acessível */
+  .top-nav a {
+    padding: 0 12px;
+  }
+  .top-nav .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .top-nav a {
+    position: relative;
+  }
+}
+@media (min-width: 961px) and (max-width: 1279px) {
+  .shell .topbar .brand-text {
+    display: none;
+  }
+  .shell .topbar {
+    padding: 0 16px;
+  }
 }
 
 /* ---------- barra embaixo (celular) ---------- */
@@ -422,8 +494,8 @@
   color: var(--on-barra);
 }
 .portal.creche .portal-mark {
-  background: var(--destaque);
-  color: var(--ink);
+  background: var(--destaque) !important; /* vence o tom inline do avatar */
+  color: var(--on-destaque);
 }
 .portal.creche .portal-logo {
   border-radius: 50%;

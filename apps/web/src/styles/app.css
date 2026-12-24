@@ -3731,7 +3731,6 @@ button.nav-title[aria-expanded="true"] svg {
 
 /* ---------- conteúdo das telas no layout novo da creche (PET-47): só com .shell.creche, cores pelos tokens ---------- */
 .shell.creche .topbar {
-  background: var(--bg);
   border-bottom: 0;
 }
 @media (min-width: 961px) {

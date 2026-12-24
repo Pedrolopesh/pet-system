@@ -9,7 +9,7 @@ describe("Design A · tokens fixos", () => {
   it("estado e serviço têm as cores do desenho, com contraste de texto ≥ 4,5:1", () => {
     const pares: [string, string][] = [
       ["#23633e", "#ffffff"],
-      ["#23633e", "#dcebfd"],
+      ["#23633e", "#dcebdf"],
       ["#8a4f00", "#ffffff"],
       ["#8a4f00", "#f8e8cf"],
       ["#b3261e", "#ffffff"],
@@ -56,7 +56,7 @@ describe("Design A · componentes", () => {
     expect(screen.getByText("Liberado")).toBeTruthy();
   });
 
-  it("cachorro por porte usa a escala do desenho (Grandes 1,0; Filhotes 0,44)", () => {
+  it("cachorro por porte mantém a proporção do desenho (viewBox de cada porte)", () => {
     const { container: grande } = render(<DogBySize turma="Grandes" height={46} />);
     const { container: filhote } = render(<DogBySize turma="Filhotes" height={46} />);
     expect(grande.querySelector("svg")?.getAttribute("height")).toBe("46");

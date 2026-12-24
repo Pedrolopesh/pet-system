@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { Icon, type IconName } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
-import { menuFor, menuPath, NAV, type NavItem } from "@/lib/menu";
+import { DESTINOS, destOf, menuFor, menuPath, NAV, visibleNav, type DestKey, type NavItem } from "@/lib/menu";
 import { CTD_THEME } from "@/lib/theme";
 import { useSession } from "@/lib/session";
 
@@ -32,8 +32,6 @@ function CrecheMark({ name, src }: { name: string; src: string }) {
   return <img className="creche-mark" src={src} alt="" onError={() => setFailed(true)} />;
 }
 
-type Dest = { key: string; label: string; icon: IconName; href: string; match: (path: string) => boolean };
-
 export function AppShell({ children }: { children: ReactNode }) {
   const { me, ready, restore, logout, can } = useSession();
   const pathname = usePathname();
@@ -57,58 +55,24 @@ export function AppShell({ children }: { children: ReactNode }) {
   const onReports = path.startsWith("/app/relatorios");
   const onSettings = path.startsWith("/app/configuracoes");
 
-  const destinations: Dest[] = [
-    {
-      key: "hoje",
-      label: "Hoje",
-      icon: "hoje",
-      href: menu.creche ? "/app/hoje/" : "/app/",
-      match: (p) => p === "/app/" || p === "/app/hoje/",
-    },
-    {
-      key: "agenda",
-      label: "Agenda",
-      icon: "clock",
-      href: "/app/agenda/",
-      match: (p) => p === "/app/agenda/",
-    },
-    {
-      key: "reservas",
-      label: "Reservas",
-      icon: "reservas",
-      href: menu.creche ? "/app/vagas/" : "/app/agenda/?novo=1",
-      match: (p) => ["/app/vagas/", "/app/pedidos/", "/app/calendario/"].includes(p),
-    },
-    {
-      key: "pets",
-      label: "Pets e tutores",
-      icon: "paw",
-      href: "/app/clientes/",
-      match: (p) => p === "/app/clientes/",
-    },
-    {
-      key: "vendas",
-      label: "Vendas",
-      icon: "vendas",
-      href: "/app/vendas/",
-      match: (p) => p === "/app/vendas/" || p === "/app/vender/",
-    },
-    {
-      key: "mensagens",
-      label: "Mensagens",
-      icon: "chat",
-      href: menu.creche && !can("manageShop") ? "/app/avisos/" : "/app/atendimento/",
-      match: (p) => ["/app/atendimento/", "/app/avisos/", "/app/instagram/"].includes(p),
-    },
-    {
-      key: "gestao",
-      label: "Gestão",
-      icon: "gestao",
-      href: "/app/configuracoes/",
-      match: (p) => !["/app/", "/app/hoje/", "/app/agenda/", "/app/vagas/", "/app/pedidos/", "/app/calendario/", "/app/clientes/", "/app/vendas/", "/app/vender/", "/app/atendimento/", "/app/avisos/", "/app/instagram/"].includes(p),
-    },
-  ];
-  const activeKey = destinations.find((d) => d.match(path))?.key ?? "hoje";
+  const types = me?.shop.businessTypes ?? [];
+  const hrefOf: Record<DestKey, string> = {
+    hoje: menu.creche ? "/app/hoje/" : "/app/",
+    agenda: "/app/agenda/",
+    reservas: menu.creche ? "/app/vagas/" : "/app/agenda/?novo=1",
+    pets: "/app/clientes/",
+    vendas: "/app/vendas/",
+    mensagens: menu.creche && !can("manageShop") ? "/app/avisos/" : "/app/atendimento/",
+    gestao: "/app/configuracoes/",
+  };
+  const destinations = DESTINOS.map((d) => ({ ...d, href: hrefOf[d.key] }));
+  const activeKey = destOf(path);
+  // Telas de cada destino (abas no computador). Inclui as que o menu do celular agrupa e a Vender.
+  const screens = visibleNav(types, can).filter((i) => destOf(i.href) === activeKey);
+  // Telas visíveis que nenhum grupo do menu do celular traz (ex.: Vender na creche).
+  const inMenu = new Set([...menu.top, ...menu.groups.flatMap((g) => g.items)].map((i) => i.href));
+  const extras = visibleNav(types, can).filter((i) => !inMenu.has(i.href));
+
 
   useEffect(() => {
     if (!me) void restore();
@@ -147,6 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const menuItems = (
     <>
       {menu.top.map(link)}
+      {extras.map(link)}
       {menu.groups.map((g) => (
         <div key={g.title} className="nav-group" role="group" aria-label={g.title}>
           <button
@@ -168,23 +133,23 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className={`shell${menu.creche ? " creche" : ""}${onReports ? " reports-route" : ""}${onSettings ? " settings-route" : ""}`}>
       <header className="topbar">
         {menu.creche ? (
-          <Link href="/app/" className="brand">
+          <Link href="/app/" className="brand" aria-label={me.shop.name}>
             <CrecheMark name={me.shop.name} src={me.shop.logoUrl ?? CTD_THEME.logo} />
-            <span>
+            <span className="brand-text">
               <strong>{me.shop.name}</strong>
               <small>Painel da creche</small>
             </span>
           </Link>
         ) : (
-          <Link href="/app/" className="brand">
+          <Link href="/app/" className="brand" aria-label={me.shop.name}>
             {me.shop.logoUrl ? <img className="shop-logo" src={me.shop.logoUrl} alt={me.shop.name} /> : <Logo light />}
           </Link>
         )}
         <nav className="top-nav" aria-label="Menu do sistema">
           {destinations.map((d) => (
-            <Link key={d.key} href={d.href} className={activeKey === d.key ? "active" : ""} aria-current={activeKey === d.key ? "page" : undefined}>
+            <Link key={d.key} href={d.href} title={d.label} className={activeKey === d.key ? "active" : ""} aria-current={activeKey === d.key ? "page" : undefined}>
               <Icon name={d.icon} size={20} />
-              {d.label}
+              <span className="nav-label">{d.label}</span>
             </Link>
           ))}
         </nav>
@@ -216,6 +181,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
+      {screens.length > 1 && (
+        <nav className="sub-nav" aria-label={`Telas de ${DESTINOS.find((d) => d.key === activeKey)?.label}`}>
+          {screens.map((s) => {
+            const on = path === s.href || (s.href === "/app/clinica/" && path.startsWith("/app/clinica/"));
+            return (
+              <Link key={s.href} href={s.href} className={on ? "active" : ""} aria-current={on ? "page" : undefined}>
+                {s.label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
       <main className="content" key={path}>
         {children}
       </main>

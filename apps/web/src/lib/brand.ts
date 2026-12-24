@@ -2,7 +2,7 @@
 
 import { BRAND_IMAGE_TYPES, BRAND_MAX_UPLOAD_BYTES, brandTones } from "@petsystem/contracts";
 import { useEffect } from "react";
-import { THEME_VARS, themeVars } from "@/lib/theme";
+import { onPrimary, THEME_VARS, themeVars } from "@/lib/theme";
 
 /** Variáveis de CSS da marca (as de styles/base.css e as do menu lateral em app.css). */
 export const BRAND_VARS = [
@@ -14,6 +14,12 @@ export const BRAND_VARS = [
   "--side-top",
   "--side-bottom",
   "--side-glow",
+  "--barra",
+  "--acao",
+  "--destaque",
+  "--on-barra",
+  "--on-acao",
+  "--on-destaque",
 ] as const;
 
 /** Cor principal e os 4 tons como variáveis de CSS. Sem cor, nada muda (vale o Design A do base.css). */
@@ -29,6 +35,12 @@ export function brandVars(color: string | null | undefined): Record<(typeof BRAN
     "--side-top": t.ink,
     "--side-bottom": `color-mix(in srgb, ${t.ink}, #000 33%)`,
     "--side-glow": `${t.brand}73`,
+    "--barra": t.brand,
+    "--acao": t.brand,
+    "--destaque": t.brand,
+    "--on-barra": onPrimary(t.brand),
+    "--on-acao": onPrimary(t.brand),
+    "--on-destaque": onPrimary(t.brand),
   };
 }
 
