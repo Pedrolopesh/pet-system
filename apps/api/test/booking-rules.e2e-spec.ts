@@ -5,6 +5,7 @@ import type {
   ReservePet,
   TutorMe,
   TutorSession,
+  VagasDayDetail,
 } from '@petsystem/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -111,6 +112,20 @@ describe('mensal de 3 dias', () => {
     const refused = await reserve(petId, '2026-11-19').expect(409);
     expect(refused.body.code).toBe('WEEKLY_LIMIT');
     await reserve(petId, '2026-11-19', { single: true }).expect(201);
+
+    // PET-115: na lista do dia a avulsa não aparece como "Mensal".
+    const label = async (day: string) =>
+      (
+        (
+          await ctx
+            .http()
+            .get(`/v1/creche/vagas/dia/${day}`)
+            .set(...bearer(owner))
+            .expect(200)
+        ).body as VagasDayDetail
+      ).rows.find((r) => r.petId === petId)?.packageLabel;
+    expect(await label('2026-11-19')).toBe('Diária avulsa');
+    expect(await label('2026-11-18')).toBe('Mensal');
 
     const monday = await ctx.prisma.appointment.findFirstOrThrow({
       where: { petId, planCoverage: true },
@@ -281,5 +296,18 @@ describe('pedido do tutor', () => {
       .set('Authorization', a.auth)
       .send(order)
       .expect(409);
+  });
+
+  it('van zerada na exceção de uma data tira o dia das opções, mesmo sem a regra dos dias (PET-115)', async () => {
+    const slug = `excecao-${Date.now().toString(36)}`;
+    await patch('/account/booking', { slug, bookingEnabled: true }).expect(200);
+    const monday = '2026-11-16';
+    await post(owner, '/capacity/exceptions', { day: monday, transportSeats: 0 }).expect(201);
+    const a = await tutor(slug);
+
+    const options = (
+      await ctx.http().get('/v1/tutor/reservas/opcoes').set('Authorization', a.auth).expect(200)
+    ).body as QuoteOptions;
+    expect(options.noVanDays).toContain(monday);
   });
 });

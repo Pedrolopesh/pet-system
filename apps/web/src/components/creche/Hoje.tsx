@@ -364,7 +364,8 @@ function EntryDrawer({
     }
   }
 
-  const after = prep?.balance && billing === "pacote" ? prep.balance.available - 1 : null;
+  const available = prep?.balance?.available ?? null;
+  const after = available !== null && billing === "pacote" ? available - 1 : null;
   const label = expired
     ? action === "nao_receber"
       ? `Não receber ${prep?.pet.name ?? ""} hoje`
@@ -506,7 +507,9 @@ function EntryDrawer({
                   <span>
                     <strong>Usar o pacote</strong>
                     <small>
-                      {prep.balance.purchaseLabel ?? "Pacote"} · saldo {prep.balance.available}
+                      {prep.balance.available === null
+                        ? (prep.balance.purchaseLabel ?? "Mensal")
+                        : `${prep.balance.purchaseLabel ?? "Pacote"} · saldo ${prep.balance.available}`}
                     </small>
                   </span>
                 </label>

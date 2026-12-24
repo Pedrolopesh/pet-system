@@ -125,6 +125,44 @@ describe('Pets e tutores, ficha e pacotes (PET-23)', () => {
       .expect(400);
   });
 
+  it('vender mensal: sem total de diárias e o pet aparece nos saldos (PET-115)', async () => {
+    const other = await signup(ctx);
+    const post = (path: string, body: Record<string, unknown>) =>
+      http()
+        .post(`/v1${path}`)
+        .set(...bearer(other))
+        .send(body)
+        .expect(201);
+    const mensal = (
+      await post('/products', {
+        category: 'servico',
+        name: 'Mensal',
+        price: 60000,
+        cost: 0,
+        stock: null,
+        durationMinutes: 540,
+        serviceLine: 'creche',
+        billingType: 'mensal',
+      })
+    ).body.id as string;
+    const pet = (
+      await post('/clients', {
+        name: 'Rita',
+        phone: '11977776666',
+        pets: [{ name: 'Nina', species: 'cao', breed: '' }],
+      })
+    ).body.pets[0].id as string;
+
+    const sold = (await post('/creche/pacotes/vender', { petId: pet, productId: mensal }))
+      .body as SellPackageResult;
+    expect(sold).toMatchObject({ petName: 'Nina', available: null });
+    const view = await get<Pacotes>('/creche/pacotes', other);
+    expect(view.activeCount).toBe(1);
+    expect(view.balances).toEqual([
+      expect.objectContaining({ petName: 'Nina', left: null, total: null, state: 'ok' }),
+    ]);
+  });
+
   it('ficha: tutor, pessoas autorizadas (adicionar e tirar), carteira e pacote', async () => {
     let f = await get<PetFicha>(`/creche/pets/${thor}`);
     expect(f).toMatchObject({ name: 'Thor', tutor: { name: 'Lucas Andrade' } });

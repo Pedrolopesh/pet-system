@@ -113,7 +113,8 @@ export type EntryPrep = {
   reserved: boolean;
   /** Vaga livre hoje (só importa na visita sem reserva). */
   slots: { used: number; limit: number | null };
-  balance: { available: number; label: string; purchaseLabel: string | null } | null;
+  /** `available` null = mensal, sem saldo de diárias. */
+  balance: { available: number | null; label: string; purchaseLabel: string | null } | null;
   bringers: PersonOption[];
   suggestedTime: string;
   /** Contador do mensal na semana de hoje; null = sem limite semanal. */
@@ -428,7 +429,8 @@ export type PackageBalanceRow = {
   petName: string;
   tutorName: string;
   packageName: string;
-  left: number;
+  /** null nas duas = mensal, sem contagem de diárias. */
+  left: number | null;
   total: number | null;
   expiresAt: string | null;
   state: 'zerado' | 'acabando' | 'ok';
@@ -451,7 +453,8 @@ export const sellPackageSchema = z.object({
 });
 export type SellPackageInput = z.input<typeof sellPackageSchema>;
 
-export type SellPackageResult = { saleId: string; petName: string; available: number };
+/** `available` null = há mensal em vigor, sem total de diárias. */
+export type SellPackageResult = { saleId: string; petName: string; available: number | null };
 
 /** Dia consultado junto do pet, para o contador do mensal. */
 export const reservePetQuerySchema = z.object({

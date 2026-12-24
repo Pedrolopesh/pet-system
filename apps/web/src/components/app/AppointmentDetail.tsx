@@ -4,6 +4,7 @@ import type { Appointment, AppointmentStatus, ConfirmationAccess, Employee } fro
 import { FINAL_STATUSES, LABELS, NEXT_STATUS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { OverCapacityPrompt, useOverCapacity } from "@/components/app/OverCapacity";
 import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
 import { Icon, type IconName } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
@@ -76,7 +77,9 @@ export function AppointmentDetail({
     setMoving(true);
   }
 
-  async function saveMove() {
+  const over = useOverCapacity([a?.id, draft.day, draft.time, draft.employeeId, offer.single].join("|"));
+
+  async function saveMove(confirmOverCapacity: boolean) {
     if (!a) return;
     setBusy(true);
     setError("");
@@ -86,12 +89,13 @@ export function AppointmentDetail({
           startsAt: localIso(draft.day, minutesOf(draft.time)),
           employeeId: draft.employeeId || null,
           ...(offer.single ? { single: true } : {}),
+          ...(confirmOverCapacity ? { confirmOverCapacity: true } : {}),
         }),
       );
       setMoving(false);
     } catch (e) {
       if (e instanceof ApiError && e.code === "WEEKLY_LIMIT") offer.reload();
-      setError(friendly(e));
+      if (!over.take(e)) setError(friendly(e));
     } finally {
       setBusy(false);
     }
@@ -149,8 +153,9 @@ export function AppointmentDetail({
               <PlanOffer offer={offer} />
               <div className="full form-actions">
                 <button className="btn quiet" onClick={() => setMoving(false)}>Voltar</button>
-                <button className="btn" disabled={busy || (offer.over && !offer.single)} onClick={saveMove}>Salvar novo horário</button>
+                <button className="btn" disabled={busy || (offer.over && !offer.single)} onClick={() => void saveMove(false)}>Salvar novo horário</button>
               </div>
+              <OverCapacityPrompt message={over.message} busy={busy} onConfirm={() => void saveMove(true)} />
             </div>
           )}
           {error && <p className="error" role="alert">{error}</p>}
