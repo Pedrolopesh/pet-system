@@ -32,6 +32,11 @@ const envSchema = z.object({
   DEMO_DAILY_RESET: bool('true'),
   /** E-mail transacional (Resend). Sem chave, nada é enviado (desenvolvimento). */
   RESEND_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /**
+   * QA (PET-124): caminho absoluto de um arquivo que recebe os e-mails enviados a endereços .test
+   * (com o código de entrada). Só homologação; vazio = desligado. Nunca em produção.
+   */
+  QA_MAIL_CAPTURE: z.preprocess(emptyToUndefined, z.string().startsWith('/').optional()),
   MAIL_FROM: z.string().default('Pet System <no-reply@example.com>'),
   /** Fuso usado para agrupar vendas por dia nos relatórios. */
   SHOP_TIMEZONE: z.preprocess(emptyToUndefined, z.string().default('America/Sao_Paulo')),

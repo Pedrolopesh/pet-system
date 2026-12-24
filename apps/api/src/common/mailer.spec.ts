@@ -32,7 +32,10 @@ describe('ResendMailer com falha do provedor', () => {
   });
 
   it('falha de rede também rejeita', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('rede'))));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('rede'))),
+    );
     await expect(new ResendMailer(env).send(mail)).rejects.toThrow();
   });
 });

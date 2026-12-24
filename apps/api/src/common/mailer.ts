@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { ENV, type Env } from '../config/env.js';
+import { captureTestMail } from './mail-capture.js';
 
 export type Mail = { to: string; subject: string; text: string };
 
@@ -29,6 +30,8 @@ export class ResendMailer extends Mailer {
   }
 
   async send(message: Mail): Promise<void> {
+    // QA (PET-124): endereço .test com a captura ligada vai para o arquivo, não para o provedor.
+    if (await captureTestMail(this.env.QA_MAIL_CAPTURE, message)) return;
     if (!this.env.RESEND_API_KEY) {
       // Nunca registra o destinatário. O texto (com o código) só aparece em desenvolvimento sem chave,
       // quando nenhum e-mail sai de qualquer jeito.

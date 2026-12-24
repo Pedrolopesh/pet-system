@@ -63,9 +63,7 @@ function blocks(): Block[] {
       const end = controllers[c + 1]?.index ?? source.length;
       const body = source.slice(controllers[c]?.index ?? 0, end);
       const routes = [...body.matchAll(ROUTE_RE)];
-      const chunks = routes.map((m, i) =>
-        body.slice(m.index, routes[i + 1]?.index ?? body.length),
-      );
+      const chunks = routes.map((m, i) => body.slice(m.index, routes[i + 1]?.index ?? body.length));
       out.push({
         file,
         names,
