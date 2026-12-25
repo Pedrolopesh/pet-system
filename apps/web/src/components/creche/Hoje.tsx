@@ -156,6 +156,15 @@ export function HojeCreche() {
   const [exit, setExit] = useState<string | null>(null);
   const [visao, setVisao] = useState<"quadro" | "planta">(() => (searchParams.get("visao") === "planta" ? "planta" : "quadro"));
 
+  /** A visão vai para o endereço (?visao=planta): dá para abrir, recarregar e compartilhar a Planta. */
+  const choose = (v: "quadro" | "planta") => {
+    setVisao(v);
+    const url = new URL(window.location.href);
+    if (v === "planta") url.searchParams.set("visao", "planta");
+    else url.searchParams.delete("visao");
+    window.history.replaceState(null, "", url);
+  };
+
   const load = useCallback(
     () =>
       crecheApi.hoje(day ?? undefined).then(
@@ -266,8 +275,8 @@ export function HojeCreche() {
         </div>
         <div className="quadro-visao" role="group" aria-label="Como ver o dia">
           {(["quadro", "planta"] as const).map((v) => (
-            <button key={v} type="button" className={`quadro-visao-btn${visao === v ? " on" : ""}`} aria-pressed={visao === v} onClick={() => setVisao(v)}>
-              <Icon name={v} size={18} /> {v === "quadro" ? "Quadro" : "Planta"}
+            <button key={v} type="button" className={`quadro-visao-btn${visao === v ? " on" : ""}`} aria-pressed={visao === v} aria-label={v === "quadro" ? "Quadro" : "Planta"} onClick={() => choose(v)}>
+              <Icon name={v} size={18} /> <span className="quadro-visao-txt">{v === "quadro" ? "Quadro" : "Planta"}</span>
             </button>
           ))}
         </div>
@@ -286,7 +295,7 @@ export function HojeCreche() {
       {data && (
         <QuadroBoundary onRetry={() => void load()}>
           {visao === "planta" ? (
-            <Planta data={data} onChanged={done} onGoQuadro={() => setVisao("quadro")} />
+            <Planta data={data} onChanged={done} onGoQuadro={() => choose("quadro")} />
           ) : (
             <Quadro data={data} onEntry={(petId, appointmentId) => setEntry({ petId, ...(appointmentId ? { appointmentId } : {}) })} onExit={setExit} onChanged={done} />
           )}

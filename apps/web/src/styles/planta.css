@@ -33,16 +33,40 @@
     grid-template-areas:
       "ant titulo prox"
       "busca busca busca"
-      "visao visao visao"
-      "diario diario diario";
+      "visao visao visao";
+  }
+  /* Celular: Quadro/Planta só em ícone, na mesma linha do "Escrever no diário" (ele passa a dividir a linha). */
+  .quadro-topo {
+    grid-template-columns: 44px 52px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "ant titulo titulo prox"
+      "busca busca busca busca"
+      "visao visao diario diario";
   }
   .quadro-visao {
     grid-area: visao;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: inline-grid;
+    grid-template-columns: 48px 48px;
   }
   .quadro-visao-btn {
     justify-content: center;
+    padding: 0;
+  }
+  .quadro-visao-txt {
+    display: none;
+  }
+  .quadro-abas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .quadro-aba {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .quadro-topo .quadro-diario {
+    justify-content: center;
+    margin-left: 8px;
   }
 }
 
@@ -273,6 +297,16 @@
   background: var(--sun-soft);
 }
 /* Texto sobre o cinza da zona: tinta, para passar de 4,5:1 (o --muted dá cerca de 4,1:1 ali). */
+.quadro-termo-dica {
+  font-size: 13px;
+  color: var(--muted);
+}
+.quadro-termo {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
 .planta-zona .planta-vazio {
   padding: 0;
   color: var(--ink);

@@ -1044,6 +1044,23 @@
   align-self: start;
   justify-self: end;
 }
+.quadro .guide-tag-note {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.guide-tag.selected .guide-tag-note {
+  color: var(--ink);
+}
 /* Alerta como selo com o motivo escrito: perigo (vacina) e atenção (termo). Quebra dentro do cartão. */
 .quadro .guide-tag.alert .guide-tag-line {
   white-space: normal;
