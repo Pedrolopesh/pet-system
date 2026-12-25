@@ -343,8 +343,6 @@ export function EntryDrawer({
 
   useEffect(() => {
     if (!petId) return;
-    setError("");
-    setLoadFailed(false);
     crecheApi.entryPrep(petId, appointmentId ?? undefined).then(
       (p) => {
         if (p.petId !== petId || (appointmentId && p.appointmentId !== appointmentId)) {
@@ -368,6 +366,17 @@ export function EntryDrawer({
       },
     );
   }, [petId, appointmentId, attempt]);
+
+  const retry = () => {
+    setError("");
+    setLoadFailed(false);
+    setAttempt((n) => n + 1);
+  };
+  const close = () => {
+    setError("");
+    setLoadFailed(false);
+    onClose();
+  };
 
   const expired = prep?.vaccine.state === "vencida";
   const soon = prep?.vaccine.state === "vence_em_breve";
@@ -417,10 +426,10 @@ export function EntryDrawer({
     <Drawer
       open={!!petId}
       title="Registrar entrada"
-      onClose={onClose}
+      onClose={close}
       footer={
         <>
-          <button type="button" className="btn ghost" onClick={onClose}>
+          <button type="button" className="btn ghost" onClick={close}>
             Cancelar
           </button>
           <ActionButton busy={busy} disabled={!canSubmit} onClick={submit}>
@@ -435,7 +444,7 @@ export function EntryDrawer({
             <strong>{error}</strong>
           </div>
           {loadFailed && (
-            <button type="button" className="btn ghost" onClick={() => setAttempt((n) => n + 1)}>
+            <button type="button" className="btn ghost" onClick={retry}>
               Tentar de novo
             </button>
           )}
