@@ -333,3 +333,192 @@ div.tq-svc { grid-template-columns: 1fr auto; }
 .cr-card > .cr-pill.danger { justify-self: start; }
 .rules-link { display: inline-flex; align-items: center; justify-self: start; min-height: 40px; }
 .rules-card { scroll-margin-top: 88px; }
+
+/* ---------- PET-130: responsivo, rodada 1 (320 e 390 primeiro; 768 e 1440 seguem como estavam) ---------- */
+
+/* Campos de data e hora (Safari do iPhone desenha o campo maior que a caixa): mesmo ajuste em todos. */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
+input[type="month"],
+input[type="week"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value,
+input[type="datetime-local"]::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.4em;
+}
+.field,
+.field > *,
+.cr-two > *,
+.form-grid > * {
+  min-width: 0;
+}
+.field .input,
+.field .select {
+  max-width: 100%;
+}
+
+/* Cabeçalho da página: ações em grade de duas colunas, texto que quebra em vez de ser cortado. */
+@media (max-width: 720px) {
+  .page-head > div:first-child { min-width: 0; }
+  .page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .page-actions > * {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    height: auto;
+    padding: 8px 10px;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .page-actions > .btn:only-child,
+  .page-actions > a:only-child { flex-basis: 100%; }
+}
+
+/* Serviços e preços, Pacotes e transporte: no celular a tabela vira cartões. */
+@media (max-width: 720px) {
+  .sv-table,
+  .sv-table tbody { display: block; width: 100%; overflow: visible; }
+  .sv-table thead { display: none; }
+  .sv-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    align-items: center;
+    padding: 14px 0;
+    border-top: 1px solid var(--line, #e2ddd0);
+  }
+  .sv-table td { padding: 0; border: 0; min-width: 0; overflow-wrap: anywhere; }
+  .sv-table td:nth-child(2) { grid-area: 1 / 1; }
+  .sv-table td:nth-child(4) { grid-area: 1 / 2; text-align: right; white-space: nowrap; font-size: 17px; }
+  .sv-table td:nth-child(3) { grid-area: 2 / 1 / 2 / 3; color: var(--muted); font-size: 14px; }
+  .sv-table td:nth-child(1) { grid-area: 3 / 1; justify-self: start; }
+  .sv-table td:nth-child(5) { grid-area: 3 / 2; justify-self: end; }
+  .sv-table td:nth-child(6) { grid-area: 4 / 1 / 4 / 3; }
+  .sv-table td:nth-child(6):empty { display: none; }
+  .sv-table td:nth-child(6) .btn { width: 100%; }
+}
+
+/* Relatórios, Financeiro e painel: o valor em R$ nunca passa da borda do cartão. */
+.stat { min-width: 0; }
+.cr-kpi { min-width: 0; }
+@media (max-width: 520px) {
+  .reports .stats,
+  .shell.creche .reports .stats { grid-template-columns: minmax(0, 1fr); }
+  .reports .stats .stat-value,
+  .shell.creche .reports .stats .stat-value { font-size: 28px; }
+  .dash .stats .stat-value,
+  .shell.creche .dash .stats .stat-value {
+    font-size: clamp(18px, 6vw, 26px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .cr-kpi strong { overflow-wrap: anywhere; }
+  .cr-kpis.painel strong { font-size: clamp(18px, 6vw, 24px); }
+}
+
+/* Marca da creche: o texto de ajuda do logo herdava o tamanho de título da classe .logo. */
+.brand-image.logo {
+  display: grid;
+  gap: 8px;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+.brand-image > small { font-size: 13px; line-height: 1.4; font-weight: 400; }
+@media (max-width: 720px) {
+  .brand-images { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Vender: a faixa "para cobrar" quebra em linhas, sem cortar os itens. */
+.pos .to-bill { min-width: 0; }
+.pos .to-bill .chips { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding: 0; }
+.pos .to-bill .chip {
+  flex: 1 1 100%;
+  max-width: 100%;
+  height: auto;
+  padding: 8px 14px;
+  white-space: normal;
+  text-align: left;
+  line-height: 1.3;
+}
+.pos .catalog { min-width: 0; }
+.tiles { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
+.tile { min-width: 0; }
+.tile .name { overflow-wrap: anywhere; }
+.tile .row { flex-wrap: wrap; }
+
+/* Produtos: o filtro fica ao lado das categorias (que quebram linha) e o botão fixo tem fundo próprio. */
+.products .prod-chips { align-items: flex-start; }
+.products .prod-chips .chips { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding: 0; }
+.products .prod-chips .chip { flex: none; }
+.shell .products .prod-novo {
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  padding: 10px 0;
+  background: var(--bg);
+}
+@media (min-width: 961px) {
+  .shell .products .prod-novo { background: transparent; padding: 8px 0 0; }
+}
+.products .prod-row { min-width: 0; }
+.products .prod-info { min-width: 0; flex: 1 1 auto; }
+
+/* Topo no celular: o nome longo da creche quebra em até duas linhas e o selo aparece inteiro. */
+@media (max-width: 960px) {
+  .shell .topbar .brand { min-width: 0; flex: 1 1 auto; }
+  .shell .topbar .brand-text { min-width: 0; }
+  .shell .topbar .brand .brand-text strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    max-width: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 15px;
+    line-height: 1.15;
+  }
+  .shell .topbar .brand-text small { display: none; }
+  .shell .topbar .topbar-user { flex: none; margin-left: 0; gap: 8px; }
+  .shell .topbar .demo { flex: none; white-space: nowrap; }
+}
+@media (max-width: 420px) {
+  .shell .topbar .demo { font-size: 12px; padding-inline: 8px; }
+  .shell .topbar .topbar-user .avatar { display: none; }
+}
+
+/* Agendamento online: a coluna nunca passa da largura da tela e os serviços cabem em uma coluna. */
+.booking,
+.tutor-home,
+.tutor-entry { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.booking > * { min-width: 0; }
+.service-list { grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); }
+.service-card { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.service-card strong { min-width: 0; }
+@media (max-width: 640px) {
+  .steps-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .steps-bar li { white-space: normal; padding: 8px 6px; gap: 4px; font-size: 12px; flex-direction: column; text-align: center; }
+  .day-strip { max-width: 100%; }
+}
+@media (max-width: 380px) {
+  /* 320 px: as quatro etapas em 2x2, para o nome de cada uma caber inteiro */
+  .steps-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps-bar li { flex-direction: row; text-align: left; font-size: 13px; }
+}
+
+/* Abas de Serviços e Pacotes: alvo de 44 px, quebram linha no celular e o cartão não cresce com elas. */
+.cr-card { grid-template-columns: minmax(0, 1fr); }
+.cal-layers button { min-height: 44px; }
+@media (max-width: 720px) {
+  .cal-layers { display: flex; flex-wrap: wrap; max-width: 100%; }
+  .cal-layers button { flex: 1 1 auto; min-width: 0; padding-inline: 12px; }
+}

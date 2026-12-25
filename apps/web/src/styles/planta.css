@@ -518,3 +518,118 @@
     width: 100%;
   }
 }
+
+/* ---------- PET-130 (revisão de experiência): Hoje e Pets e tutores no celular ---------- */
+.cr-chip.on b {
+  color: inherit;
+}
+@media (max-width: 720px) {
+  /* Hoje: as colunas do quadro quebram em linhas, sem chip cortado nem rolagem escondida. */
+  .quadro-pagina .quadro-abas {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .quadro-pagina .quadro-aba {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  /* Título do dia em uma linha. */
+  .quadro-pagina .quadro-titulo h1 {
+    font-size: 19px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  /* Ficha do pet: retrato pequeno ao lado do nome, para o botão do dia aparecer sem rolar. */
+  .quadro-ficha {
+    grid-template-columns: 56px minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 6px;
+  }
+  .quadro-ficha > * {
+    grid-column: 1 / -1;
+  }
+  .quadro-ficha > .quadro-ficha-retrato {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    justify-self: start;
+    margin: 0;
+    width: 56px;
+    height: 56px;
+    overflow: hidden;
+  }
+  .quadro-ficha-retrato > * {
+    width: 56px;
+    height: 56px;
+  }
+  .quadro-ficha > .quadro-ficha-serv,
+  .quadro-ficha > h3,
+  .quadro-ficha > h3 + p {
+    grid-column: 2;
+  }
+  .quadro-ficha h3 {
+    font-size: 20px;
+  }
+
+  /* Pets e tutores: cada pet é um cartão de uma coluna, todo clicável. */
+  .cr-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: 32px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .cr-chip {
+    flex: none;
+    min-height: 44px;
+  }
+  .cr-row.pt {
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 12px;
+    padding: 14px 16px;
+  }
+  .cr-row.pt > span:nth-child(1) {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+  .cr-row.pt > span:nth-child(2) {
+    grid-area: 2 / 1 / 3 / 3;
+  }
+  .cr-row.pt > span:nth-child(3) {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+  .cr-row.pt > span:nth-child(4) {
+    grid-area: 4 / 1;
+    justify-self: start;
+  }
+  .cr-row.pt > span:nth-child(5) {
+    grid-area: 4 / 2;
+    justify-self: end;
+  }
+  .cr-row.pt > span:nth-child(6) {
+    position: static;
+    grid-area: 4 / 1;
+  }
+  /* O link "Abrir" continua para quem usa leitor de tela ou teclado; a área clicável é o cartão todo. */
+  .cr-row.pt .cr-open {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 0;
+    border-radius: 12px;
+  }
+  .cr-row.pt:focus-within {
+    outline: 2px solid var(--brand);
+    outline-offset: -2px;
+  }
+}
+@media (max-width: 360px) {
+  .quadro-pagina .quadro-titulo h1 {
+    font-size: 15px;
+  }
+}
