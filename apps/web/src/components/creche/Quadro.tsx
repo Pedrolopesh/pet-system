@@ -502,7 +502,7 @@ export function Quadro({
         </div>
       </div>
       {/* A ficha abre em painel ao tocar numa etiqueta; sem seleção não há nada na tela. */}
-      <Drawer open={!!current} title="Ficha do pet" {...(current ? { servico: serviceOf(current.pet) } : {})} onClose={() => setSel(null)}>
+      <Drawer open={!!current} title="Ficha do pet" onClose={() => setSel(null)}>
         {current && (
           <Ficha
             key={current.pet.appointmentId + current.col}

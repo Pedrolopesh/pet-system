@@ -78,3 +78,11 @@ export function layoutOverlaps<T extends { start: number; end: number }>(
   if (group.length) flush();
   return out;
 }
+
+/** Duração em texto: "40 min", "1 h", "1 h 30", "9 h". */
+export const durationText = (min: number): string => {
+  if (min < 60) return `${min} min`;
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return m ? `${h} h ${String(m).padStart(2, "0")}` : `${h} h`;
+};

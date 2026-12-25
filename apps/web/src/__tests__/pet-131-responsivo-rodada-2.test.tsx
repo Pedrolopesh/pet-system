@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { isPastDay, shortDayMonth, toDay } from "@/lib/dates";
+import { durationText, isPastDay, shortDayMonth, toDay } from "@/lib/dates";
 import { Lugares } from "@/components/creche/Lugares";
 import type { TurmasDay } from "@petsystem/contracts";
 
@@ -30,9 +30,37 @@ describe("gavetas e janelas cabem na tela (PET-131)", () => {
     expect(bloco).toMatch(/\.cr-drawer \.cr-two \{ grid-template-columns: minmax\(0, 1fr\); \}/);
     expect(bloco).toMatch(/\.cr-drawer-box > footer \.btn \{ flex: 1 1 100%; \}/);
   });
-  it("Quadro e Planta mostram o nome escrito no celular", () => {
-    expect(bloco).toMatch(/\.quadro-topo \.quadro-visao-txt \{ display: inline; \}/);
-    expect(bloco).toMatch(/\.quadro-topo \{ grid-template-areas: "ant titulo titulo prox" "busca busca busca busca" "visao visao visao visao" "diario diario diario diario"; \}/);
+  it("Quadro e Planta mostram o nome escrito no celular, na regra que vence (planta.css, importada por último)", () => {
+    const layout = readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8");
+    const ordem = ["creche.css", "design.css", "planta.css"].map((f) => layout.indexOf(f));
+    expect(ordem.every((i) => i > -1)).toBe(true);
+    expect(ordem).toEqual([...ordem].sort((a, b) => a - b));
+    const planta = readFileSync(join(process.cwd(), "src/styles/planta.css"), "utf8");
+    const ini = planta.indexOf("(PET-131)");
+    expect(ini).toBeGreaterThan(-1);
+    const trecho = planta.slice(ini, ini + 900);
+    expect(trecho).toContain('"visao visao visao visao"');
+    expect(trecho).toMatch(/\.quadro-visao \{[^}]*grid-template-columns: 1fr 1fr;/);
+    expect(trecho).toMatch(/\.quadro-visao-txt \{\s*display: inline;/);
+    expect(trecho).not.toContain("48px 48px");
+  });
+  it("a regra da ficha fica em planta.css, depois do design.css", () => {
+    const planta = readFileSync(join(process.cwd(), "src/styles/planta.css"), "utf8");
+    expect(planta).toMatch(/\.quadro-ficha \{ background: transparent; border: 0;[^}]*padding: 0;/);
+  });
+  it("a semana da Agenda deixa o nome do serviço quebrar linha", () => {
+    const planta = readFileSync(join(process.cwd(), "src/styles/planta.css"), "utf8");
+    expect(planta).toMatch(/\.cs\[data-tamanho="semana"\] \.cs-situacao \{ white-space: normal;/);
+  });
+  it("duração em horas e chip do dia com mês no agendamento online", () => {
+    expect(durationText(540)).toBe("9 h");
+    expect(durationText(300)).toBe("5 h");
+    expect(durationText(90)).toBe("1 h 30");
+    expect(durationText(40)).toBe("40 min");
+    const flow = readFileSync(join(process.cwd(), "src/components/portal/BookingFlow.tsx"), "utf8");
+    expect(flow).toContain("durationText(s.durationMinutes)");
+    expect(flow).toContain("shortDayMonth(d)");
+    expect(flow).not.toContain('split(" ")[0]');
   });
   it("a ficha do Hoje usa o CardServico com faixa de serviço", () => {
     const src = readFileSync(join(process.cwd(), "src/components/creche/Quadro.tsx"), "utf8");

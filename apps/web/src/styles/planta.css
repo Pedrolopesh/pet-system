@@ -35,25 +35,27 @@
       "busca busca busca"
       "visao visao visao";
   }
-  /* Celular: Quadro/Planta só em ícone, na mesma linha do "Escrever no diário" (ele passa a dividir a linha). */
+  /* Celular (PET-131): Quadro/Planta com o nome escrito, em linha própria; "Escrever no diário" logo abaixo. */
   .quadro-topo {
     grid-template-columns: 44px 52px minmax(0, 1fr) 44px;
     grid-template-areas:
       "ant titulo titulo prox"
       "busca busca busca busca"
-      "visao visao diario diario";
+      "visao visao visao visao"
+      "diario diario diario diario";
   }
   .quadro-visao {
     grid-area: visao;
-    display: inline-grid;
-    grid-template-columns: 48px 48px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-width: 0;
   }
   .quadro-visao-btn {
     justify-content: center;
-    padding: 0;
+    padding: 0 10px;
   }
   .quadro-visao-txt {
-    display: none;
+    display: inline;
   }
   .quadro-abas {
     flex-wrap: nowrap;
@@ -629,3 +631,9 @@
     font-size: 15px;
   }
 }
+
+/* PET-131: a ficha do Hoje é o próprio CardServico; a aside só guarda o lugar (este arquivo vem depois de design.css). */
+.quadro-ficha { background: transparent; border: 0; border-radius: 0; padding: 0; display: block; }
+
+/* PET-131: na semana da Agenda o nome do serviço quebra em duas linhas em vez de ser cortado. */
+.cs[data-tamanho="semana"] .cs-situacao { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }

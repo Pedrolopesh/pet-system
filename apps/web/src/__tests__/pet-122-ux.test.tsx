@@ -18,10 +18,10 @@ describe("PET-122 · revisão de experiência", () => {
     expect(css("design.css")).toMatch(/\.quadro \.guide-tag-note \{[^}]*white-space: nowrap/);
   });
 
-  it("no celular o seletor vai só em ícone na linha do diário e as abas rolam numa linha", () => {
+  it("no celular o seletor mostra o nome (PET-131) em linha própria e as abas rolam numa linha", () => {
     const c = css("planta.css");
-    expect(c).toMatch(/"visao visao diario diario"/);
-    expect(c).toMatch(/\.quadro-visao-txt \{\s*display: none/);
+    expect(c).toMatch(/"visao visao visao visao"\s*"diario diario diario diario"/);
+    expect(c).toMatch(/\.quadro-visao-txt \{\s*display: inline/);
     expect(c).toMatch(/\.quadro-abas \{\s*flex-wrap: nowrap;\s*overflow-x: auto/);
   });
 

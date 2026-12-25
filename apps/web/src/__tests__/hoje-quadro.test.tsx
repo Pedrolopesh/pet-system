@@ -173,6 +173,18 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(within(ficha).getByText("Alergia: frango")).toBeTruthy();
   });
 
+  it("PET-131: a ficha tem uma faixa de serviço só (o CardServico), sem a faixa duplicada da gaveta", async () => {
+    const { container } = render(<HojeCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Pipoca/ }));
+    const gaveta = document.querySelector("dialog.cr-drawer")!;
+    const ficha = within(gaveta as HTMLElement).getByRole("complementary", { name: "Ficha de Pipoca" });
+    expect(ficha.querySelectorAll('[data-testid="card-servico"]')).toHaveLength(1);
+    expect(within(ficha as HTMLElement).getByText("Creche")).toBeTruthy();
+    expect(gaveta.querySelector(".cs-topo")).toBeNull();
+    expect(gaveta.querySelector(".cs-gaveta")).toBeNull();
+    expect(container).toBeTruthy();
+  });
+
   it("na casa: marcar pronto chama a API e desfazer entrada fica à mão", async () => {
     render(<HojeCreche />);
     fireEvent.click(await screen.findByRole("button", { name: /^Pipoca/ }));

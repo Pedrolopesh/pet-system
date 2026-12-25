@@ -559,10 +559,6 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 
 /* Hoje no celular: Quadro e Planta com nome escrito, e as abas mostram que há mais para o lado. */
 @media (max-width: 720px) {
-  .quadro-topo .quadro-visao { grid-template-columns: 1fr 1fr; min-width: 0; }
-  .quadro-topo .quadro-visao-btn { padding: 0 10px; justify-content: center; }
-  .quadro-topo .quadro-visao-txt { display: inline; }
-  .quadro-topo { grid-template-areas: "ant titulo titulo prox" "busca busca busca busca" "visao visao visao visao" "diario diario diario diario"; }
   .quadro-topo .quadro-diario { margin-left: 0; min-height: 44px; }
   .quadro-abas {
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
@@ -573,7 +569,6 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 }
 
 /* Ficha do Hoje: o CardServico (faixa, moldura e fundo tingido) é o cartão; a aside só guarda o lugar. */
-.quadro-ficha { background: transparent; border: 0; border-radius: 0; padding: 0; display: block; }
 .quadro-ficha-corpo { display: grid; gap: 8px; min-width: 0; max-width: 100%; }
 .quadro-ficha-corpo .btn { min-height: 44px; }
 .quadro-ficha-corpo .quadro-ficha-lista { margin: 0; }
