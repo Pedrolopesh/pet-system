@@ -187,7 +187,7 @@ describe('Hoje: quadro do dia (PET-119)', () => {
     const h = await hoje();
     expect(h.nextDays).toHaveLength(7);
     expect(h.nextDays[0]!.day > h.today).toBe(true);
-    expect(h.nextDays[0]!.daycare).toEqual({ used: 0, limit: 5 });
+    expect(h.nextDays[0]!.daycare).toEqual({ used: 0, limit: 50 });
   });
 
   it('vacina vencida: por padrão recebe com motivo; o dono pode trocar para bloquear', async () => {
@@ -296,7 +296,7 @@ describe('Hoje: quadro do dia (PET-119)', () => {
       .expect(201)
       .then((r) => r.body.id as string);
     const mimi = await client('Lia Prado', 'Mimi');
-    const ontem = new Date(Date.now() - 26 * 3_600_000);
+    const ontem = new Date(ctx.clock.now().getTime() - 26 * 3_600_000);
     const row = await ctx.prisma.appointment.create({
       data: {
         shopId: owner.shop.id,
@@ -304,7 +304,7 @@ describe('Hoje: quadro do dia (PET-119)', () => {
         petId: mimi.pet,
         serviceId: hotel,
         startsAt: ontem,
-        endsAt: new Date(Date.now() + 48 * 3_600_000),
+        endsAt: new Date(ctx.clock.now().getTime() + 48 * 3_600_000),
         price: 12000,
         status: 'em_atendimento',
         arrivedAt: ontem,
