@@ -94,7 +94,7 @@ export function DiaryBoard() {
             {limits && ` Até ${limits.maxPerPost} mídias por post, foto de até ${formatBytes(limits.maxPhotoBytes)} e vídeo de até ${formatBytes(limits.maxVideoBytes)}.`}
           </p>
         </div>
-        <button className="btn" onClick={() => setNewOpen(true)} disabled={settings?.available === false}>
+        <button className="btn" onClick={() => setNewOpen(true)} disabled={settings?.available === false} title={settings?.available === false ? "O envio será liberado pela We Tech" : undefined}>
           <Icon name="plus" size={16} /> Novo post
         </button>
       </header>
@@ -109,8 +109,8 @@ export function DiaryBoard() {
       )}
       {!posts && !loadError && <Skeletons count={3} height={160} />}
       {posts && groups.length === 0 && (
-        <EmptyState icon="camera" title="Nenhum post ainda" text="Suba as fotos e vídeos do dia e marque os pets.">
-          <button className="btn sm" onClick={() => setNewOpen(true)} disabled={settings?.available === false}>Novo post</button>
+        <EmptyState icon="camera" title="Nenhum post ainda" text={settings?.available === false ? "O envio de fotos e vídeos será liberado pela We Tech. Depois disso, os posts dos pets aparecem aqui." : "Suba as fotos e vídeos do dia e marque os pets."}>
+          {settings?.available !== false && <button className="btn sm" onClick={() => setNewOpen(true)}>Novo post</button>}
         </EmptyState>
       )}
       {groups.map((g) => (

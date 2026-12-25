@@ -120,14 +120,14 @@ describe("PET-120 · 'Sem turma' no quadro Hoje", () => {
   it("com turma em uso, 'Sem turma' vem no fim da coluna, neutra e sem o ícone da creche", async () => {
     const { container } = render(<HojeCreche />);
     await screen.findAllByText("Rex");
-    const placas = [...container.querySelectorAll(".turma-plate")];
-    const sem = placas.find((e) => e.textContent?.startsWith("Sem turma"))!;
-    expect(sem.classList.contains("neutral")).toBe(true);
-    expect(sem.querySelector(".turma-plate-service")).toBeNull();
+    // Um pet por grupo: o porte vira texto no cartão, sem placa (PET-139).
+    const sem = [...container.querySelectorAll(".quadro-porte")].find((e) => e.textContent === "Sem turma")!;
+    expect(sem).toBeTruthy();
     // Na coluna "Na casa": Pequenos, Grandes, Hotel e só depois Sem turma.
     const coluna = sem.closest(".quadro-col")!;
-    const nomes = [...coluna.querySelectorAll(".turma-plate")].map((e) => e.textContent ?? "");
-    expect(nomes.at(-1)).toMatch(/^Sem turma/);
+    const nomes = [...coluna.querySelectorAll(".quadro-porte")].map((e) => e.textContent ?? "");
+    expect(nomes.at(-1)).toBe("Sem turma");
+    expect(coluna.querySelector(".turma-plate")).toBeNull();
   });
 });
 
@@ -135,14 +135,13 @@ describe("PET-120 · placas de turma no quadro Hoje", () => {
   it("separa a creche por turma, com 'Sem turma' e o hotel, cada placa com a contagem escrita", async () => {
     const { container } = render(<HojeCreche />);
     await screen.findAllByText("Nina");
-    const placas = [...container.querySelectorAll(".turma-plate")].map((e) => e.textContent);
-    expect(placas).toContain("Pequenos · 1");
-    expect(placas).toContain("Grandes · 1");
-    expect(placas).toContain("Sem turma · 1");
-    expect(placas).toContain("Hotel · 1");
-    // O cachorro do porte aparece na placa da turma (e só nela).
-    const grandes = [...container.querySelectorAll(".turma-plate")].find((e) => e.textContent?.startsWith("Grandes"));
-    expect(grandes?.querySelector("svg.dog-by-size")).toBeTruthy();
+    // Com um pet só no grupo não há placa: o porte aparece como texto no cartão (PET-139).
+    const portes = [...container.querySelectorAll(".quadro-porte")].map((e) => e.textContent);
+    expect(portes).toContain("Pequenos");
+    expect(portes).toContain("Grandes");
+    expect(portes).toContain("Sem turma");
+    expect(portes).toContain("Hotel");
+    expect(container.querySelector(".turma-plate")).toBeNull();
   });
 
   it("pet sem turma abre a ficha com a dica e corrige pelo porte ou pelo peso", async () => {

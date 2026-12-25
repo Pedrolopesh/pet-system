@@ -38,7 +38,7 @@ afterEach(() => {
 describe("PET-121 · Produtos no celular (desenho 03)", () => {
   it("título com a contagem, Vender, busca, filtros e o botão Novo produto", async () => {
     render(<ProductsBoard />);
-    expect(await screen.findByRole("heading", { name: "Produtos" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Produtos e serviços" })).toBeTruthy();
     expect(screen.getByText("4 itens, 2 acabando")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Vender/ }).getAttribute("href")).toMatch(/^\/app\/vender\/?$/);
     expect(screen.getByRole("searchbox", { name: "Buscar produto" })).toBeTruthy();

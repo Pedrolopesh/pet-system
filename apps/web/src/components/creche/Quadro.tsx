@@ -65,6 +65,12 @@ function baseLine(p: HojePet, col: Column): string {
   return p.departedAt ? `saiu às ${p.departedAt}` : "saída registrada";
 }
 
+/** O aviso já tem o rótulo "Alergia:"; o texto do cadastro ("Alergia a frango") não repete a palavra. */
+export function allergyText(text: string): string {
+  const rest = text.replace(/^\s*alergias?\s*(?:a|ao|à|aos|às|de|do|da)?\s*[:\-–]?\s*/i, "").trim();
+  return rest || text.trim();
+}
+
 function Coluna({
   id,
   title,
@@ -115,7 +121,8 @@ function Coluna({
           .filter((g) => g.items.length)
           .map((g) => (
             <div key={g.key} className="quadro-grupo" style={{ ["--fita" as string]: `var(--svc-${g.service})` }}>
-              {(g.key !== "sem" || turmasEmUso) && (
+              {/* Só agrupa por porte com 2 pets ou mais; com um só, o porte vira texto no cartão. */}
+              {(g.key !== "sem" || turmasEmUso) && g.items.length >= 2 && (
                 <TurmaPlate turma={g.label} service={g.service} count={g.items.length} />
               )}
               <ul>
@@ -140,6 +147,9 @@ function Coluna({
                         {...(id !== "foi" ? { clasp: missing(p) ? ("open" as const) : ("closed" as const) } : {})}
                       />
                     </button>
+                    {g.items.length < 2 && (g.key !== "sem" || turmasEmUso) && (
+                      <small className="quadro-porte">{g.label}</small>
+                    )}
                     {STEP[id] && !readOnly && (
                       <button
                         type="button"
@@ -237,13 +247,13 @@ function Ficha({
         </li>
         <li>
           <Icon name={pet.termSignedOn ? "check" : "alert"} size={16} />
-          <span>{pet.termSignedOn ? "Termo assinado" : "Termo sem assinatura"}</span>
+          <span className="quadro-termo-rotulo">{pet.termSignedOn ? "Termo assinado" : "Termo sem assinatura"}</span>
           {pet.termSignedOn ? (
             <small>{`em ${fmtDate(pet.termSignedOn)}`}</small>
           ) : (
             !readOnly &&
             !termOpen && (
-              <button type="button" className="quadro-link" onClick={() => setTermOpen(true)}>
+              <button type="button" className="btn ghost sm quadro-termo-abrir" onClick={() => setTermOpen(true)}>
                 Registrar data
               </button>
             )
@@ -288,7 +298,7 @@ function Ficha({
       )}
       {pet.allergies && (
         <p className="quadro-aviso" role="note">
-          <Icon name="alert" size={16} /> Alergia: {pet.allergies}
+          <Icon name="alert" size={16} /> Alergia: {allergyText(pet.allergies)}
         </p>
       )}
       {pet.notes && <p className="quadro-obs">Observações: {pet.notes}</p>}
@@ -396,8 +406,10 @@ export function Quadro({
   }
   const van = data.van ?? null;
   const tabs: { id: Column; title: string; n: number }[] = [
-    { id: "porta", title: "Na porta", n: porta.length },
-    ...cols.map((c) => ({ id: c.id, title: c.title, n: c.pets.length })),
+    // Mesma ordem do caminho do pet nos dois tamanhos: a caminho, na porta, na casa, pronto, já foi.
+    ...cols.slice(0, 1).map((c) => ({ id: c.id, title: c.title, n: c.pets.length })),
+    { id: "porta" as Column, title: "Na porta", n: porta.length },
+    ...cols.slice(1).map((c) => ({ id: c.id, title: c.title, n: c.pets.length })),
   ];
   const closeAnd = <A extends unknown[]>(fn: (...a: A) => void) => (...a: A) => {
     setSel(null);

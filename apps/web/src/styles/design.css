@@ -1538,3 +1538,31 @@
     padding-bottom: calc(96px + 64px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* PET-139 (revisão de experiência): preço de produto é texto, não parece botão; Repor estoque tem rótulo. */
+.products .price-tag {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  box-shadow: none;
+}
+.products .prod-repor {
+  white-space: nowrap;
+}
+/* Termo sem assinatura: o rótulo cabe numa linha e o botão contornado vai para a linha de baixo. */
+.quadro-ficha-lista .quadro-termo-abrir {
+  grid-column: 2 / -1;
+  justify-self: start;
+  margin-bottom: 8px;
+}
+.quadro-ficha-lista .quadro-termo-rotulo {
+  white-space: nowrap;
+}
+.quadro-porte {
+  display: block;
+  padding: 2px 4px 0 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}

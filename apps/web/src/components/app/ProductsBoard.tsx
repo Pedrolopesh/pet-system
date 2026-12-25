@@ -178,7 +178,7 @@ export function ProductsBoard() {
         <span className="prod-margem num" data-hide-mobile>margem {margin(p)}%</span>
         <PriceTag value={brl(p.price)} />
         {manage && p.stock !== null && (
-          <button className="icon-btn" aria-label={`Ajustar estoque de ${p.name}`} title="Ajustar estoque" onClick={() => (setAdjusting(p), setAdj({ qty: "1", reason: "entrada" }), setAdjError(""))}><Icon name="restock" size={18} /></button>
+          <button className="btn ghost sm prod-repor" aria-label={`Ajustar estoque de ${p.name}`} title="Repor ou ajustar o estoque" onClick={() => (setAdjusting(p), setAdj({ qty: "1", reason: "entrada" }), setAdjError(""))}><Icon name="restock" size={16} /> Repor estoque</button>
         )}
       </li>
     );
@@ -186,7 +186,7 @@ export function ProductsBoard() {
 
   return (
     <div className="stack-page products">
-      <PageHeader title="Produtos" subtitle={resumo}>
+      <PageHeader title="Produtos e serviços" subtitle={resumo}>
         <Link className="btn ghost" href="/app/vender/">
           <Icon name="cart" size={18} /> Vender
         </Link>

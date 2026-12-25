@@ -117,6 +117,34 @@ describe("PET-139: portal, reservas e agendamento", () => {
   });
 });
 
+describe("PET-139: revisão de experiência", () => {
+  it("o aviso de alergia não repete a palavra", async () => {
+    const { allergyText } = await import("@/components/creche/Quadro");
+    expect(allergyText("Alergia a frango (dermatite).")).toBe("frango (dermatite).");
+    expect(allergyText("Alergia: dipirona")).toBe("dipirona");
+    expect(allergyText("Frango")).toBe("Frango");
+    expect(allergyText("Alergia")).toBe("Alergia");
+  });
+
+  it("Hoje: Na porta fica depois de A caminho, o termo tem botão contornado e o porte só agrupa com 2 pets", () => {
+    const q = lerSrc("components/creche/Quadro.tsx");
+    expect(q.indexOf('title: "Na porta"')).toBeGreaterThan(q.indexOf("...cols.slice(0, 1)"));
+    expect(q.indexOf('title: "Na porta"')).toBeLessThan(q.indexOf("...cols.slice(1)"));
+    expect(q).toContain('className="btn ghost sm quadro-termo-abrir"');
+    expect(q).toContain("g.items.length >= 2");
+  });
+
+  it("Diário desligado tem um só botão Novo post e Produtos usa o nome da aba", () => {
+    const d = lerSrc("components/app/DiaryBoard.tsx");
+    expect(d).toContain("será liberado pela We Tech");
+    expect(d).toContain('settings?.available !== false && <button className="btn sm"');
+    const p = lerSrc("components/app/ProductsBoard.tsx");
+    expect(p).toContain('title="Produtos e serviços"');
+    expect(p).toContain("Repor estoque");
+    expect(designCss).toMatch(/\.products \.price-tag \{\s*background: none;\s*border: 0;/);
+  });
+});
+
 describe("PET-139: revisão", () => {
   it("o seletor Creche/Hotel marcado tem texto legível e o carrinho fica abaixo do painel Mais", () => {
     expect(crecheCss).toMatch(/\.tq-kind button\.on \{ background: var\(--brand\); color: var\(--on-brand/);
