@@ -445,6 +445,9 @@ describe('Hoje: quadro do dia (PET-119)', () => {
       },
     });
     const id = await reserve(fred, 19);
+    // a mesma fonte das etiquetas: o pet vencido está em "Vacinas para renovar", com a data
+    const renew = (await hoje()).vaccinesToRenew;
+    expect(renew.items?.find((i) => i.name === 'Fredinho')?.text).toBe('V10 venceu em 01/01');
     for (const blockExpiredVaccine of [true, false]) {
       await ctx
         .http()

@@ -841,3 +841,31 @@
 .quadro-erro .btn {
   min-height: 44px;
 }
+/* Quadro do dia: uma divisória por coluna, etiqueta sem furo nem canto cortado (parecia defeito)
+   e a ação do passo direto na etiqueta. */
+.quadro-col .guide-rail {
+  height: 0;
+  margin: 0 0 12px;
+  border-bottom: 0;
+}
+.quadro .guide-tag {
+  clip-path: none;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.quadro .guide-tag-hole {
+  display: none;
+}
+.quadro-passo {
+  min-height: 44px;
+  width: 100%;
+  margin-top: 4px;
+}
+.quadro-renovar {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}

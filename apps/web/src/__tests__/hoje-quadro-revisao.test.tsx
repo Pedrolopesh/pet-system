@@ -107,7 +107,7 @@ afterEach(() => {
 describe("Hoje · correções da revisão", () => {
   it("o trilho da guia fica logo abaixo do título de cada coluna, e não depois do quadro", async () => {
     const { container } = render(<HojeCreche />);
-    await screen.findByText("Fred");
+    await screen.findAllByText("Fred");
     const cols = container.querySelectorAll(".quadro-col");
     expect(cols).toHaveLength(4);
     for (const c of cols) {
@@ -122,7 +122,7 @@ describe("Hoje · correções da revisão", () => {
     const lola = { ...luna, appointmentId: "b2", petId: "p3", petName: "Lola", readyAt: "13:10" } as HojePet;
     api.hoje.mockResolvedValue({ ...data, arrivals: [luna], ready: [lola] });
     const { container } = render(<HojeCreche />);
-    await screen.findByText("Luna");
+    await screen.findAllByText("Luna");
     expect(screen.getByText("Lola")).toBeTruthy();
     const placas = [...container.querySelectorAll(".quadro-placa")].map((e) => e.textContent);
     expect(placas.filter((t) => t?.startsWith("Só banho"))).toHaveLength(2);
@@ -134,9 +134,31 @@ describe("Hoje · correções da revisão", () => {
     api.entryPrep.mockResolvedValue(prep(false));
     render(<HojeCreche />);
     expect(await screen.findByText(/banho 14h30/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Paçoca/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Paçoca/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dar entrada" }));
     await waitFor(() => expect(api.entryPrep).toHaveBeenCalledWith("p1", "c1"));
+  });
+
+  it("servidor sem os blocos novos: vacinas vêm das etiquetas e 'Próximos dias' não aparece vazio", async () => {
+    const { nextDays: _n, vaccinesToRenew: _v, ...old } = data;
+    void _n;
+    void _v;
+    api.hoje.mockResolvedValue(old);
+    render(<HojeCreche />);
+    await screen.findAllByText("Fred");
+    expect(screen.queryByText("Próximos dias")).toBeNull();
+    expect(screen.queryByText("Nenhuma vacina vencida ou perto de vencer.")).toBeNull();
+    expect(screen.getByText(/V10 venceu em 01\/01/)).toBeTruthy();
+  });
+
+  it("ação do passo direto na etiqueta, ficha do primeiro a caminho já aberta e resumo com 24 h", async () => {
+    api.entryPrep.mockResolvedValue(prep(false));
+    render(<HojeCreche />);
+    await screen.findAllByText("Fred");
+    expect(screen.getByLabelText("Ficha de Fred")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).parentElement?.textContent).toMatch(/Às \d\d:\d\d: 1 a caminho, 0 na casa\./);
+    fireEvent.click(screen.getByRole("button", { name: "Dar entrada · Fred" }));
+    await waitFor(() => expect(api.entryPrep).toHaveBeenCalledWith("p1", "a1"));
   });
 
   it("falha ao carregar mostra o cartão de erro com 'Tentar de novo', e a tela segue de pé", async () => {
@@ -145,7 +167,7 @@ describe("Hoje · correções da revisão", () => {
     expect(await screen.findByText("Não deu para carregar o quadro do dia")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Hoje" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-    expect(await screen.findByText("Fred")).toBeTruthy();
+    expect(await screen.findAllByText("Fred")).toBeTruthy();
     expect(screen.queryByText("Não deu para carregar o quadro do dia")).toBeNull();
   });
 
@@ -166,7 +188,7 @@ describe("Hoje · correções da revisão", () => {
   it("vacina vencida: nenhuma opção vem marcada e conferida também pede o motivo", async () => {
     api.entryPrep.mockResolvedValue(prep(false));
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: /Fred/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Fred/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dar entrada" }));
     const radios = await screen.findAllByRole("radio", {
       name: /Carteira conferida|Entrar mesmo assim|Não receber hoje/,
@@ -190,7 +212,7 @@ describe("Hoje · correções da revisão", () => {
   it("com o bloqueio ligado só resta não receber hoje", async () => {
     api.entryPrep.mockResolvedValue(prep(true));
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: /Fred/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Fred/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dar entrada" }));
     await screen.findAllByRole("radio");
     const radios = screen.getAllByRole("radio").filter((r) => (r as HTMLInputElement).name === "vac");

@@ -20,8 +20,8 @@ const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: 
 /** "Às 12h40, 14 na casa. Ainda cabem 6 na creche e 4 no hotel." só com o que o sistema sabe. */
 function resumo(data: Hoje): string {
   const free = (u: { used: number; limit: number | null }) => (u.limit === null ? null : Math.max(0, u.limit - u.used));
-  const h = hhmm(data.now).replace(":", "h");
-  const parts = [`Às ${h}, ${data.inside} na casa.`];
+  const h = hhmm(data.now);
+  const parts = [`Às ${h}: ${data.expected} a caminho, ${data.inside} na casa.`];
   const c = free(data.slots);
   const b = free(data.boardingSlots);
   if (c !== null && b !== null) parts.push(`Ainda cabem ${c} na creche e ${b} no hotel.`);
@@ -31,6 +31,24 @@ function resumo(data: Hoje): string {
 
 const NO_VACCINE = { state: "sem_registro", label: "Sem carteira", vaccine: null, dueDay: null, days: null } as const;
 const NO_SLOTS = { used: 0, limit: null };
+
+const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/** Vacinas para renovar a partir das etiquetas do quadro (pet com vacina vencida ou a vencer). */
+function fromBoard(pets: Hoje["arrivals"]): Hoje["vaccinesToRenew"] {
+  const seen = new Set<string>();
+  const due = pets.filter((p) => {
+    const ok = (p.vaccine.state === "vencida" || p.vaccine.state === "vence_em_breve") && !seen.has(p.petId);
+    seen.add(p.petId);
+    return ok;
+  });
+  const items = due.slice(0, 5).map((p) => {
+    const what = p.vaccine.vaccine ?? "Vacina";
+    const d = p.vaccine.dueDay ? dm(p.vaccine.dueDay) : "";
+    return { name: p.petName, text: p.vaccine.state === "vencida" ? `${what} venceu em ${d}` : `${what} vence em ${d}` };
+  });
+  return { total: due.length, names: due.slice(0, 3).map((p) => p.petName), items };
+}
 
 /** Resposta incompleta (ex.: servidor mais antigo) não derruba a tela: o que falta vira vazio. */
 export function normalizeHoje(raw: Partial<Hoje> | null | undefined): Hoje {
@@ -62,7 +80,8 @@ export function normalizeHoje(raw: Partial<Hoje> | null | undefined): Hoje {
     departed,
     left: r.left ?? departed.length,
     nextDays: Array.isArray(r.nextDays) ? r.nextDays : [],
-    vaccinesToRenew: r.vaccinesToRenew ?? { total: 0, names: [] },
+    // Sem o bloco vindo do servidor, vale a mesma fonte das etiquetas: os pets do quadro.
+    vaccinesToRenew: r.vaccinesToRenew ?? fromBoard([...arrivals, ...present, ...ready]),
   };
 }
 

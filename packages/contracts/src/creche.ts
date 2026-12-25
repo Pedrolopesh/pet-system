@@ -101,7 +101,12 @@ export type HojeNextDay = {
 };
 
 /** Bloco "Vacinas para renovar": pets da casa com vacina vencida ou perto de vencer. */
-export type HojeVaccines = { total: number; names: string[] };
+export type HojeVaccines = {
+  total: number;
+  names: string[];
+  /** Os primeiros pets, com a vacina e a data (vencida ou a vencer). */
+  items?: { name: string; text: string }[];
+};
 
 export type HojeAlert = { petName: string; title: string; text: string; petId: string };
 

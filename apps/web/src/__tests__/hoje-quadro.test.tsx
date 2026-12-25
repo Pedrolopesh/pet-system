@@ -113,17 +113,17 @@ afterEach(() => {
 });
 
 /** A hora do resumo segue o fuso de quem abre a tela; o teste usa o mesmo fuso. */
-const hora = new Date(data.now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
+const hora = new Date(data.now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const coluna = (nome: string) => screen.getByRole("region", { name: new RegExp(`^${nome}`) });
 
 describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
   it("mostra as quatro colunas do desenho, a ficha, próximos dias e vacinas para renovar", async () => {
     render(<HojeCreche />);
-    await screen.findByText("Kiko");
+    await screen.findAllByText("Kiko");
     for (const t of ["A caminho", "Na casa", "Pronto para sair", "Já foi"]) expect(coluna(t)).toBeTruthy();
     expect(screen.getByText("Ficha do pet")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Quinta, 24 de dezembro" })).toBeTruthy();
-    expect(screen.getByText(`Às ${hora}, 3 na casa. Ainda cabem 6 na creche e 4 no hotel.`)).toBeTruthy();
+    expect(screen.getByText(`Às ${hora}: 2 a caminho, 3 na casa. Ainda cabem 6 na creche e 4 no hotel.`)).toBeTruthy();
     expect(screen.getByText("Próximos dias")).toBeTruthy();
     expect(screen.getByText("Creche fechada")).toBeTruthy();
     expect(screen.getByText("Vacinas para renovar")).toBeTruthy();
@@ -134,7 +134,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
 
   it("cada pet fica só na coluna do seu passo e quem chegou não aparece em A caminho", async () => {
     render(<HojeCreche />);
-    await screen.findByText("Kiko");
+    await screen.findAllByText("Kiko");
     expect(within(coluna("A caminho")).getByText("Kiko")).toBeTruthy();
     expect(within(coluna("A caminho")).queryByText("Pipoca")).toBeNull();
     expect(within(coluna("Na casa")).getByText("Pipoca")).toBeTruthy();
@@ -148,7 +148,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
 
   it("a ficha mostra vacinas, termo, pertences e alergia do que já existe", async () => {
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: /Pipoca/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Pipoca/ }));
     const ficha = screen.getByRole("complementary", { name: "Ficha de Pipoca" });
     expect(within(ficha).getByText("Vacinas em dia")).toBeTruthy();
     expect(within(ficha).getByText("Termo assinado")).toBeTruthy();
@@ -159,29 +159,29 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
 
   it("na casa: marcar pronto chama a API e desfazer entrada fica à mão", async () => {
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: /Pipoca/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Pipoca/ }));
     fireEvent.click(screen.getByRole("button", { name: "Marcar pronto para sair" }));
     await waitFor(() => expect(api.ready).toHaveBeenCalledWith("a3"));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Pipoca está pronto para sair.", "ok"));
-    fireEvent.click(await screen.findByRole("button", { name: /Pipoca/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Pipoca/ }));
     fireEvent.click(screen.getByRole("button", { name: "Desfazer entrada" }));
     await waitFor(() => expect(api.undo).toHaveBeenCalledWith("a3", "entrada"));
   });
 
   it("pronto e já foi têm a saída e o desfazer certos", async () => {
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: /Jade/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Jade/ }));
     expect(screen.getByRole("button", { name: "Dar saída" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Desfazer pronto" }));
     await waitFor(() => expect(api.undo).toHaveBeenCalledWith("a4", "pronto"));
-    fireEvent.click(await screen.findByRole("button", { name: /Kiara/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Kiara/ }));
     fireEvent.click(screen.getByRole("button", { name: "Desfazer saída" }));
     await waitFor(() => expect(api.undo).toHaveBeenCalledWith("a5", "saida"));
   });
 
   it("sem termo, registra a data na ficha; a caminho oferece Dar entrada", async () => {
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: /Kiko/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Kiko/ }));
     expect(screen.getByRole("button", { name: "Dar entrada" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Registrar termo" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("Termo assinado em"), { target: { value: "2026-12-02" } });
@@ -193,6 +193,6 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
   it("sem dado não inventa: sem limite de hotel o resumo só fala da creche", async () => {
     api.hoje.mockResolvedValue({ ...data, boardingSlots: { used: 0, limit: null } });
     render(<HojeCreche />);
-    expect(await screen.findByText(`Às ${hora}, 3 na casa. Ainda cabem 6 na creche.`)).toBeTruthy();
+    expect(await screen.findByText(`Às ${hora}: 2 a caminho, 3 na casa. Ainda cabem 6 na creche.`)).toBeTruthy();
   });
 });

@@ -334,7 +334,7 @@ export class CrecheDayService {
   private async vaccinesToRenew(
     shopId: string,
     today: string,
-  ): Promise<{ total: number; names: string[] }> {
+  ): Promise<{ total: number; names: string[]; items: { name: string; text: string }[] }> {
     const pets = await this.prisma.pet.findMany({
       where: { client: { shopId } },
       select: { id: true, name: true },
@@ -349,7 +349,16 @@ export class CrecheDayService {
       const st = status.get(p.id)?.state;
       return st === 'vencida' || st === 'vence_em_breve';
     });
-    return { total: due.length, names: due.slice(0, 3).map((p) => p.name) };
+    const items = due.slice(0, 5).map((p) => {
+      const s = status.get(p.id)!;
+      const d = s.dueDay ? `${s.dueDay.slice(8, 10)}/${s.dueDay.slice(5, 7)}` : '';
+      const what = s.vaccine ?? 'Vacina';
+      return {
+        name: p.name,
+        text: s.state === 'vencida' ? `${what} venceu em ${d}` : `${what} vence em ${d}`,
+      };
+    });
+    return { total: due.length, names: due.slice(0, 3).map((p) => p.name), items };
   }
 
   /** Pronto para sair: só quem está na casa e ainda não saiu. */

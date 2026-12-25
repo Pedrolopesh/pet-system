@@ -20,6 +20,9 @@ const serviceOf = (p: HojePet): ServiceKind =>
 
 export type Column = "caminho" | "casa" | "pronto" | "foi";
 
+/** A ação do passo direto na etiqueta, por coluna (a coluna "Já foi" não tem ação). */
+const STEP: Partial<Record<Column, string>> = { caminho: "Dar entrada", casa: "Marcar pronto", pronto: "Dar saída" };
+
 /** Texto da linha de situação da etiqueta, sempre com o motivo escrito (nunca só cor). */
 function lineOf(p: HojePet, col: Column): string {
   const bath = p.bath ? ` · banho ${p.bath.replace(":", "h")}` : "";
@@ -52,6 +55,7 @@ function Coluna({
   pets,
   selected,
   onSelect,
+  onStep,
   empty,
 }: {
   id: Column;
@@ -59,6 +63,7 @@ function Coluna({
   pets: HojePet[];
   selected: string | null;
   onSelect: (p: HojePet) => void;
+  onStep: (p: HojePet, col: Column) => void;
   empty: string;
 }) {
   const groups: { service: ServiceKind; label: string; items: HojePet[] }[] = [
@@ -99,6 +104,16 @@ function Coluna({
                         compact={id === "casa"}
                       />
                     </button>
+                    {STEP[id] && (
+                      <button
+                        type="button"
+                        className="btn ghost quadro-passo"
+                        aria-label={`${STEP[id]} · ${p.petName}`}
+                        onClick={() => onStep(p, id)}
+                      >
+                        {STEP[id]}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -271,7 +286,19 @@ export function Quadro({
   onExit: (appointmentId: string) => void;
   onChanged: (msg: string) => void;
 }) {
-  const [sel, setSel] = useState<string | null>(null);
+  const toast = useToast();
+  const [picked, setSel] = useState<string | null>(null);
+  // Sem escolha, a ficha já abre no primeiro pet a caminho.
+  const sel = picked ?? data.arrivals[0]?.appointmentId ?? null;
+  const step = (p: HojePet, col: Column) => {
+    if (col === "caminho") onEntry(p.petId, p.appointmentId);
+    else if (col === "pronto") onExit(p.appointmentId);
+    else
+      crecheApi.ready(p.appointmentId).then(
+        () => onChanged(`${p.petName} está pronto para sair.`),
+        (e) => toast(friendly(e), "error"),
+      );
+  };
   const cols: { id: Column; title: string; pets: HojePet[]; empty: string }[] = [
     { id: "caminho", title: "A caminho", pets: data.arrivals, empty: "Ninguém a caminho." },
     { id: "casa", title: "Na casa", pets: data.present, empty: "Ninguém na casa agora." },
@@ -295,6 +322,7 @@ export function Quadro({
             empty={c.empty}
             selected={sel}
             onSelect={(p) => setSel(p.appointmentId)}
+            onStep={step}
           />
         ))}
         <div className="quadro-lado">
@@ -314,6 +342,7 @@ export function Quadro({
         </div>
       </div>
       <div className="quadro-baixo">
+        {data.nextDays.length > 0 && (
         <section aria-labelledby="q-prox">
           <h2 id="q-prox">Próximos dias</h2>
           <ul className="quadro-dias">
@@ -336,15 +365,32 @@ export function Quadro({
             ))}
           </ul>
         </section>
+        )}
         <section aria-labelledby="q-vac">
           <h2 id="q-vac">Vacinas para renovar</h2>
           {data.vaccinesToRenew.total === 0 ? (
             <p>Nenhuma vacina vencida ou perto de vencer.</p>
           ) : (
-            <p>
-              {data.vaccinesToRenew.total} {data.vaccinesToRenew.total === 1 ? "pet" : "pets"}
-              {data.vaccinesToRenew.names.length ? `, entre eles ${data.vaccinesToRenew.names.join(", ")}` : ""}.
-            </p>
+            <>
+              <p>
+                {data.vaccinesToRenew.total} {data.vaccinesToRenew.total === 1 ? "pet" : "pets"}
+                {data.vaccinesToRenew.items?.length
+                  ? ":"
+                  : data.vaccinesToRenew.names.length
+                    ? `, entre eles ${data.vaccinesToRenew.names.join(", ")}`
+                    : ""}
+                {data.vaccinesToRenew.items?.length ? "" : "."}
+              </p>
+              {!!data.vaccinesToRenew.items?.length && (
+                <ul className="quadro-renovar">
+                  {data.vaccinesToRenew.items.map((i) => (
+                    <li key={i.name}>
+                      <strong>{i.name}</strong> · {i.text}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </>
           )}
           <a className="quadro-link" href="/app/vacinas/">
             Avisar os tutores
