@@ -5,10 +5,11 @@ import {
   ERROR_CODES,
   type PetSize,
   type PetSizeInput,
+  type PetSizeResult,
   type ShopRules,
-  TURMAS,
   type TurmaId,
   turmaOf,
+  TURMAS,
   type TurmasDay,
   type TurmaUsage,
 } from '@petsystem/contracts';
@@ -111,7 +112,7 @@ export class CrecheTurmasService {
     shopId: string,
     petId: string,
     input: PetSizeInput,
-  ): Promise<{ petId: string; turma: TurmaId | null }> {
+  ): Promise<PetSizeResult> {
     const pet = await this.prisma.pet.findFirst({
       where: { id: petId, client: { shopId } },
       select: { id: true },

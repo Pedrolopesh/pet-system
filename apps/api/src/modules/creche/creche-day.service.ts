@@ -25,8 +25,8 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { CapacityService } from '../capacity/capacity.service.js';
 import { PackageBalanceService } from '../packages/package-balance.service.js';
 import { RulesService } from '../rules/rules.service.js';
-import { CrecheTurmasService, turmaFor } from './creche-turmas.service.js';
 import { ageText, atLocalTime, expiredText, hhmmOf, vaccineStatus } from './creche.rules.js';
+import { CrecheTurmasService, turmaFor } from './creche-turmas.service.js';
 
 type EntryBody = z.output<typeof entrySchema>;
 type ExitBody = z.output<typeof exitSchema>;

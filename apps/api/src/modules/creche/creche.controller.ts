@@ -28,8 +28,9 @@ import {
   type Pacotes,
   type PetFicha,
   type PetList,
-  petsQuerySchema,
+  type PetSizeResult,
   petSizeSchema,
+  petsQuerySchema,
   promoteSchema,
   readySchema,
   type ReleaseResult,
@@ -43,7 +44,6 @@ import {
   sellPackageSchema,
   type TermResult,
   termSchema,
-  type TurmaId,
   type TurmasDay,
   turmasQuerySchema,
   undoSchema,
@@ -104,7 +104,7 @@ export class CrecheController {
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(petSizeSchema)) body: z.output<typeof petSizeSchema>,
-  ): Promise<{ petId: string; turma: TurmaId | null }> {
+  ): Promise<PetSizeResult> {
     return this.turmasService.setSize(p.shopId, id, body);
   }
 

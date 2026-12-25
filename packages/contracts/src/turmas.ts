@@ -90,3 +90,6 @@ export type TurmasDay = {
 export const turmasQuerySchema = z.object({
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 });
+
+/** Resposta da correção de peso ou turma do pet. */
+export type PetSizeResult = { petId: string; turma: TurmaId | null };

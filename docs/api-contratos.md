@@ -60,6 +60,8 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `GET` | `/creche/painel` | nenhuma entrada | `CrechePainel` |
 | `GET` | `/creche/hoje` | nenhuma entrada | `Hoje` |
 | `GET` | `/creche/busca` | nenhuma entrada (`q` na query) | `HojeSearchHit[]` |
+| `GET` | `/creche/turmas` | `turmasQuerySchema` | `TurmasDay` |
+| `PATCH` | `/creche/pets/:id/porte` | `petSizeSchema` | `PetSizeResult` |
 | `GET` | `/creche/entrada/:petId` | nenhuma entrada | `EntryPrep` |
 | `POST` | `/creche/entrada` | `entrySchema` | `EntryResult` |
 | `GET` | `/creche/saida/:id` | nenhuma entrada | `ExitPrep` |
