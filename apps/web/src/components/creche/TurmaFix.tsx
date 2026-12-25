@@ -71,8 +71,8 @@ export function TurmaFix({
           aria-invalid={badWeight}
           onChange={(e) => setWeight(e.target.value)}
         />
-        {badWeight && <small className="turma-fix-erro">Use um peso entre 0,1 e 150 kg.</small>}
       </label>
+      {badWeight && <small className="turma-fix-erro">Use um peso entre 0,1 e 150 kg.</small>}
       <button type="button" className="btn ghost quadro-btn" disabled={busy || badWeight || !dirty} onClick={save}>
         Salvar turma
       </button>
