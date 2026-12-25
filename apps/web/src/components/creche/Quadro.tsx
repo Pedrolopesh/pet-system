@@ -2,6 +2,7 @@
 
 import type { Hoje, HojePet } from "@petsystem/contracts";
 import { useState } from "react";
+import { Drawer } from "./Drawer";
 import { GuideRail, GuideTag, PetPortrait, ServiceIcon, type ServiceKind } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { crecheApi } from "@/lib/api";
@@ -83,6 +84,7 @@ function Coluna({
   onStep,
   empty,
   readOnly,
+  active,
 }: {
   id: Column;
   title: string;
@@ -92,6 +94,7 @@ function Coluna({
   onStep: (p: HojePet, col: Column) => void;
   empty: string;
   readOnly: boolean;
+  active: boolean;
 }) {
   const groups: { service: ServiceKind; label: string; items: HojePet[] }[] = [
     { service: "creche", label: "Creche", items: pets.filter((p) => p.line === "creche") },
@@ -99,7 +102,7 @@ function Coluna({
     { service: "banho", label: "Só banho", items: pets.filter((p) => p.line === "banho") },
   ];
   return (
-    <section className={`quadro-col col-${id}`} aria-labelledby={`q-${id}`}>
+    <section className={`quadro-col col-${id}${active ? " is-active" : ""}`} aria-labelledby={`q-${id}`}>
       <h2 id={`q-${id}`}>
         {title} <small>{pets.length}</small>
       </h2>
@@ -115,7 +118,7 @@ function Coluna({
               <Placa service={g.service} label={g.label} count={g.items.length} />
               <ul>
                 {g.items.map((p) => (
-                  <li key={p.appointmentId}>
+                  <li key={p.appointmentId} className="quadro-card">
                     <button
                       type="button"
                       className="quadro-item"
@@ -128,8 +131,9 @@ function Coluna({
                         service={g.service}
                         alert={(p.vaccine.state === "vencida" || !p.termSignedOn) && (id === "caminho" || id === "casa")}
                         selected={selected === p.appointmentId}
-                        compact={id === "casa"}
-                        portrait={<PetPortrait name={p.petName} id={p.petId} {...(p.species ? { species: p.species } : {})} size={id === "casa" ? 40 : 48} />}
+                        compact
+                        tone={p.vaccine.state === "vencida" ? "perigo" : "atencao"}
+                        portrait={<PetPortrait name={p.petName} id={p.petId} {...(p.species ? { species: p.species } : {})} size={40} />}
                         {...(id !== "foi" ? { clasp: missing(p) ? ("open" as const) : ("closed" as const) } : {})}
                       />
                     </button>
@@ -338,6 +342,9 @@ export function Quadro({
   const toast = useToast();
   const [picked, setSel] = useState<string | null>(null);
   const { caminho, porta } = splitArrivals(data);
+  // Celular: uma coluna por vez, começando pela porta quando há alguém nela.
+  const [chosenTab, setTab] = useState<Column | null>(null);
+  const tab: Column = chosenTab ?? (porta.length > 0 ? "porta" : "caminho");
   const sel = picked;
   const step = (p: HojePet, col: Column) => {
     if (col === "caminho") onEntry(p.petId, p.appointmentId);
@@ -360,10 +367,32 @@ export function Quadro({
     if (pet) current = { pet, col: c.id };
   }
   const van = data.van ?? null;
+  const tabs: { id: Column; title: string; n: number }[] = [
+    { id: "porta", title: "Na porta", n: porta.length },
+    ...cols.map((c) => ({ id: c.id, title: c.title, n: c.pets.length })),
+  ];
+  const closeAnd = <A extends unknown[]>(fn: (...a: A) => void) => (...a: A) => {
+    setSel(null);
+    fn(...a);
+  };
   // Em outro dia o quadro só mostra: entrada, pronto, saída e desfazer valem para o dia de hoje.
   const readOnly = data.isToday === false;
   return (
     <>
+      <div className="quadro-abas" role="tablist" aria-label="Colunas do quadro">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={`quadro-aba${tab === t.id ? " on" : ""}`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.title} · {t.n}
+          </button>
+        ))}
+      </div>
       <div className="quadro" data-testid="quadro">
         {cols.map((c) => (
           <Coluna
@@ -376,9 +405,10 @@ export function Quadro({
             onSelect={(p) => setSel(p.appointmentId)}
             onStep={step}
             readOnly={readOnly}
+            active={tab === c.id}
           />
         ))}
-        <div className="quadro-lado">
+        <div className={`quadro-lado${tab === "porta" ? " is-active" : ""}`}>
           <section className="quadro-col quadro-porta" aria-labelledby="q-porta">
             <h2 id="q-porta">
               Na porta agora <small>{porta.length}</small>
@@ -405,24 +435,22 @@ export function Quadro({
               </div>
             </section>
           )}
-          <section aria-labelledby="q-ficha">
-            <h2 id="q-ficha">Ficha do pet</h2>
-            {current ? (
-              <Ficha
-                key={current.pet.appointmentId + current.col}
-                pet={current.pet}
-                col={current.col}
-                readOnly={readOnly}
-                onEntry={onEntry}
-                onExit={onExit}
-                onChanged={onChanged}
-              />
-            ) : (
-              <p className="quadro-vazio">Toque numa etiqueta para ver a ficha e dar entrada, pronto ou saída.</p>
-            )}
-          </section>
         </div>
       </div>
+      {/* A ficha abre em painel ao tocar numa etiqueta; sem seleção não há nada na tela. */}
+      <Drawer open={!!current} title="Ficha do pet" onClose={() => setSel(null)}>
+        {current && (
+          <Ficha
+            key={current.pet.appointmentId + current.col}
+            pet={current.pet}
+            col={current.col}
+            readOnly={readOnly}
+            onEntry={closeAnd(onEntry)}
+            onExit={closeAnd(onExit)}
+            onChanged={closeAnd(onChanged)}
+          />
+        )}
+      </Drawer>
       <div className="quadro-baixo">
         {data.nextDays.length > 0 && (
         <section aria-labelledby="q-prox">

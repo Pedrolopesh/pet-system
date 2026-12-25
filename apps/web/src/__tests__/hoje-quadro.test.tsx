@@ -131,7 +131,9 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
     for (const t of ["A caminho", "Na casa", "Pronto para sair", "Já foi", "Na porta agora"]) expect(coluna(t)).toBeTruthy();
-    expect(screen.getByText("Ficha do pet")).toBeTruthy();
+    // sem seleção não há ficha solta na tela: ela só abre ao tocar numa etiqueta
+    expect(screen.queryByText("Ficha do pet")).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Ficha de Pipoca" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Quinta, 24 de dezembro" })).toBeTruthy();
     expect(screen.getByText(`Às ${hora}: 1 a caminho, 1 na porta, 1 na casa. Ainda cabem 6 na creche e 4 no hotel.`)).toBeTruthy();
     expect(screen.getByText("Próximos dias")).toBeTruthy();
@@ -306,6 +308,86 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     const ficha = screen.getByRole("complementary", { name: "Ficha de Pipoca" });
     expect(within(ficha).queryAllByRole("button")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Registrar termo" })).toBeNull();
+  });
+
+  it("a ficha abre em painel ao tocar na etiqueta e fecha sem deixar nada na coluna da porta", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    expect(within(coluna("Na porta agora")).queryByText("Ficha do pet")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Pipoca/ }));
+    const painel = screen.getByRole("dialog", { name: "Ficha do pet" });
+    expect(within(painel).getByRole("complementary", { name: "Ficha de Pipoca" })).toBeTruthy();
+    expect(coluna("Na porta agora").contains(painel)).toBe(false);
+    fireEvent.click(within(painel).getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("complementary", { name: "Ficha de Pipoca" })).toBeNull();
+  });
+
+  it("a ação fica dentro do cartão da etiqueta, e todas as colunas usam a mesma etiqueta, com o fecho do mesmo lado", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const kiko = within(coluna("A caminho")).getByRole("button", { name: /^Kiko/ }).closest("li")!;
+    expect(kiko.classList.contains("quadro-card")).toBe(true);
+    expect(within(kiko).getByRole("button", { name: "Dar entrada · Kiko" })).toBeTruthy();
+    const pipoca = within(coluna("Na casa")).getByRole("button", { name: /^Pipoca/ }).closest("li")!;
+    expect(within(pipoca).getByRole("button", { name: "Marcar pronto · Pipoca" })).toBeTruthy();
+    // mesma estrutura nas duas colunas: um fecho, à esquerda do texto, sem versão espelhada
+    for (const li of [kiko, pipoca]) {
+      expect(li.querySelectorAll(".guide-tag-clasp")).toHaveLength(1);
+      expect(li.querySelector(".guide-tag")!.firstElementChild!.classList.contains("guide-tag-hole")).toBe(true);
+    }
+    expect(document.querySelector(".col-casa .quadro-grupo > ul")?.className).toBe("");
+  });
+
+  it("vacina vencida é selo de perigo e falta termo é selo de atenção, cada um com o motivo escrito", async () => {
+    api.hoje.mockResolvedValue({
+      ...data,
+      present: [
+        pet({ appointmentId: "m1", petId: "m1", petName: "Mimi", arrivedAt: "08:00", vaccine: expired, termSignedOn: "2026-12-02" }),
+        pet({ appointmentId: "m2", petId: "m2", petName: "Nina", arrivedAt: "08:00", termSignedOn: null }),
+      ],
+    });
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const casa = within(coluna("Na casa"));
+    const mimi = casa.getByRole("button", { name: /^Mimi/ }).querySelector(".guide-tag")!;
+    expect(mimi.classList.contains("tone-perigo")).toBe(true);
+    expect(within(mimi as HTMLElement).getByText("Vacina vencida")).toBeTruthy();
+    const nina = casa.getByRole("button", { name: /^Nina/ }).querySelector(".guide-tag")!;
+    expect(nina.classList.contains("tone-atencao")).toBe(true);
+    expect(within(nina as HTMLElement).getByText("falta termo")).toBeTruthy();
+  });
+
+  it("no celular as colunas viram abas com a contagem, começando pela porta quando há alguém nela", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const abas = screen.getByRole("tablist", { name: "Colunas do quadro" });
+    const nomes = within(abas)
+      .getAllByRole("tab")
+      .map((t) => t.textContent);
+    expect(nomes).toEqual(["Na porta · 1", "A caminho · 1", "Na casa · 1", "Pronto para sair · 1", "Já foi · 1"]);
+    expect(within(abas).getByRole("tab", { name: "Na porta · 1" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".quadro-lado")!.classList.contains("is-active")).toBe(true);
+    fireEvent.click(within(abas).getByRole("tab", { name: "Na casa · 1" }));
+    expect(coluna("Na casa").classList.contains("is-active")).toBe(true);
+    expect(document.querySelector(".quadro-lado")!.classList.contains("is-active")).toBe(false);
+  });
+
+  it("sem ninguém na porta a aba inicial é A caminho", async () => {
+    api.hoje.mockResolvedValue({ ...data, arrivals: [data.arrivals[0]!] });
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    expect(screen.getByRole("tab", { name: "A caminho · 1" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("as setas de dia ficam no cabeçalho junto da data, com a busca e o diário no mesmo bloco", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const topo = document.querySelector(".quadro-topo")!;
+    expect(topo.querySelector(".quadro-seta-ant")).toBeTruthy();
+    expect(topo.querySelector(".quadro-seta-prox")).toBeTruthy();
+    expect(topo.querySelector(".quadro-titulo h1")).toBeTruthy();
+    expect(topo.querySelector(".cr-search")).toBeTruthy();
+    expect(topo.querySelector(".quadro-diario")).toBeTruthy();
   });
 
   it("sem dado não inventa: sem limite de hotel o resumo só fala da creche", async () => {

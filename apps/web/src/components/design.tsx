@@ -98,6 +98,7 @@ export function GuideTag({
   compact = false,
   portrait,
   clasp,
+  tone,
 }: {
   name: string;
   line: string;
@@ -109,9 +110,11 @@ export function GuideTag({
   portrait?: ReactNode;
   /** Fecho que prende a etiqueta ao trilho; aberto quando falta algo. */
   clasp?: "closed" | "open";
+  /** Cor do alerta: perigo (vacina vencida) ou atenção (falta termo). Sempre com o motivo escrito. */
+  tone?: "perigo" | "atencao";
 }) {
   return (
-    <div className={`guide-tag${compact ? " compact" : ""}${selected ? " selected" : ""}${alert ? " alert" : ""}`}>
+    <div className={`guide-tag${compact ? " compact" : ""}${selected ? " selected" : ""}${alert ? " alert" : ""}${alert && tone ? ` tone-${tone}` : ""}`}>
       <span className="guide-tag-hole" aria-hidden="true" />
       {clasp && (
         <span className="guide-tag-clasp" data-clasp={clasp}>
@@ -120,7 +123,7 @@ export function GuideTag({
       )}
       <strong>{name}</strong>
       <span className="guide-tag-line">
-        {service && <ServiceIcon service={service} size={15} />}
+        {service && !alert && <ServiceIcon service={service} size={15} />}
         {line}
       </span>
       {portrait && <span className="guide-tag-portrait">{portrait}</span>}

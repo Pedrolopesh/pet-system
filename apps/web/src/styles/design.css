@@ -731,6 +731,7 @@
   color: var(--muted);
   font-size: 13px;
 }
+.quadro-ficha p.quadro-aviso,
 .quadro p.quadro-aviso {
   display: flex;
   gap: 8px;
@@ -869,32 +870,77 @@
 .quadro-col.col-casa .guide-rail::after {
   left: calc(50% - 13px);
 }
+/* Etiqueta: texto à esquerda e o retrato num espaço fixo à direita, nunca por cima do texto. */
 .quadro .guide-tag {
   clip-path: none;
-  padding: 10px 64px 10px 24px;
-  min-height: 72px;
-}
-.quadro .guide-tag.compact {
-  padding: 6px 12px 6px 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  column-gap: 8px;
+  align-items: center;
+  padding: 6px 8px 6px 22px;
   min-height: 56px;
+  border: 0;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+}
+.quadro .guide-tag strong,
+.quadro .guide-tag-line {
+  grid-column: 1;
+}
+.quadro .guide-tag strong {
+  font-size: 16px;
+}
+.quadro .guide-tag-portrait {
+  position: static;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: end;
+  justify-self: end;
+}
+/* Alerta em uma linha só, como selo com o motivo escrito: perigo (vacina) e atenção (termo). */
+.quadro .guide-tag.alert .guide-tag-line {
+  white-space: nowrap;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--sun-soft);
+  color: var(--sun);
+}
+.quadro .guide-tag.alert.tone-perigo .guide-tag-line {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 /* O fecho atravessa a fita: sai da etiqueta para a esquerda e prende nela. */
 .guide-tag-clasp {
   position: absolute;
   left: -21px;
-  top: 50%;
+  top: 28px;
   transform: translateY(-50%);
   display: grid;
   z-index: 2;
 }
-.guide-tag-portrait {
-  position: absolute;
-  right: 6px;
-  bottom: 0;
-  display: grid;
-}
 .quadro .guide-tag.selected .guide-tag-clasp .clasp path:first-child {
   stroke: var(--barra);
+}
+/* O cartão é a etiqueta mais a ação na base, no mesmo quadro. */
+.quadro-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.quadro-card:has(.guide-tag.alert) {
+  border-color: var(--sun);
+}
+.quadro-card:has(.guide-tag.tone-perigo) {
+  border-color: var(--danger);
+}
+.quadro-card .quadro-passo {
+  width: calc(100% - 16px);
+  min-height: 40px;
+  margin: 0 8px 8px;
 }
 /* A fita desce contínua, da argola até o fim do grupo, passando pela placa da turma. */
 .quadro-grupo {
@@ -920,61 +966,8 @@
   margin-top: 12px;
   padding-left: 28px;
 }
-/* Na casa: a fita fica no meio e as etiquetas compactas pendem dos dois lados. */
-.col-casa .quadro-grupo {
-  text-align: center;
-}
-.col-casa .quadro-grupo::before {
-  left: calc(50% - 7px);
-}
-.col-casa .quadro-grupo > ul {
-  padding-left: 0;
-  text-align: left;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 28px;
-  align-items: start;
-}
-.col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag-clasp {
-  left: auto;
-  right: -21px;
-}
-.col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag.compact {
-  padding: 6px 24px 6px 12px;
-}
-.col-casa .quadro .guide-tag-portrait,
-.col-casa .guide-tag-portrait {
-  right: 4px;
-}
-.col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag-portrait {
-  right: 14px;
-}
-.col-casa .guide-tag.compact {
-  padding-right: 52px;
-}
-.col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag.compact {
-  padding-right: 52px;
-}
-@media (max-width: 720px) {
-  .col-casa .quadro-grupo > ul {
-    grid-template-columns: minmax(0, 1fr);
-    padding-left: 28px;
-  }
-  .col-casa .quadro-grupo::before {
-    left: 2px;
-  }
-  .col-casa .quadro-grupo {
-    text-align: left;
-  }
-  .quadro-col.col-casa .guide-rail::after {
-    left: 4px;
-  }
-  .col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag-clasp {
-    left: -21px;
-    right: auto;
-  }
-  .col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag-portrait {
-    right: 4px;
-  }
+.quadro-abas {
+  display: none;
 }
 .quadro-ficha-retrato {
   justify-self: end;
@@ -1044,5 +1037,60 @@
 @media (max-width: 720px) {
   .quadro-col .guide-rail {
     margin: 0 0 16px;
+  }
+}
+
+/* Celular: uma coluna por vez, escolhida pelas abas com a contagem; setas de dia na linha da data. */
+@media (max-width: 720px) {
+  .quadro-abas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .quadro-aba {
+    min-height: 44px;
+    padding: 0 12px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .quadro-aba.on {
+    background: var(--barra);
+    border-color: var(--barra);
+    color: var(--on-barra);
+  }
+  .quadro > .quadro-col:not(.is-active),
+  .quadro > .quadro-lado:not(.is-active) {
+    display: none;
+  }
+  .quadro-topo {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "ant titulo prox"
+      "busca busca busca"
+      "diario diario diario";
+  }
+  .quadro-dia {
+    display: contents;
+  }
+  .quadro-seta-ant {
+    grid-area: ant;
+  }
+  .quadro-seta-prox {
+    grid-area: prox;
+  }
+  .quadro-titulo {
+    grid-area: titulo;
+  }
+  .quadro-topo .cr-search {
+    grid-area: busca;
+  }
+  .quadro-diario {
+    grid-area: diario;
   }
 }

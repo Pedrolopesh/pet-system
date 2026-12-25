@@ -225,7 +225,7 @@ export function HojeCreche() {
         <div className="quadro-dia">
           <button
             type="button"
-            className="btn ghost quadro-seta"
+            className="btn ghost quadro-seta quadro-seta-ant"
             aria-label="Dia anterior"
             disabled={!data}
             onClick={() => data && setDay(addDays(data.today, -1))}
@@ -234,7 +234,7 @@ export function HojeCreche() {
           </button>
           <button
             type="button"
-            className="btn ghost quadro-seta"
+            className="btn ghost quadro-seta quadro-seta-prox"
             aria-label="Próximo dia"
             disabled={!data}
             onClick={() => data && setDay(addDays(data.today, 1))}
