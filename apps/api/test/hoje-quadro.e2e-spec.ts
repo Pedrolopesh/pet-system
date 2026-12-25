@@ -50,7 +50,7 @@ beforeAll(async () => {
     .http()
     .patch('/v1/capacity/settings')
     .set(...bearer(owner))
-    .send({ daycareCapacity: 5 })
+    .send({ daycareCapacity: 50 })
     .expect(200);
   today = (await hoje()).today;
 });
@@ -286,7 +286,7 @@ describe('Hoje: quadro do dia (PET-119)', () => {
         category: 'servico',
         cost: 0,
         stock: null,
-        durationMinutes: 4320,
+        durationMinutes: 720,
         name: 'Hotel',
         price: 12000,
         billingType: 'diaria',
