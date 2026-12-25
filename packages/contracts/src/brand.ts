@@ -100,8 +100,39 @@ export const brandColorSchema = z
     `a cor precisa de contraste mínimo de ${MIN_BRAND_CONTRAST}:1 com texto branco`,
   );
 
-/** `null` volta para a cor padrão do Pet System. */
-export const brandColorInputSchema = z.object({ brandColor: brandColorSchema.nullable() });
+/** Texto escuro usado sobre barra e destaque claros (o mesmo do tema do app). */
+export const BRAND_DARK_TEXT = '#111111';
+
+/** Contraste da cor com o texto escuro do tema. */
+export const contrastWithDark = (hex: string): number =>
+  (luminance(hex.toLowerCase()) + 0.05) / (luminance(BRAND_DARK_TEXT) + 0.05);
+
+/** Barra e destaque aceitam cor clara ou escura, desde que o texto (branco ou escuro) passe de 4,5:1. */
+export const isReadableOnBar = (hex: string): boolean =>
+  HEX.test(hex.toLowerCase()) &&
+  Math.max(contrastWithWhite(hex), contrastWithDark(hex)) >= MIN_BRAND_CONTRAST;
+
+/** Cor da barra ou do destaque em #RRGGBB, com texto legível por cima. */
+export const brandBarColorSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(HEX, 'use uma cor no formato #RRGGBB')
+  .refine(
+    isReadableOnBar,
+    `a cor precisa de contraste mínimo de ${MIN_BRAND_CONTRAST}:1 com o texto por cima`,
+  );
+
+/**
+ * As três cores da marca: `brandColor` é a ação (botões), `brandBarColor` a barra e
+ * `brandAccentColor` o destaque. `null` volta ao padrão; campo ausente não muda. Barra e destaque
+ * sem cor própria nascem da cor de ação.
+ */
+export const brandColorInputSchema = z.object({
+  brandColor: brandColorSchema.nullable(),
+  brandBarColor: brandBarColorSchema.nullable().optional(),
+  brandAccentColor: brandBarColorSchema.nullable().optional(),
+});
 export type BrandColorInput = z.infer<typeof brandColorInputSchema>;
 
 /** Campos da marca que a API devolve na loja e no portal. Sem marca, tudo `null`. */
@@ -109,4 +140,6 @@ export type ShopBrand = {
   logoUrl: string | null;
   coverUrl: string | null;
   brandColor: string | null;
+  brandBarColor: string | null;
+  brandAccentColor: string | null;
 };

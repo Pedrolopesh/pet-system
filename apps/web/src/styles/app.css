@@ -2128,6 +2128,97 @@ tr.off td {
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
+.role-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.role-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.role-tab[aria-pressed="true"] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+.role-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+.brand-preview {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.bp-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.bp-logo {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.bp-mark {
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.2);
+}
+.bp-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.bp-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 700;
+  pointer-events: none;
+}
+.bp-chip,
+.bp-state {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.bp-state.ok {
+  background: #dcebdf;
+  color: #23633e;
+}
+.bp-state.sun {
+  background: #f8e8cf;
+  color: #8a4f00;
+}
+.bp-state.danger {
+  background: #f9e1de;
+  color: #b3261e;
+}
 .tone-preview {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -3684,7 +3775,7 @@ button.nav-title[aria-expanded="true"] svg {
   min-width: 0;
 }
 .portal-name small {
-  color: rgba(255, 255, 255, 0.7);
+  color: color-mix(in srgb, var(--on-barra, #fff) 75%, transparent);
   font-size: 12px;
 }
 .portal.creche .portal-mark {

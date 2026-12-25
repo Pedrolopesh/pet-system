@@ -46,6 +46,8 @@ const shop = (brand: Partial<Shop> = {}): Shop => ({
   logoUrl: null,
   coverUrl: null,
   brandColor: null,
+  brandBarColor: null,
+  brandAccentColor: null,
   ...brand,
 });
 const as = (role: UserRole, s = shop()) => (me = { user: { id: "u1", name: "Ana", email: "a@exemplo.com", role }, shop: s });

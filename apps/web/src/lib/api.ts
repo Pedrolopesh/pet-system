@@ -150,7 +150,8 @@ export const brandApi = {
   },
   remove: (kind: BrandImageKind) => request<Shop>(`/account/brand/${kind}`, json("DELETE")),
   /** `null` volta para a cor padrão do Pet System. */
-  color: (brandColor: string | null) => request<Shop>("/account/brand/color", json("PATCH", { brandColor })),
+  color: (colors: { brandColor: string | null; brandBarColor?: string | null; brandAccentColor?: string | null }) =>
+    request<Shop>("/account/brand/color", json("PATCH", colors)),
 };
 
 export const diaryApi = {

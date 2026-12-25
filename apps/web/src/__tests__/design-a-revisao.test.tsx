@@ -12,7 +12,7 @@ vi.mock("@/lib/session", () => ({
   useSession: () => ({
     me: {
       user: { name: "Marina Costa", role: "dono" },
-      shop: { name: "CTD", isDemo: false, plan: "pago", trialEndsAt: null, businessTypes: types, logoUrl: null, coverUrl: null, brandColor: null },
+      shop: { name: "CTD", isDemo: false, plan: "pago", trialEndsAt: null, businessTypes: types, logoUrl: null, coverUrl: null, brandColor: null, brandBarColor: null, brandAccentColor: null },
     },
     ready: true,
     restore: vi.fn(),
@@ -110,7 +110,7 @@ describe("barra e marca própria", () => {
     expect(v["--acao"]).toBe("#047857");
     expect(v["--destaque"]).toBe("#047857");
     for (const [fundo, texto] of [["--barra", "--on-barra"], ["--acao", "--on-acao"], ["--destaque", "--on-destaque"]] as const)
-      expect(contrast(v[fundo], v[texto]), fundo).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(v[fundo]!, v[texto]!), fundo).toBeGreaterThanOrEqual(4.5);
   });
 
   it("texto sobre o destaque é calculado em qualquer marca da creche e logo, avatar e portal o usam", () => {

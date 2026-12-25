@@ -2,10 +2,10 @@ import { brandTones, DEFAULT_BRAND_COLOR, type Shop } from "@petsystem/contracts
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const brandColor = vi.fn((c: string | null) => Promise.resolve({ brandColor: c }));
+const brandColor = vi.fn((c: unknown) => Promise.resolve(c));
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/api")>()),
-  brandApi: { upload: vi.fn(), remove: vi.fn(), color: (c: string | null) => brandColor(c) },
+  brandApi: { upload: vi.fn(), remove: vi.fn(), color: (c: unknown) => brandColor(c) },
 }));
 
 import { BrandSettingsCard, ColorWheel } from "@/components/app/BrandSettingsCard";
@@ -16,7 +16,7 @@ import { ToastProvider } from "@/lib/toast";
 const root = () => document.documentElement.style;
 afterEach(cleanup);
 
-const shop = (brand: Partial<Pick<Shop, "logoUrl" | "coverUrl" | "brandColor" | "businessTypes">> = {}): Shop => ({
+const shop = (brand: Partial<Pick<Shop, "logoUrl" | "coverUrl" | "brandColor" | "brandBarColor" | "brandAccentColor" | "businessTypes">> = {}): Shop => ({
   id: "s1",
   name: "Creche Patinhas",
   isDemo: false,
@@ -33,6 +33,8 @@ const shop = (brand: Partial<Pick<Shop, "logoUrl" | "coverUrl" | "brandColor" | 
   logoUrl: null,
   coverUrl: null,
   brandColor: null,
+  brandBarColor: null,
+  brandAccentColor: null,
   ...brand,
 });
 
@@ -108,16 +110,16 @@ describe("seção Marca", () => {
     renderCard();
     fireEvent.change(screen.getByLabelText("Código da cor"), { target: { value: "#ffff00" } });
     expect(screen.getByRole("alert").textContent).toMatch(/clara demais/);
-    expect((screen.getByRole("button", { name: "Salvar cor" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Salvar cores" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("salva a cor escolhida e volta ao padrão com null", async () => {
     renderCard(shop({ brandColor: "#2563eb" }));
     fireEvent.click(screen.getByRole("radio", { name: "Vermelho" }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Salvar cor" })));
-    expect(brandColor).toHaveBeenLastCalledWith("#be123c");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Salvar cores" })));
+    expect(brandColor).toHaveBeenLastCalledWith({ brandColor: "#be123c", brandBarColor: null, brandAccentColor: null });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Voltar ao padrão" })));
-    expect(brandColor).toHaveBeenLastCalledWith(null);
+    expect(brandColor).toHaveBeenLastCalledWith({ brandColor: null, brandBarColor: null, brandAccentColor: null });
   });
 
   it("mostra a prévia do logo e da capa atuais e permite remover", () => {

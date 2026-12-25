@@ -79,6 +79,8 @@ export class AvailabilityService {
       logoUrl: shop.logoUrl,
       coverUrl: shop.coverUrl,
       brandColor: shop.brandColor,
+      brandBarColor: shop.brandBarColor,
+      brandAccentColor: shop.brandAccentColor,
       services: services.map((s): PublicService => ({
         id: s.id,
         name: s.name,

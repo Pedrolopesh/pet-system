@@ -7,7 +7,7 @@ vi.mock("@/lib/session", () => ({
   useSession: () => ({
     me: {
       user: { name: "Marina Costa", role: "dono" },
-      shop: { name: "CTD", isDemo: false, plan: "pago", trialEndsAt: null, businessTypes: types, logoUrl: null, coverUrl: null, brandColor: null },
+      shop: { name: "CTD", isDemo: false, plan: "pago", trialEndsAt: null, businessTypes: types, logoUrl: null, coverUrl: null, brandColor: null, brandBarColor: null, brandAccentColor: null },
     },
     ready: true,
     restore: vi.fn(),

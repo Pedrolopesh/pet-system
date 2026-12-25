@@ -364,7 +364,8 @@
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
-  background: var(--brand-soft);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
 }
 .segmented button {
   min-height: 44px;
@@ -374,7 +375,7 @@
   background: none;
   font-weight: 800;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--ink);
   cursor: pointer;
   transition:
     background 0.2s,

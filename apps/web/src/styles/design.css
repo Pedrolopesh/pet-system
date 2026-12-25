@@ -655,10 +655,10 @@
   font-weight: 600;
 }
 .guide-rail {
-  height: 18px;
-  border-top: 2px dashed var(--destaque);
-  border-bottom: 2px dashed var(--destaque);
-  opacity: 0.7;
+  height: 10px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .price-tag {
   position: relative;
@@ -705,6 +705,10 @@
   object-fit: cover;
 }
 .portal.creche .portal-bar .btn.quiet {
+  color: var(--on-barra);
+}
+.portal.creche .portal-bar .btn.quiet:hover {
+  background: color-mix(in srgb, var(--on-barra) 12%, transparent);
   color: var(--on-barra);
 }
 .portal.creche .portal-bar .btn.ghost {

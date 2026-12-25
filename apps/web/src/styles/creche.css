@@ -238,7 +238,7 @@ div.tq-svc { grid-template-columns: 1fr auto; }
 .cal-bar h2 { margin: 0 8px 0 0; font-size: 22px; }
 .cal-layers { margin-left: auto; display: inline-flex; background: #ece8dc; border-radius: 10px; padding: 3px; }
 .cal-layers button { border: 0; background: none; padding: 7px 14px; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
-.cal-layers button.on { background: var(--barra, #17313b); color: #fff; }
+.cal-layers button.on { background: var(--barra, #17313b); color: var(--on-barra, #fff); }
 .cal-legend { font-size: 12.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
 .cal-legend .d { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-left: 8px; }
 .d.red { background: #c0392b; } .d.amber { background: #c9a227; } .d.gray { background: #555; }

@@ -2,7 +2,7 @@
 
 import { BRAND_IMAGE_TYPES, BRAND_MAX_UPLOAD_BYTES, brandTones } from "@petsystem/contracts";
 import { useEffect } from "react";
-import { onPrimary, THEME_VARS, themeVars } from "@/lib/theme";
+import { type BrandColors, normalizeColors, onPrimary, THEME_VARS, themeVars } from "@/lib/theme";
 
 /** Variáveis de CSS da marca (as de styles/base.css e as do menu lateral em app.css). */
 export const BRAND_VARS = [
@@ -23,9 +23,25 @@ export const BRAND_VARS = [
 ] as const;
 
 /** Cor principal e os 4 tons como variáveis de CSS. Sem cor, nada muda (vale o Design A do base.css). */
-export function brandVars(color: string | null | undefined): Record<(typeof BRAND_VARS)[number], string> | null {
-  if (!color) return null;
+export function brandVars(colors: string | null | undefined | BrandColors): Partial<Record<(typeof BRAND_VARS)[number], string>> | null {
+  const { brandColor: color, brandBarColor, brandAccentColor } = normalizeColors(colors);
+  if (!color && !brandBarColor && !brandAccentColor) return null;
+  if (!color) {
+    // Só barra e/ou destaque: troca só essas, o resto fica no padrão.
+    const vars: Partial<Record<(typeof BRAND_VARS)[number], string>> = {};
+    if (brandBarColor) {
+      const barra = brandBarColor.toLowerCase();
+      Object.assign(vars, { "--barra": barra, "--on-barra": onPrimary(barra), "--side-top": barra, "--side-bottom": barra });
+    }
+    if (brandAccentColor) {
+      const destaque = brandAccentColor.toLowerCase();
+      Object.assign(vars, { "--destaque": destaque, "--on-destaque": onPrimary(destaque) });
+    }
+    return vars;
+  }
   const t = brandTones(color);
+  const barra = (brandBarColor ?? t.brand).toLowerCase();
+  const destaque = (brandAccentColor ?? t.brand).toLowerCase();
   return {
     "--brand": t.brand,
     "--brand-deep": t.deep,
@@ -35,12 +51,12 @@ export function brandVars(color: string | null | undefined): Record<(typeof BRAN
     "--side-top": t.ink,
     "--side-bottom": `color-mix(in srgb, ${t.ink}, #000 33%)`,
     "--side-glow": `${t.brand}73`,
-    "--barra": t.brand,
+    "--barra": barra,
     "--acao": t.brand,
-    "--destaque": t.brand,
-    "--on-barra": onPrimary(t.brand),
+    "--destaque": destaque,
+    "--on-barra": onPrimary(barra),
     "--on-acao": onPrimary(t.brand),
-    "--on-destaque": onPrimary(t.brand),
+    "--on-destaque": onPrimary(destaque),
   };
 }
 
@@ -49,17 +65,19 @@ export function brandVars(color: string | null | undefined): Record<(typeof BRAN
  * Loja com creche veste o tema da CTD (a cor própria da loja, se houver, troca só a cor principal);
  * as demais só mudam se tiverem cor própria.
  */
-export function useBrandTheme(color: string | null | undefined, businessTypes?: readonly string[]): void {
+export function useBrandTheme(colors: string | null | undefined | BrandColors, businessTypes?: readonly string[]): void {
   const key = businessTypes?.join(",") ?? "";
+  const { brandColor, brandBarColor, brandAccentColor } = normalizeColors(colors);
   useEffect(() => {
-    const vars = themeVars(key.split(","), color) ?? brandVars(color);
+    const c = { brandColor, brandBarColor, brandAccentColor };
+    const vars = themeVars(key.split(","), c) ?? brandVars(c);
     if (!vars) return;
     const root = document.documentElement.style;
     for (const [name, value] of Object.entries(vars)) root.setProperty(name, value);
     return () => {
       for (const name of [...BRAND_VARS, ...THEME_VARS]) root.removeProperty(name);
     };
-  }, [color, key]);
+  }, [brandColor, brandBarColor, brandAccentColor, key]);
 }
 
 /** Confere o arquivo antes de enviar, com as mesmas regras da API (que confere de novo). */

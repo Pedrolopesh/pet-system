@@ -63,7 +63,35 @@ export function onPrimary(color: string): string {
   return contrast(color, LIGHT_TEXT) >= contrast(color, DARK_TEXT) ? LIGHT_TEXT : DARK_TEXT;
 }
 
-export const hasCreche = (types: readonly string[] | undefined): boolean => !!types?.includes("creche");
+/** As três cores da marca da loja: ação (a principal), barra e destaque. Vazio = padrão ou a ação. */
+export type BrandColors = {
+  brandColor?: string | null;
+  brandBarColor?: string | null;
+  brandAccentColor?: string | null;
+};
+
+export const normalizeColors = (c?: string | null | BrandColors): BrandColors =>
+  typeof c === "string" ? { brandColor: c } : (c ?? {});
+
+export const DEFAULT_ACCENT = "#c9a227";
+
+/**
+ * Cores que valem de fato: a que a loja escolheu ou, sem escolha, a de ação (que nasce da cor
+ * principal já salva) ou o padrão do tema. Quem só tinha a cor principal fica como antes.
+ */
+export function resolveBrand(
+  colors?: string | null | BrandColors,
+  tokens: ThemeTokens = CTD_THEME,
+): { barra: string; acao: string; destaque: string } {
+  const { brandColor, brandBarColor, brandAccentColor } = normalizeColors(colors);
+  return {
+    barra: (brandBarColor ?? brandColor)?.toLowerCase() ?? tokens.dark,
+    acao: brandColor?.toLowerCase() ?? tokens.primary,
+    destaque: (brandAccentColor ?? brandColor)?.toLowerCase() ?? DEFAULT_ACCENT,
+  };
+}
+
+export const hasCreche =(types: readonly string[] | undefined): boolean => !!types?.includes("creche");
 
 /** Layout das telas do painel: o novo só para loja com creche; pet shop e clínica ficam como sempre. */
 export type Layout = "creche" | "padrao";
@@ -118,14 +146,12 @@ export type ThemeVar = (typeof THEME_VARS)[number];
  */
 export function themeVars(
   businessTypes: readonly string[] | undefined,
-  brandColor?: string | null,
+  colors?: string | null | BrandColors,
   tokens: ThemeTokens = CTD_THEME,
 ): Record<ThemeVar, string> | null {
   if (!hasCreche(businessTypes)) return null;
-  const primary = brandColor ? brandColor.toLowerCase() : tokens.primary;
+  const { barra, acao: primary, destaque } = resolveBrand(colors, tokens);
   const t = brandTones(primary);
-  const barra = brandColor ? brandColor.toLowerCase() : tokens.dark;
-  const destaque = brandColor ? brandColor.toLowerCase() : "#c9a227";
   return {
     "--brand": t.brand,
     "--brand-deep": t.deep,
