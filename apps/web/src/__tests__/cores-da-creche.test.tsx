@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Shop } from "@petsystem/contracts";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -118,6 +120,49 @@ describe("três cores da creche (PET-128)", () => {
     renderCard(shop({ brandColor: "#047857", brandBarColor: "#4f46e5" }));
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Voltar ao padrão" })));
     expect(salvar).toHaveBeenLastCalledWith({ brandColor: null, brandBarColor: null, brandAccentColor: null });
+  });
+});
+
+describe("texto sobre a barra clara (revisão do PET-128)", () => {
+  const css = (n: string) => readFileSync(join(process.cwd(), "src/styles", n), "utf8");
+  const blocos = (n: string) => [...css(n).matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1]!.trim(), corpo: m[2]! }));
+
+  it("nenhuma regra com fundo --barra ou --theme-dark deixa texto branco fixo por cima", () => {
+    for (const arq of ["app.css", "design.css", "components.css", "creche.css", "planta.css"]) {
+      for (const { sel, corpo } of blocos(arq)) {
+        if (!/background:\s*var\(--(barra|theme-dark)\b/.test(corpo)) continue;
+        expect(corpo, `${arq}: ${sel}`).not.toMatch(/(^|[;\s])color:\s*(#fff\b|#ffffff|rgba?\(255,\s*255,\s*255)/);
+      }
+    }
+  });
+
+  it("subtítulo do topo do portal e botão quieto no hover usam --on-barra", () => {
+    expect(css("app.css")).toMatch(/\.portal-name small \{[^}]*color: color-mix\(in srgb, var\(--on-barra/);
+    expect(css("design.css")).toMatch(
+      /\.portal\.creche \.portal-bar \.btn\.quiet:hover \{[^}]*background: color-mix\(in srgb, var\(--on-barra\) 12%, transparent\);[^}]*color: var\(--on-barra\)/,
+    );
+  });
+
+  it("aba ativa do calendário e dos serviços usa --on-barra", () => {
+    expect(css("creche.css")).toMatch(/\.cal-layers button\.on \{[^}]*color: var\(--on-barra/);
+  });
+
+  it("pet shop com só a barra salva troca barra e texto, e deixa o resto no padrão", () => {
+    const { unmount } = render(<PortalFrame slug="p" shop={shop({ businessTypes: ["petshop"], brandBarColor: "#fde68a" })}>x</PortalFrame>);
+    expect(root().getPropertyValue("--barra")).toBe("#fde68a");
+    expect(root().getPropertyValue("--on-barra")).toBe("#111111");
+    expect(root().getPropertyValue("--brand")).toBe("");
+    expect(root().getPropertyValue("--destaque")).toBe("");
+    unmount();
+    expect(root().getPropertyValue("--barra")).toBe("");
+  });
+
+  it("pet shop com só o destaque salvo troca destaque e texto", () => {
+    const { unmount } = render(<PortalFrame slug="p" shop={shop({ businessTypes: ["petshop"], brandAccentColor: "#e8c547" })}>x</PortalFrame>);
+    expect(root().getPropertyValue("--destaque")).toBe("#e8c547");
+    expect(root().getPropertyValue("--on-destaque")).toBe("#111111");
+    expect(root().getPropertyValue("--barra")).toBe("");
+    unmount();
   });
 });
 

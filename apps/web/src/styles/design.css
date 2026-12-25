@@ -707,6 +707,10 @@
 .portal.creche .portal-bar .btn.quiet {
   color: var(--on-barra);
 }
+.portal.creche .portal-bar .btn.quiet:hover {
+  background: color-mix(in srgb, var(--on-barra) 12%, transparent);
+  color: var(--on-barra);
+}
 .portal.creche .portal-bar .btn.ghost {
   background: var(--surface);
   color: var(--ink);

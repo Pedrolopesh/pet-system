@@ -23,9 +23,22 @@ export const BRAND_VARS = [
 ] as const;
 
 /** Cor principal e os 4 tons como variáveis de CSS. Sem cor, nada muda (vale o Design A do base.css). */
-export function brandVars(colors: string | null | undefined | BrandColors): Record<(typeof BRAND_VARS)[number], string> | null {
+export function brandVars(colors: string | null | undefined | BrandColors): Partial<Record<(typeof BRAND_VARS)[number], string>> | null {
   const { brandColor: color, brandBarColor, brandAccentColor } = normalizeColors(colors);
-  if (!color) return null;
+  if (!color && !brandBarColor && !brandAccentColor) return null;
+  if (!color) {
+    // Só barra e/ou destaque: troca só essas, o resto fica no padrão.
+    const vars: Partial<Record<(typeof BRAND_VARS)[number], string>> = {};
+    if (brandBarColor) {
+      const barra = brandBarColor.toLowerCase();
+      Object.assign(vars, { "--barra": barra, "--on-barra": onPrimary(barra), "--side-top": barra, "--side-bottom": barra });
+    }
+    if (brandAccentColor) {
+      const destaque = brandAccentColor.toLowerCase();
+      Object.assign(vars, { "--destaque": destaque, "--on-destaque": onPrimary(destaque) });
+    }
+    return vars;
+  }
   const t = brandTones(color);
   const barra = (brandBarColor ?? t.brand).toLowerCase();
   const destaque = (brandAccentColor ?? t.brand).toLowerCase();
