@@ -4,7 +4,7 @@ import type { EntryPrep, ExitPrep, Hoje, HojeSearchHit } from "@petsystem/contra
 import { needsSingle, weekPlanText } from "@petsystem/contracts";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { Component, type ReactNode, useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { Avatar, Skeletons } from "@/components/ui";
 import { crecheApi } from "@/lib/api";
@@ -29,6 +29,74 @@ function resumo(data: Hoje): string {
   return parts.join(" ");
 }
 
+const NO_VACCINE = { state: "sem_registro", label: "Sem carteira", vaccine: null, dueDay: null, days: null } as const;
+const NO_SLOTS = { used: 0, limit: null };
+
+/** Resposta incompleta (ex.: servidor mais antigo) não derruba a tela: o que falta vira vazio. */
+export function normalizeHoje(raw: Partial<Hoje> | null | undefined): Hoje {
+  const r = raw ?? {};
+  const pets = (list: unknown) =>
+    (Array.isArray(list) ? (list as Hoje["arrivals"]) : []).map((p) => ({
+      ...p,
+      vaccine: p.vaccine ?? NO_VACCINE,
+    }));
+  const arrivals = pets(r.arrivals);
+  const present = pets(r.present);
+  const ready = pets(r.ready);
+  const departed = pets(r.departed);
+  return {
+    today: r.today ?? new Date().toISOString().slice(0, 10),
+    now: r.now ?? new Date().toISOString(),
+    inside: r.inside ?? present.length + ready.length,
+    firstArrival: r.firstArrival ?? null,
+    lastArrival: r.lastArrival ?? null,
+    expected: r.expected ?? arrivals.length,
+    nextExpected: r.nextExpected ?? null,
+    slots: r.slots ?? NO_SLOTS,
+    boardingSlots: r.boardingSlots ?? NO_SLOTS,
+    vaccineProblems: r.vaccineProblems ?? { total: 0, expired: 0, soon: 0 },
+    alert: r.alert ?? null,
+    arrivals,
+    present,
+    ready,
+    departed,
+    left: r.left ?? departed.length,
+    nextDays: Array.isArray(r.nextDays) ? r.nextDays : [],
+    vaccinesToRenew: r.vaccinesToRenew ?? { total: 0, names: [] },
+  };
+}
+
+/** Se o quadro falhar ao desenhar, a página (menu e título) continua de pé. */
+class QuadroBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <ErroQuadro
+        onRetry={() => {
+          this.setState({ failed: false });
+          this.props.onRetry();
+        }}
+      />
+    );
+  }
+}
+
+function ErroQuadro({ message, onRetry }: { message?: string; onRetry: () => void }) {
+  return (
+    <div className="quadro-erro" role="alert">
+      <h2>Não deu para carregar o quadro do dia</h2>
+      {message && <p>{message}</p>}
+      <button type="button" className="btn" onClick={onRetry}>
+        Tentar de novo
+      </button>
+    </div>
+  );
+}
+
 export function HojeCreche() {
   const toast = useToast();
   const [data, setData] = useState<Hoje | null>(null);
@@ -38,7 +106,17 @@ export function HojeCreche() {
   const [entry, setEntry] = useState<string | null>(useSearchParams().get("entrada"));
   const [exit, setExit] = useState<string | null>(null);
 
-  const load = useCallback(() => crecheApi.hoje().then(setData, (e) => setError(friendly(e))), []);
+  const load = useCallback(
+    () =>
+      crecheApi.hoje().then(
+        (d) => {
+          setData(normalizeHoje(d));
+          setError("");
+        },
+        (e) => setError(friendly(e)),
+      ),
+    [],
+  );
   useEffect(() => {
     void load();
     const t = setInterval(() => void load(), 60_000);
@@ -116,13 +194,18 @@ export function HojeCreche() {
         </Link>
       </div>
 
-      {error && (
+      {error && !data && <ErroQuadro message={error} onRetry={() => void load()} />}
+      {error && data && (
         <p className="cr-error" role="alert">
           {error}
         </p>
       )}
       {!data && !error && <Skeletons count={3} height={120} />}
-      {data && <Quadro data={data} onEntry={setEntry} onExit={setExit} onChanged={done} />}
+      {data && (
+        <QuadroBoundary onRetry={() => void load()}>
+          <Quadro data={data} onEntry={setEntry} onExit={setExit} onChanged={done} />
+        </QuadroBoundary>
+      )}
 
       <EntryDrawer petId={entry} onClose={() => setEntry(null)} onDone={done} />
       <ExitDrawer appointmentId={exit} onClose={() => setExit(null)} onDone={done} />

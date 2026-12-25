@@ -128,6 +128,24 @@ describe("Hoje · correções da revisão", () => {
     expect(placas.filter((t) => t?.startsWith("Só banho"))).toHaveLength(2);
   });
 
+  it("falha ao carregar mostra o cartão de erro com 'Tentar de novo', e a tela segue de pé", async () => {
+    api.hoje.mockRejectedValueOnce(new Error("falhou"));
+    render(<HojeCreche />);
+    expect(await screen.findByText("Não deu para carregar o quadro do dia")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Hoje" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Fred")).toBeTruthy();
+    expect(screen.queryByText("Não deu para carregar o quadro do dia")).toBeNull();
+  });
+
+  it("resposta incompleta do servidor não derruba a página: vira quadro vazio", async () => {
+    api.hoje.mockResolvedValue({ today: "2026-12-24", now: "2026-12-24T15:40:00.000Z" });
+    render(<HojeCreche />);
+    expect(await screen.findByText("Ninguém a caminho.")).toBeTruthy();
+    expect(screen.getByText("Ninguém na casa agora.")).toBeTruthy();
+    expect(screen.getByText("Ninguém saiu ainda.")).toBeTruthy();
+  });
+
   it("próximos dias mostra a linha de banho com a contagem real", async () => {
     render(<HojeCreche />);
     expect(await screen.findByText("4 banhos")).toBeTruthy();

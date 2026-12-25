@@ -819,3 +819,25 @@
 .quadro-col .guide-rail {
   margin: 0 -8px 12px;
 }
+.quadro-erro {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--danger);
+  border-radius: 6px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.quadro-erro h2 {
+  font-family: var(--display);
+  font-size: 20px;
+  margin: 0;
+}
+.quadro-erro p {
+  margin: 0;
+  color: var(--ink, inherit);
+}
+.quadro-erro .btn {
+  min-height: 44px;
+}
