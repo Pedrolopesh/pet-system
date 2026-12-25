@@ -26,6 +26,7 @@ import { CapacityService } from '../capacity/capacity.service.js';
 import { PackageBalanceService } from '../packages/package-balance.service.js';
 import { RulesService } from '../rules/rules.service.js';
 import { ageText, atLocalTime, expiredText, hhmmOf, vaccineStatus } from './creche.rules.js';
+import { CrecheTurmasService, turmaFor } from './creche-turmas.service.js';
 
 type EntryBody = z.output<typeof entrySchema>;
 type ExitBody = z.output<typeof exitSchema>;
@@ -54,6 +55,8 @@ const APPT = {
       species: true,
       breed: true,
       birthDate: true,
+      weightKg: true,
+      size: true,
       allergies: true,
       termSignedOn: true,
       client: { select: { id: true, name: true, phone: true } },
@@ -102,6 +105,7 @@ export class CrecheDayService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(RulesService) private readonly rules: RulesService,
     @Inject(ENV) private readonly env: Env,
+    @Inject(CrecheTurmasService) private readonly turmas: CrecheTurmasService,
   ) {}
 
   private get tz(): string {
@@ -241,6 +245,7 @@ export class CrecheDayService {
     }
     const rows = dayRows.filter((r) => !(isBath(r) && withMain.has(r.petId)));
     const vac = await this.vaccines(shopId, [...new Set(rows.map((r) => r.petId))], today);
+    const shopRules = await this.rules.forCheck(shopId);
 
     const toPet = async (r: (typeof rows)[number]): Promise<HojePet> => ({
       bath: bathTime.get(r.petId) ?? null,
@@ -268,6 +273,9 @@ export class CrecheDayService {
       belongings: r.belongings,
       termSignedOn: r.pet.termSignedOn ? r.pet.termSignedOn.toISOString().slice(0, 10) : null,
       vaccineOverride: r.vaccineOverride,
+      turma: turmaFor(r.pet, today, shopRules),
+      weightKg: r.pet.weightKg,
+      size: r.pet.size,
     });
 
     // A coluna sai da entrada/saída gravadas; quem a Agenda avançou de status sem registrar
@@ -298,7 +306,6 @@ export class CrecheDayService {
       .filter((r) => r.arrivedAt)
       .sort((a, b) => a.arrivedAt!.getTime() - b.arrivedAt!.getTime());
     const occupancy = await this.capacity.occupancy(shopId, today, 8);
-    const occ = occupancy[0]!;
     // Banho: atendimentos ativos de serviço feito pela equipe de banho, por dia local.
     const nextFrom = new Date(to.getTime());
     const baths = await this.prisma.appointment.findMany({
@@ -324,8 +331,11 @@ export class CrecheDayService {
     }));
     const renew = await this.vaccinesToRenew(shopId, today);
     const last = arrivedTimes.at(-1);
+    // Os lugares de Hoje e da Agenda saem da mesma conta (inclui quem pagou e ainda está na casa).
+    const turmas = await this.turmas.day(shopId, today);
     // Quantidade e nomes saem da mesma lista (quem usa o transporte no dia, mesmo já tendo saído);
     // a capacidade só dá o total de lugares.
+    const occ = occupancy[0]!;
     const rides = [...new Set(rows.filter((r) => r.withTransport).map((r) => r.pet.name))];
     const van =
       rides.length > 0
@@ -340,7 +350,7 @@ export class CrecheDayService {
       lastArrival: last ? { petName: last.pet.name, time: hhmmOf(last.arrivedAt!, this.tz) } : null,
       expected: arrivals.filter(vaga).length,
       nextExpected: arrivals[0] ? { petName: arrivals[0].petName, time: arrivals[0].time } : null,
-      slots: occ.daycare,
+      slots: turmas.daycare,
       vaccineProblems: {
         total: expired.length + soon.length,
         expired: expired.length,
@@ -359,9 +369,10 @@ export class CrecheDayService {
       ready,
       departed,
       left: departed.filter(vaga).length,
-      boardingSlots: occ.boarding,
+      boardingSlots: { used: turmas.hotel.used, limit: turmas.hotel.limit },
       nextDays,
       vaccinesToRenew: renew,
+      turmas,
       isToday,
       van,
     };
@@ -802,6 +813,7 @@ export class CrecheDayService {
           shopId,
           {
             serviceId: service.id,
+            petId: pet.id,
             serviceLine: service.serviceLine,
             occupiesSlot: service.occupiesSlot,
             withTransport: false,

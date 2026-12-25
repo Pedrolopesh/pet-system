@@ -1863,6 +1863,12 @@ tr.off td {
   color: var(--muted);
   font-size: 12px;
 }
+/* O profissional fica em linha própria e nunca é partido no meio do nome. */
+.list-appt .list-appt-pro {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
 .list-appt .t {
   font-weight: 800;
   color: var(--st);

@@ -40,6 +40,15 @@ vi.mock("@/lib/api", () => ({
   employeesApi: { list: vi.fn(async () => []) },
   productsApi: { list: vi.fn(async () => []) },
   clientsApi: { list: vi.fn(async () => []) },
+  crecheApi: {
+    turmas: vi.fn(async () => ({
+      day: "",
+      daycare: { used: 0, limit: 25 },
+      turmas: [],
+      semTurma: [],
+      hotel: { used: 0, limit: 6, pets: [] },
+    })),
+  },
 }));
 
 import { AgendaBoard } from "@/components/app/AgendaBoard";

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReservePet, VagasDay, VagasDayDetail, VagasWeek, WaitEntry } from "@petsystem/contracts";
-import { needsSingle, weekPlanText } from "@petsystem/contracts";
+import { needsSingle, TURMA_LABEL, weekPlanText } from "@petsystem/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Modal } from "@/components/Modal";
@@ -355,10 +355,14 @@ function ReserveDrawer({
   }, [pick, dayChoice, toast]);
 
   const info = days.find((d) => d.day === dayChoice) ?? null;
-  const full = info?.situation === "lotada";
-  const canOverbook = !!info?.canOverbook;
   const closed = info?.situation === "fechada" || info?.situation === "so_hotel";
   const pet = pick && petInfo?.petId === pick ? petInfo : null;
+  // Dia lotado ou turma do pet cheia (PET-120): os dois pedem encaixe ou espera, e cada limite
+  // estourado precisa estar dentro do teto para o encaixe valer.
+  const dayFull = info?.situation === "lotada";
+  const turmaFull = (planDay === dayChoice && pet?.turmaFull) || null;
+  const full = dayFull || !!turmaFull;
+  const canOverbook = (!dayFull || !!info?.canOverbook) && (!turmaFull || turmaFull.canOverbook);
   const plan = pet && planDay === dayChoice ? (pet.plan ?? null) : null;
   const overPlan = !!plan && needsSingle(plan);
   const acceptKey = `${pick}-${dayChoice}`;
@@ -483,7 +487,11 @@ function ReserveDrawer({
       {full && pet && (
         <div className="cr-alert warn over-capacity">
           <div>
-            <strong>{cap(dayName(dayChoice!))} está lotada</strong>
+            <strong>
+              {dayFull
+                ? `${cap(dayName(dayChoice!))} está lotada`
+                : `Turma ${TURMA_LABEL[turmaFull!.turma]} lotada (${turmaFull!.used} de ${turmaFull!.limit})`}
+            </strong>
             <p>
               {canOverbook
                 ? `Você pode encaixar ${pet.petName} acima do limite ou pôr na lista de espera.`

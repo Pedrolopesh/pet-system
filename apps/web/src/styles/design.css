@@ -454,6 +454,14 @@
   border-radius: 6px;
   overflow: hidden;
 }
+.turma-plate.neutral {
+  min-height: 36px;
+  padding: 4px 12px;
+  background: var(--surface-2, var(--surface));
+}
+.turma-plate.neutral .turma-plate-name {
+  color: var(--ink-2, var(--ink));
+}
 .turma-plate-service {
   display: grid;
   place-items: center;
@@ -469,6 +477,137 @@
 }
 .dog-by-size {
   flex: none;
+}
+
+/* ---------- lugares do dia (Agenda, quadro 02) ---------- */
+.lugares {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-bottom: 16px;
+}
+.lugares-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding-bottom: 8px;
+  font-size: 18px;
+  border-bottom: 2px solid var(--svc-creche);
+}
+.lugares-titulo small {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.lugares-hotel-titulo {
+  border-bottom-color: var(--svc-hotel);
+}
+.lugares-turmas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.lugares-turma-cab {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.lugares-bichos,
+.lugares-casinhas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
+  min-height: 48px;
+  border-bottom: 2px solid var(--line);
+  padding-bottom: 2px;
+}
+.lugares-nomes {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.lugares-sem {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.lugares-sem p {
+  margin: 0 0 4px;
+}
+.lugares-sem ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.lugares-sem summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  cursor: pointer;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+}
+.turma-fix {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.turma-fix p {
+  margin: 0;
+}
+.turma-fix-dica {
+  font-size: 14px;
+  color: var(--muted);
+}
+.turma-fix-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0;
+}
+.turma-fix-abrir {
+  min-height: 44px;
+  padding: 0 4px;
+}
+/* Desabilitado com contraste legível (texto 4,5:1 sobre o fundo). */
+.turma-fix .turma-fix-salvar:disabled {
+  opacity: 1;
+  color: #4a4439;
+  background: #e8e3d8;
+  border: 1px solid #c9c2b2;
+}
+.turma-fix-erro {
+  color: #b3261e;
+}
+@media (max-width: 900px) {
+  .lugares {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lugares-turmas {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 /* ---------- selos e fitas ---------- */

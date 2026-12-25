@@ -1,9 +1,10 @@
 "use client";
 
-import type { Hoje, HojePet } from "@petsystem/contracts";
+import { TURMAS as TURMAS_ID, TURMA_LABEL, type Hoje, type HojePet } from "@petsystem/contracts";
 import { useState } from "react";
 import { Drawer } from "./Drawer";
-import { GuideRail, GuideTag, PetPortrait, ServiceIcon, type ServiceKind } from "@/components/design";
+import { TurmaFix } from "./TurmaFix";
+import { GuideRail, GuideTag, PetPortrait, ServiceIcon, TurmaPlate, type ServiceKind, type Turma } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
@@ -62,19 +63,6 @@ function baseLine(p: HojePet, col: Column): string {
   return `saiu às ${p.departedAt ?? ""}`.trim();
 }
 
-function Placa({ service, label, count }: { service: ServiceKind; label: string; count: number }) {
-  return (
-    <div className="quadro-placa">
-      <span className="quadro-placa-icone" style={{ background: `var(--svc-${service})` }}>
-        <ServiceIcon service={service} size={20} color="#fff" accent={`var(--svc-${service})`} />
-      </span>
-      <span>
-        {label} · {count}
-      </span>
-    </div>
-  );
-}
-
 function Coluna({
   id,
   title,
@@ -96,11 +84,21 @@ function Coluna({
   readOnly: boolean;
   active: boolean;
 }) {
-  const groups: { service: ServiceKind; label: string; items: HojePet[] }[] = [
-    { service: "creche", label: "Creche", items: pets.filter((p) => p.line === "creche") },
-    { service: "hotel", label: "Hotel", items: pets.filter((p) => p.line === "hospedagem") },
-    { service: "banho", label: "Só banho", items: pets.filter((p) => p.line === "banho") },
+  // Creche por turma (PET-120), com "Sem turma" para quem ainda não tem porte; depois hotel e só banho.
+  const creche = pets.filter((p) => p.line === "creche");
+  const groups: { key: string; service: ServiceKind; label: Turma | "Hotel" | "Só banho" | "Sem turma"; items: HojePet[] }[] = [
+    ...TURMAS_ID.map((t) => ({
+      key: t,
+      service: "creche" as ServiceKind,
+      label: TURMA_LABEL[t] as Turma,
+      items: creche.filter((p) => p.turma === t),
+    })),
+    { key: "hotel", service: "hotel", label: "Hotel", items: pets.filter((p) => p.line === "hospedagem") },
+    { key: "banho", service: "banho", label: "Só banho", items: pets.filter((p) => p.line === "banho") },
+    // No fim da coluna; sem nenhuma turma em uso ela nem ganha placa (não agrupa nada).
+    { key: "sem", service: "creche", label: "Sem turma", items: creche.filter((p) => !p.turma) },
   ];
+  const turmasEmUso = creche.some((p) => p.turma);
   return (
     <section className={`quadro-col col-${id}${active ? " is-active" : ""}`} aria-labelledby={`q-${id}`}>
       <h2 id={`q-${id}`}>
@@ -114,8 +112,10 @@ function Coluna({
         groups
           .filter((g) => g.items.length)
           .map((g) => (
-            <div key={g.service} className="quadro-grupo" style={{ ["--fita" as string]: `var(--svc-${g.service})` }}>
-              <Placa service={g.service} label={g.label} count={g.items.length} />
+            <div key={g.key} className="quadro-grupo" style={{ ["--fita" as string]: `var(--svc-${g.service})` }}>
+              {(g.key !== "sem" || turmasEmUso) && (
+                <TurmaPlate turma={g.label} service={g.service} count={g.items.length} />
+              )}
               <ul>
                 {g.items.map((p) => (
                   <li key={p.appointmentId} className="quadro-card">
@@ -237,6 +237,18 @@ function Ficha({
           <small>{pet.belongings || (col === "caminho" ? "anote na entrada" : "nenhum anotado")}</small>
         </li>
       </ul>
+      {pet.line !== "banho" && (
+        <TurmaFix
+          key={`${pet.petId}-${pet.turma}-${pet.weightKg}-${pet.size}`}
+          petId={pet.petId}
+          petName={pet.petName}
+          turma={pet.turma}
+          weightKg={pet.weightKg}
+          currentSize={pet.size}
+          readOnly={readOnly}
+          onChanged={onChanged}
+        />
+      )}
       {pet.allergies && (
         <p className="quadro-aviso" role="note">
           <Icon name="alert" size={16} /> Alergia: {pet.allergies}

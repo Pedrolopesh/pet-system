@@ -27,11 +27,20 @@ export type ShopRules = {
    * motivo registrado; true = a creche não recebe até a carteira ser atualizada.
    */
   blockExpiredVaccine: boolean;
+  /** Turmas (PET-120): filhote até tantos meses; pequeno até tantos kg; médio até tantos kg; acima, grande. */
+  puppyMaxMonths: number;
+  smallMaxKg: number;
+  mediumMaxKg: number;
+  /** Lotação de cada turma. null = sem número definido: não bloqueia nada. */
+  turmaSlotsFilhotes: number | null;
+  turmaSlotsPequenos: number | null;
+  turmaSlotsMedios: number | null;
+  turmaSlotsGrandes: number | null;
 };
 
 /** Padrões provisórios: valem só enquanto a loja não salvou regra. */
 export const DEFAULT_SHOP_RULES: Readonly<ShopRules> = {
-  daycareSlots: 20,
+  daycareSlots: 25,
   boardingSlots: 15,
   vanSeats: 10,
   overbookPercent: 110,
@@ -40,6 +49,13 @@ export const DEFAULT_SHOP_RULES: Readonly<ShopRules> = {
   vanWeekdays: null,
   overbookOnVagas: true,
   blockExpiredVaccine: false,
+  puppyMaxMonths: 12,
+  smallMaxKg: 10,
+  mediumMaxKg: 20,
+  turmaSlotsFilhotes: null,
+  turmaSlotsPequenos: null,
+  turmaSlotsMedios: null,
+  turmaSlotsGrandes: null,
 };
 
 /** Já vem preenchido no formulário de uma creche que ainda não salvou; só vale depois de salvar. */
@@ -80,6 +96,8 @@ export const SHOP_RULES_RANGES = {
 const range = (field: keyof typeof SHOP_RULES_RANGES) =>
   z.number().int().min(SHOP_RULES_RANGES[field].min).max(SHOP_RULES_RANGES[field].max);
 
+const turmaSlots = z.number().int().min(0).max(500).nullable();
+
 /** Edição: o que não vier fica como está. */
 export const shopRulesSchema = z
   .object({
@@ -101,8 +119,19 @@ export const shopRulesSchema = z
       .nullable(),
     overbookOnVagas: z.boolean(),
     blockExpiredVaccine: z.boolean(),
+    puppyMaxMonths: z.number().int().min(1).max(36),
+    smallMaxKg: z.number().int().min(1).max(100),
+    mediumMaxKg: z.number().int().min(2).max(150),
+    turmaSlotsFilhotes: turmaSlots,
+    turmaSlotsPequenos: turmaSlots,
+    turmaSlotsMedios: turmaSlots,
+    turmaSlotsGrandes: turmaSlots,
   })
-  .partial();
+  .partial()
+  .refine(
+    (r) => r.smallMaxKg === undefined || r.mediumMaxKg === undefined || r.smallMaxKg < r.mediumMaxKg,
+    { path: ['mediumMaxKg'], message: 'o limite do médio precisa ser maior que o do pequeno' },
+  );
 export type ShopRulesInput = z.infer<typeof shopRulesSchema>;
 
 /** Teto de encaixe de uma linha: limite do dia × percentual ÷ 100, arredondado para cima. */

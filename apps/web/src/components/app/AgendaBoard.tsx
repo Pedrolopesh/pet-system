@@ -1,12 +1,14 @@
 "use client";
 
-import type { Appointment, Client, Employee, Product } from "@petsystem/contracts";
+import type { Appointment, Client, Employee, Product, TurmasDay } from "@petsystem/contracts";
 import { LABELS } from "@petsystem/contracts";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/Icon";
 import { EmptyState } from "@/components/ui";
-import { agendaApi, clientsApi, employeesApi, productsApi } from "@/lib/api";
+import { Lugares } from "@/components/creche/Lugares";
+import { agendaApi, clientsApi, crecheApi, employeesApi, productsApi } from "@/lib/api";
+import { hasCreche } from "@/lib/theme";
 import { addDays, hhmm, layoutOverlaps, longDay, minuteOfDay, minutesOf, shortDay, toDay, weekStart } from "@/lib/dates";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
@@ -52,7 +54,10 @@ export function AgendaBoard() {
   const opens = minutesOf(me?.shop.opensAt ?? "08:00");
   const closes = minutesOf(me?.shop.closesAt ?? "19:00");
   // A grade vai do primeiro ao último atendimento quando eles passam do horário de funcionamento.
-  const shownItems = (loaded?.items ?? []).filter((a) => a.status !== "cancelado");
+  // Creche e hotel não têm hora na grade: vão para os lugares do topo (quadro 02).
+  const isCreche = hasCreche(me?.shop.businessTypes);
+  const inGrid = (a: Appointment) => !(isCreche && a.service.occupiesSlot);
+  const shownItems = (loaded?.items ?? []).filter((a) => a.status !== "cancelado" && inGrid(a));
   const gridStart = Math.min(opens, ...shownItems.map((a) => Math.floor(minuteOfDay(a.startsAt) / 60) * 60));
   const gridEnd = Math.max(closes, ...shownItems.map((a) => Math.ceil(minuteOfDay(a.endsAt) / 60) * 60));
   const from = view === "dia" ? day : weekStart(day);
@@ -98,20 +103,32 @@ export function AgendaBoard() {
     if (params.get("novo") === "1") router.replace("/app/agenda/");
   }, [params, router]);
 
+  // Lugares do dia por turma e hotel (só creche, só na visão do dia).
+  const [lugares, setLugares] = useState<{ day: string; data: TurmasDay | null } | null>(null);
+  const [lugaresTick, setLugaresTick] = useState(0);
+  useEffect(() => {
+    if (!isCreche || view !== "dia") return;
+    crecheApi.turmas(day).then(
+      (data) => setLugares({ day, data }),
+      () => setLugares({ day, data: null }),
+    );
+  }, [isCreche, view, day, tick, lugaresTick]);
+
   // Colunas: profissionais com agenda + "sem profissional" quando houver atendimento assim.
   const visible = useMemo(() => items?.filter((a) => a.status !== "cancelado") ?? [], [items]);
+  const gridItems = useMemo(() => visible.filter(inGrid), [visible, isCreche]); // eslint-disable-line react-hooks/exhaustive-deps
   const columns = useMemo(() => {
     // Banho/tosa e veterinária sempre têm coluna; os demais, só quando têm atendimento no período.
-    const pros = employees.filter((e) => ["banho", "veterinario"].includes(e.role) || visible.some((a) => a.employee?.id === e.id));
+    const pros = employees.filter((e) => ["banho", "veterinario"].includes(e.role) || gridItems.some((a) => a.employee?.id === e.id));
     const cols = pros.map((e) => ({ id: e.id, name: e.name, role: LABELS.role[e.role] }));
-    if (visible.some((a) => !a.employee) || cols.length === 0) cols.push({ id: NONE, name: "Sem profissional", role: "Creche e encaixes" });
+    if (gridItems.some((a) => !a.employee) || cols.length === 0) cols.push({ id: NONE, name: "Sem profissional", role: isCreche ? "Encaixes" : "Creche e encaixes" });
     return cols;
-  }, [employees, visible]);
+  }, [employees, gridItems, isCreche]);
 
   const rows = Array.from({ length: Math.ceil((gridEnd - gridStart) / ROW) }, (_, i) => gridStart + i * ROW);
   /** Cada coluna com os cartões no horário deles; os que coincidem ficam lado a lado. */
   const laidColumns = columns.map((c) => {
-    const mine = visible.filter((a) => (c.id === NONE ? !a.employee : a.employee?.id === c.id));
+    const mine = gridItems.filter((a) => (c.id === NONE ? !a.employee : a.employee?.id === c.id));
     const minMinutes = CARD_MIN / px;
     const laid = layoutOverlaps(
       mine.map((a) => {
@@ -136,6 +153,8 @@ export function AgendaBoard() {
     setOpen(a);
     setLoaded((s) => (s ? { ...s, items: s.items.map((x) => (x.id === a.id ? a : x)) } : s));
     if (toDay(new Date(a.startsAt)) !== day && view === "dia") load();
+    // Cancelar, faltar ou concluir muda os lugares do dia: recarrega o topo sem refazer a grade.
+    else setLugaresTick((t) => t + 1);
   }
 
   const card = (a: Appointment, style?: CSSProperties) => (
@@ -166,6 +185,16 @@ export function AgendaBoard() {
 
       {view === "dia" ? (
         <>
+          {isCreche &&
+            (lugares?.day === day && lugares.data ? (
+              <Lugares data={lugares.data} onChanged={(msg) => (toast(msg), load())} />
+            ) : lugares?.day === day ? (
+              <p className="lugares-erro" role="alert">
+                Não foi possível carregar os lugares do dia. O quadro de horários segue abaixo.
+              </p>
+            ) : (
+              <div className="skeleton" style={{ height: 120, marginBottom: 16 }} />
+            ))}
           <div className="day-grid card" style={{ "--cols": columns.length, "--px": px } as CSSProperties}>
             <div className="grid-head" style={{ gridTemplateColumns: template }}>
               <span />
@@ -230,7 +259,8 @@ export function AgendaBoard() {
                       <span className="t num">{hhmm(minuteOfDay(a.startsAt))}</span>
                       <div>
                         <strong>{a.pet.name} <small className="muted">· {a.client.name}</small>{a.source === "online" && <span className="online-dot">online</span>}</strong>
-                        <small>{a.service.name}{a.employee ? ` · ${a.employee.name}` : ""}</small>
+                        <small>{a.service.name}</small>
+                        {a.employee && <small className="list-appt-pro">{a.employee.name}</small>}
                       </div>
                       <span className="badge gray">{LABELS.status[a.status]}</span>
                     </button>

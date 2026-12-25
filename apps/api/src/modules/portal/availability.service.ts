@@ -205,6 +205,7 @@ export class AvailabilityService {
     };
     const booking: Booking = {
       serviceId: service.id,
+      petId: data.petId,
       serviceLine: service.serviceLine,
       occupiesSlot: service.occupiesSlot,
       withTransport: data.withTransport,

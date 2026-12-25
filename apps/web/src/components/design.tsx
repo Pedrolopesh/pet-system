@@ -132,14 +132,18 @@ export function GuideTag({
 }
 
 /** Placa de turma: imagem do serviço, cachorro do porte e nome escrito. */
-export function TurmaPlate({ turma, count, service }: { turma: Turma | "Hotel" | "Só banho"; count?: number; service?: ServiceKind }) {
+export function TurmaPlate({ turma, count, service }: { turma: Turma | "Hotel" | "Só banho" | "Sem turma"; count?: number; service?: ServiceKind }) {
   const svc: ServiceKind = service ?? (turma === "Hotel" ? "hotel" : turma === "Só banho" ? "banho" : "creche");
   const dog = (TURMAS as string[]).includes(turma) ? (turma as Turma) : null;
+  // "Sem turma" não é um serviço: placa neutra, sem o ícone nem a cor da creche.
+  const neutral = turma === "Sem turma";
   return (
-    <div className="turma-plate">
-      <span className="turma-plate-service" style={{ background: SERVICE_VAR[svc] }}>
-        <ServiceIcon service={svc} size={20} color="#fff" accent={SERVICE_VAR[svc]} />
-      </span>
+    <div className={neutral ? "turma-plate neutral" : "turma-plate"}>
+      {!neutral && (
+        <span className="turma-plate-service" style={{ background: SERVICE_VAR[svc] }}>
+          <ServiceIcon service={svc} size={20} color="#fff" accent={SERVICE_VAR[svc]} />
+        </span>
+      )}
       {dog && <DogBySize turma={dog} height={Math.round(46 * TURMA_SCALE[dog])} />}
       <span className="turma-plate-name">
         {turma}

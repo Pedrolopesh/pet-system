@@ -103,6 +103,8 @@ export type CapacityConflict = {
   limit: number;
   /** Texto do aviso, ex.: "21/20". */
   label: string;
+  /** Preenchido quando quem estourou foi a lotação da turma do pet (PET-120), não a creche toda. */
+  turma?: 'filhotes' | 'pequenos' | 'medios' | 'grandes';
 };
 
 /** Soma `n` dias a um dia YYYY-MM-DD (aritmética de calendário, sem fuso). */

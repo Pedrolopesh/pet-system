@@ -15,6 +15,7 @@ import {
   type RequestLine,
   type RequestProposal,
   type RequestView,
+  TURMA_LABEL,
   type TutorRequests,
   weekPlanText,
 } from '@petsystem/contracts';
@@ -554,7 +555,11 @@ export class RequestsService {
       null,
     );
     const limit = slotUse[0]?.limit ?? null;
-    const fits = free === null || free >= 1;
+    const dayFits = free === null || free >= 1;
+    // Lotação da turma do pet (PET-120): a mesma conta que a reserva faz, só para creche.
+    const turma = hotel ? null : await this.capacity.turmaLoad(shopId, r.petId, slotDays);
+    const turmaFull = !!turma && turma.used >= turma.limit;
+    const fits = dayFits && !turmaFull;
     const label = hotel
       ? `Vaga ${r.startDay.slice(8)}–${span(r.startDay, r.endDay).split(' a ').pop()}`
       : `Vaga ${slotDays.length === 1 ? dm(slotDays[0]!) : `${slotDays.length} dias`}`;
@@ -562,11 +567,16 @@ export class RequestsService {
       text:
         free === null
           ? `${label}: sem limite cadastrado`
-          : fits
+          : dayFits
             ? `${label}: ${free} de ${limit} livres`
             : `${label}: ${limit} de ${limit} ocupadas`,
-      tone: fits ? 'ok' : 'danger',
+      tone: dayFits ? 'ok' : 'danger',
     });
+    if (turma)
+      checks.push({
+        text: `${TURMA_LABEL[turma.turma]}: ${Math.min(turma.used, turma.limit)} de ${turma.limit} ocupadas`,
+        tone: turmaFull ? 'danger' : 'ok',
+      });
     const changed: string[] = [];
     const vanFull = (leg: Snapshot['vanIda']): boolean => {
       if (!leg) return false;
@@ -613,7 +623,11 @@ export class RequestsService {
       checks,
       changed,
       fits,
-      canOverbook: !fits && ceiling !== null && worstUsed + 1 <= ceiling,
+      // Encaixa só se cada limite estourado ainda está dentro do teto (dia e turma).
+      canOverbook:
+        !fits &&
+        (dayFits || (ceiling !== null && worstUsed + 1 <= ceiling)) &&
+        (!turmaFull || turma.used + 1 <= Math.ceil((turma.limit * overbookPercent) / 100)),
       vanIdaFull,
       vanVoltaFull,
       noVanDay: noVanLeg,

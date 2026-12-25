@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type CalendarItem,
+  type CapacityConflict,
   type DaySituation,
   ERROR_CODES,
   needsSingle,
@@ -10,6 +11,7 @@ import {
   type ReservePet,
   type ReserveResult,
   type reserveSchema,
+  TURMA_LABEL,
   type VagaRow,
   type VagasDay,
   type VagasDayDetail,
@@ -254,13 +256,27 @@ export class CrecheVagasService {
     petId: string,
     day?: string,
     ignoreId?: string,
+    actor: Actor = NO_ACTOR,
   ): Promise<ReservePet> {
     const pet = await this.prisma.pet.findFirst({
       where: { id: petId, client: { shopId } },
       select: { id: true, name: true, breed: true, client: { select: { name: true } } },
     });
     if (!pet) throw notFound('Pet');
+    const load = day ? await this.capacity.turmaLoad(shopId, pet.id, [day], ignoreId) : null;
+    const { ceilingPercent } = await this.overbooker(shopId, actor);
     return {
+      turmaFull:
+        load && load.used >= load.limit
+          ? {
+              turma: load.turma,
+              used: load.used,
+              limit: load.limit,
+              canOverbook:
+                ceilingPercent !== undefined &&
+                overbookVerdict(load.used + 1, load.limit, ceilingPercent) !== 'barrado',
+            }
+          : null,
       petId: pet.id,
       petName: pet.name,
       breed: pet.breed,
@@ -341,7 +357,14 @@ export class CrecheVagasService {
     } catch (e) {
       if (e instanceof AppError && e.code === ERROR_CODES.WEEKLY_LIMIT) throw e;
       if (e instanceof AppError && e.details?.ceilingReached) throw e;
-      if (e instanceof AppError && e.getStatus() === 409) return 'O dia está lotado.';
+      if (e instanceof AppError && e.getStatus() === 409) {
+        // Turma cheia com o dia ainda aberto: diz qual turma, em vez de "dia lotado".
+        const conflicts = (e.details?.conflicts ?? []) as CapacityConflict[];
+        const t = conflicts.find((c) => c.turma);
+        return t && conflicts.every((c) => c.turma)
+          ? `A turma ${TURMA_LABEL[t.turma!]} está lotada nesse dia (${t.used}/${t.limit}).`
+          : 'O dia está lotado.';
+      }
       throw e;
     }
   }
@@ -387,7 +410,7 @@ export class CrecheVagasService {
         !body.single,
         overbook,
       );
-      if (why) throw bad(why, why.includes('lotado') ? 409 : 400);
+      if (why) throw bad(why, why.includes('lotad') ? 409 : 400);
       await this.markWaitReserved(shopId, pet.id, body.day);
       return { reserved: [body.day], skipped: [], waitlisted: false };
     }

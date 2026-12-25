@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { Usage } from './capacity.js';
 import type { DayPlan } from './rules.js';
+import type { PetSize, TurmaId, TurmasDay } from './turmas.js';
 
 /** Situação de um dia da creche no painel do dono. */
 export type DaySituation = 'aberta' | 'lotada' | 'fechada' | 'so_hotel';
@@ -89,6 +90,12 @@ export type HojePet = {
   termSignedOn: string | null;
   /** Motivo registrado para receber com vacina vencida. */
   vaccineOverride: string | null;
+  /** Turma pelo porte e a idade (PET-120); null = sem turma, a equipe corrige na ficha. */
+  turma: TurmaId | null;
+  /** Peso em kg e porte escolhido à mão (para a correção na ficha). */
+  weightKg: number | null;
+  /** Porte escolhido à mão; null = a turma segue o peso e a idade. */
+  size: PetSize | null;
 };
 
 /** Um dia da faixa "Próximos dias": só creche e hotel, com a contagem real das reservas. */
@@ -137,6 +144,8 @@ export type Hoje = {
   boardingSlots: { used: number; limit: number | null };
   nextDays: HojeNextDay[];
   vaccinesToRenew: HojeVaccines;
+  /** Lugares por turma e hotel, das mesmas reservas de `slots` (PET-120). */
+  turmas: TurmasDay;
   /** O dia mostrado é o de hoje (as setas trocam de dia; fora de hoje não há "agora"). */
   isToday?: boolean;
   /** Van do dia: quem usa o transporte e os lugares; null = ninguém com transporte no dia. */
@@ -351,6 +360,8 @@ export type ReservePet = {
   packageLabel: string;
   /** Contador do mensal na semana do dia consultado; null = sem limite semanal. */
   plan?: DayPlan | null;
+  /** A turma do pet já está cheia no dia consultado (PET-120); a tela oferece encaixe e espera. */
+  turmaFull?: { turma: TurmaId; used: number; limit: number; canOverbook: boolean } | null;
 };
 
 export const reserveSchema = z.object({

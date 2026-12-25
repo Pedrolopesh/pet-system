@@ -43,8 +43,8 @@ beforeEach(() => {
   role.value = "dono";
   role.demo = false;
   api.rules.mockReset().mockResolvedValue({
-    daycareSlots: 20, boardingSlots: 15, vanSeats: 10, overbookPercent: 110,
-    attendantCanConfirm: true, responseHours: 24, vanWeekdays: [1, 2, 3, 4, 5],
+    daycareSlots: 25, boardingSlots: 15, vanSeats: 10, overbookPercent: 110,
+    attendantCanConfirm: true, responseHours: 24, vanWeekdays: [1, 2, 3, 4, 5], puppyMaxMonths: 12, smallMaxKg: 10, mediumMaxKg: 20, turmaSlotsFilhotes: null, turmaSlotsPequenos: null, turmaSlotsMedios: null, turmaSlotsGrandes: null,
   });
   api.updateRules.mockReset();
 });
@@ -69,7 +69,7 @@ describe("PET-76 link para as regras", () => {
 describe("PET-41 bloco Configuração de regras", () => {
   it("mostra as quatro perguntas com o valor atual e o resumo com o teto", async () => {
     const creche = (await openBlock()) as HTMLInputElement;
-    expect(creche.value).toBe("20");
+    expect(creche.value).toBe("25");
     expect((screen.getByLabelText("Vagas por noite") as HTMLInputElement).value).toBe("15");
     expect((screen.getByLabelText("Lugares por dia") as HTMLInputElement).value).toBe("10");
     expect((screen.getByLabelText("Encaixe até (%)") as HTMLInputElement).value).toBe("110");
@@ -82,15 +82,15 @@ describe("PET-41 bloco Configuração de regras", () => {
       expect(screen.getByText(q)).toBeTruthy();
     expect(screen.getAllByText("Padrão da plataforma").length).toBe(4);
     expect(screen.getByText("Resumo antes de salvar")).toBeTruthy();
-    expect(screen.getByText("Creche 20 vagas, encaixe até 22")).toBeTruthy();
+    expect(screen.getByText("Creche 25 vagas, encaixe até 28")).toBeTruthy();
     expect(screen.getByText("Hotel 15 vagas, encaixe até 17")).toBeTruthy();
   });
 
   it("o resumo acompanha o que a dona digita e só envia o que mudou", async () => {
-    api.updateRules.mockResolvedValue({ daycareSlots: 20, boardingSlots: 15, vanSeats: 10, overbookPercent: 120 });
+    api.updateRules.mockResolvedValue({ daycareSlots: 25, boardingSlots: 15, vanSeats: 10, overbookPercent: 120 });
     await openBlock();
     fireEvent.change(screen.getByLabelText("Encaixe até (%)"), { target: { value: "120" } });
-    expect(screen.getByText("Creche 20 vagas, encaixe até 24")).toBeTruthy();
+    expect(screen.getByText("Creche 25 vagas, encaixe até 30")).toBeTruthy();
     expect(screen.getByText("Alterado · era 110")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Salvar regras" }));
     await waitFor(() => expect(api.updateRules).toHaveBeenCalledWith({ overbookPercent: 120 }));
@@ -103,7 +103,7 @@ describe("PET-41 bloco Configuração de regras", () => {
     fireEvent.change(screen.getByLabelText("Vagas por dia"), { target: { value: "0" } });
     expect(screen.getByText("Use um número inteiro de 1 a 500.")).toBeTruthy();
     expect(save.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Vagas por dia"), { target: { value: "20" } });
+    fireEvent.change(screen.getByLabelText("Vagas por dia"), { target: { value: "25" } });
     fireEvent.change(screen.getByLabelText("Encaixe até (%)"), { target: { value: "99" } });
     expect(screen.getByText("Use um número inteiro de 100 a 200.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Encaixe até (%)"), { target: { value: "201" } });
@@ -124,7 +124,7 @@ describe("PET-41 bloco Configuração de regras", () => {
 
   it("o gerente também vê o bloco", async () => {
     role.value = "gerente";
-    expect(((await openBlock()) as HTMLInputElement).value).toBe("20");
+    expect(((await openBlock()) as HTMLInputElement).value).toBe("25");
   });
 
   it("o atendente não vê o bloco nem chama a rota", async () => {

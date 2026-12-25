@@ -57,7 +57,12 @@ export function vaccineStatus(rows: VaccineRow[], today: string): VaccineStatus 
   if (first.days <= SOON_DAYS)
     return {
       state: 'vence_em_breve',
-      label: `${first.vaccine} vence em ${first.days} ${first.days === 1 ? 'dia' : 'dias'}`,
+      label:
+        first.days === 0
+          ? `${first.vaccine} vence hoje`
+          : first.days === 1
+            ? `${first.vaccine} vence amanhã`
+            : `${first.vaccine} vence em ${first.days} dias`,
       vaccine: first.vaccine,
       dueDay: first.dueDay,
       days: first.days,
