@@ -569,8 +569,11 @@ export class CrecheDayService {
     });
     return pets.map((p) => {
       const mine = today.filter((t) => t.petId === p.id);
-      // A reserva de hoje vale mais que uma visita antiga ainda sem saída.
-      const a = mine.find((t) => t.startsAt >= from && t.startsAt < to) ?? mine[0];
+      // Quem já entrou e não saiu vale mais que uma reserva futura do mesmo pet.
+      const a =
+        mine.find((t) => t.arrivedAt && !t.departedAt) ??
+        mine.find((t) => t.startsAt >= from && t.startsAt < to) ??
+        mine[0];
       const state: HojeSearchHit['state'] = !a
         ? 'sem_reserva'
         : a.departedAt

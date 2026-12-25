@@ -43,6 +43,11 @@ const LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric",
 const SHORT = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric" });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const longDay = (day: string) => cap(LONG.format(new Date(`${day}T12:00:00`)));
+const SHORT_MES = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+/** "Sex, 1 dez": dia da semana, dia e mês (o título nunca deixa dúvida sobre qual dia está aberto). */
+export const shortDayMonth = (day: string) => cap(SHORT_MES.format(new Date(`${day}T12:00:00`)).replace(/\./g, "").replace(/ de /g, " "));
+/** Dia já passado (antes de hoje, no fuso do navegador). */
+export const isPastDay = (day: string, now: Date = new Date()) => day < toDay(now);
 export const shortDay = (day: string) => cap(SHORT.format(new Date(`${day}T12:00:00`)).replace(".", ""));
 
 /**

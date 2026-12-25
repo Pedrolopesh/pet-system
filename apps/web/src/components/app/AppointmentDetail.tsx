@@ -13,7 +13,7 @@ import { Modal } from "@/components/Modal";
 import { Overlay } from "@/components/Overlay";
 import { hasCreche } from "@/lib/theme";
 import { accountApi, agendaApi, salesApi } from "@/lib/api";
-import { hhmm, localIso, minuteOfDay, minutesOf, toDay } from "@/lib/dates";
+import { hhmm, isPastDay, localIso, minuteOfDay, minutesOf, toDay } from "@/lib/dates";
 import { brl, phone } from "@/lib/format";
 import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
@@ -144,6 +144,8 @@ export function AppointmentDetail({
 
   async function saveMove(confirmOverCapacity: boolean) {
     if (!a) return;
+    if (!draft.day) return setError("Escolha o novo dia.");
+    if (isPastDay(draft.day)) return setError("Esse dia já passou. Escolha hoje ou um dia à frente no campo Dia.");
     setBusy(true);
     setError("");
     try {
