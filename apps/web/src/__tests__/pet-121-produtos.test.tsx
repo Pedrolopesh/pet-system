@@ -78,6 +78,25 @@ describe("PET-121 · Produtos no celular (desenho 03)", () => {
     expect(screen.getByRole("button", { name: "Mostrar desativados" })).toBeTruthy();
   });
 
+  it("a margem de cada item aparece na linha (escondida só no celular) e o desativado não perde contraste", async () => {
+    render(<ProductsBoard />);
+    await screen.findByText("Escova rasqueadeira");
+    // preço 39,90, custo 0 → 100%
+    expect(screen.getAllByText("margem 100%").length).toBe(4);
+    const css = readFileSync("src/styles/design.css", "utf8");
+    expect(css).toMatch(/\.products \.prod-margem \{\s*display: none/);
+    expect(css).toMatch(/@media \(min-width: 961px\) \{\s*\.products \.prod-margem \{\s*display: inline/);
+    expect(css).not.toMatch(/\.prod-row\.off \{[^}]*opacity/);
+  });
+
+  it("links, filtros e seletores da creche têm 44 px de altura mínima", () => {
+    const css = readFileSync("src/styles/design.css", "utf8");
+    for (const cls of [".cr-link", ".cr-chip", ".cr-set", ".rules-link", ".tq-kind button"]) {
+      const re = new RegExp(`\\.shell \\.content ${cls.replace(".", "\\.")}[,\\s{][^{]*\\{[^}]*min-height: 44px`);
+      expect(css, cls).toMatch(re);
+    }
+  });
+
   it("alvos de 44 px, preço numa linha só e botão fixo acima da barra de baixo no CSS", () => {
     const css = readFileSync("src/styles/design.css", "utf8");
     expect(css).toMatch(/\.products \.prod-nome \{[^}]*min-height: 44px/);

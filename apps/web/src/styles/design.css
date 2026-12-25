@@ -1280,8 +1280,32 @@
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
-.products .prod-row.off {
-  opacity: 0.7;
+/* Desativado: o texto "desativado" é o sinal; sem opacidade, para manter o contraste de 4,5:1. */
+.products .prod-margem {
+  display: none;
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+@media (min-width: 961px) {
+  .products .prod-margem {
+    display: inline;
+  }
+}
+/* Alvos de 44 px nas ações da creche (fichas, listas, filtros e painel), em qualquer largura. */
+.shell .content .cr-link,
+.shell .content .cr-chip,
+.shell .content .cr-set,
+.shell .content .rules-link,
+.shell .content .tq-kind button {
+  min-height: 44px;
+}
+.shell .content .cr-link,
+.shell .content .cr-set,
+.shell .content .rules-link {
+  display: inline-flex;
+  align-items: center;
 }
 .products .prod-info {
   flex: 1 1 0;

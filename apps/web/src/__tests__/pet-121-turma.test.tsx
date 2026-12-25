@@ -16,12 +16,12 @@ describe("PET-121 · turma do pet", () => {
   it("pet sem turma: depois de escolher o porte, a tela oferece voltar a 'Pelo peso e idade' (size null)", async () => {
     render(<TurmaFix startOpen petId="p1" petName="Rex" turma={null} weightKg={null} currentSize="medio" onChanged={() => {}} />);
     expect(screen.getByRole("option", { name: "Pelo peso e idade" })).toBeTruthy();
-    api.setSize.mockResolvedValueOnce({ petId: "p1", turma: null });
+    api.setSize.mockResolvedValueOnce({ petId: "p1", turma: "filhotes" });
     fireEvent.change(screen.getByLabelText("Escolher a turma"), { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar turma" }));
-    // Sem peso e sem turma, não salva e diz o que falta.
-    expect(screen.getByRole("alert").textContent).toContain("peso");
-    expect(api.setSize).not.toHaveBeenCalled();
+    // Há um porte à mão para desfazer: manda size null mesmo sem peso (a turma sai da idade).
+    await waitFor(() => expect(api.setSize).toHaveBeenCalledWith("p1", { size: null }));
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("a opção 'Pelo peso e idade' existe também para quem nunca teve porte à mão", () => {

@@ -44,7 +44,8 @@ export function TurmaFix({
   async function save() {
     if (busy || badWeight) return;
     // Sem turma escolhida e sem peso, não há o que salvar: diz o que falta em vez de ficar parado.
-    if (size === "" && kg === null) {
+    // Só quando não há nada a desfazer: com porte à mão ou peso salvo, "pelo peso e idade" manda size: null.
+    if (size === "" && kg === null && currentSize === null && weightKg === null) {
       setAviso("Informe o peso do pet ou escolha a turma para salvar.");
       return;
     }
