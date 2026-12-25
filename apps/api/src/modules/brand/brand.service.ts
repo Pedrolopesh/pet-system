@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { type BrandImageKind, ERROR_CODES, type Shop } from '@petsystem/contracts';
+import { type BrandColorInput, type BrandImageKind, ERROR_CODES, type Shop } from '@petsystem/contracts';
 
 import { AppError } from '../../common/app-error.js';
 import type { Principal } from '../../common/jwt-auth.guard.js';
@@ -113,12 +113,17 @@ export class BrandService {
     return toShop(shop);
   }
 
-  /** `null` volta para a cor padrão do Pet System. */
-  async updateColor(p: Principal, brandColor: string | null): Promise<Shop> {
+  /** As três cores (ação, barra, destaque). `null` volta ao padrão; campo ausente não muda. */
+  async updateColor(p: Principal, input: BrandColorInput): Promise<Shop> {
     if (p.isDemo) throw demoReadOnly();
+    const { brandColor, brandBarColor, brandAccentColor } = input;
     const shop = await this.prisma.shop.update({
       where: { id: p.shopId },
-      data: { brandColor },
+      data: {
+        brandColor,
+        ...(brandBarColor !== undefined && { brandBarColor }),
+        ...(brandAccentColor !== undefined && { brandAccentColor }),
+      },
       select: SHOP_SELECT,
     });
     return toShop(shop);

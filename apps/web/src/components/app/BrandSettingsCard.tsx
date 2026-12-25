@@ -1,12 +1,13 @@
 "use client";
 
 import type { BrandImageKind, Shop } from "@petsystem/contracts";
-import { BRAND_PRESETS, brandTones, contrastWithWhite, DEFAULT_BRAND_COLOR, isReadableBrandColor, MIN_BRAND_CONTRAST } from "@petsystem/contracts";
+import { BRAND_PRESETS, brandTones, contrastWithDark, contrastWithWhite, isReadableBrandColor, isReadableOnBar, MIN_BRAND_CONTRAST } from "@petsystem/contracts";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { brandApi } from "@/lib/api";
 import { checkBrandFile, hexToHsv, hsvToHex, wheelPoint, type Hsv } from "@/lib/brand";
 import { friendly } from "@/lib/messages";
+import { onPrimary, resolveBrand } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
 
 const IMAGES: { kind: BrandImageKind; field: "logoUrl" | "coverUrl"; label: string; hint: string }[] = [
@@ -62,7 +63,7 @@ export function BrandSettingsCard({
               <ImageSlot key={img.kind} {...img} url={shop[img.field]} canEdit={canEdit} onSaved={onSaved} />
             ))}
           </div>
-          <ColorPicker current={shop.brandColor} canEdit={canEdit} onSaved={onSaved} />
+          <ColorPicker shop={shop} canEdit={canEdit} onSaved={onSaved} />
         </>
       )}
     </section>
@@ -138,37 +139,70 @@ function ImageSlot({ kind, label, hint, url, canEdit, onSaved }: { kind: BrandIm
   );
 }
 
-function ColorPicker({ current, canEdit, onSaved }: { current: string | null; canEdit: boolean; onSaved: () => Promise<void> | void }) {
+type Role = "barra" | "acao" | "destaque";
+type Explicit = { acao: string | null; barra: string | null; destaque: string | null };
+
+const ROLES: { key: Role; label: string; hint: string }[] = [
+  { key: "barra", label: "Barra", hint: "menu lateral e topo do portal" },
+  { key: "acao", label: "Ação", hint: "botões e links principais" },
+  { key: "destaque", label: "Destaque", hint: "detalhes e marcações" },
+];
+
+const comma = (n: number) => n.toFixed(1).replace(".", ",");
+
+/** Cada cor aceita o texto por cima com contraste mínimo: a ação leva texto branco; barra e destaque, branco ou escuro. */
+const readableFor = (role: Role, hex: string) => (role === "acao" ? isReadableBrandColor(hex) : isReadableOnBar(hex));
+
+/**
+ * Três cores da marca (barra, ação, destaque) com prévia antes de salvar. Cor sem escolha nasce da
+ * ação (ou do padrão do Pet System). Cor sem contraste não deixa salvar e mostra o aviso.
+ */
+function ColorPicker({ shop, canEdit, onSaved }: { shop: Shop; canEdit: boolean; onSaved: () => Promise<void> | void }) {
   const toast = useToast();
-  const [color, setColor] = useState(current ?? DEFAULT_BRAND_COLOR);
-  const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(current ?? DEFAULT_BRAND_COLOR));
+  const saved: Explicit = { acao: shop.brandColor, barra: shop.brandBarColor, destaque: shop.brandAccentColor };
+  const [explicit, setExplicit] = useState<Explicit>(saved);
+  const [role, setRole] = useState<Role>("acao");
+  const resolved = resolveBrand({ brandColor: explicit.acao, brandBarColor: explicit.barra, brandAccentColor: explicit.destaque });
+  const color = resolved[role];
+  const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(color));
   const [typed, setTyped] = useState(color);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const pick = (hex: string) => {
-    setColor(hex);
+  const sync = (hex: string) => {
     setTyped(hex);
     setHsv(hexToHsv(hex));
+  };
+  const set = (key: Role, hex: string | null) => setExplicit((e) => ({ ...e, [key]: hex }));
+  const pick = (hex: string) => {
+    set(role, hex);
+    sync(hex);
   };
   const fromWheel = (next: Hsv) => {
     const hex = hsvToHex(next);
     setHsv(next);
-    setColor(hex);
     setTyped(hex);
+    set(role, hex);
+  };
+  const choose = (next: Role) => {
+    setRole(next);
+    sync(resolved[next]);
   };
 
-  const readable = isReadableBrandColor(color);
-  const tones = brandTones(color);
-  const changed = color !== (current ?? DEFAULT_BRAND_COLOR);
+  const problems = ROLES.filter((r) => !readableFor(r.key, resolved[r.key]));
+  const changed = (["acao", "barra", "destaque"] as const).some((k) => explicit[k] !== saved[k]);
+  const custom = (["acao", "barra", "destaque"] as const).some((k) => saved[k] !== null);
+  const tones = brandTones(resolved.acao);
+  const on = { barra: onPrimary(resolved.barra), acao: onPrimary(resolved.acao), destaque: onPrimary(resolved.destaque) };
 
-  async function save(next: string | null, done: string) {
+  async function save(next: Explicit, done: string) {
     setBusy(true);
     setError("");
     try {
-      await brandApi.color(next);
+      await brandApi.color({ brandColor: next.acao, brandBarColor: next.barra, brandAccentColor: next.destaque });
       await onSaved();
-      if (next === null) pick(DEFAULT_BRAND_COLOR);
+      setExplicit(next);
+      if (next.acao === null && next.barra === null && next.destaque === null) sync(resolveBrand()[role]);
       toast(done);
     } catch (err) {
       setError(friendly(err));
@@ -179,7 +213,17 @@ function ColorPicker({ current, canEdit, onSaved }: { current: string | null; ca
 
   return (
     <div className="brand-color">
-      <h4>Cor principal</h4>
+      <h4>Cores da marca</h4>
+      <div className="role-tabs" role="group" aria-label="Qual cor editar">
+        {ROLES.map((r) => (
+          <button key={r.key} type="button" className="role-tab" aria-pressed={role === r.key} onClick={() => choose(r.key)}>
+            <span className="role-dot" style={{ background: resolved[r.key] }} aria-hidden="true" />
+            <span>{r.label}</span>
+          </button>
+        ))}
+      </div>
+      <p className="muted small">{ROLES.find((r) => r.key === role)!.label}: {ROLES.find((r) => r.key === role)!.hint}.</p>
+
       <div className="swatches" role="radiogroup" aria-label="Cores prontas">
         {BRAND_PRESETS.map((p) => (
           <button key={p.color} type="button" role="radio" aria-checked={color === p.color} aria-label={p.name} title={p.name} disabled={!canEdit} className="swatch" style={{ background: p.color }} onClick={() => pick(p.color)} />
@@ -202,24 +246,46 @@ function ColorPicker({ current, canEdit, onSaved }: { current: string | null; ca
         </div>
       </div>
 
+      <div className="brand-preview" aria-label="Prévia das cores" data-testid="previa-marca">
+        <div className="bp-bar" data-testid="previa-barra" style={{ background: resolved.barra, color: on.barra }}>
+          {shop.logoUrl ? <img src={shop.logoUrl} alt="" className="bp-logo" /> : <span className="bp-logo bp-mark" aria-hidden="true"><Icon name="paw" size={16} /></span>}
+          <strong>{shop.name}</strong>
+        </div>
+        <div className="bp-body">
+          <button type="button" tabIndex={-1} className="bp-btn" data-testid="previa-acao" style={{ background: resolved.acao, color: on.acao }}>Agendar</button>
+          <span className="bp-chip" data-testid="previa-destaque" style={{ background: resolved.destaque, color: on.destaque }}>Destaque</span>
+          <span className="bp-state ok">Confirmado</span>
+          <span className="bp-state sun">Atenção</span>
+          <span className="bp-state danger">Erro</span>
+        </div>
+        <small className="muted">Estados (sucesso, atenção, erro) e as cores de creche, hotel e banho não mudam.</small>
+      </div>
+
       <div className="tone-preview" aria-label="Prévia dos tons">
-        <div className="tone main" style={{ background: tones.brand }}><span>Principal</span><code>{tones.brand}</code></div>
+        <div className="tone main" style={{ background: tones.brand }}><span>Ação</span><code>{tones.brand}</code></div>
         {TONES.map((t) => (
           <div key={t.key} className={`tone ${t.key}`} style={{ background: tones[t.key] }} data-testid={`tom-${t.key}`}>
             <span>{t.label}</span><code>{tones[t.key]}</code>
           </div>
         ))}
       </div>
-      {readable ? (
-        <p className="muted small">Contraste com texto branco: {contrastWithWhite(color).toFixed(1).replace(".", ",")}:1.</p>
+
+      {problems.length === 0 ? (
+        <p className="muted small">
+          Contraste do texto: barra {comma(Math.max(contrastWithWhite(resolved.barra), contrastWithDark(resolved.barra)))}:1, ação {comma(contrastWithWhite(resolved.acao))}:1, destaque {comma(Math.max(contrastWithWhite(resolved.destaque), contrastWithDark(resolved.destaque)))}:1.
+        </p>
       ) : (
-        <p className="error" role="alert">Essa cor é clara demais para texto branco (mínimo {String(MIN_BRAND_CONTRAST).replace(".", ",")}:1). Escolha um tom mais escuro.</p>
+        problems.map((r) => (
+          <p key={r.key} className="error" role="alert">
+            A cor de {r.label.toLowerCase()} é clara demais para ter texto legível (mínimo {comma(MIN_BRAND_CONTRAST)}:1). Escolha um tom mais escuro.
+          </p>
+        ))
       )}
       {error && <p className="error" role="alert">{error}</p>}
       {canEdit && (
         <div className="form-actions">
-          {current && <button type="button" className="btn quiet" disabled={busy} onClick={() => save(null, "Cor padrão do Pet System de volta.")}>Voltar ao padrão</button>}
-          <button type="button" className="btn" disabled={busy || !readable || !changed} onClick={() => save(color, "Cor salva.")}>{busy ? "Salvando..." : "Salvar cor"}</button>
+          {custom && <button type="button" className="btn quiet" disabled={busy} onClick={() => save({ acao: null, barra: null, destaque: null }, "Cores padrão do Pet System de volta.")}>Voltar ao padrão</button>}
+          <button type="button" className="btn" disabled={busy || problems.length > 0 || !changed} onClick={() => save(explicit, "Cores salvas.")}>{busy ? "Salvando..." : "Salvar cores"}</button>
         </div>
       )}
     </div>

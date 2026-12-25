@@ -38,6 +38,8 @@ type ShopRow = Record<string, unknown> & {
   logoUrl: string | null;
   coverUrl: string | null;
   brandColor: string | null;
+  brandBarColor: string | null;
+  brandAccentColor: string | null;
 };
 const blankShop = (): ShopRow => ({
   id: SHOP_ID,
@@ -56,6 +58,8 @@ const blankShop = (): ShopRow => ({
   logoUrl: null,
   coverUrl: null,
   brandColor: null,
+  brandBarColor: null,
+  brandAccentColor: null,
 });
 
 /** Só o que o guard e o serviço da marca usam do Prisma. */
@@ -288,6 +292,36 @@ describe('cor principal', () => {
     expect((await color('#047857').expect(200)).body.brandColor).toBe('#047857');
     expect((await color('#BE123C').expect(200)).body.brandColor).toBe('#be123c');
     expect((await color(null).expect(200)).body.brandColor).toBeNull();
+  });
+});
+
+describe('três cores da marca (PET-128)', () => {
+  const colors = (body: object) =>
+    http()
+      .patch('/v1/account/brand/color')
+      .set(...as('dono'))
+      .send(body);
+
+  it('barra e destaque sem contraste com nenhum texto dão 400 e não gravam', async () => {
+    const writes = prisma.writes;
+    await colors({ brandColor: '#047857', brandBarColor: '#787878' }).expect(400);
+    await colors({ brandColor: '#047857', brandAccentColor: '#787878' }).expect(400);
+    expect(prisma.writes).toBe(writes);
+  });
+
+  it('salva as três cores; só a principal não mexe nas outras duas', async () => {
+    const res = await colors({
+      brandColor: '#047857',
+      brandBarColor: '#FDE68A',
+      brandAccentColor: '#c2410c',
+    }).expect(200);
+    expect(res.body).toMatchObject({
+      brandColor: '#047857',
+      brandBarColor: '#fde68a',
+      brandAccentColor: '#c2410c',
+    });
+    const legacy = await colors({ brandColor: '#be123c' }).expect(200);
+    expect(legacy.body).toMatchObject({ brandBarColor: '#fde68a', brandAccentColor: '#c2410c' });
   });
 });
 

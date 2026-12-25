@@ -19,6 +19,8 @@ export const SHOP_SELECT = {
   logoUrl: true,
   coverUrl: true,
   brandColor: true,
+  brandBarColor: true,
+  brandAccentColor: true,
 } satisfies Prisma.ShopSelect;
 
 export const toShop = (s: Prisma.ShopGetPayload<{ select: typeof SHOP_SELECT }>): Shop => ({

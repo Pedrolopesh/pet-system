@@ -29,7 +29,7 @@ function CrecheLogo({ name, src }: { name: string; src: string }) {
  * é preto, com logo e nome da creche à esquerda e o tutor (nome e avatar) à direita.
  */
 export function PortalFrame({ shop, slug, tutorName, children }: { shop?: PortalShop; slug: string; tutorName?: string; children: ReactNode }) {
-  useBrandTheme(shop?.brandColor, shop?.businessTypes);
+  useBrandTheme(shop, shop?.businessTypes);
   const creche = hasCreche(shop?.businessTypes);
   return (
     <div className={`portal${creche ? " creche" : ""}`}>

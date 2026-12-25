@@ -20,7 +20,7 @@ describe("brandApi", () => {
   it("a cor vai como JSON", async () => {
     const fetch = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(new Response("{}", { status: 200 })));
     vi.stubGlobal("fetch", fetch);
-    await brandApi.color("#047857");
+    await brandApi.color({ brandColor: "#047857" });
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toMatch(/\/v1\/account\/brand\/color$/);
     expect(init.method).toBe("PATCH");

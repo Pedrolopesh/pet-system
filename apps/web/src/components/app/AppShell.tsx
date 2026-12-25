@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
-  useBrandTheme(me?.shop.brandColor, me?.shop.businessTypes);
+  useBrandTheme(me?.shop, me?.shop.businessTypes);
 
   // Ao trocar de rota, o painel "Mais" fecha (ajuste na renderização, sem efeito).
   if (maisPath !== path) {

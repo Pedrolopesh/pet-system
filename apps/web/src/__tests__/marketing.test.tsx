@@ -91,6 +91,8 @@ const as = (role: UserRole) => {
       logoUrl: null,
       coverUrl: null,
       brandColor: null,
+      brandBarColor: null,
+      brandAccentColor: null,
     },
   };
 };

@@ -39,7 +39,7 @@ export class BrandController {
     @CurrentPrincipal() p: Principal,
     @Body(new ZodValidationPipe(brandColorInputSchema)) body: z.infer<typeof brandColorInputSchema>,
   ): Promise<Shop> {
-    return this.brand.updateColor(p, body.brandColor);
+    return this.brand.updateColor(p, body);
   }
 
   /** Envio do logo ou da capa (multipart, campo "file"). */

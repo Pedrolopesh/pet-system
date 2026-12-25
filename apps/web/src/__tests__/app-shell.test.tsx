@@ -20,6 +20,8 @@ vi.mock("@/lib/session", () => ({
         logoUrl: null,
         coverUrl: null,
         brandColor: null,
+        brandBarColor: null,
+        brandAccentColor: null,
       },
     },
     ready: true,
