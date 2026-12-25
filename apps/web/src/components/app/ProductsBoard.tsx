@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
-import { GuideRail, PriceTag } from "@/components/design";
+import { PriceTag } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { EmptyState, Skeletons } from "@/components/ui";
@@ -196,7 +196,6 @@ export function ProductsBoard() {
           <input className="input" type="search" placeholder="Buscar produto" aria-label="Buscar produto" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </div>
-      <GuideRail />
       <div className="prod-chips">
         <div className="chips scroll-x" role="group" aria-label="Categoria">
           <button className="chip" aria-pressed={category === "all"} onClick={() => setCategory("all")}>Tudo</button>
@@ -229,7 +228,7 @@ export function ProductsBoard() {
           <>
             {acabando.length > 0 && (
               <>
-                <h3 className="prod-grupo warn">Acabando</h3>
+                <h3 className="prod-grupo">Acabando</h3>
                 <ul className="prod-ul">{acabando.map(row)}</ul>
               </>
             )}

@@ -164,7 +164,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="topbar-user">
           {me.shop.isDemo ? (
             <span className="badge warn demo" title="Os dados voltam ao original todo dia às 4h">
-              <Icon name="sparkle" size={14} /> Demonstração
+              <Icon name="sparkle" size={14} /> <span className="demo-long">Demonstração</span>
+              <span className="demo-short" aria-hidden="true">Demo</span>
             </span>
           ) : trialDays !== null ? (
             <Link href="/app/configuracoes/" className={`badge ${trialDays <= 3 ? "danger" : "warn"} demo`}>

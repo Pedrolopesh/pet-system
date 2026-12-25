@@ -31,9 +31,9 @@ export const NAV: NavItem[] = [
   { href: "/app/diario/", label: "Diário", icon: "camera" },
   { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },
   { href: "/app/vender/", label: "Vender", icon: "cart" },
+  { href: "/app/produtos/", label: "Produtos e serviços", icon: "box" },
   { href: "/app/vendas/", label: "Vendas", icon: "vendas" },
   { href: "/app/clientes/", label: "Clientes e pets", icon: "paw" },
-  { href: "/app/produtos/", label: "Produtos e serviços", icon: "box" },
   { href: "/app/equipe/", label: "Equipe", icon: "badge" },
   { href: "/app/marketing/", label: "Marketing", icon: "sparkle", needs: "publishMarketing" },
   { href: "/app/atendimento/", label: "Atendimento", icon: "chat", needs: "manageShop" },
@@ -67,7 +67,7 @@ const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
   },
   {
     title: "Gestão",
-    hrefs: ["/app/financeiro/", "/app/equipe/", "/app/produtos/", "/app/marca/", "/app/permissoes/", "/app/configuracoes/"],
+    hrefs: ["/app/financeiro/", "/app/equipe/", "/app/marca/", "/app/permissoes/", "/app/configuracoes/"],
   },
   { title: "Comunicação", hrefs: ["/app/avisos/", "/app/atendimento/", "/app/marketing/"] },
 ];
@@ -148,7 +148,7 @@ const PADRAO_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
 
 /** Páginas atuais visíveis para este usuário, com as permissões e os tipos de negócio de hoje. */
 /** Produtos de pet shop ficam fora do menu de quem tem creche. Vender e Vendas voltaram: o desenho aprovado tem o destino Vendas. */
-export const FORA_DA_CRECHE = ["/app/produtos/"];
+export const FORA_DA_CRECHE: string[] = [];
 
 export function visibleNav(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): NavItem[] {
   return NAV.filter(

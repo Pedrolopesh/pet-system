@@ -1264,8 +1264,18 @@
   font-size: 16px;
   color: var(--ink);
 }
-.products .prod-grupo.warn {
-  color: #8a4f00;
+/* Etiqueta de preço inteira: borda fechada em volta, sem o furo e sem o canto cortado. */
+.products .price-tag {
+  padding-left: 12px;
+  clip-path: none;
+  border-radius: 6px;
+}
+.products .price-tag .price-tag-hole {
+  display: none;
+}
+.products .prod-margem {
+  align-self: center;
+  line-height: 1;
 }
 .products .prod-ul {
   margin: 0;
@@ -1367,8 +1377,27 @@
   .products .prod-novo .btn {
     width: auto;
   }
-  .products .prod-list {
-    max-width: 760px;
+}
+
+/* Topo: marca à esquerda, pessoa e sair à direita; o selo de demonstração cabe em qualquer largura. */
+.topbar-user {
+  margin-left: auto;
+}
+.shell .topbar .demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.demo-short {
+  display: none;
+}
+@media (max-width: 560px) {
+  .demo-long {
+    display: none;
+  }
+  .demo-short {
+    display: inline;
   }
 }
 

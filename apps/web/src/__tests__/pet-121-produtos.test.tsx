@@ -97,6 +97,19 @@ describe("PET-121 · Produtos no celular (desenho 03)", () => {
     }
   });
 
+  it("sem faixa tracejada, grupos com o mesmo estilo, lista na largura toda e etiqueta de preço fechada", async () => {
+    const { container } = render(<ProductsBoard />);
+    await screen.findByText("Escova rasqueadeira");
+    expect(container.querySelector(".guide-rail")).toBeNull();
+    expect(container.querySelectorAll("h3.prod-grupo.warn").length).toBe(0);
+    const css = readFileSync("src/styles/design.css", "utf8");
+    expect(css).not.toMatch(/\.products \.prod-list \{\s*max-width/);
+    expect(css).toMatch(/\.products \.price-tag \{\s*padding-left: 12px;\s*clip-path: none/);
+    expect(css).toMatch(/\.products \.price-tag \.price-tag-hole \{\s*display: none/);
+    expect(css).toMatch(/\.topbar-user \{\s*margin-left: auto/);
+    expect(css).toMatch(/\.shell \.topbar \.demo \{\s*display: inline-flex/);
+  });
+
   it("alvos de 44 px, preço numa linha só e botão fixo acima da barra de baixo no CSS", () => {
     const css = readFileSync("src/styles/design.css", "utf8");
     expect(css).toMatch(/\.products \.prod-nome \{[^}]*min-height: 44px/);
