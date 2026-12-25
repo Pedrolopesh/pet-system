@@ -405,7 +405,15 @@ export function Quadro({
           </button>
         ))}
       </div>
-      <div className="quadro" data-testid="quadro">
+      <div
+        className="quadro"
+        data-testid="quadro"
+        style={{
+          ["--colunas" as string]: `${cols
+            .map((c) => (c.pets.length ? "minmax(232px, 1fr)" : "minmax(120px, 0.5fr)"))
+            .join(" ")} minmax(280px, 1.3fr)`,
+        }}
+      >
         {cols.map((c) => (
           <Coluna
             key={c.id}

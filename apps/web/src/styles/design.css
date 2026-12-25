@@ -757,7 +757,7 @@
 }
 .quadro {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(280px, 1.3fr);
+  grid-template-columns: var(--colunas, repeat(4, minmax(0, 1fr)) minmax(280px, 1.3fr));
   gap: 16px;
   align-items: start;
 }
@@ -1009,12 +1009,13 @@
 .quadro-col.col-casa .guide-rail::after {
   left: calc(50% - 13px);
 }
-/* Etiqueta: texto à esquerda e o retrato num espaço fixo à direita, nunca por cima do texto. */
+/* Etiqueta: nome ao lado do retrato, numa coluna fixa no topo; o motivo e a hora começam embaixo dele. */
 .quadro .guide-tag {
   clip-path: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;
   column-gap: 8px;
+  row-gap: 2px;
   align-items: center;
   padding: 6px 8px 6px 22px;
   min-height: 56px;
@@ -1022,23 +1023,29 @@
   border-radius: 6px 6px 0 0;
   background: transparent;
 }
-.quadro .guide-tag strong,
-.quadro .guide-tag-line {
-  grid-column: 1;
-}
 .quadro .guide-tag strong {
+  grid-column: 1;
+  grid-row: 1;
   font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.quadro .guide-tag-line {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
 }
 .quadro .guide-tag-portrait {
   position: static;
   grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: end;
+  grid-row: 1;
+  align-self: start;
   justify-self: end;
 }
-/* Alerta em uma linha só, como selo com o motivo escrito: perigo (vacina) e atenção (termo). */
+/* Alerta como selo com o motivo escrito: perigo (vacina) e atenção (termo). Quebra dentro do cartão. */
 .quadro .guide-tag.alert .guide-tag-line {
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
   width: fit-content;
   padding: 2px 8px;
   border-radius: 4px;

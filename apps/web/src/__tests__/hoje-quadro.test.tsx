@@ -245,6 +245,25 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(coluna("A caminho").querySelector(".guide-rail")).toBeTruthy();
   });
 
+  it("PET-127: coluna com pets ganha largura mínima de 232 px e a vazia vira faixa estreita", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const cols = (screen.getByTestId("quadro").style.getPropertyValue("--colunas") || "").split(" minmax(").length;
+    expect(cols).toBe(5);
+    const valor = screen.getByTestId("quadro").getAttribute("style") ?? "";
+    expect(valor).toContain("minmax(232px, 1fr)");
+    expect(valor.endsWith("minmax(280px, 1.3fr);") || valor.includes("minmax(280px, 1.3fr)")).toBe(true);
+  });
+
+  it("PET-127: o retrato fica na linha do nome e o motivo vem depois, na linha de baixo", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const tag = within(coluna("Na casa")).getByRole("button", { name: /^Pipoca/ }).querySelector(".guide-tag")!;
+    const filhos = [...tag.children].map((c) => c.className);
+    expect(filhos.indexOf("guide-tag-line")).toBeGreaterThan(-1);
+    expect(tag.querySelector(".guide-tag-portrait")).toBeTruthy();
+  });
+
   it("a ficha não repete o nome da vacina", async () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
