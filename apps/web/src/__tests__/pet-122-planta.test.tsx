@@ -276,7 +276,7 @@ describe("PET-122 · cômodos configuráveis", () => {
     const nomes = within(dlg).getAllByLabelText("Nome do cômodo") as HTMLInputElement[];
     expect(nomes.map((n) => n.value)).toEqual(DEFAULT_ROOMS.map((r) => r.name));
     fireEvent.change(nomes[0]!, { target: { value: "Quintal" } });
-    fireEvent.change(within(dlg).getAllByLabelText("Lugares")[0]!, { target: { value: "20" } });
+    fireEvent.change(within(dlg).getAllByLabelText(/Lugares/)[0]!, { target: { value: "20" } });
     fireEvent.click(within(dlg).getByRole("button", { name: "Salvar cômodos" }));
     await waitFor(() => expect(api.savePlanta).toHaveBeenCalled());
     const sent = api.savePlanta.mock.calls[0]![0].rooms;
@@ -301,6 +301,8 @@ describe("PET-122 · cômodos configuráveis", () => {
     api.resetPlanta.mockResolvedValue({ custom: false, rooms: DEFAULT_ROOMS });
     const dlg = await abrir();
     fireEvent.click(within(dlg).getByRole("button", { name: "Voltar ao modelo pronto" }));
+    // PET-131: pede confirmação antes de apagar a configuração.
+    fireEvent.click(within(dlg).getByRole("button", { name: "Sim, voltar ao modelo" }));
     await waitFor(() => expect(api.resetPlanta).toHaveBeenCalled());
   });
 });
