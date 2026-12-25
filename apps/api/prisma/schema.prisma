@@ -217,6 +217,7 @@ model Shop {
   tutorCodes          TutorLoginCode[]
   capacityExceptions   CapacityException[]
   rules                ShopRules?
+  plantaConfig         CrechePlanta?
   notices              ShopNotice[]
   notificationItems    NotificationItem[]
   notificationEvents   NotificationEvent[]
@@ -624,6 +625,8 @@ model Appointment {
   departurePhoneOk   Boolean           @default(false) @map("departure_phone_ok")
   departureLoggedBy  String?           @map("departure_logged_by") @db.Uuid
   fixedReservationId String?           @map("fixed_reservation_id") @db.Uuid
+  /// PET-122: cômodo da planta onde a equipe pôs o pet nesta visita; null = o cômodo padrão da turma
+  roomKey            String?           @map("room_key") @db.VarChar(30)
   releasedReason     String?           @map("released_reason") @db.VarChar(200)
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz
@@ -694,6 +697,17 @@ model ShopRules {
   shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
 
   @@map("shop_rules")
+}
+
+/// Planta do dia (PET-122): cômodos da creche. Sem linha vale o modelo pronto do contrato
+model CrechePlanta {
+  shopId    String   @id @map("shop_id") @db.Uuid
+  rooms     Json
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@map("creche_planta")
 }
 
 /// Convite para entrar na equipe da loja. Só o hash do token fica salvo; vale uma vez.

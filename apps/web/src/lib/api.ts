@@ -103,7 +103,7 @@ import type {
   InstagramSettings,
   InstagramStatus,
 } from "@petsystem/contracts";
-import type { NoticeInput, PetSizeInput, TurmaId, TurmasDay } from "@petsystem/contracts";
+import type { NoticeInput, PetSizeInput, PlantaConfig, PlantaConfigInput, TurmaId, TurmasDay } from "@petsystem/contracts";
 import { API_URL, ApiError, json, request, tokens } from "./http";
 
 const qs = (params: Record<string, string | number | boolean | undefined>) => {
@@ -279,6 +279,14 @@ export const crecheApi = {
   turmas: (day: string) => request<TurmasDay>(`/creche/turmas?day=${day}`),
   setSize: (petId: string, body: PetSizeInput) =>
     request<{ petId: string; turma: TurmaId | null }>(`/creche/pets/${petId}/porte`, json("PATCH", body)),
+  planta: () => request<PlantaConfig>("/creche/planta"),
+  savePlanta: (body: PlantaConfigInput) => request<PlantaConfig>("/creche/planta", json("PUT", body)),
+  resetPlanta: () => request<PlantaConfig>("/creche/planta", { method: "DELETE" }),
+  moveRoom: (appointmentId: string, roomKey: string | null) =>
+    request<{ appointmentId: string; roomKey: string | null }>(
+      `/creche/visitas/${appointmentId}/comodo`,
+      json("PATCH", { roomKey }),
+    ),
   pedidos: () => request<Queue>("/creche/pedidos"),
   confirmarPedido: (id: string, overbook = false) =>
     request<RequestView>(`/creche/pedidos/${id}/confirmar`, json("POST", { overbook })),

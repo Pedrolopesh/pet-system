@@ -10,6 +10,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -26,6 +27,9 @@ import {
   type Hoje,
   hojeQuerySchema,
   type HojeSearchHit,
+  moveRoomSchema,
+  type PlantaConfig,
+  plantaConfigSchema,
   type Pacotes,
   type PetFicha,
   type PetList,
@@ -57,6 +61,7 @@ import {
 import type { z } from 'zod';
 
 import type { Principal } from '../../common/jwt-auth.guard.js';
+import { RequiresPermission } from '../../common/permission.decorator.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import type { Actor } from '../agenda/agenda.service.js';
@@ -64,6 +69,7 @@ import { CrecheService } from './creche.service.js';
 import { CrecheDayService } from './creche-day.service.js';
 import { CrechePacotesService } from './creche-pacotes.service.js';
 import { CrechePetsService } from './creche-pets.service.js';
+import { CrechePlantaService } from './creche-planta.service.js';
 import { CrecheTurmasService } from './creche-turmas.service.js';
 import { CrecheVagasService } from './creche-vagas.service.js';
 
@@ -76,7 +82,41 @@ export class CrecheController {
     @Inject(CrechePacotesService) private readonly pacotes: CrechePacotesService,
     @Inject(CrecheDayService) private readonly day: CrecheDayService,
     @Inject(CrecheTurmasService) private readonly turmasService: CrecheTurmasService,
+    @Inject(CrechePlantaService) private readonly plantaService: CrechePlantaService,
   ) {}
+
+  /** Cômodos da planta do dia (o modelo pronto até a creche configurar). */
+  @Get('planta')
+  planta(@CurrentPrincipal() p: Principal): Promise<PlantaConfig> {
+    return this.plantaService.config(p.shopId);
+  }
+
+  /** A creche troca os cômodos: dono e gerente. */
+  @Put('planta')
+  @RequiresPermission('manageShop')
+  savePlanta(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(plantaConfigSchema)) body: z.output<typeof plantaConfigSchema>,
+  ): Promise<PlantaConfig> {
+    return this.plantaService.save(p.shopId, body);
+  }
+
+  /** Volta ao modelo pronto. */
+  @Delete('planta')
+  @RequiresPermission('manageShop')
+  resetPlanta(@CurrentPrincipal() p: Principal): Promise<PlantaConfig> {
+    return this.plantaService.reset(p.shopId);
+  }
+
+  /** Move o pet de cômodo tocando nele e no destino (roomKey null = volta ao padrão da turma). */
+  @Patch('visitas/:id/comodo')
+  moveRoom(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(moveRoomSchema)) body: z.output<typeof moveRoomSchema>,
+  ): Promise<{ appointmentId: string; roomKey: string | null }> {
+    return this.plantaService.move(p.shopId, id, body.roomKey);
+  }
 
   /** Painel do dono: hoje, próximos 7 dias e o que falta resolver. */
   @Get('painel')

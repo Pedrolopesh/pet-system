@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { Usage } from './capacity.js';
 import type { DayPlan } from './rules.js';
+import type { PlantaConfig } from './planta.js';
 import type { PetSize, TurmaId, TurmasDay } from './turmas.js';
 
 /** Situação de um dia da creche no painel do dono. */
@@ -96,6 +97,8 @@ export type HojePet = {
   weightKg: number | null;
   /** Porte escolhido à mão; null = a turma segue o peso e a idade. */
   size: PetSize | null;
+  /** Cômodo da planta onde a equipe pôs o pet nesta visita; null = o cômodo padrão da turma (PET-122). */
+  roomKey?: string | null;
 };
 
 /** Um dia da faixa "Próximos dias": só creche e hotel, com a contagem real das reservas. */
@@ -146,6 +149,8 @@ export type Hoje = {
   vaccinesToRenew: HojeVaccines;
   /** Lugares por turma e hotel, das mesmas reservas de `slots` (PET-120). */
   turmas: TurmasDay;
+  /** Cômodos da planta (o modelo pronto até a creche configurar). */
+  planta?: PlantaConfig;
   /** O dia mostrado é o de hoje (as setas trocam de dia; fora de hoje não há "agora"). */
   isToday?: boolean;
   /** Van do dia: quem usa o transporte e os lugares; null = ninguém com transporte no dia. */

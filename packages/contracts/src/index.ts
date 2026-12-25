@@ -26,3 +26,4 @@ export * from './saas.js';
 export * from './sales.js';
 export * from './support.js';
 export * from './turmas.js';
+export * from './planta.js';

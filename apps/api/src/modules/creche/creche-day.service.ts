@@ -26,6 +26,7 @@ import { CapacityService } from '../capacity/capacity.service.js';
 import { PackageBalanceService } from '../packages/package-balance.service.js';
 import { RulesService } from '../rules/rules.service.js';
 import { ageText, atLocalTime, expiredText, hhmmOf, vaccineStatus } from './creche.rules.js';
+import { CrechePlantaService } from './creche-planta.service.js';
 import { CrecheTurmasService, turmaFor } from './creche-turmas.service.js';
 
 type EntryBody = z.output<typeof entrySchema>;
@@ -40,6 +41,7 @@ const APPT = {
   status: true,
   planCoverage: true,
   arrivedAt: true,
+  roomKey: true,
   arrivedByName: true,
   departedAt: true,
   readyAt: true,
@@ -106,6 +108,7 @@ export class CrecheDayService {
     @Inject(RulesService) private readonly rules: RulesService,
     @Inject(ENV) private readonly env: Env,
     @Inject(CrecheTurmasService) private readonly turmas: CrecheTurmasService,
+    @Inject(CrechePlantaService) private readonly planta: CrechePlantaService,
   ) {}
 
   private get tz(): string {
@@ -276,6 +279,7 @@ export class CrecheDayService {
       turma: turmaFor(r.pet, today, shopRules),
       weightKg: r.pet.weightKg,
       size: r.pet.size,
+      roomKey: r.roomKey,
     });
 
     // A coluna sai da entrada/saída gravadas; quem a Agenda avançou de status sem registrar
@@ -373,6 +377,7 @@ export class CrecheDayService {
       nextDays,
       vaccinesToRenew: renew,
       turmas,
+      planta: await this.planta.config(shopId),
       isToday,
       van,
     };
@@ -511,6 +516,7 @@ export class CrecheDayService {
             arrivalNote: '',
             belongings: '',
             vaccineOverride: null,
+            roomKey: null,
           },
         });
         if (count !== 1) throw changed();
