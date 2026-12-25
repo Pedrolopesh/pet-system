@@ -163,6 +163,25 @@ function TutorShop({ slug }: { slug: string }) {
 
         {tab === "diario" && <TutorDiary slug={slug} />}
 
+        {tab === "avisos" && (
+          <section className="card panel">
+            {me.notices.length ? (
+              <ul className="tutor-list tutor-notices">
+                {me.notices.map((n) => (
+                  <li key={n.id}>
+                    <p>{n.text}</p>
+                    <small className="muted">
+                      {n.author} · enviado em {brDate(n.sentAt)}{n.day ? ` · sobre o dia ${brDate(n.day)}` : ""}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState icon="bell" title="Nenhum aviso por enquanto" text="Quando a creche avisar algo, aparece aqui." />
+            )}
+          </section>
+        )}
+
         {tab === "pets" && (
           <div className="tutor-pets">
             {me.pets.map((p) => (

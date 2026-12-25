@@ -3791,20 +3791,20 @@ button.nav-title[aria-expanded="true"] svg {
 .portal.creche .portal-bar nav {
   align-items: center;
 }
-.portal.creche .btn.quiet {
+.portal.creche .portal-top .btn.quiet {
   color: rgba(255, 255, 255, 0.8);
 }
-.portal.creche .btn.quiet:hover {
+.portal.creche .portal-top .btn.quiet:hover {
   background: var(--theme-dark-soft);
   color: var(--theme-dark-ink);
 }
-.portal.creche .btn.ghost {
+.portal.creche .portal-top .btn.ghost {
   background: transparent;
   color: var(--theme-dark-ink);
   border-color: var(--theme-dark-soft);
   box-shadow: none;
 }
-.portal.creche .btn.ghost:hover {
+.portal.creche .portal-top .btn.ghost:hover {
   background: var(--theme-dark-soft);
   color: var(--theme-dark-ink);
   border-color: var(--brand);
