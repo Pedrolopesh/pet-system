@@ -96,6 +96,8 @@ export function GuideTag({
   alert = false,
   selected = false,
   compact = false,
+  portrait,
+  clasp,
 }: {
   name: string;
   line: string;
@@ -103,15 +105,25 @@ export function GuideTag({
   alert?: boolean;
   selected?: boolean;
   compact?: boolean;
+  /** Retrato do pet, à direita da etiqueta (desenho 01). */
+  portrait?: ReactNode;
+  /** Fecho que prende a etiqueta ao trilho; aberto quando falta algo. */
+  clasp?: "closed" | "open";
 }) {
   return (
     <div className={`guide-tag${compact ? " compact" : ""}${selected ? " selected" : ""}${alert ? " alert" : ""}`}>
       <span className="guide-tag-hole" aria-hidden="true" />
+      {clasp && (
+        <span className="guide-tag-clasp" data-clasp={clasp}>
+          <Clasp open={clasp === "open"} width={compact ? 32 : 38} />
+        </span>
+      )}
       <strong>{name}</strong>
       <span className="guide-tag-line">
         {service && <ServiceIcon service={service} size={15} />}
         {line}
       </span>
+      {portrait && <span className="guide-tag-portrait">{portrait}</span>}
     </div>
   );
 }
@@ -140,6 +152,127 @@ export function ServiceRibbon({ service, children }: { service: ServiceKind; chi
     <div className="service-ribbon" style={{ background: SERVICE_VAR[service] }}>
       {children}
     </div>
+  );
+}
+
+/* Retratos de cabeça (telas.py, pet(): grade 60 x 56, base reta). O cadastro não guarda pelagem,
+   então a cabeça e as cores saem de uma conta fixa sobre o id do pet: o mesmo pet sempre ganha o mesmo retrato. */
+type Head = "caida" | "empe" | "peludo" | "gato" | "bulldog";
+const COATS: [string, string][] = [
+  ["caramelo", "chocolate"],
+  ["branco", "caramelo"],
+  ["preto", "preto"],
+  ["cinza", "branco"],
+  ["creme", "caramelo"],
+  ["chocolate", "creme"],
+  ["cinza", "preto"],
+  ["caramelo", "creme"],
+];
+const hashOf = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
+export function portraitFor(key: string, species?: string): { head: Head; coat: string; coat2: string } {
+  const h = hashOf(key);
+  const heads: Head[] = ["caida", "empe", "peludo", "bulldog"];
+  const [coat, coat2] = COATS[h % COATS.length]!;
+  return { head: species === "gato" ? "gato" : heads[(h >> 3) % heads.length]!, coat, coat2 };
+}
+
+export function PetPortrait({ name, id, species, size = 48 }: { name: string; id?: string; species?: string; size?: number }) {
+  const { head, coat, coat2 } = portraitFor(id ?? name, species);
+  const fill = (k: string) => DESENHO[k] ?? k;
+  const dark = coat === "preto" || coat === "chocolate";
+  const pale = fill(coat === "branco" ? "creme" : "branco");
+  const eyeY = head === "gato" ? 23 : 21;
+  const p = (d: string, f: string) => <path d={d} fill={f} />;
+  const e = (cx: number, cy: number, rx: number, ry: number, f: string) => <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={f} />;
+  const c1 = fill(coat);
+  const c2 = fill(coat2);
+  return (
+    <svg className="pet-portrait" width={size} height={Math.round((size * 56) / 60)} viewBox="0 0 60 56" role="img" aria-label={`Retrato de ${name}`}>
+      {p("M12 56 C12 44 20 38 30 38 C40 38 48 44 48 56 Z", c1)}
+      {head === "caida" && (
+        <>
+          {p("M15 22 C15 10 22 5 30 5 C38 5 45 10 45 22 C45 34 39 43 30 43 C21 43 15 34 15 22 Z", c1)}
+          {p("M20 8 C10 6 4 16 5 28 C6 37 14 37 16 31 C18 25 17 17 23 9 Z", c2)}
+          {p("M40 8 C50 6 56 16 55 28 C54 37 46 37 44 31 C42 25 43 17 37 9 Z", c2)}
+          {p("M20 33 C20 27 25 25 30 25 C35 25 40 27 40 33 C40 39 35 42 30 42 C25 42 20 39 20 33 Z", pale)}
+        </>
+      )}
+      {head === "empe" && (
+        <>
+          {p("M13 22 L11 1 L28 10 Z", c1)}
+          {p("M47 22 L49 1 L32 10 Z", c1)}
+          {p("M16 16 L14.5 6 L23 11 Z", fill("rosa"))}
+          {p("M44 16 L45.5 6 L37 11 Z", fill("rosa"))}
+          {p("M13 20 C15 10 23 7 30 7 C37 7 45 10 47 20 C47 31 38 43 30 43 C22 43 13 31 13 20 Z", c1)}
+          {p("M30 12 C32 22 43 22 43 28 C41 36 35 43 30 43 C25 43 19 36 17 28 C17 22 28 22 30 12 Z", c2)}
+        </>
+      )}
+      {head === "peludo" && (
+        <>
+          {e(12, 24, 9, 13, c2)}
+          {e(48, 24, 9, 13, c2)}
+          {e(21, 12, 9, 8, c1)}
+          {e(39, 12, 9, 8, c1)}
+          {e(30, 9, 10, 8, c1)}
+          {e(30, 24, 17, 18, c1)}
+          {e(23, 34, 8, 8, pale)}
+          {e(37, 34, 8, 8, pale)}
+          {e(30, 37, 8, 7, pale)}
+        </>
+      )}
+      {head === "gato" && (
+        <>
+          {p("M12 24 L12 3 L25 11 C28 10 32 10 35 11 L48 3 L48 24 C48 36 40 43 30 43 C20 43 12 36 12 24 Z", c1)}
+          {p("M15 14 L15 8 L20.5 12 Z", fill("rosa"))}
+          {p("M45 14 L45 8 L39.5 12 Z", fill("rosa"))}
+          <path d="M30 11 V17 M25.5 12 V16 M34.5 12 V16" fill="none" stroke={c2} strokeWidth="2.2" strokeLinecap="round" />
+          {p("M22 35 C22 30 26 29 30 29 C34 29 38 30 38 35 C38 39 34 41 30 41 C26 41 22 39 22 35 Z", fill("branco"))}
+          <path d="M19 33 L8 31 M19 36 L9 38 M41 33 L52 31 M41 36 L51 38" fill="none" stroke={fill("traco")} strokeWidth="1" strokeLinecap="round" />
+        </>
+      )}
+      {head === "bulldog" && (
+        <>
+          {p("M12 17 L8 4 L25 8 Z", c2)}
+          {p("M48 17 L52 4 L35 8 Z", c2)}
+          {p("M9 23 C9 12 19 7 30 7 C41 7 51 12 51 23 C53 35 44 44 30 44 C16 44 7 35 9 23 Z", c1)}
+          {p("M33 9 C41 9 47 14 47 21 C47 26 41 28 37 26 C32 23 31 14 33 9 Z", c2)}
+          {e(22.5, 34, 9.5, 8, pale)}
+          {e(37.5, 34, 9.5, 8, pale)}
+          {e(30, 31, 8, 6, pale)}
+        </>
+      )}
+      {[22.5, 37.5].map((ox) => (
+        <g key={ox}>
+          {dark && e(ox, eyeY, 3.1, 3.1, fill("branco"))}
+          {e(ox, eyeY, 2.1, 2.1, fill("traco"))}
+        </g>
+      ))}
+      {head === "gato" ? p("M27.5 30.5 H32.5 L30 33.5 Z", fill("rosa")) : p("M25.5 28.5 C25.5 26 34.5 26 34.5 28.5 C34.5 31.5 31.5 33 30 33 C28.5 33 25.5 31.5 25.5 28.5 Z", fill("traco"))}
+      <path d="M30 33.5 V35.5 C29 38 26.5 38 25.5 36.5 M30 35.5 C31 38 33.5 38 34.5 36.5" fill="none" stroke={fill("traco")} strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M19 45.5 C25 49 35 49 41 45.5" fill="none" stroke={dark ? fill("trama") : fill("tinta")} strokeWidth="3.4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Fecho que prende a etiqueta ao trilho (telas.py, fecho()). Aberto = falta algo (vacina, termo). */
+export function Clasp({ open = false, width = 34 }: { open?: boolean; width?: number }) {
+  const h = 13;
+  const r = h / 2;
+  const w = width;
+  const curve = `C${w - r + r * 0.55} 0 ${w} ${r - r * 0.55} ${w} ${r} C${w} ${r + r * 0.55} ${w - r + r * 0.55} ${h} ${w - r} ${h}`;
+  const back = `C${r - r * 0.55} ${h} 0 ${r + r * 0.55} 0 ${r} C0 ${r - r * 0.55} ${r - r * 0.55} 0 ${r} 0`;
+  const loop = `${curve} H${r} ${back}`;
+  const paths = open ? [`M${w * 0.66} 0 H${w - r} ${loop}`, `M${r} 0 L${w * 0.55} ${-h * 0.8}`] : [`M${w - r} 0 ${loop} Z`];
+  return (
+    <svg className={`clasp${open ? " open" : ""}`} width={w} height={h + 12} viewBox={`0 -10 ${w} ${h + 12}`} aria-hidden="true">
+      {paths.map((d) => (
+        <path key={`b${d}`} d={d} fill="none" stroke="var(--surface)" strokeWidth="5.4" strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+      {paths.map((d) => (
+        <path key={d} d={d} fill="none" stroke={open ? "var(--sun)" : "var(--ink)"} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+    </svg>
   );
 }
 

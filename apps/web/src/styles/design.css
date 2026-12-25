@@ -580,7 +580,7 @@
 }
 .quadro-topo {
   display: grid;
-  grid-template-columns: minmax(220px, 340px) 1fr auto;
+  grid-template-columns: minmax(220px, 340px) auto 1fr auto;
   gap: 16px;
   align-items: center;
 }
@@ -816,9 +816,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.quadro-col .guide-rail {
-  margin: 0 -8px 12px;
-}
 .quadro-erro {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -843,15 +840,121 @@
 }
 /* Quadro do dia: uma divisória por coluna, etiqueta sem furo nem canto cortado (parecia defeito)
    e a ação do passo direto na etiqueta. */
+/* O trilho é uma faixa só: cada coluna desenha o seu pedaço e a margem negativa emenda com a vizinha (desenho 01). */
 .quadro-col .guide-rail {
-  height: 0;
-  margin: 0 0 12px;
-  border-bottom: 0;
+  height: 18px;
+  margin: 0 -8px 16px;
+  border: 0;
+  background: var(--destaque);
+  opacity: 1;
+  position: relative;
+  background-image: repeating-linear-gradient(90deg, var(--on-destaque, #17313b) 0 7px, transparent 7px 12px), repeating-linear-gradient(90deg, var(--on-destaque, #17313b) 0 7px, transparent 7px 12px);
+  background-size: 100% 1.4px, 100% 1.4px;
+  background-position: 0 4px, 0 13px;
+  background-repeat: no-repeat;
+}
+.quadro-col .guide-rail::after {
+  content: "";
+  position: absolute;
+  left: 17px;
+  top: -2px;
+  width: 26px;
+  height: 16px;
+  border: 3.5px solid var(--ink);
+  border-radius: 5px;
+  background: transparent;
 }
 .quadro .guide-tag {
   clip-path: none;
-  padding-left: 12px;
-  padding-right: 12px;
+  padding: 10px 64px 10px 46px;
+  min-height: 72px;
+}
+.quadro .guide-tag.compact {
+  padding: 6px 52px 6px 40px;
+  min-height: 56px;
+}
+.guide-tag-clasp {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+}
+.guide-tag-portrait {
+  position: absolute;
+  right: 6px;
+  bottom: 0;
+  display: grid;
+}
+.quadro .guide-tag.selected .guide-tag-clasp .clasp path:first-child {
+  stroke: var(--barra);
+}
+.quadro-grupo {
+  position: relative;
+}
+.quadro-grupo > ul {
+  position: relative;
+  padding-left: 22px;
+}
+.quadro-grupo > ul::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -6px;
+  bottom: 0;
+  width: 14px;
+  background: var(--fita, var(--svc-creche));
+  opacity: 0.85;
+  border-radius: 0 0 4px 4px;
+}
+.quadro-ficha-retrato {
+  justify-self: end;
+  margin-bottom: -4px;
+}
+.quadro-porta .quadro-ficha {
+  margin-bottom: 12px;
+}
+.quadro-lado {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.quadro-van {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.quadro-van h3 {
+  font-family: var(--display);
+  font-size: 16px;
+  margin: 0 0 4px;
+  color: var(--ink);
+}
+.quadro-van p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.quadro-dia {
+  display: flex;
+  gap: 8px;
+}
+.quadro-seta {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.quadro-voltar {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  color: var(--acao);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .quadro .guide-tag-hole {
   display: none;
@@ -868,4 +971,9 @@
   display: grid;
   gap: 4px;
   font-size: 14px;
+}
+@media (max-width: 720px) {
+  .quadro-col .guide-rail {
+    margin: 0 0 16px;
+  }
 }

@@ -2,7 +2,7 @@
 
 import type { Hoje, HojePet } from "@petsystem/contracts";
 import { useState } from "react";
-import { GuideRail, GuideTag, ServiceIcon, type ServiceKind } from "@/components/design";
+import { GuideRail, GuideTag, PetPortrait, ServiceIcon, type ServiceKind } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
@@ -18,10 +18,29 @@ const fmtDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const serviceOf = (p: HojePet): ServiceKind =>
   p.line === "hospedagem" ? "hotel" : p.line === "banho" ? "banho" : "creche";
 
-export type Column = "caminho" | "casa" | "pronto" | "foi";
+export type Column = "caminho" | "porta" | "casa" | "pronto" | "foi";
+
+const hhmmLocal = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const DOOR_MARGIN_MIN = 15;
+const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
+
+/**
+ * Quem está chegando: reserva de hoje, ainda sem entrada, com a hora combinada daqui a até
+ * 15 minutos ou já passada. O sistema não tem "chegou na porta"; a hora é o que se sabe.
+ * O resto continua em "A caminho". Em outro dia não há porta.
+ */
+export function splitArrivals(data: Hoje): { caminho: HojePet[]; porta: HojePet[] } {
+  if (data.isToday === false) return { caminho: data.arrivals, porta: [] };
+  const limit = toMin(hhmmLocal(data.now)) + DOOR_MARGIN_MIN;
+  const porta = data.arrivals.filter((p) => /^\d{2}:\d{2}$/.test(p.time) && toMin(p.time) <= limit);
+  return { caminho: data.arrivals.filter((p) => !porta.includes(p)), porta };
+}
 
 /** A ação do passo direto na etiqueta, por coluna (a coluna "Já foi" não tem ação). */
 const STEP: Partial<Record<Column, string>> = { caminho: "Dar entrada", casa: "Marcar pronto", pronto: "Dar saída" };
+
+/** O fecho abre quando falta algo na ficha: vacina vencida ou sem termo. */
+const missing = (p: HojePet) => p.vaccine.state === "vencida" || !p.termSignedOn;
 
 /** Texto da linha de situação da etiqueta, sempre com o motivo escrito (nunca só cor). */
 function lineOf(p: HojePet, col: Column): string {
@@ -84,7 +103,7 @@ function Coluna({
         groups
           .filter((g) => g.items.length)
           .map((g) => (
-            <div key={g.service} className="quadro-grupo">
+            <div key={g.service} className="quadro-grupo" style={{ ["--fita" as string]: `var(--svc-${g.service})` }}>
               <Placa service={g.service} label={g.label} count={g.items.length} />
               <ul>
                 {g.items.map((p) => (
@@ -102,6 +121,8 @@ function Coluna({
                         alert={p.vaccine.state === "vencida" && id !== "foi"}
                         selected={selected === p.appointmentId}
                         compact={id === "casa"}
+                        portrait={<PetPortrait name={p.petName} id={p.petId} {...(p.species ? { species: p.species } : {})} size={id === "casa" ? 40 : 48} />}
+                        {...(id !== "foi" ? { clasp: missing(p) ? ("open" as const) : ("closed" as const) } : {})}
                       />
                     </button>
                     {STEP[id] && (
@@ -121,6 +142,19 @@ function Coluna({
           ))
       )}
     </section>
+  );
+}
+
+/** A van do desenho 01: carroceria, janelas e rodas. */
+function VanDesenho() {
+  return (
+    <svg className="van-desenho" width="132" height="84" viewBox="0 0 146 92" aria-hidden="true">
+      <path d="M4 84 V16 Q4 6 14 6 H98 Q104 6 107 11 L124 42 L138 49 Q142 51 142 56 V84 Z" fill="var(--surface)" stroke="var(--ink)" strokeWidth="2.4" strokeLinejoin="round" />
+      <rect x="14" y="18" width="74" height="34" rx="4" fill="#a9c6cb" stroke="var(--ink)" strokeWidth="2.4" />
+      <path d="M97 18 H100 L112 42 H97 Z" fill="#a9c6cb" stroke="var(--ink)" strokeWidth="2.4" strokeLinejoin="round" />
+      <circle cx="30" cy="84" r="9" fill="var(--surface)" stroke="var(--ink)" strokeWidth="2.4" />
+      <circle cx="112" cy="84" r="9" fill="var(--surface)" stroke="var(--ink)" strokeWidth="2.4" />
+    </svg>
   );
 }
 
@@ -157,6 +191,9 @@ function Ficha({
   const vacOk = vac.state === "em_dia";
   return (
     <aside className="quadro-ficha" aria-label={`Ficha de ${pet.petName}`}>
+      <span className="quadro-ficha-retrato">
+        <PetPortrait name={pet.petName} id={pet.petId} {...(pet.species ? { species: pet.species } : {})} size={84} />
+      </span>
       <p className="quadro-ficha-serv">
         <ServiceIcon service={serviceOf(pet)} size={18} />
         {pet.line === "hospedagem" ? "Hotel" : pet.line === "banho" ? "Só banho" : "Creche"}
@@ -171,7 +208,9 @@ function Ficha({
         <li>
           <Icon name={vacOk ? "check" : "alert"} size={16} />
           <span>{vacOk ? "Vacinas em dia" : vac.label}</span>
-          {vac.dueDay && <small>{vacOk ? `até ${fmtDate(vac.dueDay)}` : (vac.vaccine ?? "")}</small>}
+          {vac.dueDay && vacOk && <small>{`até ${fmtDate(vac.dueDay)}`}</small>}
+          {/* A etiqueta já diz "Antirrábica vencida": o nome da vacina só aparece se ela não disser. */}
+          {!vacOk && vac.vaccine && !vac.label.toLowerCase().includes(vac.vaccine.toLowerCase()) && <small>{vac.vaccine}</small>}
         </li>
         <li>
           <Icon name={pet.termSignedOn ? "check" : "alert"} size={16} />
@@ -216,7 +255,7 @@ function Ficha({
           .filter(Boolean)
           .join(" · ")}
       </p>
-      {col === "caminho" && (
+      {(col === "caminho" || col === "porta") && (
         <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId, pet.appointmentId)}>
           Dar entrada
         </button>
@@ -288,8 +327,8 @@ export function Quadro({
 }) {
   const toast = useToast();
   const [picked, setSel] = useState<string | null>(null);
-  // Sem escolha, a ficha já abre no primeiro pet a caminho.
-  const sel = picked ?? data.arrivals[0]?.appointmentId ?? null;
+  const { caminho, porta } = splitArrivals(data);
+  const sel = picked;
   const step = (p: HojePet, col: Column) => {
     if (col === "caminho") onEntry(p.petId, p.appointmentId);
     else if (col === "pronto") onExit(p.appointmentId);
@@ -300,7 +339,7 @@ export function Quadro({
       );
   };
   const cols: { id: Column; title: string; pets: HojePet[]; empty: string }[] = [
-    { id: "caminho", title: "A caminho", pets: data.arrivals, empty: "Ninguém a caminho." },
+    { id: "caminho", title: "A caminho", pets: caminho, empty: "Ninguém a caminho." },
     { id: "casa", title: "Na casa", pets: data.present, empty: "Ninguém na casa agora." },
     { id: "pronto", title: "Pronto para sair", pets: data.ready, empty: "Ninguém pronto para sair." },
     { id: "foi", title: "Já foi", pets: data.departed, empty: "Ninguém saiu ainda." },
@@ -310,6 +349,7 @@ export function Quadro({
     const pet = c.pets.find((p) => p.appointmentId === sel);
     if (pet) current = { pet, col: c.id };
   }
+  const van = data.van ?? null;
   return (
     <>
       <div className="quadro" data-testid="quadro">
@@ -326,19 +366,47 @@ export function Quadro({
           />
         ))}
         <div className="quadro-lado">
-          <h2>Ficha do pet</h2>
-          {current ? (
-            <Ficha
-              key={current.pet.appointmentId + current.col}
-              pet={current.pet}
-              col={current.col}
-              onEntry={onEntry}
-              onExit={onExit}
-              onChanged={onChanged}
-            />
-          ) : (
-            <p className="quadro-vazio">Toque numa etiqueta para ver a ficha e dar entrada, pronto ou saída.</p>
+          <section className="quadro-col quadro-porta" aria-labelledby="q-porta">
+            <h2 id="q-porta">
+              Na porta agora <small>{porta.length}</small>
+            </h2>
+            <GuideRail />
+            {porta.length === 0 ? (
+              <p className="quadro-vazio">Ninguém chegando agora.</p>
+            ) : (
+              porta.map((p) => (
+                <Ficha key={p.appointmentId} pet={p} col="porta" onEntry={onEntry} onExit={onExit} onChanged={onChanged} />
+              ))
+            )}
+          </section>
+          {van && (
+            <section className="quadro-van" aria-labelledby="q-van">
+              <VanDesenho />
+              <div>
+                <h3 id="q-van">Van do dia</h3>
+                <p>
+                  {van.pets} {van.pets === 1 ? "pet" : "pets"}
+                  {van.seats !== null ? ` de ${van.seats} lugares` : ""}
+                </p>
+                {van.names.length > 0 && <p>{van.names.join(", ")}</p>}
+              </div>
+            </section>
           )}
+          <section aria-labelledby="q-ficha">
+            <h2 id="q-ficha">Ficha do pet</h2>
+            {current ? (
+              <Ficha
+                key={current.pet.appointmentId + current.col}
+                pet={current.pet}
+                col={current.col}
+                onEntry={onEntry}
+                onExit={onExit}
+                onChanged={onChanged}
+              />
+            ) : (
+              <p className="quadro-vazio">Toque numa etiqueta para ver a ficha e dar entrada, pronto ou saída.</p>
+            )}
+          </section>
         </div>
       </div>
       <div className="quadro-baixo">

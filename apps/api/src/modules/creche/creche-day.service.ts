@@ -44,12 +44,14 @@ const APPT = {
   readyAt: true,
   belongings: true,
   notes: true,
+  withTransport: true,
   arrivalNote: true,
   vaccineOverride: true,
   pet: {
     select: {
       id: true,
       name: true,
+      species: true,
       breed: true,
       birthDate: true,
       allergies: true,
@@ -199,9 +201,12 @@ export class CrecheDayService {
     );
   }
 
-  async hoje(shopId: string): Promise<Hoje> {
+  async hoje(shopId: string, dia?: string): Promise<Hoje> {
     const now = this.clock.now();
-    const { today, from, to } = this.dayRange(now);
+    const real = this.dayRange(now);
+    // Outro dia: o quadro mostra as reservas e as saídas daquela data (sem "agora").
+    const isToday = !dia || dia === real.today;
+    const { today, from, to } = isToday ? real : this.dayRange(new Date(`${dia}T12:00:00Z`));
     const dayRows = await this.dayAppointments(shopId, from, to);
     // Quem tem creche ou hotel no dia não ganha etiqueta de banho: o banho vira informação da
     // etiqueta ("banho 14h30"). "Só banho" fica para quem só tem banho.
@@ -221,6 +226,7 @@ export class CrecheDayService {
       appointmentId: r.id,
       petId: r.petId,
       petName: r.pet.name,
+      species: r.pet.species,
       breed: r.pet.breed,
       ageText: ageText(r.pet.birthDate, today),
       tutorName: r.pet.client.name,
@@ -296,6 +302,11 @@ export class CrecheDayService {
     }));
     const renew = await this.vaccinesToRenew(shopId, today);
     const last = arrivedTimes.at(-1);
+    const rides = [...new Set(rows.filter((r) => r.withTransport).map((r) => r.pet.name))];
+    const van =
+      occ.transport.used > 0
+        ? { pets: occ.transport.used, seats: occ.transport.limit, names: rides.slice(0, 4) }
+        : null;
 
     return {
       today,
@@ -327,6 +338,8 @@ export class CrecheDayService {
       boardingSlots: occ.boarding,
       nextDays,
       vaccinesToRenew: renew,
+      isToday,
+      van,
     };
   }
 
