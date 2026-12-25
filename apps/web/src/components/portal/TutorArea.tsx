@@ -4,6 +4,8 @@ import type { PublicShop, TutorAppointment, TutorMe } from "@petsystem/contracts
 import { brl, LABELS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
+import { CardServico } from "@/components/CardServico";
+import { PetPortrait } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { EmptyState, Skeletons } from "@/components/ui";
 import { brDate } from "@/lib/clinic";
@@ -20,6 +22,8 @@ import { TutorLogin } from "./TutorLogin";
 import { TutorSupport } from "./TutorSupport";
 
 const WHEN = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+const DIA = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short" });
 
 const noopSubscribe = () => () => {};
 
@@ -41,6 +45,8 @@ function TutorShop({ slug }: { slug: string }) {
   const [me, setMe] = useState<TutorMe | null>(null);
   const [state, setState] = useState<"loading" | "login" | "ready">(() => (tutorToken.get(slug) ? "loading" : "login"));
   const [failure, setFailure] = useState("");
+  // "Agora" compara com a hora da abertura da tela; o portal recarrega os dados ao voltar para ele.
+  const [nowMs] = useState(() => Date.now());
   const [tab, setTab] = useState<"proximos" | "diario" | "avisos" | "pets" | "historico" | "atendimento">("proximos");
   const [newPet, setNewPet] = useState<{ name: string; species: "cao" | "gato" | "outro"; breed: string } | null>(null);
 
@@ -114,7 +120,36 @@ function TutorShop({ slug }: { slug: string }) {
       </PortalFrame>
     );
 
-  const row = (a: TutorAppointment, actions: boolean) => (
+  // O serviço vem da API (serviceKind): o portal usa o mesmo card da equipe, sem regra própria.
+  const when = (a: TutorAppointment) => WHEN.format(new Date(a.startsAt));
+  const cardRow = (a: TutorAppointment, actions: boolean) => (
+    <li key={a.id} className="tutor-card">
+      <CardServico
+        servico={a.serviceKind!}
+        tamanho="linha"
+        nome={a.pet.name}
+        situacao={`${a.service}${a.professional ? ` · com ${a.professional}` : ""}`}
+        faixa={when(a)}
+        nota={`${LABELS.status[a.status]} · ${brl(a.price)}`}
+        retrato={<PetPortrait name={a.pet.name} id={a.pet.id} size={40} />}
+      />
+      {actions && (a.cancellable ? (
+        <button className="btn sm quiet danger-text" onClick={() => cancel(a)}>Cancelar</button>
+      ) : (
+        <small className="muted">Para cancelar, fale com a loja</small>
+      ))}
+    </li>
+  );
+  // "Agora" é onde o pet está neste momento: só quem já deu entrada (em atendimento ou pronto), um card por pet.
+  const agora = me.upcoming.filter((a) => a.serviceKind && (a.status === "em_atendimento" || a.status === "pronto"));
+  const ate = (a: TutorAppointment) => {
+    const fim = new Date(a.endsAt);
+    const hora = fim.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    // Saída em outro dia (hotel): a data entra, senão a estadia parece acabar hoje.
+    return fim.toDateString() === new Date(nowMs).toDateString() ? `até ${hora}` : `até ${DIA.format(fim)}, ${hora}`;
+  };
+
+  const row = (a: TutorAppointment, actions: boolean) => a.serviceKind ? cardRow(a, actions) : (
     <li key={a.id} className={`tutor-appt st-${a.status}`}>
       <div>
         <strong>{a.service} · {a.pet.name}</strong>
@@ -150,6 +185,22 @@ function TutorShop({ slug }: { slug: string }) {
           ))}
         </div>
 
+        {tab === "proximos" && agora.length > 0 && (
+          <section className="tutor-agora" aria-labelledby="tutor-agora">
+            <h2 id="tutor-agora">Agora</h2>
+            {agora.map((a) => (
+              <CardServico
+                key={a.id}
+                servico={a.serviceKind!}
+                tamanho="celular"
+                nome={a.pet.name}
+                situacao={a.service}
+                faixa={ate(a)}
+                retrato={<PetPortrait name={a.pet.name} id={a.pet.id} size={56} />}
+              />
+            ))}
+          </section>
+        )}
         {tab === "proximos" && (
           <section className="card panel">
             {me.upcoming.length ? <ul className="tutor-list">{me.upcoming.map((a) => row(a, true))}</ul> : (

@@ -122,7 +122,7 @@ describe("Hoje · correções da revisão", () => {
     expect(container.querySelector(".quadro + .guide-rail")).toBeNull();
   });
 
-  it("banho avulso aparece no grupo 'Só banho' de A caminho e de Pronto para sair", async () => {
+  it("banho avulso aparece no grupo 'Banho' de A caminho e de Pronto para sair", async () => {
     const luna = { ...pet, appointmentId: "b1", petId: "p2", petName: "Luna", line: "banho", vaccine: vac } as HojePet;
     const lola = { ...luna, appointmentId: "b2", petId: "p3", petName: "Lola", readyAt: "13:10" } as HojePet;
     api.hoje.mockResolvedValue({ ...data, arrivals: [luna], ready: [lola] });
@@ -131,7 +131,7 @@ describe("Hoje · correções da revisão", () => {
     expect(screen.getByText("Lola")).toBeTruthy();
     // Um pet só por grupo: o porte vira texto no cartão (PET-139), sem placa.
     const portes = [...container.querySelectorAll(".quadro-porte")].map((e) => e.textContent);
-    expect(portes.filter((t) => t === "Só banho")).toHaveLength(2);
+    expect(portes.filter((t) => t === "Banho")).toHaveLength(2);
   });
 
   it("banho do mesmo dia vira informação da etiqueta e 'Dar entrada' leva o atendimento tocado", async () => {

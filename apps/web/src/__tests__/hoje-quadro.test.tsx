@@ -247,15 +247,13 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(await screen.findByText(new RegExp(`^Às ${hora}: 1 a caminho, 1 na porta, 1 na casa\\.`))).toBeTruthy();
   });
 
-  it("a etiqueta tem o retrato do pet e o fecho; o fecho abre quando falta vacina ou termo", async () => {
+  it("PET-134: o card tem o retrato do pet, a faixa do serviço e o trilho da coluna", async () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
     const casa = within(coluna("Na casa"));
-    const etiqueta = casa.getByRole("button", { name: /^Pipoca/ });
-    expect(etiqueta.querySelector(".pet-portrait")).toBeTruthy();
-    expect(etiqueta.querySelector('[data-clasp="closed"]')).toBeTruthy();
-    const pronto = within(coluna("Pronto para sair")).getByRole("button", { name: /^Jade/ });
-    expect(pronto.querySelector('[data-clasp="open"]')).toBeTruthy(); // sem termo
+    const card = casa.getByRole("button", { name: /^Pipoca/ }).closest(".cs")!;
+    expect(card.querySelector(".pet-portrait")).toBeTruthy();
+    expect(card.querySelector(".cs-faixa .cs-servico")?.textContent).toMatch(/Creche|Hotel|Banho/);
     expect(coluna("A caminho").querySelector(".guide-rail")).toBeTruthy();
   });
 
@@ -272,10 +270,11 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
   it("PET-127: o retrato fica na linha do nome e o motivo vem depois, na linha de baixo", async () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
-    const tag = within(coluna("Na casa")).getByRole("button", { name: /^Pipoca/ }).querySelector(".guide-tag")!;
-    const filhos = [...tag.children].map((c) => c.className);
-    expect(filhos.indexOf("guide-tag-line")).toBeGreaterThan(-1);
-    expect(tag.querySelector(".guide-tag-portrait")).toBeTruthy();
+    const card = within(coluna("Na casa")).getByRole("button", { name: /^Pipoca/ }).closest(".cs")!;
+    const corpo = card.querySelector(".cs-corpo")!;
+    expect(corpo.querySelector(".cs-texto .cs-nome")).toBeTruthy();
+    expect(corpo.querySelector(".cs-texto .cs-situacao")).toBeTruthy();
+    expect(corpo.querySelector(".cs-retrato")).toBeTruthy();
   });
 
   it("a ficha não repete o nome da vacina", async () => {
@@ -320,14 +319,13 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(screen.getByText(new RegExp(`^Às 12:40: 1 a caminho, 1 na porta, 0 na casa`))).toBeTruthy();
   });
 
-  it("sem termo a etiqueta diz 'falta termo' em atenção e o fecho abre; com termo e vacina em dia, não", async () => {
+  it("sem termo o card diz 'falta termo' em atenção; com termo e vacina em dia, não", async () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
-    const kiko = within(coluna("A caminho")).getByRole("button", { name: /^Kiko/ });
-    expect(kiko.querySelector(".guide-tag.alert")).toBeTruthy();
-    expect(kiko.querySelector('[data-clasp="open"]')).toBeTruthy();
-    const pipoca = within(coluna("Na casa")).getByRole("button", { name: /^Pipoca/ });
-    expect(pipoca.querySelector(".guide-tag.alert")).toBeNull();
+    const kiko = within(coluna("A caminho")).getByRole("button", { name: /^Kiko/ }).closest(".cs")!;
+    expect(kiko.querySelector(".cs-aviso.atencao")).toBeTruthy();
+    const pipoca = within(coluna("Na casa")).getByRole("button", { name: /^Pipoca/ }).closest(".cs")!;
+    expect(pipoca.querySelector(".cs-aviso")).toBeNull();
     expect(coluna("Na casa").classList.contains("col-casa")).toBe(true);
   });
 
@@ -359,7 +357,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(screen.queryByRole("complementary", { name: "Ficha de Pipoca" })).toBeNull();
   });
 
-  it("a ação fica dentro do cartão da etiqueta, e todas as colunas usam a mesma etiqueta, com o fecho do mesmo lado", async () => {
+  it("a ação fica dentro do card do serviço, e todas as colunas usam o mesmo card", async () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
     const kiko = within(coluna("A caminho")).getByRole("button", { name: /^Kiko/ }).closest("li")!;
@@ -367,10 +365,10 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(within(kiko).getByRole("button", { name: "Dar entrada · Kiko" })).toBeTruthy();
     const pipoca = within(coluna("Na casa")).getByRole("button", { name: /^Pipoca/ }).closest("li")!;
     expect(within(pipoca).getByRole("button", { name: "Marcar pronto · Pipoca" })).toBeTruthy();
-    // mesma estrutura nas duas colunas: um fecho, à esquerda do texto, sem versão espelhada
+    // mesma estrutura nas duas colunas: o botão principal está dentro do corpo do card
     for (const li of [kiko, pipoca]) {
-      expect(li.querySelectorAll(".guide-tag-clasp")).toHaveLength(1);
-      expect(li.querySelector(".guide-tag")!.firstElementChild!.classList.contains("guide-tag-hole")).toBe(true);
+      expect(li.querySelectorAll(".cs")).toHaveLength(1);
+      expect(li.querySelector(".cs .cs-corpo .cs-acao .btn")).toBeTruthy();
     }
     expect(document.querySelector(".col-casa .quadro-grupo > ul")?.className).toBe("");
   });
@@ -386,11 +384,11 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
     const casa = within(coluna("Na casa"));
-    const mimi = casa.getByRole("button", { name: /^Mimi/ }).querySelector(".guide-tag")!;
-    expect(mimi.classList.contains("tone-perigo")).toBe(true);
+    const mimi = casa.getByRole("button", { name: /^Mimi/ }).closest(".cs")!;
+    expect(mimi.querySelector(".cs-aviso.erro")).toBeTruthy();
     expect(within(mimi as HTMLElement).getByText("Vacina vencida")).toBeTruthy();
-    const nina = casa.getByRole("button", { name: /^Nina/ }).querySelector(".guide-tag")!;
-    expect(nina.classList.contains("tone-atencao")).toBe(true);
+    const nina = casa.getByRole("button", { name: /^Nina/ }).closest(".cs")!;
+    expect(nina.querySelector(".cs-aviso.atencao")).toBeTruthy();
     expect(within(nina as HTMLElement).getByText("falta termo")).toBeTruthy();
   });
 

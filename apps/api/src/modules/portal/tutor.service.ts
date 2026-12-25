@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   ERROR_CODES,
+  serviceKindOf,
   type TutorAppointment,
   type tutorBookingSchema,
   type TutorMe,
@@ -28,7 +29,7 @@ const APPT_SELECT = {
   endsAt: true,
   status: true,
   price: true,
-  service: { select: { name: true } },
+  service: { select: { name: true, serviceLine: true, occupiesSlot: true, performerRole: true } },
   pet: { select: { id: true, name: true } },
   employee: { select: { name: true } },
 } satisfies Prisma.AppointmentSelect;
@@ -122,6 +123,7 @@ export class TutorService {
       endsAt: a.endsAt.toISOString(),
       status: a.status,
       service: a.service.name,
+      serviceKind: serviceKindOf(a.service),
       pet: a.pet,
       professional: a.employee?.name ?? null,
       price: a.price,

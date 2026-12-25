@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { FaixaServico } from "@/components/CardServico";
+import type { ServiceKind } from "@/components/design";
 import { Icon } from "@/components/Icon";
 
 /**
@@ -13,12 +15,15 @@ export function Drawer({
   title,
   onClose,
   footer,
+  servico,
   children,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
   footer?: ReactNode;
+  /** O topo vira a faixa do serviço (mesma forma do card) e o corpo ganha o fundo tingido. */
+  servico?: ServiceKind;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -42,13 +47,24 @@ export function Drawer({
     >
       {open && (
         <div className="cr-drawer-box">
-          <header>
-            <h2>{title}</h2>
-            <button type="button" className="icon-btn" aria-label="Fechar" onClick={onClose}>
-              <Icon name="close" />
-            </button>
-          </header>
-          <div className="cr-drawer-body">{children}</div>
+          {servico ? (
+            <FaixaServico servico={servico}>
+              <h2 className="cs-titulo-oculto">{title}</h2>
+              <button type="button" className="icon-btn" aria-label="Fechar" onClick={onClose}>
+                <Icon name="close" />
+              </button>
+            </FaixaServico>
+          ) : (
+            <header>
+              <h2>{title}</h2>
+              <button type="button" className="icon-btn" aria-label="Fechar" onClick={onClose}>
+                <Icon name="close" />
+              </button>
+            </header>
+          )}
+          <div className={`cr-drawer-body${servico ? " cs-gaveta" : ""}`} data-servico={servico}>
+            {children}
+          </div>
           {footer && <footer>{footer}</footer>}
         </div>
       )}

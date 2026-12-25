@@ -9,6 +9,7 @@ import {
   ERROR_CODES,
   FINAL_STATUSES,
   LABELS,
+  serviceKindOf,
 } from '@petsystem/contracts';
 import type { z } from 'zod';
 
@@ -43,13 +44,20 @@ export const APPOINTMENT_SELECT = {
   overCapacityAt: true,
   client: { select: { id: true, name: true, phone: true } },
   pet: { select: { id: true, name: true, species: true, breed: true } },
-  service: { select: { id: true, name: true, serviceLine: true, occupiesSlot: true } },
+  service: { select: { id: true, name: true, serviceLine: true, occupiesSlot: true, performerRole: true } },
   employee: { select: { id: true, name: true } },
 } satisfies Prisma.AppointmentSelect;
 
 type Row = Prisma.AppointmentGetPayload<{ select: typeof APPOINTMENT_SELECT }>;
 export const toAppointment = (a: Row): Appointment => ({
   ...a,
+  service: {
+    id: a.service.id,
+    name: a.service.name,
+    serviceLine: a.service.serviceLine,
+    occupiesSlot: a.service.occupiesSlot,
+    serviceKind: serviceKindOf(a.service),
+  },
   startsAt: a.startsAt.toISOString(),
   endsAt: a.endsAt.toISOString(),
   overCapacityAt: a.overCapacityAt?.toISOString() ?? null,

@@ -147,6 +147,24 @@ export type TutorNotice = {
   sentAt: string;
 };
 
+export type TutorServiceKind = 'creche' | 'hotel' | 'banho';
+
+/** Qual serviço o card mostra: ocupa vaga é creche ou hotel (van não); fora da vaga, só o executado por banho. */
+export const serviceKindOf = (s: {
+  serviceLine: string;
+  occupiesSlot: boolean;
+  performerRole: string | null;
+}): TutorServiceKind | null =>
+  s.occupiesSlot
+    ? s.serviceLine === 'hospedagem'
+      ? 'hotel'
+      : s.serviceLine === 'transporte'
+        ? null
+        : 'creche'
+    : s.performerRole === 'banho'
+      ? 'banho'
+      : null;
+
 export type TutorAppointment = {
   id: string;
   startsAt: string;
@@ -158,6 +176,8 @@ export type TutorAppointment = {
   price: number;
   /** Ainda dá para cancelar pelo portal (antes do prazo da loja). */
   cancellable: boolean;
+  /** Serviço do card (creche, hotel ou banho); null para van e consulta. Calculado na API. */
+  serviceKind: TutorServiceKind | null;
 };
 
 export type TutorMe = {

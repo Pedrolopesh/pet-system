@@ -4,7 +4,8 @@ import { TURMAS as TURMAS_ID, TURMA_LABEL, type Hoje, type HojePet } from "@pets
 import { useState } from "react";
 import { Drawer } from "./Drawer";
 import { TurmaFix } from "./TurmaFix";
-import { GuideRail, GuideTag, PetPortrait, ServiceIcon, TurmaPlate, type ServiceKind, type Turma } from "@/components/design";
+import { CardServico, nomeAcessivel } from "@/components/CardServico";
+import { GuideRail, PetPortrait, ServiceIcon, TurmaPlate, type ServiceKind, type Turma } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
@@ -45,7 +46,8 @@ export function splitArrivals(data: Hoje): { caminho: HojePet[]; porta: HojePet[
 const STEP: Partial<Record<Column, string>> = { caminho: "Dar entrada", casa: "Marcar pronto", pronto: "Dar saída" };
 
 /** O fecho abre quando falta algo na ficha: vacina vencida ou sem termo. */
-const missing = (p: HojePet) => p.vaccine.state === "vencida" || !p.termSignedOn;
+const alertOf = (p: HojePet, col: Column) =>
+  (p.vaccine.state === "vencida" || !p.termSignedOn) && (col === "caminho" || col === "casa");
 
 /** Texto da linha de situação da etiqueta, sempre com o motivo escrito (nunca só cor). */
 function lineOf(p: HojePet, col: Column): string {
@@ -94,7 +96,7 @@ function Coluna({
 }) {
   // Creche por turma (PET-120), com "Sem turma" para quem ainda não tem porte; depois hotel e só banho.
   const creche = pets.filter((p) => p.line === "creche");
-  const groups: { key: string; service: ServiceKind; label: Turma | "Hotel" | "Só banho" | "Sem turma"; items: HojePet[] }[] = [
+  const groups: { key: string; service: ServiceKind; label: Turma | "Hotel" | "Banho" | "Sem turma"; items: HojePet[] }[] = [
     ...TURMAS_ID.map((t) => ({
       key: t,
       service: "creche" as ServiceKind,
@@ -102,7 +104,7 @@ function Coluna({
       items: creche.filter((p) => p.turma === t),
     })),
     { key: "hotel", service: "hotel", label: "Hotel", items: pets.filter((p) => p.line === "hospedagem") },
-    { key: "banho", service: "banho", label: "Só banho", items: pets.filter((p) => p.line === "banho") },
+    { key: "banho", service: "banho", label: "Banho", items: pets.filter((p) => p.line === "banho") },
     // No fim da coluna; sem nenhuma turma em uso ela nem ganha placa (não agrupa nada).
     { key: "sem", service: "creche", label: "Sem turma", items: creche.filter((p) => !p.turma) },
   ];
@@ -128,37 +130,34 @@ function Coluna({
               <ul>
                 {g.items.map((p) => (
                   <li key={p.appointmentId} className="quadro-card">
-                    <button
-                      type="button"
-                      className="quadro-item"
-                      aria-pressed={selected === p.appointmentId}
-                      onClick={() => onSelect(p)}
+                    <CardServico
+                      servico={g.service}
+                      tamanho="coluna"
+                      nome={p.petName}
+                      {...(alertOf(p, id)
+                        ? { aviso: { texto: lineOf(p, id), tom: p.vaccine.state === "vencida" ? ("erro" as const) : ("atencao" as const) } }
+                        : { situacao: lineOf(p, id) })}
+                      {...(bathNote(p) ? { nota: bathNote(p)!, ...(g.service !== "banho" ? { outro: "banho" as ServiceKind } : {}) } : {})}
+                      selecionado={selected === p.appointmentId}
+                      feito={id === "foi"}
+                      abrirClasse="quadro-item"
+                      abrirRotulo={nomeAcessivel(p.petName, g.service, lineOf(p, id))}
+                      onAbrir={() => onSelect(p)}
+                      retrato={<PetPortrait name={p.petName} id={p.petId} {...(p.species ? { species: p.species } : {})} size={40} />}
                     >
-                      <GuideTag
-                        name={p.petName}
-                        line={lineOf(p, id)}
-                        {...(bathNote(p) ? { note: bathNote(p)! } : {})}
-                        service={g.service}
-                        alert={(p.vaccine.state === "vencida" || !p.termSignedOn) && (id === "caminho" || id === "casa")}
-                        selected={selected === p.appointmentId}
-                        compact
-                        tone={p.vaccine.state === "vencida" ? "perigo" : "atencao"}
-                        portrait={<PetPortrait name={p.petName} id={p.petId} {...(p.species ? { species: p.species } : {})} size={40} />}
-                        {...(id !== "foi" ? { clasp: missing(p) ? ("open" as const) : ("closed" as const) } : {})}
-                      />
-                    </button>
+                      {STEP[id] && !readOnly && (
+                        <button
+                          type="button"
+                          className="btn ghost quadro-passo"
+                          aria-label={`${STEP[id]} · ${p.petName}`}
+                          onClick={() => onStep(p, id)}
+                        >
+                          {STEP[id]}
+                        </button>
+                      )}
+                    </CardServico>
                     {g.items.length < 2 && (g.key !== "sem" || turmasEmUso) && (
                       <small className="quadro-porte">{g.label}</small>
-                    )}
-                    {STEP[id] && !readOnly && (
-                      <button
-                        type="button"
-                        className="btn ghost quadro-passo"
-                        aria-label={`${STEP[id]} · ${p.petName}`}
-                        onClick={() => onStep(p, id)}
-                      >
-                        {STEP[id]}
-                      </button>
                     )}
                   </li>
                 ))}
@@ -224,7 +223,7 @@ function Ficha({
       </span>
       <p className="quadro-ficha-serv">
         <ServiceIcon service={serviceOf(pet)} size={18} />
-        {pet.line === "hospedagem" ? "Hotel" : pet.line === "banho" ? "Só banho" : "Creche"}
+        {pet.line === "hospedagem" ? "Hotel" : pet.line === "banho" ? "Banho" : "Creche"}
       </p>
       <h3>{pet.petName}</h3>
       <p>{[pet.breed || "Sem raça", pet.ageText].filter(Boolean).join(", ")}</p>
@@ -486,7 +485,7 @@ export function Quadro({
         </div>
       </div>
       {/* A ficha abre em painel ao tocar numa etiqueta; sem seleção não há nada na tela. */}
-      <Drawer open={!!current} title="Ficha do pet" onClose={() => setSel(null)}>
+      <Drawer open={!!current} title="Ficha do pet" {...(current ? { servico: serviceOf(current.pet) } : {})} onClose={() => setSel(null)}>
         {current && (
           <Ficha
             key={current.pet.appointmentId + current.col}

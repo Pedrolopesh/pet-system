@@ -263,13 +263,9 @@
   color: var(--sun);
 }
 .planta-livre,
-.planta-banheira span {
+.planta-banheira > span {
   font-size: 13px;
   color: var(--muted);
-}
-.planta-banheira.cheia span {
-  font-weight: 600;
-  color: var(--ink);
 }
 .planta-vazio {
   margin: 0;
