@@ -15,7 +15,8 @@ const dayLabel = (day: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1).replace(",", "");
 };
 const fmtDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
-const serviceOf = (p: HojePet): ServiceKind => (p.line === "hospedagem" ? "hotel" : "creche");
+const serviceOf = (p: HojePet): ServiceKind =>
+  p.line === "hospedagem" ? "hotel" : p.line === "banho" ? "banho" : "creche";
 
 export type Column = "caminho" | "casa" | "pronto" | "foi";
 
@@ -56,8 +57,9 @@ function Coluna({
   empty: string;
 }) {
   const groups: { service: ServiceKind; label: string; items: HojePet[] }[] = [
-    { service: "creche", label: "Creche", items: pets.filter((p) => p.line !== "hospedagem") },
+    { service: "creche", label: "Creche", items: pets.filter((p) => p.line === "creche") },
     { service: "hotel", label: "Hotel", items: pets.filter((p) => p.line === "hospedagem") },
+    { service: "banho", label: "Só banho", items: pets.filter((p) => p.line === "banho") },
   ];
   return (
     <section className="quadro-col" aria-labelledby={`q-${id}`}>
@@ -137,7 +139,7 @@ function Ficha({
     <aside className="quadro-ficha" aria-label={`Ficha de ${pet.petName}`}>
       <p className="quadro-ficha-serv">
         <ServiceIcon service={serviceOf(pet)} size={18} />
-        {pet.line === "hospedagem" ? "Hotel" : "Creche"}
+        {pet.line === "hospedagem" ? "Hotel" : pet.line === "banho" ? "Só banho" : "Creche"}
       </p>
       <h3>{pet.petName}</h3>
       <p>{[pet.breed || "Sem raça", pet.ageText].filter(Boolean).join(", ")}</p>

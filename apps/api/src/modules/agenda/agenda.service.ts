@@ -23,6 +23,7 @@ import {
   overCapacityStamp,
 } from '../capacity/capacity.rules.js';
 import { CapacityService } from '../capacity/capacity.service.js';
+import { vaccineStatus } from '../creche/creche.rules.js';
 import { PackageBalanceService, weeklyLimitError } from '../packages/package-balance.service.js';
 
 export const APPOINTMENT_SELECT = {
@@ -264,10 +265,29 @@ export class AgendaService {
         arrivedAt: true,
         readyAt: true,
         departedAt: true,
+        petId: true,
         service: { select: { occupiesSlot: true } },
       },
     });
     if (!current) throw notFound('Atendimento');
+    // Começar a diária pela Agenda é dar entrada: com vacina vencida, o motivo (ou a recusa) é
+    // pedido na tela Hoje, então aqui não passa.
+    if (
+      current.service.occupiesSlot &&
+      !current.arrivedAt &&
+      ['em_atendimento', 'pronto', 'concluido'].includes(status)
+    ) {
+      const vaccines = await this.prisma.vaccination.findMany({
+        where: { shopId, petId: current.petId },
+        select: { petId: true, vaccine: true, appliedAt: true, nextDoseAt: true },
+      });
+      if (vaccineStatus(vaccines, localDay(new Date(), this.env.SHOP_TIMEZONE)).state === 'vencida')
+        throw new AppError(
+          409,
+          ERROR_CODES.VALIDATION_ERROR,
+          'Vacina vencida: registre a entrada na tela Hoje, onde o motivo é pedido',
+        );
+    }
     // Diária de creche/hotel: o quadro "Hoje" lê a hora de cada passo, então a Agenda a grava
     // também (sem sobrescrever o que a recepção já registrou).
     const stamps: Prisma.AppointmentUpdateManyMutationInput = {};

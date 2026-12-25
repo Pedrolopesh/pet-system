@@ -117,6 +117,17 @@ describe("Hoje · correções da revisão", () => {
     expect(container.querySelector(".quadro + .guide-rail")).toBeNull();
   });
 
+  it("banho avulso aparece no grupo 'Só banho' de A caminho e de Pronto para sair", async () => {
+    const luna = { ...pet, appointmentId: "b1", petId: "p2", petName: "Luna", line: "banho", vaccine: vac } as HojePet;
+    const lola = { ...luna, appointmentId: "b2", petId: "p3", petName: "Lola", readyAt: "13:10" } as HojePet;
+    api.hoje.mockResolvedValue({ ...data, arrivals: [luna], ready: [lola] });
+    const { container } = render(<HojeCreche />);
+    await screen.findByText("Luna");
+    expect(screen.getByText("Lola")).toBeTruthy();
+    const placas = [...container.querySelectorAll(".quadro-placa")].map((e) => e.textContent);
+    expect(placas.filter((t) => t?.startsWith("Só banho"))).toHaveLength(2);
+  });
+
   it("próximos dias mostra a linha de banho com a contagem real", async () => {
     render(<HojeCreche />);
     expect(await screen.findByText("4 banhos")).toBeTruthy();

@@ -57,8 +57,17 @@ const APPT = {
       client: { select: { id: true, name: true, phone: true } },
     },
   },
-  service: { select: { serviceLine: true, occupiesSlot: true } },
+  service: { select: { serviceLine: true, occupiesSlot: true, performerRole: true } },
 } as const;
+
+/** O que entra no quadro: creche e hotel (ocupam vaga) e o banho avulso (não conta na lotação). */
+const ON_BOARD = { OR: [{ occupiesSlot: true }, { performerRole: 'banho' as const }] };
+
+const lineOfService = (s: {
+  serviceLine: string;
+  occupiesSlot: boolean;
+}): 'creche' | 'hospedagem' | 'banho' =>
+  s.occupiesSlot ? (s.serviceLine === 'hospedagem' ? 'hospedagem' : 'creche') : 'banho';
 
 /** Status de quem está em atendimento (entrou e ainda não saiu). */
 const IN_SERVICE: AppointmentStatus[] = ['em_atendimento', 'pronto'];
@@ -146,10 +155,15 @@ export class CrecheDayService {
     return {
       shopId,
       status: { notIn: ['cancelado' as const, 'faltou' as const] },
-      service: { occupiesSlot: true },
+      service: ON_BOARD,
       OR: [
         { startsAt: { gte: from, lt: to } },
-        { arrivedAt: { not: null }, departedAt: null },
+        // Na casa: entrou e não saiu. Visita antiga já paga (concluída) sem saída gravada não volta.
+        {
+          arrivedAt: { not: null },
+          departedAt: null,
+          OR: [{ status: { in: IN_SERVICE } }, { arrivedAt: { gte: from } }],
+        },
         { departedAt: { gte: from, lt: to } },
       ],
     };
@@ -201,7 +215,7 @@ export class CrecheDayService {
       time: hhmmOf(r.arrivedAt ?? r.startsAt, this.tz),
       vaccine: vac.get(r.petId)!,
       balance: await this.balanceLabel(shopId, r.petId, r.planCoverage),
-      line: r.service.serviceLine === 'hospedagem' ? 'hospedagem' : 'creche',
+      line: lineOfService(r.service),
       arrivedAt: r.arrivedAt ? hhmmOf(r.arrivedAt, this.tz) : null,
       readyAt: r.readyAt ? hhmmOf(r.readyAt, this.tz) : null,
       departedAt: r.departedAt ? hhmmOf(r.departedAt, this.tz) : null,
@@ -218,12 +232,14 @@ export class CrecheDayService {
 
     // A coluna sai da entrada/saída gravadas; quem a Agenda avançou de status sem registrar
     // entrada segue o status (nunca fica em "A caminho").
-    const done = (r: (typeof rows)[number]) => !!r.departedAt || r.status === 'concluido';
+    // Pagar no caixa conclui o atendimento, mas não é sair: com entrada e sem saída, segue na casa.
+    const done = (r: (typeof rows)[number]) =>
+      !!r.departedAt || (r.status === 'concluido' && !r.arrivedAt);
     const waiting = rows.filter((r) => !r.arrivedAt && !done(r) && !IN_SERVICE.includes(r.status));
     const insideRows = rows.filter((r) => !done(r) && (r.arrivedAt || IN_SERVICE.includes(r.status)));
     const stamp = (r: (typeof rows)[number]) => (r.departedAt ?? r.startsAt).getTime();
     const departedRows = rows.filter(done).sort((a, b) => stamp(b) - stamp(a));
-    const left = departedRows.length;
+    const vaga = (p: HojePet) => p.line !== 'banho';
     const [arrivals, inside, departed] = await Promise.all([
       Promise.all(waiting.map(toPet)),
       Promise.all(insideRows.map(toPet)),
@@ -272,10 +288,10 @@ export class CrecheDayService {
     return {
       today,
       now: now.toISOString(),
-      inside: inside.length,
+      inside: inside.filter(vaga).length,
       firstArrival: arrivedTimes[0] ? hhmmOf(arrivedTimes[0].arrivedAt!, this.tz) : null,
       lastArrival: last ? { petName: last.pet.name, time: hhmmOf(last.arrivedAt!, this.tz) } : null,
-      expected: arrivals.length,
+      expected: arrivals.filter(vaga).length,
       nextExpected: arrivals[0] ? { petName: arrivals[0].petName, time: arrivals[0].time } : null,
       slots: occ.daycare,
       vaccineProblems: {
@@ -295,7 +311,7 @@ export class CrecheDayService {
       present,
       ready,
       departed,
-      left,
+      left: departed.filter(vaga).length,
       boardingSlots: occ.boarding,
       nextDays,
       vaccinesToRenew: renew,
@@ -382,12 +398,23 @@ export class CrecheDayService {
       if (count !== 1) throw changed();
     } else if (step === 'pronto') {
       if (a.departedAt) throw validation('Desfaça a saída antes');
-      if (!a.readyAt) throw validation('Este pet não está marcado como pronto');
+      if (!a.readyAt && a.status !== 'pronto')
+        throw validation('Este pet não está marcado como pronto');
       const { count } = await this.prisma.appointment.updateMany({
-        where: { id: a.id, shopId, readyAt: { not: null }, departedAt: null },
+        where: {
+          id: a.id,
+          shopId,
+          departedAt: null,
+          OR: [{ readyAt: { not: null } }, { status: 'pronto' }],
+        },
         data: { readyAt: null },
       });
       if (count !== 1) throw changed();
+      // Se a Agenda marcou "pronto", o status volta junto; senão o pet seguiria na coluna.
+      await this.prisma.appointment.updateMany({
+        where: { id: a.id, shopId, status: 'pronto', departedAt: null },
+        data: { status: 'em_atendimento' },
+      });
     } else {
       if (a.departedAt || a.readyAt) throw validation('Desfaça a saída e o pronto antes');
       if (!arrivalOf(a)) throw validation('Este pet não tem entrada para desfazer');
@@ -452,10 +479,12 @@ export class CrecheDayService {
         ...this.onTheDay(shopId, from, to),
         petId: { in: pets.map((p) => p.id) },
       },
-      select: { id: true, petId: true, arrivedAt: true, departedAt: true },
+      select: { id: true, petId: true, startsAt: true, arrivedAt: true, departedAt: true },
     });
     return pets.map((p) => {
-      const a = today.find((t) => t.petId === p.id);
+      const mine = today.filter((t) => t.petId === p.id);
+      // A reserva de hoje vale mais que uma visita antiga ainda sem saída.
+      const a = mine.find((t) => t.startsAt >= from && t.startsAt < to) ?? mine[0];
       const state: HojeSearchHit['state'] = !a
         ? 'sem_reserva'
         : a.departedAt
@@ -505,10 +534,26 @@ export class CrecheDayService {
       },
     });
     if (!pet) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Pet não encontrado');
-    const appt = await this.prisma.appointment.findFirst({
-      where: { ...this.onTheDay(shopId, from, to), petId },
-      select: { id: true, service: { select: { serviceLine: true } } },
-    });
+    // A reserva de hoje ainda sem entrada vem primeiro; só depois a visita de hoje já com entrada
+    // (a entrada responde que já foi registrada). Visita de outro dia nunca vale como a de hoje.
+    const base = {
+      shopId,
+      petId,
+      status: { notIn: ['cancelado' as const, 'faltou' as const] },
+      service: ON_BOARD,
+    };
+    const pick = { id: true, service: { select: { serviceLine: true, occupiesSlot: true } } } as const;
+    const appt =
+      (await this.prisma.appointment.findFirst({
+        where: { ...base, startsAt: { gte: from, lt: to }, arrivedAt: null },
+        select: pick,
+        orderBy: { startsAt: 'asc' },
+      })) ??
+      (await this.prisma.appointment.findFirst({
+        where: { ...base, arrivedAt: { gte: from, lt: to } },
+        select: pick,
+        orderBy: { arrivedAt: 'desc' },
+      }));
     const vac = (await this.vaccines(shopId, [petId], today)).get(petId)!;
     const bal = await this.packages.petBalance(shopId, petId);
     const first = bal?.purchases[0] ?? null;
@@ -529,7 +574,7 @@ export class CrecheDayService {
       pet: {
         name: pet.name,
         breed: pet.breed,
-        line: appt?.service.serviceLine ?? 'creche',
+        line: appt ? lineOfService(appt.service) : 'creche',
         tutorName: pet.client.name,
         tutorPhone: pet.client.phone,
       },
@@ -783,7 +828,7 @@ export class CrecheDayService {
     const departedAt = body.time ? atLocalTime(from, body.time) : now;
     if (departedAt < arrivedAt) throw validation('A saída não pode ser antes da entrada');
     const { count } = await this.prisma.appointment.updateMany({
-      where: { id: a.id, shopId, departedAt: null, status: { in: IN_SERVICE } },
+      where: { id: a.id, shopId, departedAt: null, status: { in: [...IN_SERVICE, 'concluido'] } },
       data: {
         arrivedAt,
         status: 'concluido',

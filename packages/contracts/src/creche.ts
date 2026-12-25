@@ -67,8 +67,8 @@ export type HojePet = {
   vaccine: VaccineStatus;
   /** "8 de 8", "Avulsa" etc. — saldo do pacote agora. */
   balance: string;
-  /** Serviço que a visita usa (creche ou hotel). */
-  line: 'creche' | 'hospedagem';
+  /** Serviço que a visita usa (creche, hotel ou só banho). */
+  line: 'creche' | 'hospedagem' | 'banho';
   /** Hora de cada passo do dia (HH:mm); null = ainda não aconteceu. */
   arrivedAt: string | null;
   readyAt: string | null;
