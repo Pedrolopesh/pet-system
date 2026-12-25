@@ -267,7 +267,7 @@ h1 {
   grid-template-columns: 1fr 1fr;
   padding: 4px;
   border-radius: 14px;
-  background: #f1e8f4;
+  background: var(--brand-soft);
   margin-top: 6px;
 }
 .tabs button {
@@ -689,7 +689,7 @@ h1 {
   gap: 4px;
   padding: 4px;
   border-radius: 12px;
-  background: #f1e8f4;
+  background: var(--brand-soft);
 }
 .pay button {
   min-height: 44px;
@@ -1629,8 +1629,8 @@ tr.off td {
 
 /* status da agenda: cor por etapa */
 .st-agendado {
-  --st: #43378c;
-  --st-bg: #f3eefe;
+  --st: var(--svc-hotel);
+  --st-bg: var(--svc-hotel-soft);
 }
 .st-confirmado {
   --st: var(--brand);
@@ -3002,7 +3002,7 @@ tr.off td {
   gap: 8px;
   padding: 8px 10px;
   border-radius: 12px;
-  background: #f1e8f4;
+  background: var(--brand-soft);
   font-size: 13px;
   font-weight: 700;
   color: var(--muted);
@@ -3955,9 +3955,6 @@ button.nav-title[aria-expanded="true"] svg {
   background: var(--brand-soft);
   border-color: var(--brand);
   color: var(--brand-ink);
-}
-.portal.creche .segmented {
-  background: var(--line);
 }
 .portal.creche .badge.gray {
   background: var(--bg);

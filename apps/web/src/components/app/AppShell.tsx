@@ -51,7 +51,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const menu = menuFor(me?.shop.businessTypes ?? [], can);
   const current = menuPath(menu.creche, path);
-  const activeGroup = menu.groups.find((g) => g.items.some((i) => i.href === current))?.title;
   const onReports = path.startsWith("/app/relatorios");
   const onSettings = path.startsWith("/app/configuracoes");
 
@@ -67,12 +66,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
   const destinations = destinosFor(menu.creche).map((d) => ({ ...d, href: hrefOf[d.key] }));
   const activeKey = destOf(path, menu.creche);
-  // Telas de cada destino (abas no computador). Inclui as que o menu do celular agrupa e a Vender.
-  const screens = visibleNav(types, can).filter((i) => destOf(i.href, menu.creche) === activeKey);
-  // Telas visíveis que nenhum grupo do menu do celular traz (ex.: Vender na creche).
-  const inMenu = new Set([...menu.top, ...menu.groups.flatMap((g) => g.items)].map((i) => i.href));
-  const extras = visibleNav(types, can).filter((i) => !inMenu.has(i.href));
-
+  const navItems = visibleNav(types, can);
+  const labelOf = (i: NavItem) => (menu.creche && i.href === "/app/clientes/" ? "Pets e tutores" : i.label);
+  // Telas de cada destino (abas no computador). Em Hoje não há faixa: o Painel fica na marca e no Mais.
+  const screens = navItems.filter((i) => destOf(i.href, menu.creche) === activeKey);
+  // Celular: o Mais traz o Painel e, por destino, as telas que a barra de baixo não alcança.
+  const painel = navItems.find((i) => i.href === "/app/");
+  const maisGroups = destinations
+    .filter((d) => d.key !== "hoje" && d.key !== "agenda")
+    .map((d) => ({ key: d.key, title: d.label, items: navItems.filter((i) => destOf(i.href, menu.creche) === d.key) }))
+    .filter((g) => g.items.length > 0);
 
   useEffect(() => {
     if (!me) void restore();
@@ -104,26 +107,25 @@ export function AppShell({ children }: { children: ReactNode }) {
       className={`item${current === item.href || (item.href === "/app/clinica/" && path.startsWith("/app/clinica/")) ? " active" : ""}`}
     >
       <Icon name={item.icon} size={20} />
-      <span>{item.label}</span>
+      <span>{labelOf(item)}</span>
     </Link>
   );
 
   const menuItems = (
     <>
-      {menu.top.map(link)}
-      {extras.map(link)}
-      {menu.groups.map((g) => (
-        <div key={g.title} className="nav-group" role="group" aria-label={g.title}>
+      {painel && link(painel)}
+      {maisGroups.map((g) => (
+        <div key={g.key} className="nav-group" role="group" aria-label={g.title}>
           <button
             type="button"
             className="nav-title group-toggle"
-            aria-expanded={(openGroup ?? activeGroup) === g.title}
-            onClick={() => setOpenGroup((o) => ((o ?? activeGroup) === g.title ? "" : g.title))}
+            aria-expanded={(openGroup ?? activeKey) === g.key}
+            onClick={() => setOpenGroup((o) => ((o ?? activeKey) === g.key ? "" : g.key))}
           >
             <span>{g.title}</span>
             <Icon name="right" size={14} />
           </button>
-          {(openGroup ?? activeGroup) === g.title && g.items.map(link)}
+          {(openGroup ?? activeKey) === g.key && g.items.map(link)}
         </div>
       ))}
     </>
@@ -181,13 +183,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
-      {screens.length > 1 && (
+      {activeKey !== "hoje" && screens.length > 1 && (
         <nav className="sub-nav" aria-label={`Telas de ${destinations.find((d) => d.key === activeKey)?.label}`}>
           {screens.map((s) => {
             const on = path === s.href || (s.href === "/app/clinica/" && path.startsWith("/app/clinica/"));
             return (
               <Link key={s.href} href={s.href} className={on ? "active" : ""} aria-current={on ? "page" : undefined}>
-                {s.label}
+                {labelOf(s)}
               </Link>
             );
           })}
