@@ -1,19 +1,13 @@
 "use client";
 
 import { Suspense } from "react";
-import { PageHeader } from "@/components/app/PageHeader";
 import { ProductsBoard } from "@/components/app/ProductsBoard";
 
+/** O cabeçalho ("Produtos", com a contagem e o Vender) mora na própria lista, que sabe os números. */
 export default function Page() {
   return (
-    <>
-      <PageHeader
-        title="Produtos e serviços"
-        subtitle="Cada item tem preço e forma de cobrança. Filtre por categoria ou linha do serviço."
-      />
-      <Suspense>
-        <ProductsBoard />
-      </Suspense>
-    </>
+    <Suspense>
+      <ProductsBoard />
+    </Suspense>
   );
 }

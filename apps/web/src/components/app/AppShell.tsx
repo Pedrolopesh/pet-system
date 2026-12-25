@@ -7,7 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
-import { destinosFor, destOf, menuFor, menuPath, NAV, visibleNav, type DestKey, type NavItem } from "@/lib/menu";
+import { destinosFor, destOf, menuFor, menuPath, NAV, porAssunto, visibleNav, type DestKey, type NavItem } from "@/lib/menu";
 import { CTD_THEME } from "@/lib/theme";
 import { useSession } from "@/lib/session";
 
@@ -125,7 +125,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span>{g.title}</span>
             <Icon name="right" size={14} />
           </button>
-          {(openGroup ?? activeKey) === g.key && g.items.map(link)}
+          {(openGroup ?? activeKey) === g.key &&
+            porAssunto(g.key, g.items).map((a) => (
+              <div key={a.title ?? "todas"} className="assunto" role={a.title ? "group" : undefined} aria-label={a.title ?? undefined}>
+                {a.title && <p className="assunto-titulo">{a.title}</p>}
+                {a.items.map(link)}
+              </div>
+            ))}
         </div>
       ))}
     </>
@@ -158,7 +164,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="topbar-user">
           {me.shop.isDemo ? (
             <span className="badge warn demo" title="Os dados voltam ao original todo dia às 4h">
-              <Icon name="sparkle" size={14} /> Demonstração
+              <Icon name="sparkle" size={14} /> <span className="demo-long">Demonstração</span>
+              <span className="demo-short" aria-hidden="true">Demo</span>
             </span>
           ) : trialDays !== null ? (
             <Link href="/app/configuracoes/" className={`badge ${trialDays <= 3 ? "danger" : "warn"} demo`}>
@@ -185,14 +192,19 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       {activeKey !== "hoje" && screens.length > 1 && (
         <nav className="sub-nav" aria-label={`Telas de ${destinations.find((d) => d.key === activeKey)?.label}`}>
-          {screens.map((s) => {
-            const on = path === s.href || (s.href === "/app/clinica/" && path.startsWith("/app/clinica/"));
-            return (
-              <Link key={s.href} href={s.href} className={on ? "active" : ""} aria-current={on ? "page" : undefined}>
-                {labelOf(s)}
-              </Link>
-            );
-          })}
+          {porAssunto(activeKey, screens).map((a) => (
+            <div key={a.title ?? "todas"} className="sub-nav-assunto" role={a.title ? "group" : undefined} aria-label={a.title ?? undefined}>
+              {a.title && <span className="sub-nav-assunto-titulo">{a.title}</span>}
+              {a.items.map((s) => {
+                const on = path === s.href || (s.href === "/app/clinica/" && path.startsWith("/app/clinica/"));
+                return (
+                  <Link key={s.href} href={s.href} className={on ? "active" : ""} aria-current={on ? "page" : undefined}>
+                    {labelOf(s)}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
       )}
       <main className="content" key={path}>

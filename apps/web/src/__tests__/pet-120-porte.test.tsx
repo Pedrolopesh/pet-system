@@ -36,8 +36,10 @@ describe("PET-120 · porte escolhido à mão pode ser desfeito", () => {
     const select = screen.getByLabelText("Escolher a turma") as HTMLSelectElement;
     expect(select.value).toBe("filhote");
     expect(screen.getByRole("option", { name: "Pelo peso e idade" })).toBeTruthy();
-    // Sem mexer, nada a salvar.
-    expect((screen.getByRole("button", { name: "Salvar turma" }) as HTMLButtonElement).disabled).toBe(true);
+    // Sem mexer, nada a salvar: o botão avisa em vez de ficar mudo.
+    fireEvent.click(screen.getByRole("button", { name: "Salvar turma" }));
+    expect(screen.getByRole("alert").textContent).toContain("Nada mudou");
+    expect(api.setSize).not.toHaveBeenCalled();
     api.setSize.mockResolvedValueOnce({ petId: "p7", turma: "grandes" });
     fireEvent.change(select, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar turma" }));

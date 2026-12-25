@@ -83,7 +83,6 @@ describe("tabelas viram cartões no celular (PET-71)", () => {
   it("as três tabelas do painel usam o padrão tabela-para-cartão", () => {
     for (const arq of [
       "src/app/app/vendas/page.tsx",
-      "src/components/app/ProductsBoard.tsx",
       "src/components/clinic/PetFile.tsx",
     ]) {
       expect(src(arq), arq).toMatch(/className="table stack"/);

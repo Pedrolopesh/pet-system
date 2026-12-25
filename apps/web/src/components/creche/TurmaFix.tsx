@@ -40,8 +40,20 @@ export function TurmaFix({
   const kg = weight.trim() === "" ? null : Number(weight.replace(",", "."));
   const badWeight = kg !== null && (!Number.isFinite(kg) || kg < 0.1 || kg > 150);
   const dirty = size !== (currentSize ?? "") || kg !== weightKg;
+  const [aviso, setAviso] = useState("");
   async function save() {
-    if (busy || badWeight || !dirty) return;
+    if (busy || badWeight) return;
+    // Sem turma escolhida e sem peso, não há o que salvar: diz o que falta em vez de ficar parado.
+    // Só quando não há nada a desfazer: com porte à mão ou peso salvo, "pelo peso e idade" manda size: null.
+    if (size === "" && kg === null && currentSize === null && weightKg === null) {
+      setAviso("Informe o peso do pet ou escolha a turma para salvar.");
+      return;
+    }
+    if (!dirty) {
+      setAviso("Nada mudou. Altere o peso ou a turma para salvar.");
+      return;
+    }
+    setAviso("");
     setBusy(true);
     try {
       const r = await crecheApi.setSize(petId, {
@@ -79,8 +91,8 @@ export function TurmaFix({
       </p>
       <label className="field">
         <span>Escolher a turma</span>
-        <select className="input" value={size} onChange={(e) => setSize(e.target.value as PetSize | "")}>
-          <option value="">{turma || currentSize ? "Pelo peso e idade" : "Escolher a turma"}</option>
+        <select className="input" value={size} onChange={(e) => (setSize(e.target.value as PetSize | ""), setAviso(""))}>
+          <option value="">Pelo peso e idade</option>
           {PET_SIZES.map((s) => (
             <option key={s} value={s}>
               {TURMA_LABEL[SIZE_TURMA[s]]}
@@ -96,14 +108,19 @@ export function TurmaFix({
           value={weight}
           aria-invalid={badWeight}
           aria-describedby={`turma-dica-${petId}`}
-          onChange={(e) => setWeight(e.target.value)}
+          onChange={(e) => (setWeight(e.target.value), setAviso(""))}
         />
       </label>
       <small id={`turma-dica-${petId}`} className="turma-fix-dica">
         Com o peso, a turma é sugerida pelo porte.
       </small>
       {badWeight && <small className="turma-fix-erro">Use um peso entre 0,1 e 150 kg.</small>}
-      <button type="button" className="btn quadro-btn turma-fix-salvar" disabled={busy || badWeight || !dirty} onClick={save}>
+      {aviso && (
+        <small className="turma-fix-erro" role="alert">
+          {aviso}
+        </small>
+      )}
+      <button type="button" className="btn quadro-btn turma-fix-salvar" disabled={busy || badWeight} onClick={save}>
         Salvar turma
       </button>
     </div>

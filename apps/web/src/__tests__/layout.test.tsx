@@ -18,7 +18,6 @@ vi.mock("@/components/app/ProductsBoard", () => ({ ProductsBoard: () => <div>pro
 
 import AgendaPage from "@/app/app/agenda/page";
 import ClientsPage from "@/app/app/clientes/page";
-import ProductsPage from "@/app/app/produtos/page";
 import SalesPage from "@/app/app/vendas/page";
 import { PageHeader } from "@/components/app/PageHeader";
 import { layoutFor } from "@/lib/theme";
@@ -28,7 +27,6 @@ afterEach(cleanup);
 const PAGES = [
   ["Agenda", AgendaPage],
   ["Clientes e pets", ClientsPage],
-  ["Produtos e serviços", ProductsPage],
   ["Vendas", SalesPage],
 ] as const;
 

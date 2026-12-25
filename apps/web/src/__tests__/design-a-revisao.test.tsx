@@ -88,7 +88,7 @@ describe("alcance de todas as telas (computador e celular)", () => {
     a.unmount();
     path = "/app/vendas/";
     const v = render(<AppShell>x</AppShell>);
-    expect(hrefs(v.container.querySelector(".sub-nav"))).toEqual(["/app/vender/", "/app/vendas/"]);
+    expect(hrefs(v.container.querySelector(".sub-nav"))).toEqual(["/app/vender/", "/app/produtos/", "/app/vendas/"]);
     v.unmount();
     types = ["petshop"];
     path = "/app/vendas/";

@@ -1240,3 +1240,202 @@
     grid-area: diario;
   }
 }
+
+/* ---------- PET-121: Produtos como no quadro "03 · Produtos no celular" ---------- */
+.products .prod-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.products .prod-chips .chips {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.products .prod-filtro {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.products .prod-grupo {
+  margin: 16px 0 4px;
+  font-size: 16px;
+  color: var(--ink);
+}
+/* Etiqueta de preço inteira: borda fechada em volta, sem o furo e sem o canto cortado. */
+.products .price-tag {
+  padding-left: 12px;
+  clip-path: none;
+  border-radius: 6px;
+}
+.products .price-tag .price-tag-hole {
+  display: none;
+}
+.products .prod-margem {
+  align-self: center;
+  line-height: 1;
+}
+.products .prod-ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.products .prod-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+/* Desativado: o texto "desativado" é o sinal; sem opacidade, para manter o contraste de 4,5:1. */
+.products .prod-margem {
+  display: none;
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+@media (min-width: 961px) {
+  .products .prod-margem {
+    display: inline;
+  }
+}
+/* Alvos de 44 px nas ações da creche (fichas, listas, filtros e painel), em qualquer largura. */
+.shell .content .cr-link,
+.shell .content .cr-chip,
+.shell .content .cr-set,
+.shell .content .rules-link,
+.shell .content .tq-kind button {
+  min-height: 44px;
+}
+.shell .content .cr-link,
+.shell .content .cr-set,
+.shell .content .rules-link {
+  display: inline-flex;
+  align-items: center;
+}
+.products .prod-info {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.products .prod-nome {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.products strong.prod-nome {
+  min-height: 0;
+  display: block;
+}
+.products .prod-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.products .prod-sub.warn {
+  color: #8a4f00;
+  font-weight: 600;
+}
+.products .price-tag {
+  flex: none;
+  white-space: nowrap;
+  font-size: 16px;
+  min-height: 36px;
+}
+.products .prod-novo {
+  position: sticky;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 0 0;
+}
+.products .prod-novo .btn {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+}
+@media (min-width: 961px) {
+  .products .prod-novo {
+    position: static;
+  }
+  .products .prod-novo .btn {
+    width: auto;
+  }
+}
+
+/* Topo: marca à esquerda, pessoa e sair à direita; o selo de demonstração cabe em qualquer largura. */
+.topbar-user {
+  margin-left: auto;
+}
+.shell .topbar .demo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.demo-short {
+  display: none;
+}
+@media (max-width: 560px) {
+  .demo-long {
+    display: none;
+  }
+  .demo-short {
+    display: inline;
+  }
+}
+
+/* ---------- PET-121: Gestão por assunto ---------- */
+.shell .sub-nav-assunto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.shell .sub-nav-assunto + .sub-nav-assunto {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+.shell .sub-nav-assunto-titulo {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.mais-panel .assunto-titulo {
+  margin: 8px 12px 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- PET-121: dinheiro em uma linha, a partir de 320 px ---------- */
+.shell .num,
+.shell .money,
+.shell .price,
+.shell .price-tag,
+.shell .kpi strong {
+  white-space: nowrap;
+}

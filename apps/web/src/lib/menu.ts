@@ -15,25 +15,25 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { href: "/app/", label: "Painel", icon: "home" },
   { href: "/app/hoje/", label: "Hoje", icon: "paw", creche: true },
-  { href: "/app/vagas/", label: "Agenda de vagas", icon: "calendar", creche: true },
+  { href: "/app/vagas/", label: "Agenda de vagas", icon: "reservas", creche: true },
   { href: "/app/pedidos/", label: "Pedidos de reserva", icon: "receipt", creche: true },
   { href: "/app/calendario/", label: "Calendário", icon: "calendar", creche: true },
   { href: "/app/avisos/", label: "Avisos", icon: "chat", creche: true },
   { href: "/app/servicos/", label: "Serviços e preços", icon: "box", creche: true, needs: "manageShop" },
-  { href: "/app/pacotes-e-transporte/", label: "Pacotes e transporte", icon: "box", creche: true, needs: "manageShop" },
-  { href: "/app/pacotes/", label: "Saldos de pacotes", icon: "box", creche: true },
-  { href: "/app/vagas-por-dia/", label: "Vagas por dia", icon: "calendar", creche: true },
+  { href: "/app/pacotes-e-transporte/", label: "Pacotes e transporte", icon: "arrow", creche: true, needs: "manageShop" },
+  { href: "/app/pacotes/", label: "Saldos de pacotes", icon: "badge", creche: true },
+  { href: "/app/vagas-por-dia/", label: "Vagas por dia", icon: "check", creche: true },
   { href: "/app/vacinas/", label: "Vacinas", icon: "stethoscope", creche: true },
   { href: "/app/financeiro/", label: "Financeiro", icon: "chart", creche: true, needs: "manageShop" },
   { href: "/app/marca/", label: "Marca da creche", icon: "sparkle", creche: true, needs: "editBrand" },
   { href: "/app/permissoes/", label: "Permissões", icon: "badge", creche: true, needs: "manageShop" },
-  { href: "/app/agenda/", label: "Agenda", icon: "calendar" },
+  { href: "/app/agenda/", label: "Agenda", icon: "clock" },
   { href: "/app/diario/", label: "Diário", icon: "camera" },
   { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },
   { href: "/app/vender/", label: "Vender", icon: "cart" },
-  { href: "/app/vendas/", label: "Vendas", icon: "receipt" },
-  { href: "/app/clientes/", label: "Clientes e pets", icon: "paw" },
   { href: "/app/produtos/", label: "Produtos e serviços", icon: "box" },
+  { href: "/app/vendas/", label: "Vendas", icon: "vendas" },
+  { href: "/app/clientes/", label: "Clientes e pets", icon: "paw" },
   { href: "/app/equipe/", label: "Equipe", icon: "badge" },
   { href: "/app/marketing/", label: "Marketing", icon: "sparkle", needs: "publishMarketing" },
   { href: "/app/atendimento/", label: "Atendimento", icon: "chat", needs: "manageShop" },
@@ -67,7 +67,7 @@ const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
   },
   {
     title: "Gestão",
-    hrefs: ["/app/financeiro/", "/app/equipe/", "/app/produtos/", "/app/marca/", "/app/permissoes/", "/app/configuracoes/"],
+    hrefs: ["/app/financeiro/", "/app/equipe/", "/app/marca/", "/app/permissoes/", "/app/configuracoes/"],
   },
   { title: "Comunicação", hrefs: ["/app/avisos/", "/app/atendimento/", "/app/marketing/"] },
 ];
@@ -148,7 +148,7 @@ const PADRAO_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
 
 /** Páginas atuais visíveis para este usuário, com as permissões e os tipos de negócio de hoje. */
 /** Produtos de pet shop ficam fora do menu de quem tem creche. Vender e Vendas voltaram: o desenho aprovado tem o destino Vendas. */
-export const FORA_DA_CRECHE = ["/app/produtos/"];
+export const FORA_DA_CRECHE: string[] = [];
 
 export function visibleNav(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): NavItem[] {
   return NAV.filter(
@@ -182,4 +182,27 @@ export function menuFor(businessTypes: readonly string[], can: (p: keyof typeof 
       items: pick(g.hrefs).map((i) => (i.href === "/app/clientes/" ? { ...i, label: "Pets e tutores" } : i)),
     })),
   };
+}
+
+/* ---------- PET-121: Gestão organizada por assunto ---------- */
+const GESTAO_ASSUNTOS: { title: string; hrefs: string[] }[] = [
+  { title: "Dinheiro", hrefs: ["/app/financeiro/", "/app/relatorios/"] },
+  { title: "Equipe", hrefs: ["/app/equipe/", "/app/permissoes/"] },
+  { title: "A creche", hrefs: ["/app/marca/", "/app/configuracoes/"] },
+];
+
+/**
+ * Em Gestão, separa as telas por assunto (Dinheiro, Equipe, A creche). Nos outros destinos, ou quando
+ * só um assunto tem tela, devolve um grupo sem título: cabeçalho que não organiza nada não aparece.
+ */
+export function porAssunto(destino: DestKey, items: NavItem[]): { title: string | null; items: NavItem[] }[] {
+  if (destino !== "gestao") return [{ title: null, items }];
+  const grupos: { title: string | null; items: NavItem[] }[] = GESTAO_ASSUNTOS.map((g) => ({
+    title: g.title,
+    items: items.filter((i) => g.hrefs.includes(i.href)),
+  }));
+  const resto = items.filter((i) => !GESTAO_ASSUNTOS.some((g) => g.hrefs.includes(i.href)));
+  if (resto.length) grupos.push({ title: "Outros", items: resto });
+  const cheios = grupos.filter((g) => g.items.length > 0);
+  return cheios.length > 1 ? cheios : [{ title: null, items }];
 }
