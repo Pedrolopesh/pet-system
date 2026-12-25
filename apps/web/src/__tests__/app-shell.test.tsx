@@ -144,6 +144,28 @@ describe("menu da creche (PET-61)", () => {
     expect(design.indexOf(".mais-panel button.nav-title:hover")).toBeGreaterThan(design.indexOf(".mais-panel .nav-title {"));
   });
 
+  it("barra de baixo e Mais ficam escondidos no computador com força para vencer `nav { display: grid }`", () => {
+    const design = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
+    expect(design).toMatch(/\.shell \.bottom-nav,\s*\.shell \.mais-panel \{\s*display: none;/);
+    expect(design).toMatch(/@media \(max-width: 960px\) \{[\s\S]*?\.shell \.bottom-nav \{[^}]*display: grid;/);
+    expect(design).toMatch(/\.shell \.mais-panel \{[^}]*display: block;/);
+  });
+
+  it("alvos de 40 px: Liberar vaga é botão, o cabeçalho da sanfona e o lápis da equipe têm área própria", () => {
+    const app = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    const cr = readFileSync(join(process.cwd(), "src/styles/creche.css"), "utf8");
+    expect(cr).toMatch(/\.cr-row \.btn\.sm \{ min-height: 40px; \}/);
+    expect(readFileSync(join(process.cwd(), "src/components/creche/Vagas.tsx"), "utf8")).toMatch(/className="btn sm ghost" onClick=\{\(\) => setRelease\(r\.appointmentId\)\}>\s*Liberar vaga/);
+    expect(app).toMatch(/\.settings \.acc-head \{[^}]*min-height: 48px;/);
+    expect(app).toMatch(/\.equipe \.icon-btn,\s*\.stack-page \.icon-btn \{[^}]*min-height: 44px;\s*flex: none;/);
+  });
+
+  it("o título da página tem folga no computador e o espaço até o primeiro bloco é um só", () => {
+    const app = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(app).toMatch(/@media \(min-width: 961px\) \{\s*\.shell\.creche \.content \{\s*padding-top: 28px;/);
+    expect(app).toMatch(/\.page-head \{[^}]*margin-bottom: 16px;/);
+  });
+
   it("rótulos do topo ficam em uma linha, sem quebrar", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
     expect(css).toMatch(/\.top-nav a \{[^}]*white-space: nowrap;/);

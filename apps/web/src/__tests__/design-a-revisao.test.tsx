@@ -165,7 +165,9 @@ describe("topo sem corte entre 961 e 1440 px", () => {
     // rótulo visível a partir de 1024 px; só o ícone (com title) abaixo disso
     expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1023px\)[\s\S]*?\.top-nav \.nav-label \{[^}]*clip-path/);
     expect(d).not.toMatch(/@media \(min-width: 961px\) and \(max-width: 1439px\)[^{]*\{[\s\S]{0,80}\.nav-label/);
-    expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1439px\)[\s\S]*?\.brand-text \{\s*display: none/);
+    // o nome da creche nunca some no notebook; só o subtítulo
+    expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1439px\)[\s\S]*?\.brand-text small \{\s*display: none/);
+    expect(d).not.toMatch(/\.brand-text \{\s*display: none/);
     expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1599px\)[\s\S]*?\.who-name \{\s*display: none/);
   });
 

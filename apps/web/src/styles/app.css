@@ -3741,12 +3741,19 @@ button.nav-title[aria-expanded="true"] svg {
 .shell.creche .content {
   padding-top: 8px;
 }
+/* Computador e notebook: o título da página respira (28 px) abaixo do menu ou do submenu, e o
+   espaço até o primeiro bloco é o mesmo em todas as telas (16 px). */
+@media (min-width: 961px) {
+  .shell.creche .content {
+    padding-top: 28px;
+  }
+}
 .page-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 .page-head h2 {
   font-size: 28px;
@@ -4319,9 +4326,10 @@ button.nav-title[aria-expanded="true"] svg {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
+  min-height: 48px; /* o cabeçalho inteiro é o alvo de toque, não só a seta */
   border: 0;
   background: none;
-  padding: 0;
+  padding: 4px 0;
   cursor: pointer;
   text-align: left;
 }
@@ -4439,6 +4447,7 @@ button.nav-title[aria-expanded="true"] svg {
 .stack-page .icon-btn {
   min-width: 44px;
   min-height: 44px;
+  flex: none; /* não encolhe ao lado de nomes longos */
 }
 
 /* PET-107 (revisão de UX): data curta no celular, rótulo do atendimento em uma linha e categorias do caixa quebrando em linhas em vez de rolar para o lado. */
