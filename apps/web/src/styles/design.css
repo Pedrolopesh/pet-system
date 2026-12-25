@@ -330,6 +330,11 @@
     text-align: left;
     cursor: pointer;
   }
+  /* com "button" vence o hover do menu lateral antigo (branco), que sumia sobre o fundo claro do Mais */
+  .mais-panel button.nav-title:hover,
+  .mais-panel button.nav-title:focus-visible {
+    color: var(--ink);
+  }
 }
 @media (max-width: 560px) {
   .shell .topbar .brand small {

@@ -133,6 +133,17 @@ describe("menu da creche (PET-61)", () => {
     expect(css).toMatch(/\.mais-panel \.nav-title \{[^}]*min-height: 44px;/);
   });
 
+  it("no Mais o título do grupo tocado (hover) não vira branco sobre o fundo claro", () => {
+    const design = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
+    const app = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    // a regra antiga do menu lateral escuro existe e tem especificidade (0,2,1)...
+    expect(app).toMatch(/button\.nav-title:hover \{\s*color: rgba\(255, 255, 255, 0\.8\);/);
+    // ...então o Mais precisa de uma regra com "button" e o mesmo :hover, com cor escura
+    expect(design).toMatch(/\.mais-panel button\.nav-title:hover[^{]*\{\s*color: var\(--ink\);/);
+    // e ela vem depois de .mais-panel .nav-title, dentro do bloco do celular
+    expect(design.indexOf(".mais-panel button.nav-title:hover")).toBeGreaterThan(design.indexOf(".mais-panel .nav-title {"));
+  });
+
   it("rótulos do topo ficam em uma linha, sem quebrar", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
     expect(css).toMatch(/\.top-nav a \{[^}]*white-space: nowrap;/);
