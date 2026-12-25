@@ -278,7 +278,6 @@ export class CrecheDayService {
       .filter((r) => r.arrivedAt)
       .sort((a, b) => a.arrivedAt!.getTime() - b.arrivedAt!.getTime());
     const occupancy = await this.capacity.occupancy(shopId, today, 8);
-    const occ = occupancy[0]!;
     // Banho: atendimentos ativos de serviço feito pela equipe de banho, por dia local.
     const nextFrom = new Date(to.getTime());
     const baths = await this.prisma.appointment.findMany({

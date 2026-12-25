@@ -21,7 +21,7 @@ import { CapacityService, OCCUPYING_SELECT, occupyingUsage } from '../capacity/c
 import { turmaFor, turmaLimit } from '../capacity/turma.rules.js';
 import { RulesService } from '../rules/rules.service.js';
 
-export { type TurmaPet, turmaFor, turmaLimit } from '../capacity/turma.rules.js';
+export { turmaFor, turmaLimit,type TurmaPet } from '../capacity/turma.rules.js';
 
 /**
  * Lugares do dia por turma e hotel (PET-120). Sai das mesmas reservas que a ocupação da creche
