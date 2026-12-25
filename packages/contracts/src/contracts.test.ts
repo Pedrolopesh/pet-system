@@ -9,6 +9,8 @@ import {
   signupSchema,
   slugify,
   slugSchema,
+  isReservedSlug,
+  RESERVED_SLUGS,
   stockAdjustSchema,
   toMoneyInput,
 } from './index.js';
@@ -90,6 +92,16 @@ describe('endereço público da loja', () => {
       slugSchema.safeParse(slugify('Um nome muito comprido de pet shop que não acaba nunca'))
         .success,
     ).toBe(true);
+  });
+  it('nomes reservados não viram endereço de loja, em qualquer caixa', () => {
+    for (const r of RESERVED_SLUGS) {
+      expect(isReservedSlug(r.toUpperCase())).toBe(true);
+      expect(slugSchema.safeParse(r).success).toBe(false);
+      // "_next" perde o sublinhado e já vira um nome comum; os demais ganham o prefixo.
+      if (r !== '_next') expect(slugify(r).startsWith('loja-')).toBe(true);
+    }
+    expect(slugSchema.safeParse('ctd').success).toBe(true);
+    expect(slugSchema.safeParse('APP').success).toBe(false);
   });
   it('valida o formato', () => {
     expect(slugSchema.safeParse('patas-e-cia').success).toBe(true);

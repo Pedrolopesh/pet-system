@@ -2,3 +2,11 @@
 /Pet-System-website/*   /   301
 /pet-system-website/*   /   301
 /pet-system/*           /entrar/   301
+
+# Endereço por creche (PET-123): /<loja>/entrar, /agendar e /portal entregam a mesma página estática
+# e o código lê a loja pelo caminho. Rotas reais (/app, /portal/reservas, /entrar...) têm arquivo
+# próprio e não passam por aqui.
+/:loja/entrar      /entrar/            200
+/:loja/agendar     /agendar/           200
+/:loja/portal      /portal/            200
+/:loja/portal/reservas  /portal/reservas/  200

@@ -3,11 +3,11 @@
 import type { PublicShop, TutorAppointment, TutorMe } from "@petsystem/contracts";
 import { brl, LABELS } from "@petsystem/contracts";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { EmptyState, Skeletons } from "@/components/ui";
 import { brDate } from "@/lib/clinic";
+import { lojaLink, useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { hasCreche } from "@/lib/theme";
@@ -24,7 +24,7 @@ const WHEN = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric"
 const noopSubscribe = () => () => {};
 
 export function TutorArea() {
-  const param = (useSearchParams().get("loja") ?? "").toLowerCase();
+  const param = useLoja().slug;
   // Sem ?loja (app instalado), usa a última loja aberta neste aparelho; null = ainda lendo.
   const stored = useSyncExternalStore(noopSubscribe, lastShop.get, () => null);
   if (!param && stored === null) return <PortalFrame slug=""><Skeletons count={3} height={120} /></PortalFrame>;
@@ -33,6 +33,8 @@ export function TutorArea() {
 
 function TutorShop({ slug }: { slug: string }) {
   const toast = useToast();
+  const loja = useLoja();
+  const link = (page: string, query = "") => lojaLink({ ...loja, slug }, page, query);
   const [shop, setShop] = useState<PublicShop | null>(null);
   const [me, setMe] = useState<TutorMe | null>(null);
   const [state, setState] = useState<"loading" | "login" | "ready">(() => (tutorToken.get(slug) ? "loading" : "login"));
@@ -134,9 +136,9 @@ function TutorShop({ slug }: { slug: string }) {
             <p className="muted">{me.pets.map((p) => p.name).join(", ")} {me.pets.length === 1 ? "está" : "estão"} em boas mãos.</p>
           </div>
           <div className="row-center">
-            {hasCreche(shop.businessTypes) && <Link className="btn" href={`/portal/reservas/?loja=${slug}`}><Icon name="calendar" size={16} /> Pedir reserva</Link>}
-            {hasCreche(shop.businessTypes) && <Link className="btn ghost" href={`/portal/reservas/?loja=${slug}&v=minhas`}>Minhas reservas</Link>}
-            <Link className={hasCreche(shop.businessTypes) ? "btn ghost" : "btn"} href={`/agendar/?loja=${slug}`}><Icon name="calendar" size={16} /> Novo agendamento</Link>
+            {hasCreche(shop.businessTypes) && <Link className="btn" href={link("portal/reservas")}><Icon name="calendar" size={16} /> Pedir reserva</Link>}
+            {hasCreche(shop.businessTypes) && <Link className="btn ghost" href={link("portal/reservas", "v=minhas")}>Minhas reservas</Link>}
+            <Link className={hasCreche(shop.businessTypes) ? "btn ghost" : "btn"} href={link("agendar")}><Icon name="calendar" size={16} /> Novo agendamento</Link>
             <button className="btn quiet" onClick={() => (tutorToken.clear(slug), setMe(null), setState("login"))}><Icon name="logout" size={16} /> Sair</button>
           </div>
         </header>
@@ -150,7 +152,7 @@ function TutorShop({ slug }: { slug: string }) {
           <section className="card panel">
             {me.upcoming.length ? <ul className="tutor-list">{me.upcoming.map((a) => row(a, true))}</ul> : (
               <EmptyState icon="calendar" title="Nada agendado" text="Que tal marcar o próximo banho ou consulta?">
-                <Link className="btn sm" href={`/agendar/?loja=${slug}`}>Agendar</Link>
+                <Link className="btn sm" href={link("agendar")}>Agendar</Link>
               </EmptyState>
             )}
             <p className="muted small">Cancelamentos pelo portal até {shop.cancelNoticeHours} horas antes do horário.</p>

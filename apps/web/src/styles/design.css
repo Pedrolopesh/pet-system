@@ -1463,3 +1463,17 @@
 .shell .kpi strong {
   white-space: nowrap;
 }
+
+/* ---------- PET-123: entrada pelo endereço da creche ---------- */
+.auth.creche .auth-loja {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 16px;
+  color: var(--ink);
+}
+.auth.creche .auth-loja img {
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--destaque);
+}

@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Skeletons } from "@/components/ui";
+import { lojaLink, useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { publicApi, requestsApi, tutorApi, tutorToken } from "@/lib/tutor";
@@ -64,7 +65,8 @@ function datesReady(f: QuoteInput): boolean {
 type View = "orcamento" | "revisar" | "enviado" | "minhas";
 
 export function TutorReservas() {
-  const slug = (useSearchParams().get("loja") ?? "").toLowerCase();
+  const loja = useLoja();
+  const slug = loja.slug;
   const toast = useToast();
   const [shop, setShop] = useState<PublicShop | null>(null);
   const [me, setMe] = useState<TutorMe | null>(null);
@@ -150,7 +152,7 @@ export function TutorReservas() {
         <div className="tutor-entry">
           <h1>Entre para pedir uma reserva</h1>
           <p className="muted">Faça login na sua área para montar o orçamento.</p>
-          <Link className="btn" href={`/portal/?loja=${slug}`}>
+          <Link className="btn" href={lojaLink(loja, "portal")}>
             Entrar na minha área
           </Link>
         </div>

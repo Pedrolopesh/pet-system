@@ -1,34 +1,82 @@
 "use client";
 
+import type { PublicShop } from "@petsystem/contracts";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { useBrandTheme } from "@/lib/brand";
+import { useLoja } from "@/lib/loja";
+import { publicApi } from "@/lib/tutor";
 
 /**
- * Moldura das telas de entrada. A loja não é conhecida antes do login, então o visual novo da
- * creche vale sempre: lado preto com a marca e o formulário à direita, com as cores pelos tokens.
+ * Qual loja o endereço pediu: nenhuma (`/entrar/`), o visual padrão (`/default/entrar/`), uma
+ * creche que existe (`/ctd/entrar/`) ou um endereço que não leva a nenhuma loja. A mensagem do
+ * último caso é a mesma para qualquer nome, para não revelar quais lojas existem.
+ */
+export type Entrada =
+  | { estado: "nenhuma" | "padrao" | "carregando" | "inexistente" }
+  | { estado: "loja"; slug: string; shop: PublicShop };
+
+const EntradaContext = createContext<Entrada>({ estado: "nenhuma" });
+export const useEntrada = () => useContext(EntradaContext);
+
+/**
+ * Moldura das telas de entrada. Sem loja no endereço vale o visual novo da creche (lado preto com
+ * a marca e o formulário à direita, cores pelos tokens). Com `/<loja>/entrar/`, a marca da loja
+ * entra no lugar. O endereço só escolhe a marca: quem entra continua dependendo da sessão.
  */
 export function AuthShell({ children }: { children: ReactNode }) {
-  useBrandTheme(null, ["creche"]);
+  const loja = useLoja();
+  const pedida = loja.doCaminho && !loja.padrao && !loja.invalido ? loja.slug : "";
+  const [achada, setAchada] = useState<{ slug: string; shop: PublicShop | null } | null>(null);
+
+  useEffect(() => {
+    if (!pedida) return;
+    let vivo = true;
+    publicApi.shop(pedida).then(
+      (shop) => vivo && setAchada({ slug: pedida, shop }),
+      () => vivo && setAchada({ slug: pedida, shop: null }),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [pedida]);
+
+  const resposta = achada?.slug === pedida ? achada : null;
+  const entrada: Entrada = loja.invalido
+    ? { estado: "inexistente" }
+    : loja.padrao
+      ? { estado: "padrao" }
+      : !pedida
+        ? { estado: "nenhuma" }
+        : !resposta
+          ? { estado: "carregando" }
+          : resposta.shop
+            ? { estado: "loja", slug: pedida, shop: resposta.shop }
+            : { estado: "inexistente" };
+  const shop = entrada.estado === "loja" ? entrada.shop : null;
+
+  useBrandTheme(shop, shop?.businessTypes ?? ["creche"]);
   return (
-    <main className="auth creche">
-      <section className="auth-side" aria-hidden="true">
-        <Link href="/" className="back">
-          <Logo light />
-        </Link>
-        <div className="quote">
-          <img src="/img/carrinho.webp" alt="" width={570} height={452} />
-          <p>Vagas, transporte e diário do pet no mesmo lugar.</p>
-          <small>Para creches de pets.</small>
-        </div>
-      </section>
-      <section className="auth-panel">
-        <Link href="/" className="mobile-logo">
-          <Logo light />
-        </Link>
-        <div className="auth-box">{children}</div>
-      </section>
-    </main>
+    <EntradaContext.Provider value={entrada}>
+      <main className="auth creche">
+        <section className="auth-side" aria-hidden="true">
+          <Link href="/" className="back">
+            <Logo light />
+          </Link>
+          <div className="quote">
+            <img src="/img/carrinho.webp" alt="" width={570} height={452} />
+            <p>Vagas, transporte e diário do pet no mesmo lugar.</p>
+            <small>Para creches de pets.</small>
+          </div>
+        </section>
+        <section className="auth-panel">
+          <Link href="/" className="mobile-logo">
+            <Logo light />
+          </Link>
+          <div className="auth-box">{children}</div>
+        </section>
+      </main>
+    </EntradaContext.Provider>
   );
 }
