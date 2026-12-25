@@ -75,6 +75,14 @@ enum AppointmentStatus {
   faltou
 }
 
+/// Porte escolhido à mão (PET-120); manda sobre peso e idade na turma
+enum PetSize {
+  filhote
+  pequeno
+  medio
+  grande
+}
+
 enum PetSex {
   macho
   femea
@@ -422,6 +430,9 @@ model Pet {
   termSignedOn DateTime? @map("term_signed_on") @db.Date
   /// Chave da foto no bucket privado do R2 (shops/{shopId}/pets/{petId}.<ext>); null sem foto
   photoKey  String?   @map("photo_key") @db.VarChar(200)
+  /// Peso em kg e porte escolhido à mão (PET-120); definem a turma da creche
+  weightKg  Float?    @map("weight_kg")
+  size      PetSize?
 
   client            Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
   appointments      Appointment[]
@@ -669,6 +680,14 @@ model ShopRules {
   overbookOnVagas     Boolean  @default(true) @map("overbook_on_vagas")
   /// PET-119: true = não recebe pet com vacina vencida; false (padrão) = recebe, com o motivo registrado
   blockExpiredVaccine Boolean  @default(false) @map("block_expired_vaccine")
+  /// PET-120: faixas das turmas e lotação de cada uma (null = sem número, não bloqueia)
+  puppyMaxMonths     Int  @default(12) @map("puppy_max_months")
+  smallMaxKg         Int  @default(10) @map("small_max_kg")
+  mediumMaxKg        Int  @default(20) @map("medium_max_kg")
+  turmaSlotsFilhotes Int? @map("turma_slots_filhotes")
+  turmaSlotsPequenos Int? @map("turma_slots_pequenos")
+  turmaSlotsMedios   Int? @map("turma_slots_medios")
+  turmaSlotsGrandes  Int? @map("turma_slots_grandes")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 

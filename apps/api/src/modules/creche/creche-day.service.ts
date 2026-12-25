@@ -25,6 +25,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { CapacityService } from '../capacity/capacity.service.js';
 import { PackageBalanceService } from '../packages/package-balance.service.js';
 import { RulesService } from '../rules/rules.service.js';
+import { CrecheTurmasService, turmaFor } from './creche-turmas.service.js';
 import { ageText, atLocalTime, expiredText, hhmmOf, vaccineStatus } from './creche.rules.js';
 
 type EntryBody = z.output<typeof entrySchema>;
@@ -52,6 +53,8 @@ const APPT = {
       name: true,
       breed: true,
       birthDate: true,
+      weightKg: true,
+      size: true,
       allergies: true,
       termSignedOn: true,
       client: { select: { id: true, name: true, phone: true } },
@@ -100,6 +103,7 @@ export class CrecheDayService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(RulesService) private readonly rules: RulesService,
     @Inject(ENV) private readonly env: Env,
+    @Inject(CrecheTurmasService) private readonly turmas: CrecheTurmasService,
   ) {}
 
   private get tz(): string {
@@ -214,6 +218,7 @@ export class CrecheDayService {
     }
     const rows = dayRows.filter((r) => !(isBath(r) && withMain.has(r.petId)));
     const vac = await this.vaccines(shopId, [...new Set(rows.map((r) => r.petId))], today);
+    const shopRules = await this.rules.forCheck(shopId);
 
     const toPet = async (r: (typeof rows)[number]): Promise<HojePet> => ({
       bath: bathTime.get(r.petId) ?? null,
@@ -240,6 +245,8 @@ export class CrecheDayService {
       belongings: r.belongings,
       termSignedOn: r.pet.termSignedOn ? r.pet.termSignedOn.toISOString().slice(0, 10) : null,
       vaccineOverride: r.vaccineOverride,
+      turma: turmaFor(r.pet, today, shopRules),
+      weightKg: r.pet.weightKg,
     });
 
     // A coluna sai da entrada/saída gravadas; quem a Agenda avançou de status sem registrar
@@ -327,6 +334,7 @@ export class CrecheDayService {
       boardingSlots: occ.boarding,
       nextDays,
       vaccinesToRenew: renew,
+      turmas: await this.turmas.day(shopId, today),
     };
   }
 

@@ -30,6 +30,13 @@ const SELECT = {
   vanWeekdays: true,
   overbookOnVagas: true,
   blockExpiredVaccine: true,
+  puppyMaxMonths: true,
+  smallMaxKg: true,
+  mediumMaxKg: true,
+  turmaSlotsFilhotes: true,
+  turmaSlotsPequenos: true,
+  turmaSlotsMedios: true,
+  turmaSlotsGrandes: true,
 } as const;
 
 type Row = Omit<ShopRules, 'vanWeekdays'> & { vanWeekdays: number | null };

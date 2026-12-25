@@ -48,7 +48,7 @@ describe('regras da creche', () => {
   it('loja sem regra salva devolve os padrões', async () => {
     const res = await get(owner).expect(200);
     expect(res.body).toEqual({
-      daycareSlots: 20,
+      daycareSlots: 25,
       boardingSlots: 15,
       vanSeats: 10,
       overbookPercent: 110,
@@ -57,6 +57,13 @@ describe('regras da creche', () => {
       vanWeekdays: null,
       overbookOnVagas: true,
       blockExpiredVaccine: false,
+      puppyMaxMonths: 12,
+      smallMaxKg: 10,
+      mediumMaxKg: 20,
+      turmaSlotsFilhotes: null,
+      turmaSlotsPequenos: null,
+      turmaSlotsMedios: null,
+      turmaSlotsGrandes: null,
     } satisfies ShopRules);
   });
 
@@ -64,7 +71,7 @@ describe('regras da creche', () => {
     await patch(owner, { daycareSlots: 0 }).expect(400);
     await patch(owner, { overbookPercent: 99 }).expect(400);
     const res = await get(owner).expect(200);
-    expect(res.body.daycareSlots).toBe(20);
+    expect(res.body.daycareSlots).toBe(25);
   });
 
   it('dono e gerente salvam; o GET seguinte devolve os novos números', async () => {

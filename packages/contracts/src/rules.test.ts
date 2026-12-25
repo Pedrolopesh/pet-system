@@ -13,7 +13,7 @@ import {
 describe('regras da creche', () => {
   it('traz os padrões provisórios', () => {
     expect(DEFAULT_SHOP_RULES).toEqual({
-      daycareSlots: 20,
+      daycareSlots: 25,
       boardingSlots: 15,
       vanSeats: 10,
       overbookPercent: 110,
@@ -22,6 +22,13 @@ describe('regras da creche', () => {
       vanWeekdays: null,
       overbookOnVagas: true,
       blockExpiredVaccine: false,
+      puppyMaxMonths: 12,
+      smallMaxKg: 10,
+      mediumMaxKg: 20,
+      turmaSlotsFilhotes: null,
+      turmaSlotsPequenos: null,
+      turmaSlotsMedios: null,
+      turmaSlotsGrandes: null,
     });
   });
 

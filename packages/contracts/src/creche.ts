@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { Usage } from './capacity.js';
 import type { DayPlan } from './rules.js';
+import type { TurmaId, TurmasDay } from './turmas.js';
 
 /** Situação de um dia da creche no painel do dono. */
 export type DaySituation = 'aberta' | 'lotada' | 'fechada' | 'so_hotel';
@@ -87,6 +88,10 @@ export type HojePet = {
   termSignedOn: string | null;
   /** Motivo registrado para receber com vacina vencida. */
   vaccineOverride: string | null;
+  /** Turma pelo porte e a idade (PET-120); null = sem turma, a equipe corrige na ficha. */
+  turma: TurmaId | null;
+  /** Peso em kg e porte escolhido à mão (para a correção na ficha). */
+  weightKg: number | null;
 };
 
 /** Um dia da faixa "Próximos dias": só creche e hotel, com a contagem real das reservas. */
@@ -135,6 +140,8 @@ export type Hoje = {
   boardingSlots: { used: number; limit: number | null };
   nextDays: HojeNextDay[];
   vaccinesToRenew: HojeVaccines;
+  /** Lugares por turma e hotel, das mesmas reservas de `slots` (PET-120). */
+  turmas: TurmasDay;
 };
 
 /** Resultado da busca de pet ou tutor do balcão. */

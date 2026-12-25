@@ -8,6 +8,7 @@ import {
   Inject,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
   Query,
 } from '@nestjs/common';
@@ -28,6 +29,7 @@ import {
   type PetFicha,
   type PetList,
   petsQuerySchema,
+  petSizeSchema,
   promoteSchema,
   readySchema,
   type ReleaseResult,
@@ -41,6 +43,9 @@ import {
   sellPackageSchema,
   type TermResult,
   termSchema,
+  type TurmaId,
+  type TurmasDay,
+  turmasQuerySchema,
   undoSchema,
   type VagasDayDetail,
   type VagasWeek,
@@ -58,6 +63,7 @@ import { CrecheService } from './creche.service.js';
 import { CrecheDayService } from './creche-day.service.js';
 import { CrechePacotesService } from './creche-pacotes.service.js';
 import { CrechePetsService } from './creche-pets.service.js';
+import { CrecheTurmasService } from './creche-turmas.service.js';
 import { CrecheVagasService } from './creche-vagas.service.js';
 
 @Controller('creche')
@@ -68,6 +74,7 @@ export class CrecheController {
     @Inject(CrechePetsService) private readonly pets: CrechePetsService,
     @Inject(CrechePacotesService) private readonly pacotes: CrechePacotesService,
     @Inject(CrecheDayService) private readonly day: CrecheDayService,
+    @Inject(CrecheTurmasService) private readonly turmasService: CrecheTurmasService,
   ) {}
 
   /** Painel do dono: hoje, próximos 7 dias e o que falta resolver. */
@@ -80,6 +87,25 @@ export class CrecheController {
   @Get('hoje')
   hoje(@CurrentPrincipal() p: Principal): Promise<Hoje> {
     return this.day.hoje(p.shopId);
+  }
+
+  /** Lugares do dia por turma e hotel (Agenda e quadro Hoje). */
+  @Get('turmas')
+  turmas(
+    @CurrentPrincipal() p: Principal,
+    @Query(new ZodValidationPipe(turmasQuerySchema)) query: z.output<typeof turmasQuerySchema>,
+  ): Promise<TurmasDay> {
+    return this.turmasService.day(p.shopId, query.day);
+  }
+
+  /** Corrige o peso e a turma (porte) do pet na própria tela. */
+  @Patch('pets/:id/porte')
+  setSize(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(petSizeSchema)) body: z.output<typeof petSizeSchema>,
+  ): Promise<{ petId: string; turma: TurmaId | null }> {
+    return this.turmasService.setSize(p.shopId, id, body);
   }
 
   @Get('busca')
