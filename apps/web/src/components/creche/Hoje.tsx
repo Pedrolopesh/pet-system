@@ -312,7 +312,7 @@ export function HojeCreche() {
 
 type Bringer = { kind: "tutor" | "autorizado" | "outro"; name: string };
 
-function EntryDrawer({
+export function EntryDrawer({
   petId,
   appointmentId,
   onClose,

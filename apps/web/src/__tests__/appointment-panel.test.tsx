@@ -24,6 +24,15 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
   this.removeAttribute("open");
 };
 
+const prep = vi.fn();
+const setStatusApi = vi.fn();
+vi.mock("@/lib/api", () => ({
+  accountApi: { confirmation: vi.fn() },
+  agendaApi: { setStatus: (...a: unknown[]) => setStatusApi(...a), get: vi.fn(), update: vi.fn() },
+  crecheApi: { entryPrep: (...a: unknown[]) => prep(...a), entry: vi.fn() },
+}));
+vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
+
 import { AppointmentDetail } from "@/components/app/AppointmentDetail";
 
 const appt: Appointment = {
@@ -80,5 +89,25 @@ describe("detalhe do atendimento (PET-56/PET-23)", () => {
     fireEvent(modal, new Event("cancel", { bubbles: true, cancelable: true }));
     fireEvent.click(modal);
     expect(closed).toHaveBeenCalledTimes(2);
+  });
+
+  it("PET-129: começar a diária sem entrada abre a gaveta de entrada, sem chamar a API de status", () => {
+    types = ["creche"];
+    prep.mockReturnValue(new Promise(() => {}));
+    const a: Appointment = { ...appt, status: "confirmado", arrivedAt: null };
+    render(<AppointmentDetail appointment={a} employees={[]} onClose={vi.fn()} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Em atendimento/ }));
+    expect(prep).toHaveBeenCalledWith("p1", "a1");
+    expect(setStatusApi).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Registrar entrada" })).toBeTruthy();
+  });
+
+  it("PET-129: diária que já tem entrada avança o status direto", () => {
+    types = ["creche"];
+    setStatusApi.mockReturnValue(new Promise(() => {}));
+    const a: Appointment = { ...appt, status: "em_atendimento", arrivedAt: new Date().toISOString() };
+    render(<AppointmentDetail appointment={a} employees={[]} onClose={vi.fn()} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Pronto/ }));
+    expect(setStatusApi).toHaveBeenCalledWith("a1", "pronto");
   });
 });

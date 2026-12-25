@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { OverCapacityPrompt, useOverCapacity } from "@/components/app/OverCapacity";
 import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
 import { Icon, type IconName } from "@/components/Icon";
+import { EntryDrawer } from "@/components/creche/Hoje";
 import { Modal } from "@/components/Modal";
 import { Overlay } from "@/components/Overlay";
 import { hasCreche } from "@/lib/theme";
@@ -16,6 +17,7 @@ import { brl, phone } from "@/lib/format";
 import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
+import { useToast } from "@/lib/toast";
 
 const STEP_ICON: Partial<Record<AppointmentStatus, IconName>> = {
   confirmado: "check",
@@ -38,6 +40,7 @@ export function AppointmentDetail({
   onChanged: (a: Appointment) => void;
 }) {
   const { me } = useSession();
+  const toast = useToast();
   const clinic = me?.shop.businessTypes.includes("clinica") ?? false;
   // PET-56 (PET-23): na creche o detalhe abre como painel sobre a tela, com película; sem creche fica o modal de sempre.
   const creche = hasCreche(me?.shop.businessTypes);
@@ -58,8 +61,29 @@ export function AppointmentDetail({
     moving && a?.service.occupiesSlot && a.service.serviceLine === "creche" && draft.day !== toDay(new Date(a.startsAt));
   const offer = usePlanOffer(newDay ? a.pet.id : null, draft.day, a?.id);
 
+  // PET-129: começar a diária é dar entrada; a mesma gaveta da tela Hoje abre aqui, já preenchida.
+  const [entering, setEntering] = useState(false);
+  const needsEntry = (s: AppointmentStatus) =>
+    !!a && creche && a.service.occupiesSlot && !a.arrivedAt && ["em_atendimento", "pronto", "concluido"].includes(s);
+
+  async function entryDone(msg: string) {
+    setEntering(false);
+    if (!a) return;
+    try {
+      onChanged(await agendaApi.get(a.id));
+      toast(msg, "ok");
+    } catch (e) {
+      setError(friendly(e));
+    }
+  }
+
   async function setStatus(status: AppointmentStatus) {
     if (!a) return;
+    if (needsEntry(status)) {
+      setError("");
+      setEntering(true);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -181,9 +205,17 @@ export function AppointmentDetail({
 
   if (creche)
     return (
-      <Overlay open={a !== null} title={title} onClose={close}>
-        {body}
-      </Overlay>
+      <>
+        <Overlay open={a !== null} title={title} onClose={close}>
+          {body}
+        </Overlay>
+        <EntryDrawer
+          petId={entering && a ? a.pet.id : null}
+          appointmentId={entering && a ? a.id : null}
+          onClose={() => setEntering(false)}
+          onDone={(m) => void entryDone(m)}
+        />
+      </>
     );
   return (
     <Modal open={a !== null} title={title} onClose={close}>
