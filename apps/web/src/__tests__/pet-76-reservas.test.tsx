@@ -29,6 +29,13 @@ const UNSAVED = {
   attendantCanConfirm: null,
   responseHours: null,
   vanWeekdays: null,
+  puppyMaxMonths: 12,
+  smallMaxKg: 10,
+  mediumMaxKg: 20,
+  turmaSlotsFilhotes: null,
+  turmaSlotsPequenos: null,
+  turmaSlotsMedios: null,
+  turmaSlotsGrandes: null,
 };
 
 const item = {
