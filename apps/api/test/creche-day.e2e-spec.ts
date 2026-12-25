@@ -103,6 +103,38 @@ const leave = (body: Record<string, unknown>) =>
     .set(...bearer(owner))
     .send(body);
 
+describe('Hoje na creche: dia escolhido e espécie (PET-126)', () => {
+  it('sem o dia vale hoje; com o dia de hoje, igual; outro dia não é hoje', async () => {
+    const h = await hoje();
+    expect(h.isToday).toBe(true);
+    const same = await ctx
+      .http()
+      .get(`/v1/creche/hoje?dia=${today}`)
+      .set(...bearer(owner))
+      .expect(200);
+    expect((same.body as Hoje).isToday).toBe(true);
+    const other = await ctx
+      .http()
+      .get('/v1/creche/hoje?dia=2020-01-10')
+      .set(...bearer(owner))
+      .expect(200);
+    expect((other.body as Hoje).today).toBe('2020-01-10');
+    expect((other.body as Hoje).isToday).toBe(false);
+  });
+
+  it('dia fora do formato é recusado', async () => {
+    await ctx
+      .http()
+      .get('/v1/creche/hoje?dia=ontem')
+      .set(...bearer(owner))
+      .expect(400);
+  });
+
+  it('a van só aparece com transporte no dia', async () => {
+    expect((await hoje()).van).toBeNull();
+  });
+});
+
 describe('Hoje na creche: entrada e saída (PET-23)', () => {
   it('entrada: o pet esperado vai para "na creche" e a saída o tira de lá', async () => {
     const mel = await client('Marina Costa', 'Mel');
