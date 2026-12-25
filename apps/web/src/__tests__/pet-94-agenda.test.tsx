@@ -1,7 +1,7 @@
 import type { Appointment, AppointmentStatus, ServiceLine } from "@petsystem/contracts";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -65,7 +65,7 @@ afterEach(cleanup);
 describe("PET-94 agenda /app/agenda/", () => {
   it("cada cartão fica na altura do próprio horário", async () => {
     const { container } = render(<AgendaBoard />);
-    await screen.findByText("Sem profissional");
+    await waitFor(() => expect(container.querySelectorAll(".col .appt").length).toBe(4));
     // só os cartões da grade (a lista do dia abaixo também nomeia os pets)
     const cards = Array.from(container.querySelectorAll(".col .appt")) as HTMLElement[];
     expect(cards.length).toBe(4);
