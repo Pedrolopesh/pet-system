@@ -12,7 +12,9 @@ type Row = Record<string, unknown>;
  * A seed só toca o banco no fim, num $transaction com os createMany já montados. Com um Prisma
  * falso que guarda os dados, o teste confere a agenda sem subir banco.
  */
-async function fill(types: BusinessType[], seed = 7) {
+const AGORA = '2026-12-18T12:00:00-03:00';
+
+async function fill(types: BusinessType[], seed = 7, opts: { demoToday?: boolean; now?: string } = {}) {
   const created = new Map<string, Row[]>();
   const model = (name: string) => ({
     createMany: ({ data }: { data: Row[] }) => {
@@ -47,7 +49,7 @@ async function fill(types: BusinessType[], seed = 7) {
     prisma as unknown as PrismaService,
     env,
   );
-  await service.fill('shop-1', new Date('2026-12-18T12:00:00-03:00'), types, seed);
+  await service.fill('shop-1', new Date(opts.now ?? AGORA), types, seed, { demoToday: opts.demoToday ?? false });
   return {
     appointments: created.get('appointment') ?? [],
     pets: created.get('pet') ?? [],
@@ -106,8 +108,8 @@ describe('agenda de demonstração da creche (PET-65)', () => {
   });
 
   it('PET-127: hoje tem um pet com transporte e outro chegando agora, cada um num pet livre do dia', async () => {
-    const { appointments } = await fill(['petshop', 'creche', 'clinica']);
-    const now = new Date('2026-12-18T12:00:00-03:00').getTime();
+    const now = new Date(AGORA).getTime();
+    const { appointments } = await fill(['petshop', 'creche', 'clinica'], 7, { demoToday: true });
     const van = appointments.filter((a) => a.withTransport === true);
     expect(van).toHaveLength(1);
     expect((van[0]!.startsAt as Date).toISOString().startsWith('2026-12-18')).toBe(true);
@@ -121,16 +123,42 @@ describe('agenda de demonstração da creche (PET-65)', () => {
       expect(appointments.filter((x) => x.petId === a.petId && Math.abs((x.startsAt as Date).getTime() - now) < 12 * 3_600_000)).toHaveLength(1);
   });
 
-  it('PET-127: as quatro turmas têm pets e só um fica sem turma', async () => {
-    const { pets } = await fill(['petshop', 'creche', 'clinica']);
-    const turmas = pets.map((p) =>
-      turmaOf(
-        { birthDate: null, weightKg: (p.weightKg as number | undefined) ?? null, size: (p.size as PetSize | undefined) ?? null },
-        '2026-12-18',
-      ),
-    );
-    for (const t of ['filhotes', 'pequenos', 'medios', 'grandes']) expect(turmas).toContain(t);
-    expect(turmas.filter((t) => t === null)).toHaveLength(1);
+  it('PET-127: sem a opção da demonstração (loja real com dados de exemplo) não há van nem pet na porta', async () => {
+    const { appointments, pets } = await fill(['petshop', 'creche', 'clinica']);
+    expect(appointments.some((a) => a.withTransport === true)).toBe(false);
+    expect(appointments.some((a) => (a.startsAt as Date).getTime() === new Date(AGORA).getTime())).toBe(false);
+    expect(pets.every((p) => p.weightKg === undefined && p.size === undefined)).toBe(true);
+  });
+
+  it('PET-127: as quatro turmas têm reserva ativa hoje (inclusive domingo e na restauração das 4h) e só um pet fica sem turma', async () => {
+    const agoras = [
+      '2026-12-18T12:00:00-03:00', // sexta
+      '2026-12-20T12:00:00-03:00', // domingo
+      '2026-12-21T04:00:00-03:00', // restauração das 4h
+      '2026-12-19T09:30:00-03:00',
+      '2026-12-22T17:00:00-03:00',
+    ];
+    for (const now of agoras) {
+      for (const seed of [7, 8, 9]) {
+        const { appointments, pets, products } = await fill(['petshop', 'creche', 'clinica'], seed, { demoToday: true, now });
+        const dia = now.slice(0, 10);
+        const ini = new Date(`${dia}T00:00:00-03:00`).getTime();
+        const turmaDe = new Map(
+          pets.map((p) => [
+            p.id,
+            turmaOf({ birthDate: null, weightKg: (p.weightKg as number | undefined) ?? null, size: (p.size as PetSize | undefined) ?? null }, dia),
+          ]),
+        );
+        const ids = new Set(products.filter((p) => p.category === 'servico' && ['Diária de Creche', 'Meia Diária de Creche'].includes(String(p.name))).map((p) => p.id));
+        const hoje = appointments.filter((a) => {
+          const t = (a.startsAt as Date).getTime();
+          return t >= ini && t < ini + 86_400_000 && ids.has(a.serviceId) && a.status !== 'cancelado' && a.status !== 'faltou';
+        });
+        const turmas = new Set(hoje.map((a) => turmaDe.get(a.petId as string)));
+        for (const t of ['filhotes', 'pequenos', 'medios', 'grandes']) expect(turmas, `${now} seed ${seed}: ${t}`).toContain(t);
+        expect([...turmaDe.values()].filter((t) => t === null)).toHaveLength(1);
+      }
+    }
   });
 
   it('loja só de clínica: a agenda continua com o veterinário, igual hoje', async () => {

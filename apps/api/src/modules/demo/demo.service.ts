@@ -57,7 +57,7 @@ export class DemoService {
       },
       include: { users: { select: { id: true } } },
     });
-    await this.samples.fill(shop.id, this.clock.now());
+    await this.samples.fill(shop.id, this.clock.now(), undefined, undefined, { demoToday: true });
     return shop.users[0]!.id;
   }
 
@@ -89,7 +89,7 @@ export class DemoService {
       this.prisma.note.deleteMany({ where: { shopId: shop.id } }),
     ]);
     await this.photos.discard(photoKeys);
-    await this.samples.fill(shop.id, this.clock.now());
+    await this.samples.fill(shop.id, this.clock.now(), undefined, undefined, { demoToday: true });
   }
 
   @Cron('0 4 * * *', { timeZone: 'America/Sao_Paulo' })

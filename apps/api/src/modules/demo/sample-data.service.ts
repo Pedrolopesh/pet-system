@@ -1,7 +1,15 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable } from '@nestjs/common';
-import { type AppointmentStatus, brl, type BusinessType, SUPPORT_ACK_TEXT } from '@petsystem/contracts';
+import {
+  type AppointmentStatus,
+  brl,
+  type BusinessType,
+  type PetSize,
+  SUPPORT_ACK_TEXT,
+  type TurmaId,
+  turmaOf,
+} from '@petsystem/contracts';
 
 import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
@@ -20,13 +28,15 @@ import { int, pickWeighted, seeded } from './rng.js';
 
 const DAYS = 60;
 const ALL: BusinessType[] = ['petshop', 'creche', 'clinica'];
-/** Peso (e porte, no filhote) em ciclo: filhotes, pequenos, médios e grandes pelas faixas de partida. */
-const TURMA_SAMPLE: { weightKg: number; size?: 'filhote' }[] = [
+/** Peso e porte em ciclo (filhotes, pequenos, médios e grandes). O porte vale mais que a idade sorteada. */
+const TURMA_SAMPLE: { weightKg: number; size: PetSize }[] = [
   { weightKg: 4, size: 'filhote' },
-  { weightKg: 7 },
-  { weightKg: 15 },
-  { weightKg: 28 },
+  { weightKg: 7, size: 'pequeno' },
+  { weightKg: 15, size: 'medio' },
+  { weightKg: 28, size: 'grande' },
 ];
+/** Pet de ordem n (0 = primeiro) na demonstração: o primeiro fica sem peso nem porte (Sem turma). */
+const sizingOf = (n: number) => (n === 0 ? null : TURMA_SAMPLE[(n - 1) % TURMA_SAMPLE.length]!);
 
 /**
  * Instante de um horário local da loja. Os dados de exemplo usam o fuso de Brasília (UTC−3, sem
@@ -46,7 +56,13 @@ export class SampleDataService {
     @Inject(ENV) private readonly env: Env,
   ) {}
 
-  async fill(shopId: string, now: Date, types: BusinessType[] = ALL, seed = 7): Promise<void> {
+  async fill(
+    shopId: string,
+    now: Date,
+    types: BusinessType[] = ALL,
+    seed = 7,
+    opts: { demoToday?: boolean } = {},
+  ): Promise<void> {
     const rand = seeded(seed);
     const tz = this.env.SHOP_TIMEZONE;
     const has = (b?: BusinessType) => !b || types.includes(b);
@@ -220,47 +236,72 @@ export class SampleDataService {
       }
     }
 
-    // ---------- Hoje da creche: a demonstração sempre mostra a van do dia e alguém "Na porta agora" ----------
-    if (types.includes('creche')) {
+    // ---------- Hoje da creche (só na demonstração): van do dia, alguém "Na porta agora" e as
+    // quatro turmas com pet ativo no dia, inclusive no domingo ----------
+    if (opts.demoToday && types.includes('creche')) {
       const today = localDay(now, tz);
       const diariaHoje = servicesOf('creche').find((p) => p.name === 'Diária de Creche');
-      const busy = new Set(
-        appointments
-          .filter((a) => localDay(new Date(a.startsAt), tz) === today)
-          .map((a) => a.petId),
+      const crecheIds = new Set<string>(
+        servicesOf('creche')
+          .filter((p) => (p.billingType ?? 'diaria') === 'diaria')
+          .map((p) => p.id),
       );
-      const free = clients
-        .flatMap((c) => c.petIds.map((petId) => ({ client: c, petId })))
-        .filter((x) => !busy.has(x.petId));
-      if (diariaHoje && free.length >= 2) {
+      const petRows = clients.flatMap((c) => c.petIds.map((petId) => ({ client: c, petId })));
+      const turmaByPet = new Map<string, TurmaId | null>(
+        petRows.map((x, n) => {
+          const z = sizingOf(n);
+          return [x.petId, z ? turmaOf({ birthDate: null, weightKg: z.weightKg, size: z.size }, localDay(now, tz)) : null];
+        }),
+      );
+      const todays = appointments.filter((a) => localDay(new Date(a.startsAt), tz) === today);
+      const busy = new Set(todays.map((a) => a.petId));
+      const covered = new Set(
+        todays
+          .filter(
+            (a) =>
+              crecheIds.has(a.serviceId) && a.status !== 'cancelado' && a.status !== 'faltou',
+          )
+          .map((a) => turmaByPet.get(String(a.petId)) ?? null),
+      );
+      const free = petRows.filter((x) => !busy.has(x.petId) && turmaByPet.get(x.petId));
+      const take = (turma?: TurmaId) => {
+        const i = free.findIndex((x) => !turma || turmaByPet.get(x.petId) === turma);
+        return i < 0 ? undefined : free.splice(i, 1)[0];
+      };
+      if (diariaHoje) {
         const hours = (diariaHoje.durationMinutes ?? 540) * 60_000;
-        const van = free[0]!;
+        const add = (
+          x: { client: { id: string }; petId: `${string}-${string}-${string}-${string}-${string}` },
+          start: Date,
+          withTransport: boolean,
+          status: AppointmentStatus,
+        ) => {
+          covered.add(turmaByPet.get(x.petId) ?? null);
+          appointments.push({
+            shopId,
+            clientId: x.client.id,
+            petId: x.petId,
+            serviceId: diariaHoje.id,
+            employeeId: null,
+            startsAt: start,
+            endsAt: new Date(start.getTime() + hours),
+            status,
+            price: diariaHoje.price,
+            ...(withTransport ? { withTransport } : {}),
+          });
+        };
+        const van = take();
         const vanStart = at(today, 8, 0);
-        appointments.push({
-          shopId,
-          clientId: van.client.id,
-          petId: van.petId,
-          serviceId: diariaHoje.id,
-          employeeId: null,
-          startsAt: vanStart,
-          endsAt: new Date(vanStart.getTime() + hours),
-          status: vanStart <= now ? 'em_atendimento' : 'confirmado',
-          price: diariaHoje.price,
-          withTransport: true,
-        });
+        if (van) add(van, vanStart, true, vanStart <= now ? 'em_atendimento' : 'confirmado');
         // Chegando agora: reserva de hoje, sem entrada, com a hora combinada em cima da hora.
-        const door = free[1]!;
-        appointments.push({
-          shopId,
-          clientId: door.client.id,
-          petId: door.petId,
-          serviceId: diariaHoje.id,
-          employeeId: null,
-          startsAt: now,
-          endsAt: new Date(now.getTime() + hours),
-          status: 'confirmado',
-          price: diariaHoje.price,
-        });
+        const door = take();
+        if (door) add(door, now, false, 'confirmado');
+        for (const turma of ['filhotes', 'pequenos', 'medios', 'grandes'] as TurmaId[]) {
+          if (covered.has(turma)) continue;
+          const x = take(turma);
+          const start = at(today, 9, 0);
+          if (x) add(x, start, false, start <= now ? 'em_atendimento' : 'confirmado');
+        }
       }
     }
 
@@ -503,7 +544,7 @@ export class SampleDataService {
             species,
             breed,
             // As quatro turmas da creche têm pets; só o primeiro fica sem peso nem porte (Sem turma).
-            ...(n === 0 ? {} : TURMA_SAMPLE[(n - 1) % TURMA_SAMPLE.length]),
+            ...(opts.demoToday ? sizingOf(n) : null),
             ...petHealth.get(c.petIds[i]!),
           })),
       }),
