@@ -1347,3 +1347,42 @@
     max-width: 760px;
   }
 }
+
+/* ---------- PET-121: Gestão por assunto ---------- */
+.shell .sub-nav-assunto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.shell .sub-nav-assunto + .sub-nav-assunto {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+.shell .sub-nav-assunto-titulo {
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.mais-panel .assunto-titulo {
+  margin: 8px 12px 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* ---------- PET-121: dinheiro em uma linha, a partir de 320 px ---------- */
+.shell .num,
+.shell .money,
+.shell .price,
+.shell .price-tag,
+.shell .kpi strong {
+  white-space: nowrap;
+}
