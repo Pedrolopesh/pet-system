@@ -1,5 +1,6 @@
 "use client";
 
+import { fold } from "@/lib/search";
 import type { Client, DiaryPost, DiarySettings } from "@petsystem/contracts";
 import { checkDiaryLimits, formatBytes } from "@petsystem/contracts";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
@@ -93,7 +94,7 @@ export function DiaryBoard() {
             {limits && ` Até ${limits.maxPerPost} mídias por post, foto de até ${formatBytes(limits.maxPhotoBytes)} e vídeo de até ${formatBytes(limits.maxVideoBytes)}.`}
           </p>
         </div>
-        <button className="btn" onClick={() => setNewOpen(true)} disabled={settings?.available === false}>
+        <button className="btn" onClick={() => setNewOpen(true)} disabled={settings?.available === false} title={settings?.available === false ? "O envio será liberado pela We Tech" : undefined}>
           <Icon name="plus" size={16} /> Novo post
         </button>
       </header>
@@ -108,8 +109,8 @@ export function DiaryBoard() {
       )}
       {!posts && !loadError && <Skeletons count={3} height={160} />}
       {posts && groups.length === 0 && (
-        <EmptyState icon="camera" title="Nenhum post ainda" text="Suba as fotos e vídeos do dia e marque os pets.">
-          <button className="btn sm" onClick={() => setNewOpen(true)} disabled={settings?.available === false}>Novo post</button>
+        <EmptyState icon="camera" title="Nenhum post ainda" text={settings?.available === false ? "O envio de fotos e vídeos será liberado pela We Tech. Depois disso, os posts dos pets aparecem aqui." : "Suba as fotos e vídeos do dia e marque os pets."}>
+          {settings?.available !== false && <button className="btn sm" onClick={() => setNewOpen(true)}>Novo post</button>}
         </EmptyState>
       )}
       {groups.map((g) => (
@@ -222,7 +223,7 @@ function NewPost({
     () => clients.flatMap((c) => c.pets.map((p) => ({ id: p.id, name: p.name, tutor: c.name }))),
     [clients],
   );
-  const shown = options.filter((o) => `${o.name} ${o.tutor}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = options.filter((o) => fold(`${o.name} ${o.tutor}`).includes(fold(q)));
   const problem = files.length > 0 ? checkFiles(files, limits) : null;
 
   async function submit(e: FormEvent) {

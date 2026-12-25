@@ -1,3 +1,4 @@
+import { fold } from "@/lib/search";
 import type { Client, InstagramQueueItem } from "@petsystem/contracts";
 
 export type PetOption = { id: string; name: string; tutor: string };
@@ -8,8 +9,8 @@ export const petOptions = (clients: Client[]): PetOption[] =>
 
 /** Busca por nome do pet ou do tutor (vazio mostra tudo). */
 export const filterPets = (pets: PetOption[], query: string): PetOption[] => {
-  const q = query.trim().toLowerCase();
-  return q ? pets.filter((p) => `${p.name} ${p.tutor}`.toLowerCase().includes(q)) : pets;
+  const q = fold(query);
+  return q ? pets.filter((p) => fold(`${p.name} ${p.tutor}`).includes(q)) : pets;
 };
 
 /** Quantos itens da fila estão parados há mais de 2h (o alerta da tela). */

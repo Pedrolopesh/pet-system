@@ -18,6 +18,7 @@ import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
+import { fold } from '../../common/fold.js';
 import { localDay, startOfLocalDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import type { AppointmentStatus } from '../../generated/prisma/client.js';
@@ -549,18 +550,16 @@ export class CrecheDayService {
     const term = q.trim();
     if (term.length < 2) return [];
     const { from, to } = this.dayRange(this.clock.now());
-    const pets = await this.prisma.pet.findMany({
-      where: {
-        client: { shopId },
-        OR: [
-          { name: { contains: term, mode: 'insensitive' } },
-          { client: { name: { contains: term, mode: 'insensitive' } } },
-        ],
-      },
+    // A busca ignora acento ("pacoca" acha "Paçoca"): compara aqui, não no banco.
+    const wanted = fold(term);
+    const all = await this.prisma.pet.findMany({
+      where: { client: { shopId } },
       select: { id: true, name: true, breed: true, client: { select: { name: true } } },
       orderBy: { name: 'asc' },
-      take: 20,
     });
+    const pets = all
+      .filter((p) => fold(p.name).includes(wanted) || fold(p.client.name).includes(wanted))
+      .slice(0, 20);
     const today = await this.prisma.appointment.findMany({
       where: {
         ...this.onTheDay(shopId, from, to),

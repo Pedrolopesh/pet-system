@@ -49,7 +49,7 @@ export function BookingFlow() {
     try {
       const data = await tutorApi.me(slug);
       setMe(data);
-      setPetId((p) => p || data.pets[0]?.id || "");
+      setPetId((p) => (data.pets.some((x) => x.id === p) ? p : (data.pets[0]?.id ?? "")));
       return data;
     } catch {
       return null;
@@ -61,7 +61,7 @@ export function BookingFlow() {
     tutorApi.me(slug).then(
       (data) => {
         setMe(data);
-        setPetId((p) => p || data.pets[0]?.id || "");
+        setPetId((p) => (data.pets.some((x) => x.id === p) ? p : (data.pets[0]?.id ?? "")));
       },
       () => null,
     );
@@ -99,6 +99,8 @@ export function BookingFlow() {
         setOffer({ key: offerKey, accepted: false });
         return;
       }
+      // só o horário ocupado volta um passo; outro erro (pet, dados) fica onde está, com a mensagem à vista
+      if (!(e instanceof ApiError && e.code === "SLOT_TAKEN")) return;
       // horário pode ter acabado de ser ocupado: atualiza a lista
       publicApi.slots(slug, service.id, day).then((s) => setSlots({ key: `${service.id}-${day}`, list: s.slots }), () => null);
       setStep(2);
@@ -242,7 +244,7 @@ export function BookingFlow() {
               <button className="btn quiet" onClick={() => setStep(2)}>Voltar</button>
               <button className="btn lg" disabled={busy || !petId || (!!single && !single.accepted)} onClick={confirm}>{busy ? "Agendando..." : "Confirmar agendamento"}</button>
             </div>
-            <p className="muted small">Não é você? <button className="link-btn" onClick={() => (tutorToken.clear(slug), setMe(null), setStep(3))}>Entrar com outro e-mail</button></p>
+            <p className="muted small">Não é você? <button className="link-btn" onClick={() => (tutorToken.clear(slug), setMe(null), setPetId(""), setStep(3))}>Entrar com outro e-mail</button></p>
           </div>
         )}
       </section>

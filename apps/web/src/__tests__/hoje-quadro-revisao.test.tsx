@@ -129,8 +129,9 @@ describe("Hoje · correções da revisão", () => {
     const { container } = render(<HojeCreche />);
     await screen.findAllByText("Luna");
     expect(screen.getByText("Lola")).toBeTruthy();
-    const placas = [...container.querySelectorAll(".turma-plate")].map((e) => e.textContent);
-    expect(placas.filter((t) => t?.startsWith("Só banho"))).toHaveLength(2);
+    // Um pet só por grupo: o porte vira texto no cartão (PET-139), sem placa.
+    const portes = [...container.querySelectorAll(".quadro-porte")].map((e) => e.textContent);
+    expect(portes.filter((t) => t === "Só banho")).toHaveLength(2);
   });
 
   it("banho do mesmo dia vira informação da etiqueta e 'Dar entrada' leva o atendimento tocado", async () => {
@@ -203,9 +204,15 @@ describe("Hoje · correções da revisão", () => {
     expect(radios.every((r) => !(r as HTMLInputElement).checked)).toBe(true);
     const confirmar = () =>
       screen.getByRole("button", { name: /Registrar entrada com aviso|Confirmar entrada/ }) as HTMLButtonElement;
-    expect(confirmar().disabled).toBe(true);
+    // O botão responde sempre: sem escolha, mostra o que falta junto do campo e não envia (PET-139).
+    expect(confirmar().disabled).toBe(false);
+    fireEvent.click(confirmar());
+    expect((await screen.findAllByText(/Escolha o que aconteceu com a vacina vencida/)).length).toBeGreaterThan(0);
+    expect(api.entry).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("radio", { name: /Carteira conferida/ }));
-    expect(confirmar().disabled).toBe(true);
+    fireEvent.click(confirmar());
+    expect((await screen.findAllByText(/Escreva o motivo da entrada/)).length).toBeGreaterThan(0);
+    expect(api.entry).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: "Mostrou a carteira" } });
     expect(confirmar().disabled).toBe(false);
     fireEvent.click(confirmar());

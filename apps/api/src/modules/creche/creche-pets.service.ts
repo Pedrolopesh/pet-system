@@ -13,6 +13,7 @@ import {
 import type { z } from 'zod';
 
 import { Clock } from '../../common/clock.js';
+import { fold } from '../../common/fold.js';
 import { notFound } from '../../common/not-found.js';
 import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
@@ -123,12 +124,12 @@ export class CrechePetsService {
       saldo_acabando: (r) => r.left !== null && r.left <= LOW_BALANCE,
       sem_pacote: (r) => r.packageLabel === null,
     };
-    const term = query.q.trim().toLowerCase();
+    const term = fold(query.q);
     const digits = term.replace(/\D/g, '');
     const matches = (r: Row, p: (typeof pets)[number]): boolean =>
       !term ||
-      r.name.toLowerCase().includes(term) ||
-      r.tutorName.toLowerCase().includes(term) ||
+      fold(r.name).includes(term) ||
+      fold(r.tutorName).includes(term) ||
       (digits.length >= 3 && p.client.phone.includes(digits));
     const base = rows.filter((r, i) => matches(r, pets[i]!));
     const counts = Object.fromEntries(

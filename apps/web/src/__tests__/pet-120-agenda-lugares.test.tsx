@@ -90,6 +90,22 @@ describe("PET-120 · Agenda da creche: grade e lugares", () => {
     expect(servico).toBeTruthy();
   });
 
+  it("a confirmação de cancelar não passa para outro atendimento (PET-139)", async () => {
+    api.agendaApi.list.mockResolvedValue([creche, make("c2", "Luna", true, 11)]);
+    api.agendaApi.setStatus.mockClear();
+    const { container } = render(<AgendaBoard />);
+    await waitFor(() => expect(container.querySelectorAll(".day-list .list-appt").length).toBe(2));
+    const itens = () => container.querySelectorAll<HTMLElement>(".day-list .list-appt");
+    fireEvent.click(itens()[0]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    await screen.findByRole("button", { name: "Sim, cancelar" });
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    fireEvent.click(itens()[1]!);
+    await screen.findAllByText(/Luna/);
+    expect(screen.queryByRole("button", { name: "Sim, cancelar" })).toBeNull();
+    expect(api.agendaApi.setStatus).not.toHaveBeenCalled();
+  });
+
   it("cancelar pela lista do dia recarrega os lugares do topo", async () => {
     api.agendaApi.list.mockResolvedValue([creche]);
     api.agendaApi.setStatus.mockResolvedValue({ ...creche, status: "cancelado" });
@@ -99,6 +115,8 @@ describe("PET-120 · Agenda da creche: grade e lugares", () => {
     const antes = api.crecheApi.turmas.mock.calls.length;
     fireEvent.click(container.querySelector(".day-list .list-appt")!);
     fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    expect(api.agendaApi.setStatus).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Sim, cancelar" }));
     await waitFor(() => expect(api.agendaApi.setStatus).toHaveBeenCalledWith("c1", "cancelado"));
     await waitFor(() => expect(api.crecheApi.turmas.mock.calls.length).toBeGreaterThan(antes));
   });

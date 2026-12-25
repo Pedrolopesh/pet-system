@@ -11,7 +11,7 @@ describe("friendly", () => {
   });
   it("lista os campos inválidos", () => {
     const err = new ApiError(400, "VALIDATION_ERROR", "Dados inválidos", { issues: [{ path: "email", message: "x" }] });
-    expect(friendly(err)).toBe("Confira os campos: email.");
+    expect(friendly(err)).toBe("Confira o campo: E-mail.");
   });
   it("sem lista de campos, mostra o que a API disse (PET-129)", () => {
     const err = new ApiError(409, "VALIDATION_ERROR", "Vacina vencida: registre a entrada pela gaveta de entrada");

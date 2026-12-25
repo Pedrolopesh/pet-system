@@ -4,6 +4,7 @@ import { ERROR_CODES } from '@petsystem/contracts';
 import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
+import { fold } from '../../common/fold.js';
 import { notFound } from '../../common/not-found.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -46,19 +47,26 @@ export class ClientsService {
 
   async list(shopId: string, q?: string): Promise<Client[]> {
     const term = q?.trim();
+    // A busca ignora acento ("pacoca" acha "Paçoca"): descobre os ids aqui, não no banco.
+    let ids: string[] | null = null;
+    if (term) {
+      const wanted = fold(term);
+      const digits = term.replace(/\D/g, '') || term;
+      const all = await this.prisma.client.findMany({
+        where: { shopId },
+        select: { id: true, name: true, phone: true, pets: { select: { name: true } } },
+      });
+      ids = all
+        .filter(
+          (c) =>
+            fold(c.name).includes(wanted) ||
+            c.phone.includes(digits) ||
+            c.pets.some((p) => fold(p.name).includes(wanted)),
+        )
+        .map((c) => c.id);
+    }
     const rows = await this.prisma.client.findMany({
-      where: {
-        shopId,
-        ...(term
-          ? {
-              OR: [
-                { name: { contains: term, mode: 'insensitive' } },
-                { phone: { contains: term.replace(/\D/g, '') || term } },
-                { pets: { some: { name: { contains: term, mode: 'insensitive' } } } },
-              ],
-            }
-          : {}),
-      },
+      where: { shopId, ...(ids ? { id: { in: ids } } : {}) },
       select: SELECT,
       orderBy: { name: 'asc' },
       take: 200,

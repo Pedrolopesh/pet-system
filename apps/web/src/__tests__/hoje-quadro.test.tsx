@@ -401,7 +401,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     const nomes = within(abas)
       .getAllByRole("tab")
       .map((t) => t.textContent);
-    expect(nomes).toEqual(["Na porta · 1", "A caminho · 1", "Na casa · 1", "Pronto para sair · 1", "Já foi · 1"]);
+    expect(nomes).toEqual(["A caminho · 1", "Na porta · 1", "Na casa · 1", "Pronto para sair · 1", "Já foi · 1"]);
     expect(within(abas).getByRole("tab", { name: "Na porta · 1" }).getAttribute("aria-selected")).toBe("true");
     expect(document.querySelector(".quadro-lado")!.classList.contains("is-active")).toBe(true);
     fireEvent.click(within(abas).getByRole("tab", { name: "Na casa · 1" }));

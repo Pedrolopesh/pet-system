@@ -543,3 +543,29 @@ textarea.input {
     transition: none;
   }
 }
+
+/* PET-139: erro dentro da gaveta ou da janela aberta, colado acima do rodapé e à vista. */
+dialog > .dialog-error {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 88px;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 8px 12px 14px;
+  border-radius: 12px;
+  background: #fdecea;
+  color: #8a1c13;
+  border: 1px solid #e5a29c;
+  font-weight: 600;
+  line-height: 1.35;
+}
+dialog > .dialog-error span {
+  flex: 1;
+}
+dialog > .dialog-error .icon-btn {
+  color: inherit;
+}
