@@ -47,15 +47,21 @@ export type Loja = Endereco & {
 const noopSubscribe = () => () => {};
 const pathname = () => window.location.pathname;
 
+function comoLoja(e: Endereco, doParam: string): Loja {
+  if (e.prefixo) return { ...e, doCaminho: true, slug: e.invalido ? "" : e.padrao ? DEMO_SLUG : e.prefixo };
+  return { ...e, doCaminho: false, slug: doParam };
+}
+
+/** Só o caminho (sem `?loja=`): as telas de entrada usam esta, que não exige Suspense no build estático. */
+export function useLojaDoCaminho(): Loja {
+  return comoLoja(enderecoDoCaminho(useSyncExternalStore(noopSubscribe, pathname, () => "")), "");
+}
+
 /** Loja da página atual: pelo caminho (`/ctd/portal/`) ou pelo link antigo (`?loja=ctd`). */
 export function useLoja(): Loja {
   const caminho = useSyncExternalStore(noopSubscribe, pathname, () => "");
   const doParam = (useSearchParams()?.get("loja") ?? "").toLowerCase();
-  const e = enderecoDoCaminho(caminho);
-  if (e.prefixo) {
-    return { ...e, doCaminho: true, slug: e.invalido ? "" : e.padrao ? DEMO_SLUG : e.prefixo };
-  }
-  return { ...e, doCaminho: false, slug: doParam };
+  return comoLoja(enderecoDoCaminho(caminho), doParam);
 }
 
 /**

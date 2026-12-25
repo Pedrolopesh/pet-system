@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { useBrandTheme } from "@/lib/brand";
-import { useLoja } from "@/lib/loja";
+import { useLojaDoCaminho } from "@/lib/loja";
 import { publicApi } from "@/lib/tutor";
 
 /**
@@ -26,7 +26,7 @@ export const useEntrada = () => useContext(EntradaContext);
  * entra no lugar. O endereço só escolhe a marca: quem entra continua dependendo da sessão.
  */
 export function AuthShell({ children }: { children: ReactNode }) {
-  const loja = useLoja();
+  const loja = useLojaDoCaminho();
   const pedida = loja.doCaminho && !loja.padrao && !loja.invalido ? loja.slug : "";
   const [achada, setAchada] = useState<{ slug: string; shop: PublicShop | null } | null>(null);
 

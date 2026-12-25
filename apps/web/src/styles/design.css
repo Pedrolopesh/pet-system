@@ -1464,6 +1464,15 @@
   white-space: nowrap;
 }
 
+/* ---------- PET-123: nome da creche no topo do portal pode ocupar duas linhas, sem corte ---------- */
+.portal.creche .portal-brand strong {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
 /* ---------- PET-123: entrada pelo endereço da creche ---------- */
 .auth.creche .auth-loja {
   display: flex;

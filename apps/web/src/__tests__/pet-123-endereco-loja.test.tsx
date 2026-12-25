@@ -177,3 +177,35 @@ describe("PET-123: agendar e portal", () => {
     expect(await screen.findByText("Agendamento indisponível")).toBeTruthy();
   });
 });
+
+describe("PET-123: iniciais e nome da creche no portal", () => {
+  it("ignora a pontuação solta do nome", async () => {
+    const { initials } = await import("@/lib/format");
+    expect(initials("ABC - Centro de Treinamento")).toBe("AC");
+    expect(initials("Patas e Cia")).toBe("PE");
+    expect(initials("Creche")).toBe("C");
+  });
+
+  it("o nome comprido aparece inteiro no topo do portal e as iniciais saem certas", async () => {
+    shopFor.mockResolvedValueOnce({
+      name: "ABC - Centro de Treinamento",
+      slug: "abc",
+      businessTypes: ["creche"],
+      logoUrl: "/falha.png",
+      isDemo: false,
+      cancelNoticeHours: 2,
+      bookingWindowDays: 7,
+      services: [],
+    } as unknown as PublicShop);
+    at("/abc/agendar/");
+    const { container } = render(<AgendarPage />);
+    const nome = await waitFor(() => {
+      const el = container.querySelector(".portal-name strong");
+      if (!el) throw new Error("sem nome");
+      return el;
+    });
+    expect(nome.textContent).toBe("ABC - Centro de Treinamento");
+    fireEvent.error(container.querySelector("img.portal-logo")!);
+    expect(container.querySelector(".portal-mark")?.textContent).toBe("AC");
+  });
+});

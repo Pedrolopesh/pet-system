@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
   brl,
   clientInputSchema,
+  isReservedSlug,
   parseMoney,
   productInputSchema,
+  RESERVED_SLUGS,
   saleInputSchema,
   signupSchema,
   slugify,
   slugSchema,
-  isReservedSlug,
-  RESERVED_SLUGS,
   stockAdjustSchema,
   toMoneyInput,
 } from './index.js';

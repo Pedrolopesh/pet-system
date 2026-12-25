@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
+import { initials } from "@/lib/format";
 import { lojaLink, useLoja } from "@/lib/loja";
 import { CTD_THEME, hasCreche } from "@/lib/theme";
 
@@ -18,7 +19,7 @@ function CrecheLogo({ name, src }: { name: string; src: string }) {
   if (failed)
     return (
       <span className="portal-mark" aria-hidden="true">
-        {name.split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase()}
+        {initials(name)}
       </span>
     );
   return <img className="portal-logo" src={src} alt="" onError={() => setFailed(true)} />;

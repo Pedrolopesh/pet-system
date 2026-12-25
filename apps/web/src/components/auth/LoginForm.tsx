@@ -68,7 +68,7 @@ export function LoginForm() {
         mode === "login"
           ? await authApi.login({ email: form.email, password: form.password })
           : await authApi.signup(form);
-      if (deOutraLoja(res.shop.slug)) return recusar();
+      if (deOutraLoja(res.shop?.slug)) return recusar();
       start(res);
       next();
     } catch (err) {
@@ -89,7 +89,7 @@ export function LoginForm() {
         return;
       }
       const res = await authApi.verifyCode(form.email, code.trim());
-      if (deOutraLoja(res.shop.slug)) return recusar();
+      if (deOutraLoja(res.shop?.slug)) return recusar();
       start(res);
       next();
     } catch (err) {
