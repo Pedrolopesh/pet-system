@@ -104,7 +104,7 @@ describe("menu no topo (Design A)", () => {
       expect(css, f).not.toMatch(/#f1e8f4|#f3eefe/i);
     }
     const comp = readFileSync(join(process.cwd(), "src/styles/components.css"), "utf8");
-    expect(comp).toMatch(/\.segmented \{[^}]*background: var\(--brand-soft\)/);
+    expect(comp).toMatch(/\.segmented \{[^}]*background: var\(--surface\)/);
     expect(comp).toMatch(/\.segmented button\[aria-selected="true"\] \{[^}]*background: var\(--barra\);\s*color: var\(--on-barra\)/);
   });
 
