@@ -339,6 +339,20 @@ export function Planta({
                 onMoveHere={() => mover && void moveTo(mover, v.room.key, v.room.name)}
               />
             ))}
+          {planta.soltos.length > 0 && (
+            <section className="planta-comodo k-soltos" aria-label="Sem cômodo">
+              <header>
+                <span className="planta-nome static">Sem cômodo</span>
+                <span className="planta-conta">{planta.soltos.length} {planta.soltos.length === 1 ? "pet" : "pets"}</span>
+              </header>
+              <p className="planta-vazio">Sem turma ou sem cômodo para a turma. Toque no pet e escolha o destino.</p>
+              <ul className="planta-lista">
+                {planta.soltos.map((p) => (
+                  <PetSpot key={p.appointmentId} pet={p} selected={picked === p.appointmentId} onPick={pick} readOnly={readOnly} roomName="sem cômodo" />
+                ))}
+              </ul>
+            </section>
+          )}
           <Recepcao prontos={planta.prontos} porta={planta.porta} withRoom={reception} />
         </div>
 
