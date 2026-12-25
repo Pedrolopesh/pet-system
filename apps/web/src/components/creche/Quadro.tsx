@@ -1,8 +1,9 @@
 "use client";
 
-import type { Hoje, HojePet } from "@petsystem/contracts";
+import { TURMAS as TURMAS_ID, TURMA_LABEL, type Hoje, type HojePet } from "@petsystem/contracts";
 import { useState } from "react";
-import { GuideRail, GuideTag, ServiceIcon, type ServiceKind } from "@/components/design";
+import { GuideRail, GuideTag, ServiceIcon, TurmaPlate, type ServiceKind, type Turma } from "@/components/design";
+import { TurmaFix } from "./TurmaFix";
 import { Icon } from "@/components/Icon";
 import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
@@ -36,19 +37,6 @@ function baseLine(p: HojePet, col: Column): string {
   return `saiu às ${p.departedAt ?? ""}`.trim();
 }
 
-function Placa({ service, label, count }: { service: ServiceKind; label: string; count: number }) {
-  return (
-    <div className="quadro-placa">
-      <span className="quadro-placa-icone" style={{ background: `var(--svc-${service})` }}>
-        <ServiceIcon service={service} size={20} color="#fff" accent={`var(--svc-${service})`} />
-      </span>
-      <span>
-        {label} · {count}
-      </span>
-    </div>
-  );
-}
-
 function Coluna({
   id,
   title,
@@ -66,10 +54,18 @@ function Coluna({
   onStep: (p: HojePet, col: Column) => void;
   empty: string;
 }) {
-  const groups: { service: ServiceKind; label: string; items: HojePet[] }[] = [
-    { service: "creche", label: "Creche", items: pets.filter((p) => p.line === "creche") },
-    { service: "hotel", label: "Hotel", items: pets.filter((p) => p.line === "hospedagem") },
-    { service: "banho", label: "Só banho", items: pets.filter((p) => p.line === "banho") },
+  // Creche por turma (PET-120), com "Sem turma" para quem ainda não tem porte; depois hotel e só banho.
+  const creche = pets.filter((p) => p.line === "creche");
+  const groups: { key: string; service: ServiceKind; label: Turma | "Hotel" | "Só banho" | "Sem turma"; items: HojePet[] }[] = [
+    ...TURMAS_ID.map((t) => ({
+      key: t,
+      service: "creche" as ServiceKind,
+      label: TURMA_LABEL[t] as Turma,
+      items: creche.filter((p) => p.turma === t),
+    })),
+    { key: "sem", service: "creche", label: "Sem turma", items: creche.filter((p) => !p.turma) },
+    { key: "hotel", service: "hotel", label: "Hotel", items: pets.filter((p) => p.line === "hospedagem") },
+    { key: "banho", service: "banho", label: "Só banho", items: pets.filter((p) => p.line === "banho") },
   ];
   return (
     <section className="quadro-col" aria-labelledby={`q-${id}`}>
@@ -84,8 +80,8 @@ function Coluna({
         groups
           .filter((g) => g.items.length)
           .map((g) => (
-            <div key={g.service} className="quadro-grupo">
-              <Placa service={g.service} label={g.label} count={g.items.length} />
+            <div key={g.key} className="quadro-grupo">
+              <TurmaPlate turma={g.label} service={g.service} count={g.items.length} />
               <ul>
                 {g.items.map((p) => (
                   <li key={p.appointmentId}>
@@ -184,6 +180,16 @@ function Ficha({
           <small>{pet.belongings || (col === "caminho" ? "anote na entrada" : "nenhum anotado")}</small>
         </li>
       </ul>
+      {pet.line !== "banho" && (
+        <TurmaFix
+          key={`${pet.petId}-${pet.turma}-${pet.weightKg}`}
+          petId={pet.petId}
+          petName={pet.petName}
+          turma={pet.turma}
+          weightKg={pet.weightKg}
+          onChanged={onChanged}
+        />
+      )}
       {pet.allergies && (
         <p className="quadro-aviso" role="note">
           <Icon name="alert" size={16} /> Alergia: {pet.allergies}

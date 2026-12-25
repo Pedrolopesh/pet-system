@@ -56,9 +56,12 @@ const pet: HojePet = {
   belongings: "",
   termSignedOn: null,
   vaccineOverride: null,
+  turma: "pequenos",
+  weightKg: 6,
 };
 
 const data: Hoje = {
+  turmas: { day: "2026-12-24", daycare: { used: 1, limit: 9 }, turmas: [], semTurma: [], hotel: { used: 0, limit: 5, pets: [] } },
   today: "2026-12-24",
   now: "2026-12-24T15:40:00.000Z",
   inside: 0,
@@ -124,7 +127,7 @@ describe("Hoje · correções da revisão", () => {
     const { container } = render(<HojeCreche />);
     await screen.findAllByText("Luna");
     expect(screen.getByText("Lola")).toBeTruthy();
-    const placas = [...container.querySelectorAll(".quadro-placa")].map((e) => e.textContent);
+    const placas = [...container.querySelectorAll(".turma-plate")].map((e) => e.textContent);
     expect(placas.filter((t) => t?.startsWith("Só banho"))).toHaveLength(2);
   });
 

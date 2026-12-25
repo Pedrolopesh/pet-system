@@ -57,6 +57,8 @@ export function normalizeHoje(raw: Partial<Hoje> | null | undefined): Hoje {
     (Array.isArray(list) ? (list as Hoje["arrivals"]) : []).map((p) => ({
       ...p,
       vaccine: p.vaccine ?? NO_VACCINE,
+      turma: p.turma ?? null,
+      weightKg: p.weightKg ?? null,
     }));
   const arrivals = pets(r.arrivals);
   const present = pets(r.present);
@@ -82,6 +84,13 @@ export function normalizeHoje(raw: Partial<Hoje> | null | undefined): Hoje {
     nextDays: Array.isArray(r.nextDays) ? r.nextDays : [],
     // Sem o bloco vindo do servidor, vale a mesma fonte das etiquetas: os pets do quadro.
     vaccinesToRenew: r.vaccinesToRenew ?? fromBoard([...arrivals, ...present, ...ready]),
+    turmas: r.turmas ?? {
+      day: r.today ?? "",
+      daycare: r.slots ?? NO_SLOTS,
+      turmas: [],
+      semTurma: [],
+      hotel: { used: 0, limit: null, pets: [] },
+    },
   };
 }
 

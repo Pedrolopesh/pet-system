@@ -8,6 +8,7 @@ import {
   SUGGESTED_BOOKING_RULES,
   overbookCeiling,
 } from "@petsystem/contracts";
+import { TURMAS, TURMA_LABEL, type TurmaId } from "@petsystem/contracts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { accountApi } from "@/lib/api";
@@ -30,7 +31,20 @@ type Form = Record<RuleField, string> & {
   days: number[];
   overbook: boolean;
   block: boolean;
+  /** Turmas (PET-120): faixas e lotação de cada turma (vazio = sem número, não bloqueia). */
+  puppy: string;
+  small: string;
+  medium: string;
+  lots: Record<TurmaId, string>;
 };
+
+const LOT_FIELD: Record<TurmaId, "turmaSlotsFilhotes" | "turmaSlotsPequenos" | "turmaSlotsMedios" | "turmaSlotsGrandes"> = {
+  filhotes: "turmaSlotsFilhotes",
+  pequenos: "turmaSlotsPequenos",
+  medios: "turmaSlotsMedios",
+  grandes: "turmaSlotsGrandes",
+};
+const lotText = (n: number | null) => (n === null ? "" : String(n));
 
 /** O que a loja ainda não preencheu aparece com a sugestão; só vale depois de salvar. */
 const toForm = (r: ShopRules): Form => {
@@ -45,8 +59,32 @@ const toForm = (r: ShopRules): Form => {
     days: r.vanWeekdays ?? SUGGESTED_BOOKING_RULES.vanWeekdays,
     overbook: r.overbookOnVagas,
     block: r.blockExpiredVaccine,
+    puppy: String(r.puppyMaxMonths),
+    small: String(r.smallMaxKg),
+    medium: String(r.mediumMaxKg),
+    lots: {
+      filhotes: lotText(r.turmaSlotsFilhotes),
+      pequenos: lotText(r.turmaSlotsPequenos),
+      medios: lotText(r.turmaSlotsMedios),
+      grandes: lotText(r.turmaSlotsGrandes),
+    },
   };
 };
+
+/** Turmas: faixas inteiras e lotação (vazio = sem número). `null` em `bands` quando algum campo está inválido. */
+function turmaState(form: Form) {
+  const puppy = parseIn(form.puppy, { min: 1, max: 36 });
+  const small = parseIn(form.small, { min: 1, max: 100 });
+  const medium = parseIn(form.medium, { min: 2, max: 150 });
+  const lots = {} as Record<TurmaId, number | null | "bad">;
+  for (const t of TURMAS) {
+    const raw = form.lots[t].trim();
+    lots[t] = raw === "" ? null : (parseIn(raw, { min: 0, max: 500 }) ?? "bad");
+  }
+  const orderBad = small !== null && medium !== null && small >= medium;
+  const valid = puppy !== null && small !== null && medium !== null && !orderBad && TURMAS.every((t) => lots[t] !== "bad");
+  return { puppy, small, medium, lots, orderBad, valid };
+}
 
 /** Valor inteiro dentro da faixa, ou null. */
 function parseIn(raw: string, { min, max }: { min: number; max: number }): number | null {
@@ -65,6 +103,16 @@ function bookingChanges(saved: ShopRules, form: Form): ShopRulesInput {
   if (saved.vanWeekdays == null || form.days.join() !== saved.vanWeekdays.join()) body.vanWeekdays = form.days;
   if (form.overbook !== saved.overbookOnVagas) body.overbookOnVagas = form.overbook;
   if (form.block !== saved.blockExpiredVaccine) body.blockExpiredVaccine = form.block;
+  const t = turmaState(form);
+  if (t.valid) {
+    if (t.puppy !== saved.puppyMaxMonths) body.puppyMaxMonths = t.puppy!;
+    if (t.small !== saved.smallMaxKg) body.smallMaxKg = t.small!;
+    if (t.medium !== saved.mediumMaxKg) body.mediumMaxKg = t.medium!;
+    for (const id of TURMAS) {
+      const v = t.lots[id] as number | null;
+      if (v !== saved[LOT_FIELD[id]]) body[LOT_FIELD[id]] = v;
+    }
+  }
   return body;
 }
 
@@ -108,7 +156,8 @@ export function RulesSettingsCard({
   const values = {} as Record<RuleField, number | null>;
   for (const f of RULE_FIELDS) values[f] = parse(f, form[f]);
   const badHours = creche && form.hours.trim() !== "" && parseIn(form.hours, RESPONSE_HOURS_RANGE) === null;
-  const valid = RULE_FIELDS.every((f) => values[f] !== null) && !badHours;
+  const turmas = turmaState(form);
+  const valid = RULE_FIELDS.every((f) => values[f] !== null) && !badHours && (!creche || turmas.valid);
   const changes: ShopRulesInput = saved && creche && valid ? bookingChanges(saved, form) : {};
   if (saved) {
     for (const f of RULE_FIELDS) {
@@ -238,6 +287,46 @@ export function RulesSettingsCard({
                     <span>{BOOKING_TEXTS.blockLabel}</span>
                   </label>
                   <small className="muted">{BOOKING_TEXTS.blockHint}</small>
+                </div>
+                <div className="rules-q" data-testid="rules-turmas">
+                  <h4>Como a creche separa as turmas?</h4>
+                  <label className="field">
+                    <span>Filhote até (meses)</span>
+                    <input className="input" inputMode="numeric" disabled={locked} value={form.puppy} aria-invalid={turmas.puppy === null}
+                      onChange={(e) => setForm({ ...form, puppy: e.target.value })} />
+                  </label>
+                  <label className="field">
+                    <span>Pequeno até (kg)</span>
+                    <input className="input" inputMode="numeric" disabled={locked} value={form.small} aria-invalid={turmas.small === null || turmas.orderBad}
+                      onChange={(e) => setForm({ ...form, small: e.target.value })} />
+                  </label>
+                  <label className="field">
+                    <span>Médio até (kg)</span>
+                    <input className="input" inputMode="numeric" disabled={locked} value={form.medium} aria-invalid={turmas.medium === null || turmas.orderBad}
+                      onChange={(e) => setForm({ ...form, medium: e.target.value })} />
+                  </label>
+                  <small className={!turmas.valid ? "error" : "muted"}>
+                    {turmas.orderBad
+                      ? "O limite do médio precisa ser maior que o do pequeno."
+                      : !turmas.valid
+                        ? "Use números inteiros: meses de 1 a 36 e quilos de 1 a 150."
+                        : "Acima do limite do médio, o pet vai para os Grandes. Pet sem peso e sem idade fica sem turma."}
+                  </small>
+                </div>
+                <div className="rules-q" data-testid="rules-lotacao">
+                  <h4>Quantos pets cabem em cada turma?</h4>
+                  {TURMAS.map((t) => (
+                    <label key={t} className="field">
+                      <span>Lotação {TURMA_LABEL[t]}</span>
+                      <input className="input" inputMode="numeric" disabled={locked} value={form.lots[t]} aria-invalid={turmas.lots[t] === "bad"}
+                        onChange={(e) => setForm({ ...form, lots: { ...form.lots, [t]: e.target.value } })} />
+                    </label>
+                  ))}
+                  <small className={TURMAS.some((t) => turmas.lots[t] === "bad") ? "error" : "muted"}>
+                    {TURMAS.some((t) => turmas.lots[t] === "bad")
+                      ? "Use um número inteiro de 0 a 500 ou deixe vazio."
+                      : "Vazio = sem número definido: a turma só conta os pets e não bloqueia nada."}
+                  </small>
                 </div>
                 <div className="rules-q">
                   <h4>{BOOKING_TEXTS.hoursQuestion}</h4>

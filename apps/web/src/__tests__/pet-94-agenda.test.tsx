@@ -27,7 +27,7 @@ const appt = (id: string, start: string): Appointment => ({
   notes: "",
   client: { id: "c1", name: "Ana Souza", phone: "" },
   pet: { id: "p1", name: "Thor", species: "cao", breed: "" },
-  service: { id: "s1", name: "Banho e tosa", serviceLine: line, occupiesSlot: true },
+  service: { id: "s1", name: "Banho e tosa", serviceLine: line, occupiesSlot: false },
   employee: null,
   saleId: null,
   source: "balcao",
@@ -46,6 +46,15 @@ vi.mock("@/lib/api", () => ({
   employeesApi: { list: vi.fn(async () => []) },
   productsApi: { list: vi.fn(async () => []) },
   clientsApi: { list: vi.fn(async () => []) },
+  crecheApi: {
+    turmas: vi.fn(async () => ({
+      day: "",
+      daycare: { used: 0, limit: 25 },
+      turmas: [],
+      semTurma: [],
+      hotel: { used: 0, limit: 6, pets: [] },
+    })),
+  },
 }));
 
 import { AgendaBoard } from "@/components/app/AgendaBoard";

@@ -117,7 +117,7 @@ export function GuideTag({
 }
 
 /** Placa de turma: imagem do serviço, cachorro do porte e nome escrito. */
-export function TurmaPlate({ turma, count, service }: { turma: Turma | "Hotel" | "Só banho"; count?: number; service?: ServiceKind }) {
+export function TurmaPlate({ turma, count, service }: { turma: Turma | "Hotel" | "Só banho" | "Sem turma"; count?: number; service?: ServiceKind }) {
   const svc: ServiceKind = service ?? (turma === "Hotel" ? "hotel" : turma === "Só banho" ? "banho" : "creche");
   const dog = (TURMAS as string[]).includes(turma) ? (turma as Turma) : null;
   return (

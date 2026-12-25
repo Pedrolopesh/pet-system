@@ -103,7 +103,7 @@ import type {
   InstagramSettings,
   InstagramStatus,
 } from "@petsystem/contracts";
-import type { NoticeInput } from "@petsystem/contracts";
+import type { NoticeInput, PetSizeInput, TurmaId, TurmasDay } from "@petsystem/contracts";
 import { API_URL, ApiError, json, request, tokens } from "./http";
 
 const qs = (params: Record<string, string | number | boolean | undefined>) => {
@@ -276,6 +276,9 @@ export const crecheApi = {
     request<ExitResult>("/creche/desfazer", json("POST", { appointmentId, step })),
   setTerm: (petId: string, signedOn: string | null) =>
     request<{ petId: string }>(`/creche/termo/${petId}`, json("POST", { signedOn })),
+  turmas: (day: string) => request<TurmasDay>(`/creche/turmas?day=${day}`),
+  setSize: (petId: string, body: PetSizeInput) =>
+    request<{ petId: string; turma: TurmaId | null }>(`/creche/pets/${petId}/porte`, json("PATCH", body)),
   pedidos: () => request<Queue>("/creche/pedidos"),
   confirmarPedido: (id: string, overbook = false) =>
     request<RequestView>(`/creche/pedidos/${id}/confirmar`, json("POST", { overbook })),

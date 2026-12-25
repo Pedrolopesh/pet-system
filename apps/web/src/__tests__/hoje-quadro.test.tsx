@@ -48,10 +48,13 @@ const pet = (over: Partial<HojePet>): HojePet => ({
   belongings: "",
   termSignedOn: null,
   vaccineOverride: null,
+  turma: "pequenos",
+  weightKg: 6,
   ...over,
 });
 
 const data: Hoje = {
+  turmas: { day: "2026-12-24", daycare: { used: 3, limit: 9 }, turmas: [], semTurma: [], hotel: { used: 1, limit: 5, pets: [] } },
   today: "2026-12-24",
   now: "2026-12-24T15:40:00.000Z",
   inside: 3,
