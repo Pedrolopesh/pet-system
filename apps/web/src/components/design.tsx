@@ -181,7 +181,7 @@ export function portraitFor(key: string, species?: string): { head: Head; coat: 
   const h = hashOf(key);
   const heads: Head[] = ["caida", "empe", "peludo", "bulldog"];
   const [coat, coat2] = COATS[h % COATS.length]!;
-  return { head: species === "gato" ? "gato" : heads[(h >> 3) % heads.length]!, coat, coat2 };
+  return { head: species === "gato" ? "gato" : heads[(h >>> 3) % heads.length]!, coat, coat2 };
 }
 
 export function PetPortrait({ name, id, species, size = 48 }: { name: string; id?: string; species?: string; size?: number }) {

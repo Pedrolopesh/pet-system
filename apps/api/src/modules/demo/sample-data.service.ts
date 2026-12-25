@@ -20,6 +20,13 @@ import { int, pickWeighted, seeded } from './rng.js';
 
 const DAYS = 60;
 const ALL: BusinessType[] = ['petshop', 'creche', 'clinica'];
+/** Peso (e porte, no filhote) em ciclo: filhotes, pequenos, médios e grandes pelas faixas de partida. */
+const TURMA_SAMPLE: { weightKg: number; size?: 'filhote' }[] = [
+  { weightKg: 4, size: 'filhote' },
+  { weightKg: 7 },
+  { weightKg: 15 },
+  { weightKg: 28 },
+];
 
 /**
  * Instante de um horário local da loja. Os dados de exemplo usam o fuso de Brasília (UTC−3, sem
@@ -210,6 +217,50 @@ export class SampleDataService {
             price: service.price,
           });
         }
+      }
+    }
+
+    // ---------- Hoje da creche: a demonstração sempre mostra a van do dia e alguém "Na porta agora" ----------
+    if (types.includes('creche')) {
+      const today = localDay(now, tz);
+      const diariaHoje = servicesOf('creche').find((p) => p.name === 'Diária de Creche');
+      const busy = new Set(
+        appointments
+          .filter((a) => localDay(new Date(a.startsAt), tz) === today)
+          .map((a) => a.petId),
+      );
+      const free = clients
+        .flatMap((c) => c.petIds.map((petId) => ({ client: c, petId })))
+        .filter((x) => !busy.has(x.petId));
+      if (diariaHoje && free.length >= 2) {
+        const hours = (diariaHoje.durationMinutes ?? 540) * 60_000;
+        const van = free[0]!;
+        const vanStart = at(today, 8, 0);
+        appointments.push({
+          shopId,
+          clientId: van.client.id,
+          petId: van.petId,
+          serviceId: diariaHoje.id,
+          employeeId: null,
+          startsAt: vanStart,
+          endsAt: new Date(vanStart.getTime() + hours),
+          status: vanStart <= now ? 'em_atendimento' : 'confirmado',
+          price: diariaHoje.price,
+          withTransport: true,
+        });
+        // Chegando agora: reserva de hoje, sem entrada, com a hora combinada em cima da hora.
+        const door = free[1]!;
+        appointments.push({
+          shopId,
+          clientId: door.client.id,
+          petId: door.petId,
+          serviceId: diariaHoje.id,
+          employeeId: null,
+          startsAt: now,
+          endsAt: new Date(now.getTime() + hours),
+          status: 'confirmado',
+          price: diariaHoje.price,
+        });
       }
     }
 
@@ -443,16 +494,18 @@ export class SampleDataService {
         })),
       }),
       this.prisma.pet.createMany({
-        data: clients.flatMap((c) =>
-          c.pets.map(([name, species, breed], i) => ({
+        data: clients
+          .flatMap((c) => c.pets.map((pet, i) => ({ c, pet, i })))
+          .map(({ c, pet: [name, species, breed], i }, n) => ({
             id: c.petIds[i]!,
             clientId: c.id,
             name,
             species,
             breed,
+            // As quatro turmas da creche têm pets; só o primeiro fica sem peso nem porte (Sem turma).
+            ...(n === 0 ? {} : TURMA_SAMPLE[(n - 1) % TURMA_SAMPLE.length]),
             ...petHealth.get(c.petIds[i]!),
           })),
-        ),
       }),
       this.prisma.sale.createMany({ data: sales }),
       this.prisma.saleItem.createMany({ data: items }),

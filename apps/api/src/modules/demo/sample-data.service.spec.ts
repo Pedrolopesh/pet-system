@@ -1,4 +1,4 @@
-import type { BusinessType } from '@petsystem/contracts';
+import { type BusinessType, type PetSize, turmaOf } from '@petsystem/contracts';
 import { describe, expect, it } from 'vitest';
 
 import type { Env } from '../../config/env.js';
@@ -50,6 +50,7 @@ async function fill(types: BusinessType[], seed = 7) {
   await service.fill('shop-1', new Date('2026-12-18T12:00:00-03:00'), types, seed);
   return {
     appointments: created.get('appointment') ?? [],
+    pets: created.get('pet') ?? [],
     employees: created.get('employee') ?? [],
     products: created.get('product') ?? [],
   };
@@ -102,6 +103,34 @@ describe('agenda de demonstração da creche (PET-65)', () => {
     expect(daCreche.length).toBeGreaterThan(0);
     expect(daCreche.every((a) => a.employeeId === null)).toBe(true);
     expect(employees.some((e) => e.name === 'Caio Martins')).toBe(true); // banho e tosa continuam
+  });
+
+  it('PET-127: hoje tem um pet com transporte e outro chegando agora, cada um num pet livre do dia', async () => {
+    const { appointments } = await fill(['petshop', 'creche', 'clinica']);
+    const now = new Date('2026-12-18T12:00:00-03:00').getTime();
+    const van = appointments.filter((a) => a.withTransport === true);
+    expect(van).toHaveLength(1);
+    expect((van[0]!.startsAt as Date).toISOString().startsWith('2026-12-18')).toBe(true);
+    const porta = appointments.find((a) => (a.startsAt as Date).getTime() === now && a.arrivedAt === undefined);
+    expect(porta).toBeTruthy();
+    expect(['agendado', 'confirmado']).toContain(porta!.status);
+    expect(porta!.withTransport).toBeUndefined();
+    expect(porta!.petId).not.toBe(van[0]!.petId);
+    // O pet da van e o da porta não têm outro atendimento no mesmo dia.
+    for (const a of [van[0]!, porta!])
+      expect(appointments.filter((x) => x.petId === a.petId && Math.abs((x.startsAt as Date).getTime() - now) < 12 * 3_600_000)).toHaveLength(1);
+  });
+
+  it('PET-127: as quatro turmas têm pets e só um fica sem turma', async () => {
+    const { pets } = await fill(['petshop', 'creche', 'clinica']);
+    const turmas = pets.map((p) =>
+      turmaOf(
+        { birthDate: null, weightKg: (p.weightKg as number | undefined) ?? null, size: (p.size as PetSize | undefined) ?? null },
+        '2026-12-18',
+      ),
+    );
+    for (const t of ['filhotes', 'pequenos', 'medios', 'grandes']) expect(turmas).toContain(t);
+    expect(turmas.filter((t) => t === null)).toHaveLength(1);
   });
 
   it('loja só de clínica: a agenda continua com o veterinário, igual hoje', async () => {
