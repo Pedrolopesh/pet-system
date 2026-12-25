@@ -21,6 +21,7 @@ describe('regras da creche', () => {
       responseHours: null,
       vanWeekdays: null,
       overbookOnVagas: true,
+      blockExpiredVaccine: false,
     });
   });
 
