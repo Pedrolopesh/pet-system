@@ -307,6 +307,9 @@ describe('atendimento "fale com a creche" (PET-14)', () => {
   });
 
   it('na demo o fluxo funciona, o painel vê e a restauração das 4h limpa', async () => {
+    // A demo guarda o que uma execução anterior deixou (a última mensagem do teste fica gravada): parte do zero.
+    const { DemoService: Demo } = await import('../src/modules/demo/demo.service.js');
+    await ctx.app.get(Demo).reset();
     const demo = (await ctx.http().post('/v1/auth/demo').expect(200)).body as AuthResponse;
     // A demo entra com uma conversa já respondida pelo agente e outra na fila do gestor.
     const seeded = await panelList(demo);
