@@ -60,10 +60,11 @@ export class CrechePlantaService {
   ): Promise<MoveRoomResult> {
     const a = await this.prisma.appointment.findFirst({
       where: { id: appointmentId, shopId },
-      select: { id: true, arrivedAt: true, departedAt: true },
+      select: { id: true, arrivedAt: true, departedAt: true, status: true },
     });
     if (!a) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Atendimento não encontrado');
-    if (!a.arrivedAt || a.departedAt)
+    // Mesmo critério do quadro: na casa é quem tem entrada ou está em atendimento/pronto, sem saída.
+    if ((!a.arrivedAt && a.status !== 'em_atendimento' && a.status !== 'pronto') || a.departedAt)
       throw new AppError(422, ERROR_CODES.VALIDATION_ERROR, 'Só dá para mover quem está na casa');
     if (roomKey !== null) {
       const { rooms } = await this.config(shopId);
@@ -72,7 +73,12 @@ export class CrechePlantaService {
       if (!STAY_KINDS.includes(room.kind))
         throw new AppError(422, ERROR_CODES.VALIDATION_ERROR, 'Este cômodo não é para o pet ficar');
     }
-    await this.prisma.appointment.update({ where: { id: a.id }, data: { roomKey } });
+    // Condicionado a quem ainda não saiu: não move quem saiu no meio do toque.
+    const { count } = await this.prisma.appointment.updateMany({
+      where: { id: a.id, shopId, departedAt: null },
+      data: { roomKey },
+    });
+    if (count !== 1) throw new AppError(409, ERROR_CODES.INVALID_STATUS, 'Este pet acabou de sair');
     return { appointmentId: a.id, roomKey };
   }
 }

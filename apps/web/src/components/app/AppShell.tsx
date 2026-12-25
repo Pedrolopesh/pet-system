@@ -224,17 +224,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Icon name="clock" size={22} />
           Agenda
         </Link>
-        {menu.creche ? (
-          <Link href={hrefOf.reservas} className={activeKey === "reservas" ? "active" : ""} aria-current={activeKey === "reservas" ? "page" : undefined}>
-            <Icon name="reservas" size={22} />
-            Reservas
-          </Link>
-        ) : (
-          <Link href="/app/vendas/" className={activeKey === "vendas" ? "active" : ""} aria-current={activeKey === "vendas" ? "page" : undefined}>
-            <Icon name="vendas" size={22} />
-            Vendas
-          </Link>
-        )}
+        <Link href="/app/vendas/" className={activeKey === "vendas" ? "active" : ""} aria-current={activeKey === "vendas" ? "page" : undefined}>
+          <Icon name="vendas" size={22} />
+          Vendas
+        </Link>
         <button type="button" aria-expanded={maisOpen} onClick={() => setMaisOpen((o) => !o)}>
           <Icon name="menu" size={22} />
           Mais

@@ -410,7 +410,7 @@ export function Quadro({
         data-testid="quadro"
         style={{
           ["--colunas" as string]: `${cols
-            .map((c) => (c.pets.length ? "minmax(232px, 1fr)" : "minmax(120px, 0.5fr)"))
+            .map((c) => (c.pets.length ? "minmax(232px, 1fr)" : "minmax(200px, 0.6fr)"))
             .join(" ")} minmax(280px, 1.3fr)`,
         }}
       >

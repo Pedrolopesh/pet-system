@@ -108,7 +108,7 @@ export function PlantaConfigDrawer({
         {custom ? "Estes são os cômodos da sua creche." : "Você está usando o modelo pronto. Troque o que precisar."} Os lugares são o
         que cabe de cada vez; o hotel sem número usa as vagas de hospedagem.
       </p>
-      <ul className="planta-config">
+      <ul className="planta-config-lista">
         {draft.map((r, i) => (
           <li key={r.key}>
             <label className="field">

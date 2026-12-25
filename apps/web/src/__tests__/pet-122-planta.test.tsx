@@ -132,7 +132,7 @@ describe("PET-122 · posicionamento na planta", () => {
     const p = buildPlanta(base, []);
     const v = (k: string) => p.rooms.find((r) => r.room.key === k)!;
     expect(countText(v("patio"))).toBe("2 de 12 lugares");
-    expect(v("patio").free).toBe(10);
+    expect(v("patio").free).toBe(9);
     expect(countText(v("hotel"))).toBe("1 de 6");
     const semNumero = buildPlanta({ ...base, planta: { custom: true, rooms: [{ ...DEFAULT_ROOMS[0]!, capacity: null }] } }, []);
     expect(countText(semNumero.rooms[0]!)).toBe("3 pets");
@@ -181,7 +181,7 @@ describe("PET-122 · tela Hoje, visão Planta (desenho 04)", () => {
     expect(screen.getByText("Prontos para sair")).toBeTruthy();
     expect(screen.getByText("Na porta, esperando")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Cômodo aberto" })).toBeTruthy();
-    expect(screen.getByText("Cabem mais 10")).toBeTruthy();
+    expect(screen.getByText("Cabem mais 9")).toBeTruthy();
     expect(screen.getByText("Médios e Grandes")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Mover pets do pátio/ })).toBeTruthy();
     expect(screen.getByText("Escrever no diário da turma")).toBeTruthy();

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { PlantaConfigDrawer } from "./PlantaConfig";
 import { splitArrivals } from "./Quadro";
-import { DogBySize, PetPortrait, ServiceIcon, TURMA_SCALE, type ServiceKind, type Turma } from "@/components/design";
+import { DogBySize, GuideRail, PetPortrait, ServiceIcon, TURMA_SCALE, type ServiceKind, type Turma } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
@@ -70,15 +70,36 @@ function PetSpot({
   );
 }
 
-function Vago({ turma, named }: { turma: Turma; named?: boolean }) {
+/** Lugar sem ninguém; com `guardado`, o lugar é de quem ainda vem ou está na recepção (nome e situação escritos). */
+function Vago({ turma, guardado }: { turma: Turma; guardado?: { name: string; text: string } }) {
   return (
-    <li className="planta-vago" aria-hidden="true" data-named={named ? "1" : undefined}>
-      <DogBySize turma={turma} height={Math.round(58 * TURMA_SCALE[turma])} silhouette />
+    <li className="planta-vago" data-named={guardado ? "1" : undefined}>
+      <span aria-hidden="true">
+        <DogBySize turma={turma} height={Math.round(58 * TURMA_SCALE[turma])} silhouette />
+      </span>
+      {guardado && (
+        <span className="planta-guardado">
+          <strong>{guardado.name}</strong>
+          <small>{guardado.text}</small>
+        </span>
+      )}
     </li>
   );
 }
 
-function Banheira({ nome }: { nome?: string }) {
+function Banheira({
+  pet,
+  selected = false,
+  onPick,
+  readOnly = true,
+}: {
+  pet?: HojePet;
+  selected?: boolean;
+  onPick?: (p: HojePet) => void;
+  readOnly?: boolean;
+}) {
+  const nome = pet?.petName;
+  const alert = pet?.vaccine.state === "vencida";
   return (
     <li className={`planta-banheira${nome ? " cheia" : ""}`}>
       <svg width="66" height="44" viewBox="0 0 66 44" aria-hidden="true">
@@ -92,7 +113,25 @@ function Banheira({ nome }: { nome?: string }) {
         <path d="M12 38 L10 43 M54 38 L56 43" stroke="var(--svc-banho)" strokeWidth="4" fill="none" />
         <path d="M1 13 H65 V18 H62 C62 33 57 39 48 39 H18 C9 39 4 33 4 18 H1 Z" fill="var(--svc-banho)" />
       </svg>
-      <span>{nome ?? "Livre"}</span>
+      {pet && onPick && !readOnly ? (
+        <button
+          type="button"
+          className="planta-pet-btn"
+          aria-pressed={selected}
+          aria-label={`${pet.petName}, Banho${alert ? ", vacina vencida" : ""}. Toque e depois no cômodo de destino`}
+          onClick={() => onPick(pet)}
+        >
+          <span className={`planta-etiqueta${alert ? " alerta" : ""}`}>
+            {alert && <Icon name="alert" size={14} />}
+            {pet.petName}
+          </span>
+        </button>
+      ) : (
+        <span className={alert ? "planta-etiqueta alerta" : undefined}>
+          {alert && <Icon name="alert" size={14} />}
+          {nome ?? "Livre"}
+        </span>
+      )}
     </li>
   );
 }
@@ -140,7 +179,8 @@ function Comodo({
   const stay = STAY_KINDS.includes(room.kind);
   const dogTurma: Turma = ((room.turmas[0] && TURMA_LABEL[room.turmas[0]]) as Turma | undefined) ?? "Médios";
   const spots = Math.min(MAX_SPOTS, view.capacity ?? 0);
-  const empties = Math.max(0, spots - view.pets.length);
+  const guardados = view.reserved.slice(0, Math.max(0, spots - view.pets.length));
+  const empties = Math.max(0, spots - view.pets.length - guardados.length);
   const here = !!mover && view.pets.some((p) => p.appointmentId === mover.appointmentId);
   return (
     <section className={`planta-comodo k-${room.kind}${open ? " aberto" : ""}`} aria-label={room.name}>
@@ -164,7 +204,7 @@ function Comodo({
       {room.kind === "banho" ? (
         <ul className="planta-lista k-banho-lista">
           {view.pets.map((p) => (
-            <Banheira key={p.appointmentId} nome={p.petName} />
+            <Banheira key={p.appointmentId} pet={p} selected={selectedId === p.appointmentId} onPick={onPick} readOnly={readOnly} />
           ))}
           {Array.from({ length: Math.max(0, Math.min(6, view.capacity ?? 0) - view.pets.length) }, (_, i) => (
             <Banheira key={`v${i}`} />
@@ -191,6 +231,9 @@ function Comodo({
         <ul className="planta-lista">
           {view.pets.map((p) => (
             <PetSpot key={p.appointmentId} pet={p} selected={selectedId === p.appointmentId} onPick={onPick} readOnly={readOnly} roomName={room.name} />
+          ))}
+          {guardados.map((g) => (
+            <Vago key={g.pet.appointmentId} turma={dogTurma} guardado={{ name: g.pet.petName, text: g.text }} />
           ))}
           {Array.from({ length: empties }, (_, i) => (
             <Vago key={`v${i}`} turma={dogTurma} />
@@ -307,6 +350,9 @@ export function Planta({
           <li>
             <DogBySize turma="Médios" height={20} silhouette /> lugar livre
           </li>
+          <li>
+            <DogBySize turma="Médios" height={20} silhouette /> com nome: lugar guardado
+          </li>
         </ul>
         <div className="planta-acoes">
           {can("manageShop") && (
@@ -322,6 +368,7 @@ export function Planta({
           {mover.petName} escolhido. Toque no cômodo de destino. <button type="button" className="quadro-link" onClick={() => setPicked(null)}>Cancelar</button>
         </p>
       )}
+      <GuideRail />
       <div className="planta-corpo">
         <div className="planta-casa">
           {planta.rooms

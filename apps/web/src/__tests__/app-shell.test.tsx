@@ -106,14 +106,14 @@ describe("menu no topo (Design A)", () => {
     expect(comp).toMatch(/\.segmented button\[aria-selected="true"\] \{[^}]*background: var\(--barra\);\s*color: var\(--on-barra\)/);
   });
 
-  it("no celular a barra embaixo tem Hoje, Agenda, Reservas e Mais (Vendas só fora da creche)", () => {
+  it("no celular a barra embaixo tem Hoje, Agenda, Vendas e Mais (Reservas fica dentro de Mais)", () => {
     types = ["creche"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const bottom = within(container.querySelector(".bottom-nav")!);
     expect(bottom.getByRole("link", { name: "Hoje" })).toBeTruthy();
     expect(bottom.getByRole("link", { name: "Agenda" })).toBeTruthy();
-    expect(bottom.getByRole("link", { name: "Reservas" })).toBeTruthy();
-    expect(bottom.queryByRole("link", { name: "Vendas" })).toBeNull();
+    expect(bottom.getByRole("link", { name: "Vendas" })).toBeTruthy();
+    expect(bottom.queryByRole("link", { name: "Reservas" })).toBeNull();
     expect(bottom.getByRole("button", { name: "Mais" })).toBeTruthy();
   });
 

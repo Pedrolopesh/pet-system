@@ -116,6 +116,15 @@ describe('Planta do dia (PET-122)', () => {
     await http(other).patch(`visitas/${id}/comodo`, { roomKey: 'patio' }).expect(404);
   });
 
+  it('quem está em atendimento sem entrada gravada (demonstração) também pode ser movido, mas não quem saiu', async () => {
+    const id = await inHouse('Toto', 'medio');
+    await ctx.prisma.appointment.update({ where: { id }, data: { arrivedAt: null, status: 'em_atendimento' } });
+    await http(owner).patch(`visitas/${id}/comodo`, { roomKey: 'filhotes' }).expect(200);
+    expect((await hoje()).present.find((p) => p.appointmentId === id)!.roomKey).toBe('filhotes');
+    await ctx.prisma.appointment.update({ where: { id }, data: { departedAt: new Date() } });
+    await http(owner).patch(`visitas/${id}/comodo`, { roomKey: 'patio' }).expect(422);
+  });
+
   it('desfazer a entrada limpa o cômodo escolhido', async () => {
     const id = await inHouse('Lola', 'medio');
     await http(owner).patch(`visitas/${id}/comodo`, { roomKey: 'banho' }).expect(200);

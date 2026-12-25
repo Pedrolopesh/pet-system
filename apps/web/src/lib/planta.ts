@@ -10,7 +10,9 @@ export type RoomView = {
   pets: HojePet[];
   /** Lugares do cômodo (null = sem número). */
   capacity: number | null;
-  /** Lugares livres (null = sem número); nunca negativo. */
+  /** Lugares guardados para quem vem ou está na recepção (a caminho, na porta, pronto), com a situação escrita. */
+  reserved: { pet: HojePet; text: string }[];
+  /** Lugares livres de verdade, já sem os guardados (null = sem número); nunca negativo. */
   free: number | null;
   /** Quantos pets passam do número de lugares. */
   over: number;
@@ -46,15 +48,24 @@ export function buildPlanta(data: Hoje, porta: HojePet[]): Planta {
     if (r) views.get(r.key)!.push(p);
     else soltos.push(p);
   }
+  const guarded = new Map<string, { pet: HojePet; text: string }[]>(rooms.map((r) => [r.key, []]));
+  const guard = (p: HojePet, text: string) => {
+    const r = roomOf(p, rooms);
+    if (r) guarded.get(r.key)!.push({ pet: p, text });
+  };
+  for (const p of data.arrivals) guard(p, porta.includes(p) ? "na porta" : `chega ${p.time.replace(":", "h")}`);
+  for (const p of data.ready) guard(p, "na recepção");
   return {
     rooms: rooms.map((room) => {
       const pets = views.get(room.key)!;
+      const reserved = guarded.get(room.key)!;
       const capacity = room.capacity ?? (room.kind === "hotel" ? data.boardingSlots.limit : null);
       return {
         room,
         pets,
         capacity,
-        free: capacity === null ? null : Math.max(0, capacity - pets.length),
+        reserved,
+        free: capacity === null ? null : Math.max(0, capacity - pets.length - reserved.length),
         over: capacity === null ? 0 : Math.max(0, pets.length - capacity),
       };
     }),

@@ -272,11 +272,55 @@
 .planta-zona.porta {
   background: var(--sun-soft);
 }
+/* Texto sobre o cinza da zona: tinta, para passar de 4,5:1 (o --muted dá cerca de 4,1:1 ali). */
+.planta-zona .planta-vazio {
+  padding: 0;
+  color: var(--ink);
+}
+.planta-guardado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 108px;
+  text-align: center;
+}
+.planta-guardado strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.planta-guardado small {
+  font-size: 13px;
+  color: var(--muted);
+}
+/* Topo do Hoje entre o celular e o notebook: duas linhas, para a data nunca ficar espremida. */
+@media (min-width: 721px) and (max-width: 1200px) {
+  .quadro-topo {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "busca busca visao diario"
+      "dia titulo titulo titulo";
+  }
+  .quadro-topo .cr-search {
+    grid-area: busca;
+  }
+  .quadro-visao {
+    grid-area: visao;
+  }
+  .quadro-diario {
+    grid-area: diario;
+  }
+  .quadro-dia {
+    grid-area: dia;
+  }
+  .quadro-titulo {
+    grid-area: titulo;
+  }
+}
 .planta-zona h3 {
   margin: 0 0 6px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--ink);
 }
 .planta-zona.porta h3 {
   color: var(--sun);
@@ -381,14 +425,14 @@
   font-size: 14px;
   color: var(--muted);
 }
-.planta-config {
+.planta-config-lista {
   display: grid;
   gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.planta-config > li {
+.planta-config-lista > li {
   display: grid;
   gap: 10px;
   padding: 12px;
