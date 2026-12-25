@@ -1,21 +1,23 @@
 "use client";
 
-import type { Appointment, AppointmentStatus, ConfirmationAccess, Employee } from "@petsystem/contracts";
-import { FINAL_STATUSES, LABELS, NEXT_STATUS } from "@petsystem/contracts";
+import type { Appointment, AppointmentStatus, ConfirmationAccess, Employee, Payment } from "@petsystem/contracts";
+import { FINAL_STATUSES, LABELS, NEXT_STATUS, PAYMENTS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { OverCapacityPrompt, useOverCapacity } from "@/components/app/OverCapacity";
 import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
 import { Icon, type IconName } from "@/components/Icon";
+import { EntryDrawer } from "@/components/creche/Hoje";
 import { Modal } from "@/components/Modal";
 import { Overlay } from "@/components/Overlay";
 import { hasCreche } from "@/lib/theme";
-import { accountApi, agendaApi } from "@/lib/api";
+import { accountApi, agendaApi, salesApi } from "@/lib/api";
 import { hhmm, localIso, minuteOfDay, minutesOf, toDay } from "@/lib/dates";
 import { brl, phone } from "@/lib/format";
 import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
+import { useToast } from "@/lib/toast";
 
 const STEP_ICON: Partial<Record<AppointmentStatus, IconName>> = {
   confirmado: "check",
@@ -38,6 +40,7 @@ export function AppointmentDetail({
   onChanged: (a: Appointment) => void;
 }) {
   const { me } = useSession();
+  const toast = useToast();
   const clinic = me?.shop.businessTypes.includes("clinica") ?? false;
   // PET-56 (PET-23): na creche o detalhe abre como painel sobre a tela, com película; sem creche fica o modal de sempre.
   const creche = hasCreche(me?.shop.businessTypes);
@@ -58,8 +61,65 @@ export function AppointmentDetail({
     moving && a?.service.occupiesSlot && a.service.serviceLine === "creche" && draft.day !== toDay(new Date(a.startsAt));
   const offer = usePlanOffer(newDay ? a.pet.id : null, draft.day, a?.id);
 
+  // PET-129: começar a diária é dar entrada; a mesma gaveta da tela Hoje abre aqui, já preenchida.
+  const [entering, setEntering] = useState(false);
+  // A gaveta só vale para a reserva de hoje que ainda não entrou (agendado ou confirmado). Reserva de outro
+  // dia e atendimento já em andamento seguem pelo status, como sempre.
+  const needsEntry = (s: AppointmentStatus) =>
+    !!a &&
+    creche &&
+    a.service.occupiesSlot &&
+    !a.arrivedAt &&
+    s === "em_atendimento" &&
+    ["agendado", "confirmado"].includes(a.status) &&
+    toDay(new Date(a.startsAt)) === toDay(new Date());
+
+  // PET-129: cobrar pelo mesmo painel, com o valor do atendimento e a forma de pagamento.
+  const [charging, setCharging] = useState(false);
+  const [payment, setPayment] = useState<Payment>("pix");
+  async function charge() {
+    if (!a) return;
+    const seller = employees.find((e) => e.id === a.employee?.id) ?? employees.find((e) => e.active && (e.role === "atendente" || e.role === "gerente")) ?? employees.find((e) => e.active);
+    if (!seller) return setError("Cadastre um profissional ativo em Equipe para registrar a cobrança.");
+    setBusy(true);
+    setError("");
+    try {
+      await salesApi.create({
+        items: [{ productId: a.service.id, qty: 1 }],
+        clientId: a.client.id,
+        petId: a.pet.id,
+        employeeId: seller.id,
+        payment,
+        appointmentIds: [a.id],
+      });
+      setCharging(false);
+      onChanged(await agendaApi.get(a.id));
+      toast("Cobrança registrada.", "ok");
+    } catch (e) {
+      setError(friendly(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function entryDone(msg: string) {
+    setEntering(false);
+    if (!a) return;
+    try {
+      onChanged(await agendaApi.get(a.id));
+      toast(msg, "ok");
+    } catch (e) {
+      setError(friendly(e));
+    }
+  }
+
   async function setStatus(status: AppointmentStatus) {
     if (!a) return;
+    if (needsEntry(status)) {
+      setError("");
+      setEntering(true);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -105,6 +165,7 @@ export function AppointmentDetail({
   const forward = a ? NEXT_STATUS[a.status].filter((s) => s !== "cancelado" && s !== "faltou") : [];
   const close = () => {
     setMoving(false);
+    setCharging(false);
     setError("");
     onClose();
   };
@@ -158,13 +219,30 @@ export function AppointmentDetail({
               <OverCapacityPrompt message={over.message} busy={busy} onConfirm={() => void saveMove(true)} />
             </div>
           )}
+          {charging && a && (
+            <div className="form-grid move" aria-label="Cobrar">
+              <p className="full">Valor: <strong className="num">{brl(a.price)}</strong></p>
+              <label className="field full"><span>Forma de pagamento</span>
+                <select className="select" value={payment} onChange={(e) => setPayment(e.target.value as Payment)}>
+                  {PAYMENTS.map((p) => <option key={p} value={p}>{LABELS.payment[p]}</option>)}
+                </select>
+              </label>
+              <div className="full form-actions">
+                <button className="btn quiet" onClick={() => setCharging(false)}>Voltar</button>
+                <button className="btn" disabled={busy} onClick={() => void charge()}>Confirmar cobrança</button>
+              </div>
+            </div>
+          )}
           {error && <p className="error" role="alert">{error}</p>}
 
           <div className="detail-actions">
             {clinic && a.employee && a.status !== "cancelado" && (
               <Link className="btn ghost" href={`/app/clinica/pet/?id=${a.pet.id}&atendimento=${a.id}`}><Icon name="stethoscope" size={16} /> Prontuário</Link>
             )}
-            {!a.saleId && a.status !== "cancelado" && a.status !== "faltou" && (
+            {creche && !a.saleId && a.status !== "cancelado" && a.status !== "faltou" && !charging && (
+              <button className="btn ghost" disabled={busy} onClick={() => { setError(""); setCharging(true); }}><Icon name="cart" size={16} /> Cobrar</button>
+            )}
+            {!creche && !a.saleId && a.status !== "cancelado" && a.status !== "faltou" && (
               <Link className="btn ghost" href={`/app/vender/?atendimento=${a.id}`}><Icon name="cart" size={16} /> Cobrar no caixa</Link>
             )}
             {a.saleId && <span className="badge ok"><Icon name="check" size={14} /> Cobrado</span>}
@@ -181,9 +259,17 @@ export function AppointmentDetail({
 
   if (creche)
     return (
-      <Overlay open={a !== null} title={title} onClose={close}>
-        {body}
-      </Overlay>
+      <>
+        <Overlay open={a !== null} title={title} onClose={close}>
+          {body}
+        </Overlay>
+        <EntryDrawer
+          petId={entering && a ? a.pet.id : null}
+          appointmentId={entering && a ? a.id : null}
+          onClose={() => setEntering(false)}
+          onDone={(m) => void entryDone(m)}
+        />
+      </>
     );
   return (
     <Modal open={a !== null} title={title} onClose={close}>

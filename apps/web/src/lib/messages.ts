@@ -39,7 +39,9 @@ export function friendly(error: unknown): string {
       const issues = (error.details?.issues ?? []) as { path: string; message: string }[];
       return issues.length
         ? `Confira os campos: ${issues.map((i) => i.path || i.message).join(", ")}.`
-        : "Confira os campos.";
+        : error.message && error.message !== "Dados inválidos"
+          ? error.message.endsWith(".") ? error.message : `${error.message}.`
+          : "Algum dado não foi aceito. Revise o formulário e tente de novo.";
     }
     return BY_CODE[error.code] ?? error.message;
   }

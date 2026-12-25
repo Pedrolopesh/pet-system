@@ -13,6 +13,11 @@ describe("friendly", () => {
     const err = new ApiError(400, "VALIDATION_ERROR", "Dados inválidos", { issues: [{ path: "email", message: "x" }] });
     expect(friendly(err)).toBe("Confira os campos: email.");
   });
+  it("sem lista de campos, mostra o que a API disse (PET-129)", () => {
+    const err = new ApiError(409, "VALIDATION_ERROR", "Vacina vencida: registre a entrada pela gaveta de entrada");
+    expect(friendly(err)).toBe("Vacina vencida: registre a entrada pela gaveta de entrada.");
+    expect(friendly(new ApiError(400, "VALIDATION_ERROR", "Dados inválidos"))).not.toContain("Confira os campos");
+  });
   it("erro desconhecido vira texto genérico", () => {
     expect(friendly(new Error("boom"))).toBe("Algo deu errado. Tente de novo.");
   });

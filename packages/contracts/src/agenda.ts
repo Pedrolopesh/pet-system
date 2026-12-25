@@ -128,6 +128,8 @@ export type Appointment = {
   service: { id: string; name: string; serviceLine: ServiceLine; occupiesSlot: boolean };
   employee: { id: string; name: string } | null;
   saleId: string | null;
+  /** Quando a entrada foi registrada (diária de creche/hotel); vazio enquanto o pet não entrou. */
+  arrivedAt?: string | null;
   /** Feito pelo tutor no agendamento online. */
   source: 'balcao' | 'online';
   /** Ocupa lugar de transporte; o preço (centavos) vem do serviço de transporte na reserva. */

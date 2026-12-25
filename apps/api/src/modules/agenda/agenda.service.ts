@@ -34,6 +34,7 @@ export const APPOINTMENT_SELECT = {
   price: true,
   notes: true,
   saleId: true,
+  arrivedAt: true,
   source: true,
   withTransport: true,
   transportPrice: true,
@@ -52,6 +53,7 @@ export const toAppointment = (a: Row): Appointment => ({
   startsAt: a.startsAt.toISOString(),
   endsAt: a.endsAt.toISOString(),
   overCapacityAt: a.overCapacityAt?.toISOString() ?? null,
+  arrivedAt: a.arrivedAt?.toISOString() ?? null,
 });
 
 const invalid = (message: string): AppError =>
@@ -277,6 +279,8 @@ export class AgendaService {
     if (
       current.service.occupiesSlot &&
       !current.arrivedAt &&
+      // Quem já está em atendimento (ou pronto) entrou antes: a gaveta de entrada não conclui mais.
+      ['agendado', 'confirmado'].includes(current.status) &&
       ['em_atendimento', 'pronto', 'concluido'].includes(status)
     ) {
       const vaccines = await this.prisma.vaccination.findMany({
@@ -287,7 +291,7 @@ export class AgendaService {
         throw new AppError(
           409,
           ERROR_CODES.VALIDATION_ERROR,
-          'Vacina vencida: registre a entrada na tela Hoje, onde o motivo é pedido',
+          'Vacina vencida: a entrada, com a conduta e o motivo, é registrada no dia da reserva pela gaveta de entrada. Remarque para hoje ou registre a entrada no dia',
         );
     }
     // Diária de creche/hotel: o quadro "Hoje" lê a hora de cada passo, então a Agenda a grava

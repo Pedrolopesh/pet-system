@@ -62,7 +62,7 @@ function baseLine(p: HojePet, col: Column): string {
     return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
   }
   if (col === "pronto") return `pronto ${p.readyAt ?? ""}`.trim();
-  return `saiu às ${p.departedAt ?? ""}`.trim();
+  return p.departedAt ? `saiu às ${p.departedAt}` : "saída registrada";
 }
 
 function Coluna({
@@ -192,6 +192,7 @@ function Ficha({
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [termDay, setTermDay] = useState("");
+  const [termOpen, setTermOpen] = useState(false);
   const run = async (fn: () => Promise<unknown>, msg: string) => {
     if (busy) return;
     setBusy(true);
@@ -221,6 +222,11 @@ function Ficha({
         Tutor: {pet.tutorName}
         {pet.tutorPhone ? `, ${pet.tutorPhone}` : ""}
       </p>
+      {!readOnly && (col === "caminho" || col === "porta") && (
+        <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId, pet.appointmentId)}>
+          Dar entrada
+        </button>
+      )}
       <ul className="quadro-ficha-lista">
         <li>
           <Icon name={vacOk ? "check" : "alert"} size={16} />
@@ -232,7 +238,35 @@ function Ficha({
         <li>
           <Icon name={pet.termSignedOn ? "check" : "alert"} size={16} />
           <span>{pet.termSignedOn ? "Termo assinado" : "Termo sem assinatura"}</span>
-          <small>{pet.termSignedOn ? `em ${fmtDate(pet.termSignedOn)}` : ""}</small>
+          {pet.termSignedOn ? (
+            <small>{`em ${fmtDate(pet.termSignedOn)}`}</small>
+          ) : (
+            !readOnly &&
+            !termOpen && (
+              <button type="button" className="quadro-link" onClick={() => setTermOpen(true)}>
+                Registrar data
+              </button>
+            )
+          )}
+          {!pet.termSignedOn && !readOnly && termOpen && (
+            <span className="quadro-termo-linha">
+              <input
+                className="input"
+                type="date"
+                aria-label="Termo assinado em"
+                value={termDay}
+                onChange={(e) => setTermDay(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn ghost quadro-btn"
+                disabled={busy || !termDay}
+                onClick={() => run(() => crecheApi.setTerm(pet.petId, termDay), "Termo registrado.")}
+              >
+                Registrar termo
+              </button>
+            </span>
+          )}
         </li>
         <li>
           <Icon name={pet.belongings ? "check" : "clock"} size={16} />
@@ -259,26 +293,6 @@ function Ficha({
       )}
       {pet.notes && <p className="quadro-obs">Observações: {pet.notes}</p>}
       {pet.vaccineOverride && <p className="quadro-obs">Entrou com vacina vencida: {pet.vaccineOverride}</p>}
-      {!pet.termSignedOn && !readOnly && (
-        <div className="quadro-termo">
-          <label className="field">
-            <span>Termo assinado em</span>
-            <input className="input" type="date" value={termDay} onChange={(e) => setTermDay(e.target.value)} />
-          </label>
-          {termDay ? (
-            <button
-              type="button"
-              className="btn ghost quadro-btn"
-              disabled={busy}
-              onClick={() => run(() => crecheApi.setTerm(pet.petId, termDay), "Termo registrado.")}
-            >
-              Registrar termo
-            </button>
-          ) : (
-            <small className="quadro-termo-dica">Escolha a data para registrar</small>
-          )}
-        </div>
-      )}
       <p className="quadro-horas">
         {[
           pet.arrivedAt && `Entrada ${pet.arrivedAt}`,
@@ -288,11 +302,6 @@ function Ficha({
           .filter(Boolean)
           .join(" · ")}
       </p>
-      {!readOnly && (col === "caminho" || col === "porta") && (
-        <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId, pet.appointmentId)}>
-          Dar entrada
-        </button>
-      )}
       {!readOnly && col === "casa" && (
         <>
           <button

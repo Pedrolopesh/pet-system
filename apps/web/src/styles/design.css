@@ -873,6 +873,21 @@
   font-size: 14px;
   color: var(--ink);
 }
+/* O campo da data abre na mesma linha do aviso do termo, ocupando a largura toda da ficha. */
+.quadro-ficha-lista .quadro-termo-linha {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.quadro-ficha-lista .quadro-termo-linha .input {
+  min-width: 0;
+  width: 100%;
+}
+.quadro-ficha-lista .quadro-link {
+  min-height: 40px;
+}
 .quadro-ficha-lista small {
   color: var(--muted);
   font-size: 13px;

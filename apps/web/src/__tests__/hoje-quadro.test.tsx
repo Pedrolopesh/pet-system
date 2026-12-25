@@ -201,11 +201,24 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     const ficha = screen.getByRole("complementary", { name: "Ficha de Kiko" });
     expect(within(ficha).getByRole("button", { name: "Dar entrada" })).toBeTruthy();
     expect(within(ficha).queryByRole("button", { name: "Registrar termo" })).toBeNull();
-    expect(within(ficha).getByText("Escolha a data para registrar")).toBeTruthy();
+    // Um aviso só: "Termo sem assinatura" com o link; o campo da data só abre ao clicar.
+    expect(within(ficha).getByText("Termo sem assinatura")).toBeTruthy();
+    expect(within(ficha).queryByLabelText("Termo assinado em")).toBeNull();
+    fireEvent.click(within(ficha).getByRole("button", { name: "Registrar data" }));
     fireEvent.change(within(ficha).getByLabelText("Termo assinado em"), { target: { value: "2026-12-02" } });
     api.setTerm.mockResolvedValue({ petId: "p1" });
     fireEvent.click(within(ficha).getByRole("button", { name: "Registrar termo" }));
     await waitFor(() => expect(api.setTerm).toHaveBeenCalledWith("p1", "2026-12-02"));
+  });
+
+  it("Dar entrada vem antes da lista de termo e pertences na ficha; saída sem hora não fica pela metade", async () => {
+    render(<HojeCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: /^Kiko/ }));
+    const ficha = screen.getByRole("complementary", { name: "Ficha de Kiko" });
+    const botao = within(ficha).getByRole("button", { name: "Dar entrada" });
+    const lista = ficha.querySelector(".quadro-ficha-lista")!;
+    expect(botao.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(/saiu às$/)).toBeNull();
   });
 
   it("quem está chegando ganha a coluna Na porta agora com a ficha e a ação principal", async () => {
