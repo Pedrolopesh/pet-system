@@ -1240,3 +1240,110 @@
     grid-area: diario;
   }
 }
+
+/* ---------- PET-121: Produtos como no quadro "03 · Produtos no celular" ---------- */
+.products .prod-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.products .prod-chips .chips {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.products .prod-filtro {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.products .prod-grupo {
+  margin: 16px 0 4px;
+  font-size: 16px;
+  color: var(--ink);
+}
+.products .prod-grupo.warn {
+  color: #8a4f00;
+}
+.products .prod-ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.products .prod-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.products .prod-row.off {
+  opacity: 0.7;
+}
+.products .prod-info {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.products .prod-nome {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.products strong.prod-nome {
+  min-height: 0;
+  display: block;
+}
+.products .prod-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.products .prod-sub.warn {
+  color: #8a4f00;
+  font-weight: 600;
+}
+.products .price-tag {
+  flex: none;
+  white-space: nowrap;
+  font-size: 16px;
+  min-height: 36px;
+}
+.products .prod-novo {
+  position: sticky;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 0 0;
+}
+.products .prod-novo .btn {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+}
+@media (min-width: 961px) {
+  .products .prod-novo {
+    position: static;
+  }
+  .products .prod-novo .btn {
+    width: auto;
+  }
+  .products .prod-list {
+    max-width: 760px;
+  }
+}

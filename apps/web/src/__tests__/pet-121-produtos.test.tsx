@@ -1,0 +1,88 @@
+import { readFileSync } from "node:fs";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+vi.mock("@/lib/session", () => ({
+  useSession: () => ({
+    me: { user: { name: "Marina", role: "dono" }, shop: { name: "Patas & Cia", isDemo: false, businessTypes: ["creche"] } },
+    can: () => true,
+  }),
+}));
+const api = vi.hoisted(() => ({ list: vi.fn() }));
+vi.mock("@/lib/api", () => ({ productsApi: api }));
+
+import { ProductsBoard } from "@/components/app/ProductsBoard";
+
+const base = {
+  cost: 0, durationMinutes: null, onlineBooking: false, performerRole: null, billingType: null, serviceLine: null,
+  packageDays: null, validityDays: null, daysPerWeek: null, occupiesSlot: false, active: true,
+};
+const prod = (id: string, name: string, category: string, price: number, stock: number | null, minStock = 0) =>
+  ({ ...base, id, name, category, price, stock, minStock }) as never;
+
+beforeEach(() => {
+  api.list.mockResolvedValue([
+    prod("1", "Escova rasqueadeira", "acessorios", 3990, 3, 5),
+    prod("2", "Tapete higiênico 30 un.", "higiene", 6490, 0, 10),
+    prod("3", "Antipulgas 10 a 25 kg", "farmacia", 8990, 22, 5),
+    prod("4", "Bifinho de carne 65 g", "petiscos", 1290, 120, 20),
+  ]);
+});
+afterEach(() => {
+  cleanup();
+  api.list.mockReset();
+});
+
+describe("PET-121 · Produtos no celular (desenho 03)", () => {
+  it("título com a contagem, Vender, busca, filtros e o botão Novo produto", async () => {
+    render(<ProductsBoard />);
+    expect(await screen.findByRole("heading", { name: "Produtos" })).toBeTruthy();
+    expect(screen.getByText("4 itens, 2 acabando")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Vender/ }).getAttribute("href")).toMatch(/^\/app\/vender\/?$/);
+    expect(screen.getByRole("searchbox", { name: "Buscar produto" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Tudo" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mais filtros" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Novo produto" })).toBeTruthy();
+  });
+
+  it("separa Acabando (com o mínimo do cadastro) de Em estoque, e o preço vem em etiqueta", async () => {
+    render(<ProductsBoard />);
+    await screen.findByText("Escova rasqueadeira");
+    const acabando = screen.getByRole("heading", { name: "Acabando" }).nextElementSibling as HTMLElement;
+    expect(within(acabando).getByText("3 un., mínimo 5")).toBeTruthy();
+    expect(within(acabando).getByText("Acabou, mínimo 10")).toBeTruthy();
+    const estoque = screen.getByRole("heading", { name: "Em estoque" }).nextElementSibling as HTMLElement;
+    expect(within(estoque).getByText("Antipulgas 10 a 25 kg")).toBeTruthy();
+    expect(estoque.querySelectorAll(".price-tag").length).toBe(2);
+    expect(estoque.textContent).toMatch(/R\$\s89,90/);
+  });
+
+  it("sem item acabando, o grupo Acabando não aparece", async () => {
+    api.list.mockResolvedValue([prod("3", "Antipulgas", "farmacia", 8990, 22, 5)]);
+    render(<ProductsBoard />);
+    await screen.findByText("Antipulgas");
+    expect(screen.queryByRole("heading", { name: "Acabando" })).toBeNull();
+    expect(screen.getByText("1 item, 0 acabando")).toBeTruthy();
+  });
+
+  it("o filtro abre Estoque baixo e Mostrar desativados; Estoque baixo deixa só os que acabam", async () => {
+    render(<ProductsBoard />);
+    await screen.findByText("Escova rasqueadeira");
+    expect(screen.queryByRole("button", { name: /Estoque baixo/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mais filtros" }));
+    fireEvent.click(screen.getByRole("button", { name: /Estoque baixo/ }));
+    expect(screen.queryByText("Antipulgas 10 a 25 kg")).toBeNull();
+    expect(screen.getByText("Escova rasqueadeira")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mostrar desativados" })).toBeTruthy();
+  });
+
+  it("alvos de 44 px, preço numa linha só e botão fixo acima da barra de baixo no CSS", () => {
+    const css = readFileSync("src/styles/design.css", "utf8");
+    expect(css).toMatch(/\.products \.prod-nome \{[^}]*min-height: 44px/);
+    expect(css).toMatch(/\.products \.prod-filtro \{[^}]*min-height: 44px/);
+    expect(css).toMatch(/\.products \.price-tag \{[^}]*white-space: nowrap/);
+    expect(css).toMatch(/\.products \.prod-novo \{\s*position: sticky/);
+  });
+});

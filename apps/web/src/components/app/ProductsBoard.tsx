@@ -2,8 +2,11 @@
 
 import type { BillingType, Category, Product, ServiceLine, StockAdjust } from "@petsystem/contracts";
 import { BILLING_TYPES, CATEGORIES, LABELS, parseMoney, PERFORMER_ROLES, SERVICE_LINES, toMoneyInput } from "@petsystem/contracts";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
+import { PageHeader } from "@/components/app/PageHeader";
+import { GuideRail, PriceTag } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { EmptyState, Skeletons } from "@/components/ui";
@@ -30,6 +33,7 @@ export function ProductsBoard() {
   const [showInactive, setShowInactive] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -139,68 +143,108 @@ export function ProductsBoard() {
 
   const set = (k: Exclude<keyof typeof EMPTY, "online">, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
+  // Quem está no mínimo (ou zerado) sobe para "Acabando". O mínimo vem do cadastro: nada de sugestão inventada.
+  const acabando = visible.filter((p) => p.active && p.stock !== null && isLow(p));
+  const emEstoque = visible.filter((p) => p.stock !== null && !acabando.includes(p));
+  const servicos = visible.filter((p) => p.stock === null);
+  const ativos = (list ?? []).filter((p) => p.active);
+  const baixos = ativos.filter((p) => p.stock !== null && isLow(p)).length;
+  const resumo = `${ativos.length} ${ativos.length === 1 ? "item" : "itens"}, ${baixos} acabando`;
+
+  const row = (p: Product) => {
+    const baixo = p.active && p.stock !== null && isLow(p);
+    const detalhe =
+      p.stock === null
+        ? `${p.serviceLine ? `${LABELS.category[p.category]} · ${LABELS.serviceLine[p.serviceLine]}` : LABELS.category[p.category]}, ${p.durationMinutes ?? 60} min`
+        : baixo
+          ? `${p.stock === 0 ? "Acabou" : `${p.stock} un.`}, mínimo ${p.minStock}`
+          : `${LABELS.category[p.category]}, ${p.stock} un.`;
+    return (
+      <li key={p.id} className={`prod-row${p.active ? "" : " off"}`}>
+        <div className="prod-info">
+          {manage ? (
+            <button type="button" className="prod-nome" aria-label={`Editar ${p.name}`} onClick={() => openForm(p)}>{p.name}</button>
+          ) : (
+            <strong className="prod-nome">{p.name}</strong>
+          )}
+          <span className={`prod-sub${baixo ? " warn" : ""}`}>
+            {baixo && <Icon name="alert" size={14} />}
+            {detalhe}
+            {!p.active && " · desativado"}
+            {p.billingType ? ` · ${billingSummary(p)}` : ""}
+          </span>
+        </div>
+        <PriceTag value={brl(p.price)} />
+        {manage && p.stock !== null && (
+          <button className="icon-btn" aria-label={`Ajustar estoque de ${p.name}`} title="Ajustar estoque" onClick={() => (setAdjusting(p), setAdj({ qty: "1", reason: "entrada" }), setAdjError(""))}><Icon name="restock" size={18} /></button>
+        )}
+      </li>
+    );
+  };
+
   return (
     <div className="stack-page products">
+      <PageHeader title="Produtos" subtitle={resumo}>
+        <Link className="btn ghost" href="/app/vender/">
+          <Icon name="cart" size={18} /> Vender
+        </Link>
+      </PageHeader>
       <div className="toolbar">
         <div className="search">
           <Icon name="search" size={18} />
-          <input className="input" type="search" placeholder="Buscar produto ou serviço" aria-label="Buscar produto" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="input" type="search" placeholder="Buscar produto" aria-label="Buscar produto" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        {manage && <button className="btn" onClick={() => openForm()}><Icon name="plus" size={18} /> Novo</button>}
       </div>
-      <div className="toolbar">
+      <GuideRail />
+      <div className="prod-chips">
         <div className="chips scroll-x" role="group" aria-label="Categoria">
           <button className="chip" aria-pressed={category === "all"} onClick={() => setCategory("all")}>Tudo</button>
           {CATEGORIES.map((c) => <button key={c} className="chip" aria-pressed={category === c} onClick={() => setCategory(c)}>{LABELS.category[c]}</button>)}
         </div>
-        {category === "servico" && (
-          <div className="chips scroll-x" role="group" aria-label="Linha do serviço">
-            <button className="chip" aria-pressed={line === "all"} onClick={() => setLine("all")}>Todas as linhas</button>
-            {SERVICE_LINES.map((l) => <button key={l} className="chip" aria-pressed={line === l} onClick={() => setLine(l)}>{LABELS.serviceLine[l]}</button>)}
-          </div>
-        )}
-        <div className="chips scroll-x">
-          <button className="chip" aria-pressed={onlyLow} onClick={() => setOnlyLow(!onlyLow)}><Icon name="alert" size={14} /> Estoque baixo</button>
-          <button className="chip" aria-pressed={showInactive} onClick={() => setShowInactive(!showInactive)}>Mostrar desativados</button>
-        </div>
+        <button type="button" className="chip prod-filtro" aria-label="Mais filtros" aria-expanded={filtersOpen} aria-pressed={onlyLow || showInactive} onClick={() => setFiltersOpen((o) => !o)}>
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M3 5h14M5.5 10h9M8 15h4" /></svg>
+        </button>
       </div>
-      <section className="card">
+      {(filtersOpen || category === "servico") && (
+        <div className="toolbar">
+          {category === "servico" && (
+            <div className="chips scroll-x" role="group" aria-label="Linha do serviço">
+              <button className="chip" aria-pressed={line === "all"} onClick={() => setLine("all")}>Todas as linhas</button>
+              {SERVICE_LINES.map((l) => <button key={l} className="chip" aria-pressed={line === l} onClick={() => setLine(l)}>{LABELS.serviceLine[l]}</button>)}
+            </div>
+          )}
+          {filtersOpen && (
+            <div className="chips scroll-x" role="group" aria-label="Mais filtros">
+              <button className="chip" aria-pressed={onlyLow} onClick={() => setOnlyLow(!onlyLow)}><Icon name="alert" size={14} /> Estoque baixo</button>
+              <button className="chip" aria-pressed={showInactive} onClick={() => setShowInactive(!showInactive)}>Mostrar desativados</button>
+            </div>
+          )}
+        </div>
+      )}
+      <section className="prod-list" aria-label="Lista de produtos">
         {!list ? (
           <div style={{ padding: 20, display: "grid", gap: 10 }}><Skeletons count={8} height={44} /></div>
         ) : visible.length ? (
-          <table className="table stack">
-            <thead>
-              <tr><th>Produto</th><th>Categoria</th><th className="right">Preço</th><th className="right">Margem</th><th className="right">Estoque / duração</th><th /></tr>
-            </thead>
-            <tbody>
-              {visible.map((p, i) => (
-                <tr key={p.id} className={`rise${p.active ? "" : " off"}`} style={{ "--i": Math.min(i, 14) } as CSSProperties}>
-                  <td className="name">
-                    <strong>{p.name}</strong> {!p.active && <span className="badge gray">desativado</span>}
-                    {p.billingType && <><br /><span className="muted small">{billingSummary(p)}</span></>}
-                  </td>
-                  <td className="cat">
-                    <span className="badge gray">{p.serviceLine ? `${LABELS.category[p.category]} · ${LABELS.serviceLine[p.serviceLine]}` : LABELS.category[p.category]}</span>
-                  </td>
-                  <td className="right num price">{brl(p.price)}</td>
-                  <td className="right num" data-hide-mobile>{margin(p)}%</td>
-                  <td className="right stock">
-                    {p.stock === null ? (
-                      <span className="muted small"><Icon name="clock" size={14} /> {p.durationMinutes ?? 60} min</span>
-                    ) : (
-                      <span className={`badge ${p.stock === 0 ? "danger" : isLow(p) ? "warn" : "ok"}`}>{p.stock} un.</span>
-                    )}
-                  </td>
-                  <td className="right actions">
-                    {manage && p.stock !== null && (
-                      <button className="icon-btn" aria-label={`Ajustar estoque de ${p.name}`} title="Ajustar estoque" onClick={() => (setAdjusting(p), setAdj({ qty: "1", reason: "entrada" }), setAdjError(""))}><Icon name="restock" size={18} /></button>
-                    )}
-                    {manage && <button className="icon-btn" aria-label={`Editar ${p.name}`} title="Editar" onClick={() => openForm(p)}><Icon name="edit" size={18} /></button>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            {acabando.length > 0 && (
+              <>
+                <h3 className="prod-grupo warn">Acabando</h3>
+                <ul className="prod-ul">{acabando.map(row)}</ul>
+              </>
+            )}
+            {emEstoque.length > 0 && (
+              <>
+                <h3 className="prod-grupo">Em estoque</h3>
+                <ul className="prod-ul">{emEstoque.map(row)}</ul>
+              </>
+            )}
+            {servicos.length > 0 && (
+              <>
+                <h3 className="prod-grupo">Serviços</h3>
+                <ul className="prod-ul">{servicos.map(row)}</ul>
+              </>
+            )}
+          </>
         ) : list.length ? (
           <EmptyState icon="search" title="Nada com esses filtros" text="Tente outra busca ou limpe os filtros." />
         ) : (
@@ -209,6 +253,11 @@ export function ProductsBoard() {
           </EmptyState>
         )}
       </section>
+      {manage && (
+        <div className="prod-novo">
+          <button className="btn" onClick={() => openForm()}><Icon name="plus" size={18} /> Novo produto</button>
+        </div>
+      )}
 
       <Modal
         open={formOpen}
