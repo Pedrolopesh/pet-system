@@ -267,7 +267,8 @@ export const crecheApi = {
   painel: () => request<CrechePainel>("/creche/painel"),
   hoje: () => request<Hoje>("/creche/hoje"),
   busca: (q: string) => request<HojeSearchHit[]>(`/creche/busca?q=${encodeURIComponent(q)}`),
-  entryPrep: (petId: string) => request<EntryPrep>(`/creche/entrada/${petId}`),
+  entryPrep: (petId: string, appointmentId?: string) =>
+    request<EntryPrep>(`/creche/entrada/${petId}${appointmentId ? `?appointmentId=${appointmentId}` : ""}`),
   entry: (body: EntryInput) => request<EntryResult>("/creche/entrada", json("POST", body)),
   exitPrep: (id: string) => request<ExitPrep>(`/creche/saida/${id}`),
   ready: (appointmentId: string) => request<ExitResult>("/creche/pronto", json("POST", { appointmentId })),

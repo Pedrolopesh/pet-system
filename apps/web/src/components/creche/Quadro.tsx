@@ -22,6 +22,11 @@ export type Column = "caminho" | "casa" | "pronto" | "foi";
 
 /** Texto da linha de situação da etiqueta, sempre com o motivo escrito (nunca só cor). */
 function lineOf(p: HojePet, col: Column): string {
+  const bath = p.bath ? ` · banho ${p.bath.replace(":", "h")}` : "";
+  return `${baseLine(p, col)}${bath}`;
+}
+
+function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho") return p.vaccine.state === "vencida" ? "Vacina vencida" : `chega ${p.time}`;
   if (col === "casa") return p.vaccine.state === "vencida" ? "Vacina vencida" : `chegou ${p.arrivedAt ?? p.time}`;
   if (col === "pronto") return `pronto ${p.readyAt ?? ""}`.trim();
@@ -114,7 +119,7 @@ function Ficha({
 }: {
   pet: HojePet;
   col: Column;
-  onEntry: (petId: string) => void;
+  onEntry: (petId: string, appointmentId?: string) => void;
   onExit: (appointmentId: string) => void;
   onChanged: (msg: string) => void;
 }) {
@@ -197,7 +202,7 @@ function Ficha({
           .join(" · ")}
       </p>
       {col === "caminho" && (
-        <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId)}>
+        <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId, pet.appointmentId)}>
           Dar entrada
         </button>
       )}
@@ -214,14 +219,16 @@ function Ficha({
           <button type="button" className="btn ghost quadro-btn" onClick={() => onExit(pet.appointmentId)}>
             Dar saída
           </button>
-          <button
-            type="button"
-            className="quadro-desfazer quadro-btn"
-            disabled={busy}
-            onClick={() => run(() => crecheApi.undo(pet.appointmentId, "entrada"), "Entrada desfeita.")}
-          >
-            Desfazer entrada
-          </button>
+          {!pet.carriedOver && (
+            <button
+              type="button"
+              className="quadro-desfazer quadro-btn"
+              disabled={busy}
+              onClick={() => run(() => crecheApi.undo(pet.appointmentId, "entrada"), "Entrada desfeita.")}
+            >
+              Desfazer entrada
+            </button>
+          )}
         </>
       )}
       {col === "pronto" && (
@@ -260,7 +267,7 @@ export function Quadro({
   onChanged,
 }: {
   data: Hoje;
-  onEntry: (petId: string) => void;
+  onEntry: (petId: string, appointmentId?: string) => void;
   onExit: (appointmentId: string) => void;
   onChanged: (msg: string) => void;
 }) {

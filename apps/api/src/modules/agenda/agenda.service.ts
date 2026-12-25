@@ -266,7 +266,7 @@ export class AgendaService {
         readyAt: true,
         departedAt: true,
         petId: true,
-        service: { select: { occupiesSlot: true } },
+        service: { select: { occupiesSlot: true, performerRole: true } },
       },
     });
     if (!current) throw notFound('Atendimento');
@@ -291,7 +291,7 @@ export class AgendaService {
     // Diária de creche/hotel: o quadro "Hoje" lê a hora de cada passo, então a Agenda a grava
     // também (sem sobrescrever o que a recepção já registrou).
     const stamps: Prisma.AppointmentUpdateManyMutationInput = {};
-    if (current.service.occupiesSlot) {
+    if (current.service.occupiesSlot || current.service.performerRole === 'banho') {
       const at = new Date();
       if (['em_atendimento', 'pronto', 'concluido'].includes(status) && !current.arrivedAt)
         stamps.arrivedAt = at;

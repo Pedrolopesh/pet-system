@@ -16,6 +16,7 @@ import {
   can,
   type CrechePainel,
   type EntryPrep,
+  entryPrepQuerySchema,
   type EntryResult,
   entrySchema,
   type ExitPrep,
@@ -93,8 +94,9 @@ export class CrecheController {
   entryPrep(
     @CurrentPrincipal() p: Principal,
     @Param('petId', ParseUUIDPipe) petId: string,
+    @Query(new ZodValidationPipe(entryPrepQuerySchema)) query: z.output<typeof entryPrepQuerySchema>,
   ): Promise<EntryPrep> {
-    return this.day.entryPrep(p.shopId, petId);
+    return this.day.entryPrep(p.shopId, petId, query.appointmentId);
   }
 
   @Post('entrada')

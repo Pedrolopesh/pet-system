@@ -103,7 +103,11 @@ export function HojeCreche() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<HojeSearchHit[] | null>(null);
-  const [entry, setEntry] = useState<string | null>(useSearchParams().get("entrada"));
+  const searchParams = useSearchParams();
+  const [entry, setEntry] = useState<{ petId: string; appointmentId?: string } | null>(() => {
+    const id = searchParams.get("entrada");
+    return id ? { petId: id } : null;
+  });
   const [exit, setExit] = useState<string | null>(null);
 
   const load = useCallback(
@@ -162,7 +166,7 @@ export function HojeCreche() {
                   <button
                     type="button"
                     onClick={() =>
-                      h.state === "na_creche" && h.appointmentId ? setExit(h.appointmentId) : setEntry(h.petId)
+                      h.state === "na_creche" && h.appointmentId ? setExit(h.appointmentId) : setEntry({ petId: h.petId, ...(h.appointmentId ? { appointmentId: h.appointmentId } : {}) })
                     }
                   >
                     <strong>{h.petName}</strong>
@@ -203,11 +207,11 @@ export function HojeCreche() {
       {!data && !error && <Skeletons count={3} height={120} />}
       {data && (
         <QuadroBoundary onRetry={() => void load()}>
-          <Quadro data={data} onEntry={setEntry} onExit={setExit} onChanged={done} />
+          <Quadro data={data} onEntry={(petId, appointmentId) => setEntry({ petId, ...(appointmentId ? { appointmentId } : {}) })} onExit={setExit} onChanged={done} />
         </QuadroBoundary>
       )}
 
-      <EntryDrawer petId={entry} onClose={() => setEntry(null)} onDone={done} />
+      <EntryDrawer petId={entry?.petId ?? null} appointmentId={entry?.appointmentId ?? null} onClose={() => setEntry(null)} onDone={done} />
       <ExitDrawer appointmentId={exit} onClose={() => setExit(null)} onDone={done} />
     </div>
   );
@@ -219,16 +223,18 @@ type Bringer = { kind: "tutor" | "autorizado" | "outro"; name: string };
 
 function EntryDrawer({
   petId,
+  appointmentId,
   onClose,
   onDone,
 }: {
   petId: string | null;
+  appointmentId: string | null;
   onClose: () => void;
   onDone: (msg: string) => void;
 }) {
   const toast = useToast();
   const [loaded, setPrep] = useState<EntryPrep | null>(null);
-  const prep = loaded && loaded.petId === petId ? loaded : null;
+  const prep = loaded && loaded.petId === petId && (!appointmentId || loaded.appointmentId === appointmentId) ? loaded : null;
   const [bringer, setBringer] = useState<Bringer>({ kind: "tutor", name: "" });
   const [other, setOther] = useState("");
   const [time, setTime] = useState("");
@@ -241,7 +247,7 @@ function EntryDrawer({
 
   useEffect(() => {
     if (!petId) return;
-    crecheApi.entryPrep(petId).then(
+    crecheApi.entryPrep(petId, appointmentId ?? undefined).then(
       (p) => {
         setPrep(p);
         setBringer({ kind: "tutor", name: p.bringers[0]?.name ?? "" });
@@ -255,7 +261,7 @@ function EntryDrawer({
       },
       (e) => toast(friendly(e), "error"),
     );
-  }, [petId, toast]);
+  }, [petId, appointmentId, toast]);
 
   const expired = prep?.vaccine.state === "vencida";
   const soon = prep?.vaccine.state === "vence_em_breve";

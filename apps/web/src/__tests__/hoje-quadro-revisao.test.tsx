@@ -128,6 +128,17 @@ describe("Hoje · correções da revisão", () => {
     expect(placas.filter((t) => t?.startsWith("Só banho"))).toHaveLength(2);
   });
 
+  it("banho do mesmo dia vira informação da etiqueta e 'Dar entrada' leva o atendimento tocado", async () => {
+    const paco = { ...pet, appointmentId: "c1", petName: "Paçoca", vaccine: vac, bath: "14:30" } as HojePet;
+    api.hoje.mockResolvedValue({ ...data, arrivals: [paco] });
+    api.entryPrep.mockResolvedValue(prep(false));
+    render(<HojeCreche />);
+    expect(await screen.findByText(/banho 14h30/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Paçoca/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dar entrada" }));
+    await waitFor(() => expect(api.entryPrep).toHaveBeenCalledWith("p1", "c1"));
+  });
+
   it("falha ao carregar mostra o cartão de erro com 'Tentar de novo', e a tela segue de pé", async () => {
     api.hoje.mockRejectedValueOnce(new Error("falhou"));
     render(<HojeCreche />);

@@ -69,6 +69,10 @@ export type HojePet = {
   balance: string;
   /** Serviço que a visita usa (creche, hotel ou só banho). */
   line: 'creche' | 'hospedagem' | 'banho';
+  /** Banho do mesmo dia (HH:mm) de quem também tem creche ou hotel: vira informação da etiqueta. */
+  bath?: string | null;
+  /** Entrou em dia anterior (hóspede em curso): a entrada não se desfaz hoje. */
+  carriedOver?: boolean;
   /** Hora de cada passo do dia (HH:mm); null = ainda não aconteceu. */
   arrivedAt: string | null;
   readyAt: string | null;
@@ -257,6 +261,9 @@ export interface ExitResult {
 
 /** Busca da tela Hoje: pelo menos dois caracteres (o resto volta vazio). */
 export const searchQuerySchema = z.object({ q: z.string().trim().max(60).default('') });
+
+/** Entrada pela etiqueta tocada: o atendimento escolhido (o pet pode ter banho e creche no dia). */
+export const entryPrepQuerySchema = z.object({ appointmentId: z.string().uuid().optional() });
 
 /* ---------- Agenda de vagas (PET-23, telas 04) ---------- */
 

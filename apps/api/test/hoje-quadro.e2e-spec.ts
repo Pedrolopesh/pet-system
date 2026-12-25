@@ -518,6 +518,139 @@ describe('Hoje: quadro do dia (PET-119)', () => {
     expect(h.left).toBe(before.left);
   });
 
+  const bathProduct = async () =>
+    ctx
+      .http()
+      .post('/v1/products')
+      .set(...bearer(owner))
+      .send({
+        category: 'servico',
+        cost: 0,
+        stock: null,
+        durationMinutes: 60,
+        name: 'Banho extra',
+        price: 5000,
+        performerRole: 'banho',
+      })
+      .expect(201)
+      .then((r) => r.body.id as string);
+
+  const book = async (c: { client: string; pet: string }, serviceId: string, hhmm: string) =>
+    (
+      await ctx
+        .http()
+        .post('/v1/appointments')
+        .set(...bearer(owner))
+        .send({
+          clientId: c.client,
+          petId: c.pet,
+          serviceId,
+          employeeId: null,
+          startsAt: `${today}T${hhmm}:00-03:00`,
+        })
+        .expect(201)
+    ).body.id as string;
+
+  it('creche e banho do mesmo pet: uma etiqueta só, com o banho como informação', async () => {
+    const banho = await bathProduct();
+    const paco = await client('Dora Pires', 'Paçoca');
+    const bath = await book(paco, banho, '08:00');
+    const creche = await reserve(paco, 9);
+    let h = await hoje();
+    expect([...h.arrivals, ...h.present, ...h.ready, ...h.departed].filter((p) => p.petName === 'Paçoca'))
+      .toHaveLength(1);
+    expect(h.arrivals.find((p) => p.petName === 'Paçoca')).toMatchObject({
+      appointmentId: creche,
+      line: 'creche',
+      bath: '08:00',
+    });
+    const prep = async (q = '') =>
+      (
+        await ctx
+          .http()
+          .get(`/v1/creche/entrada/${paco.pet}${q}`)
+          .set(...bearer(owner))
+          .expect(200)
+      ).body;
+    // sem a etiqueta, creche vem antes do banho; com ela, vale o que foi tocado
+    expect((await prep()).appointmentId).toBe(creche);
+    expect((await prep(`?appointmentId=${bath}`)).appointmentId).toBe(bath);
+    await post(owner, 'entrada', enterBody(paco, creche)).expect(201);
+    h = await hoje();
+    expect(h.arrivals.map((p) => p.petName)).not.toContain('Paçoca');
+    expect(h.present.filter((p) => p.petName === 'Paçoca')).toHaveLength(1);
+  });
+
+  it('banho iniciado pela Agenda tem hora de entrada e dá saída pela gaveta', async () => {
+    const banho = await bathProduct();
+    const nina = await client('Eli Sá', 'Ninoca');
+    const id = await book(nina, banho, '11:00');
+    await ctx
+      .http()
+      .post(`/v1/appointments/${id}/status`)
+      .set(...bearer(owner))
+      .send({ status: 'em_atendimento' })
+      .expect(201);
+    const row = await ctx.prisma.appointment.findUniqueOrThrow({ where: { id } });
+    expect(row.arrivedAt).not.toBeNull();
+    await ctx
+      .http()
+      .get(`/v1/creche/saida/${id}`)
+      .set(...bearer(owner))
+      .expect(200);
+    await post(owner, 'saida', {
+      appointmentId: id,
+      pickup: { kind: 'tutor', name: 'Eli Sá' },
+    }).expect(201);
+    const h = await hoje();
+    expect(h.departed.find((p) => p.petName === 'Ninoca')?.departedAt).toMatch(/^\d\d:\d\d$/);
+  });
+
+  it('hóspede que entrou ontem não perde a estadia ao desfazer a entrada', async () => {
+    const mimi = await client('Gil Rocha', 'Mimosa');
+    const ontem = new Date(ctx.clock.now().getTime() - 26 * 3_600_000);
+    const row = await ctx.prisma.appointment.create({
+      data: {
+        shopId: owner.shop.id,
+        clientId: mimi.client,
+        petId: mimi.pet,
+        serviceId: diaria,
+        startsAt: ontem,
+        endsAt: new Date(ctx.clock.now().getTime() + 24 * 3_600_000),
+        price: 12000,
+        status: 'em_atendimento',
+        arrivedAt: ontem,
+      },
+    });
+    let h = await hoje();
+    expect(h.present.find((p) => p.petName === 'Mimosa')).toMatchObject({ carriedOver: true });
+    await post(owner, 'desfazer', { appointmentId: row.id, step: 'entrada' }).expect(400);
+    h = await hoje();
+    expect(h.present.map((p) => p.petName)).toContain('Mimosa');
+    const after = await ctx.prisma.appointment.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after).toMatchObject({ status: 'em_atendimento' });
+    expect(after.arrivedAt).not.toBeNull();
+  });
+
+  it('pedidos simultâneos: marcar pronto e desfazer a entrada deixam o registro coerente', async () => {
+    const zu = await client('Hugo Melo', 'Zuzu');
+    const id = await reserve(zu, 20);
+    await post(owner, 'entrada', enterBody(zu, id)).expect(201);
+    const [a, b] = await Promise.all([
+      post(owner, 'pronto', { appointmentId: id }),
+      post(owner, 'desfazer', { appointmentId: id, step: 'entrada' }),
+    ]);
+    expect([a.status, b.status].filter((s) => s === 201).length).toBeGreaterThanOrEqual(1);
+    const row = await ctx.prisma.appointment.findUniqueOrThrow({ where: { id } });
+    // nunca "agendado" com pronto ou entrada preenchidos
+    if (row.status === 'agendado') {
+      expect(row.readyAt).toBeNull();
+      expect(row.arrivedAt).toBeNull();
+    } else {
+      expect(row.arrivedAt).not.toBeNull();
+    }
+  });
+
   it('pedidos simultâneos: desfazer a entrada e dar a saída não deixam o registro torto', async () => {
     const lu = await client('Rui Alves', 'Lu');
     const id = await reserve(lu, 15);
