@@ -125,7 +125,14 @@ export type Appointment = {
   client: { id: string; name: string; phone: string };
   pet: { id: string; name: string; species: 'cao' | 'gato' | 'outro'; breed: string };
   /** A linha do serviço (PET-3) já vem da API; o painel da creche usa para contar diárias. */
-  service: { id: string; name: string; serviceLine: ServiceLine; occupiesSlot: boolean };
+  service: {
+    id: string;
+    name: string;
+    serviceLine: ServiceLine;
+    occupiesSlot: boolean;
+    /** Serviço do card (mesma regra do portal), calculado na API; a tela não adivinha pelo nome. */
+    serviceKind?: 'creche' | 'hotel' | 'banho' | null;
+  };
   employee: { id: string; name: string } | null;
   saleId: string | null;
   /** Quando a entrada foi registrada (diária de creche/hotel); vazio enquanto o pet não entrou. */

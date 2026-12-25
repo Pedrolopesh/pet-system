@@ -1,0 +1,503 @@
+/* Card que diz o serviço pelo desenho inteiro (ESTILO-A3). Cores de serviço vêm dos tokens --svc-*,
+   que a marca da creche não toca; estado (atenção, erro) vive no corpo, nunca na faixa. */
+.cs,
+.cs-topo {
+  --cs-icone: #fff;
+  --cs-icone-fundo: var(--cs-cor);
+}
+[data-servico="creche"] {
+  --cs-cor: var(--svc-creche);
+  --cs-tinta: var(--svc-creche-soft);
+}
+[data-servico="banho"] {
+  --cs-cor: var(--svc-banho);
+  --cs-tinta: var(--svc-banho-soft);
+}
+[data-servico="hotel"] {
+  --cs-cor: var(--svc-hotel);
+  --cs-tinta: var(--svc-hotel-soft);
+}
+
+.cs {
+  --topo: 30px; /* altura da faixa; no card de lista é só o recorte do topo */
+  --ic: 20px;
+  --f-serv: 15px;
+  --f-nome: 20px;
+  --pad: 10px;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 12px;
+  font-family: var(--font);
+}
+.cs[data-tamanho="balcao"] { --topo: 64px; --ic: 44px; --f-serv: 28px; --f-nome: 32px; --pad: 22px; }
+.cs[data-tamanho="celular"] { --topo: 36px; --ic: 24px; --f-serv: 17px; --f-nome: 20px; --pad: 12px; }
+.cs[data-tamanho="coluna"] { --topo: 30px; --ic: 20px; --f-serv: 15px; --f-nome: 18px; --pad: 10px; }
+.cs[data-tamanho="casa"] { --topo: 25px; --ic: 16px; --f-serv: 13px; --f-nome: 16px; --pad: 8px; }
+.cs[data-tamanho="gaveta"] { --topo: 60px; --ic: 36px; --f-serv: 24px; --f-nome: 30px; --pad: 14px; }
+.cs[data-tamanho="linha"] { --topo: 12px; --ic: 28px; --f-serv: 13px; --f-nome: 17px; --pad: 12px; }
+.cs[data-tamanho="semana"] { --topo: 9px; --ic: 23px; --f-serv: 13px; --f-nome: 14px; --pad: 8px; }
+
+/* Forma: moldura de 2 px é a própria faixa; o corpo tingido fica por cima. */
+.cs-forma {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--cs-cor);
+  border-radius: 8px;
+}
+.cs[data-servico="creche"] .cs-forma {
+  border-radius: min(24px, calc(var(--topo) * 0.8)) min(24px, calc(var(--topo) * 0.8)) 8px 8px;
+}
+.cs[data-servico="banho"] .cs-forma {
+  --ond-h: max(5px, calc(var(--topo) * 0.2));
+  --ond-w: calc(var(--ond-h) * 3.4);
+  border-radius: 12px;
+  padding-top: var(--ond-h);
+  -webkit-mask:
+    radial-gradient(ellipse calc(var(--ond-w) / 2) var(--ond-h) at 50% 100%, #000 96%, transparent 100%) top left / var(--ond-w) var(--ond-h) repeat-x,
+    linear-gradient(#000, #000) bottom / 100% calc(100% - var(--ond-h) + 1px) no-repeat;
+  mask:
+    radial-gradient(ellipse calc(var(--ond-w) / 2) var(--ond-h) at 50% 100%, #000 96%, transparent 100%) top left / var(--ond-w) var(--ond-h) repeat-x,
+    linear-gradient(#000, #000) bottom / 100% calc(100% - var(--ond-h) + 1px) no-repeat;
+}
+.cs[data-servico="hotel"] .cs-forma {
+  border-radius: 3px;
+  clip-path: polygon(0 var(--topo), calc(var(--topo) * 0.8) 0, calc(100% - var(--topo) * 0.8) 0, 100% var(--topo), 100% 100%, 0 100%);
+}
+.cs[data-tamanho="linha"][data-servico="hotel"] .cs-forma,
+.cs[data-tamanho="semana"][data-servico="hotel"] .cs-forma {
+  clip-path: polygon(0 var(--topo), calc(var(--topo) * 1.2) 0, calc(100% - var(--topo) * 1.2) 0, 100% var(--topo), 100% 100%, 0 100%);
+}
+
+.cs-faixa {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: var(--topo);
+  padding: 0 var(--pad);
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 700;
+}
+.cs[data-servico="hotel"] .cs-faixa {
+  padding-inline: calc(var(--topo) * 0.8 + 6px);
+}
+.cs-faixa svg {
+  flex: none;
+  width: var(--ic);
+  height: var(--ic);
+}
+.cs-servico {
+  font-size: var(--f-serv);
+  line-height: 1.1;
+}
+.cs-faixa-extra {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.cs-corpo {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: 8px;
+  flex: 1;
+  min-width: 0;
+  margin: 0 2px 2px;
+  padding: 6px var(--pad) var(--pad);
+  background: var(--cs-tinta);
+  border-radius: 0 0 6px 6px;
+  color: var(--ink);
+}
+.cs[data-servico="hotel"] .cs-corpo {
+  margin: 0 3px 3px;
+  border-radius: 0 0 1px 1px;
+}
+.cs-texto {
+  display: grid;
+  gap: 2px;
+  align-self: start;
+  min-width: 0;
+}
+.cs-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--display);
+  font-size: var(--f-nome);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.cs-situacao {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+.cs-nota {
+  width: fit-content;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cs-cor);
+}
+.cs-aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.cs-aviso span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cs-aviso.atencao {
+  background: var(--sun-soft);
+  border-color: var(--sun);
+  color: var(--sun);
+}
+.cs-aviso.erro {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.cs-retrato {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  justify-self: end;
+  margin-bottom: calc(var(--pad) * -1);
+}
+.cs-acao {
+  position: relative;
+  z-index: 2;
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin-top: 8px;
+}
+.cs-acao > .btn {
+  width: 100%;
+  min-height: 44px;
+}
+
+/* O card inteiro abre a ficha; o botão principal fica acima dele. */
+.cs-abrir {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.cs:has(.cs-abrir:focus-visible),
+.cs.selecionado {
+  outline: 3px solid var(--barra);
+  outline-offset: 3px;
+}
+.cs-abrir:focus-visible {
+  outline: none;
+}
+
+/* Feito: só o contorno do serviço, fundo cinza, imagem e nome na cor do serviço. */
+.cs.feito {
+  --cs-icone: var(--cs-cor);
+  --cs-icone-fundo: #e6ecee;
+}
+.cs.feito .cs-faixa {
+  color: var(--cs-cor);
+  background: #e6ecee;
+  margin: 0 2px;
+}
+.cs.feito .cs-corpo {
+  background: #e6ecee;
+}
+
+/* Linha de lista: faixa na lateral (imagem e nome), corpo à direita. */
+.cs[data-tamanho="linha"] .cs-forma,
+.cs[data-tamanho="semana"] .cs-forma {
+  flex-direction: row;
+  min-height: 72px;
+}
+.cs[data-tamanho="semana"] .cs-forma {
+  min-height: 52px;
+}
+.cs[data-tamanho="linha"] .cs-faixa,
+.cs[data-tamanho="semana"] .cs-faixa {
+  flex: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 72px;
+  padding: calc(var(--topo) * 0.5) 4px 0;
+  text-align: center;
+}
+.cs[data-tamanho="semana"] .cs-faixa {
+  width: 38px;
+}
+.cs[data-tamanho="semana"] .cs-servico {
+  /* o nome do serviço está escrito na linha de baixo do corpo; aqui fica só a imagem */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.cs[data-tamanho="linha"] .cs-corpo,
+.cs[data-tamanho="semana"] .cs-corpo {
+  margin: 2px 2px 2px 0;
+  padding-top: calc(var(--topo) * 0.5 + 4px);
+  align-items: center;
+  border-radius: 0 6px 6px 0;
+}
+/* Nome e hora na mesma linha; se a hora não couber ao lado, desce para a linha de baixo. */
+.cs-linha-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  min-width: 0;
+}
+.cs-linha-nome .cs-nome {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+.cs-hora {
+  flex: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.cs[data-tamanho="linha"] .cs-retrato,
+.cs[data-tamanho="semana"] .cs-retrato {
+  margin-bottom: 0;
+  align-self: center;
+}
+
+/* Celular: o card do Hoje vira o card de 358 x 160, com a faixa maior e o botão de 44 px. */
+@media (max-width: 720px) {
+  .quadro .cs[data-tamanho="coluna"] {
+    --topo: 36px;
+    --ic: 24px;
+    --f-serv: 17px;
+    --f-nome: 20px;
+    --pad: 12px;
+  }
+}
+
+/* Gaveta: o topo é a faixa do serviço, na mesma forma do card, com o X à direita. */
+.cs-topo {
+  --topo: 60px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--topo);
+  padding: 0 64px 0 18px;
+  background: var(--cs-cor);
+  color: #fff;
+  font-family: var(--display);
+  font-weight: 700;
+}
+.cs-topo .cs-servico {
+  font-size: 24px;
+}
+.cs-topo svg {
+  flex: none;
+}
+.cs-topo[data-servico="creche"] {
+  border-radius: 24px 24px 0 0;
+}
+.cs-topo[data-servico="hotel"] {
+  padding-left: 54px;
+  clip-path: polygon(0 100%, 48px 0, calc(100% - 48px) 0, 100% 100%);
+}
+.cs-topo[data-servico="banho"] {
+  padding-top: 8px;
+  -webkit-mask: radial-gradient(ellipse 12px 8px at 50% 100%, #000 96%, transparent 100%) top left / 24px 8px repeat-x, linear-gradient(#000, #000) bottom / 100% calc(100% - 7px) no-repeat;
+  mask: radial-gradient(ellipse 12px 8px at 50% 100%, #000 96%, transparent 100%) top left / 24px 8px repeat-x, linear-gradient(#000, #000) bottom / 100% calc(100% - 7px) no-repeat;
+}
+.cs-topo .icon-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #fff;
+}
+.cs-gaveta {
+  background: var(--cs-tinta);
+  border: 2px solid var(--cs-cor);
+  border-top: 0;
+}
+.cs-titulo-oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cr-drawer-body.cs-gaveta {
+  padding-top: 16px;
+}
+
+/* O quadro do Hoje: o próprio card traz moldura e fundo; o cartão antigo só guarda o lugar. */
+.quadro-card:has(.cs) {
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.quadro-card .cs .quadro-passo {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+}
+.cs .cs-nome small {
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Agenda: o cartão do horário e a linha do dia são o mesmo card, agora como botão. */
+button.cs {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.appt.cs {
+  position: absolute;
+  z-index: 1;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+  display: block;
+}
+.appt.cs:hover {
+  transform: none;
+  box-shadow: none;
+}
+.week-day .appt.cs {
+  position: static;
+  width: 100%;
+  margin-top: 6px;
+}
+.appt.cs .cs-forma {
+  height: 100%;
+  min-height: 44px;
+}
+.list-appt.cs {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+}
+.cs .cs-nota {
+  color: var(--ink);
+}
+
+/* Pedido na fila de Reservas: a mesma faixa e o mesmo fundo do card, com a moldura do serviço. */
+.cr-card.cs-pedido {
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--cs-cor);
+  background: var(--cs-tinta);
+}
+.cr-card.cs-pedido > :not(.cs-topo) {
+  margin-inline: 16px;
+}
+.cr-card.cs-pedido > :last-child {
+  margin-bottom: 16px;
+}
+.cr-card.cs-pedido > .cs-topo {
+  --topo: 40px;
+  padding-right: 18px;
+}
+.cr-card.cs-pedido > .cs-topo .cs-servico {
+  font-size: 18px;
+}
+
+/* Portal do tutor: o mesmo card, com o cancelar logo abaixo. */
+.tutor-card {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.tutor-card .cs {
+  width: 100%;
+}
+.tutor-agora {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tutor-agora h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+/* Outro serviço no mesmo dia: selo com texto, na cor desse serviço, dentro do corpo. */
+.cs-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1.5px solid var(--cs-cor);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--cs-cor);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.cs-extra::before {
+  content: "+";
+}
+.cs-extra svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+.cs-extra span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

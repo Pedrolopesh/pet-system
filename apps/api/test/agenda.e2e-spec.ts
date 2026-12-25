@@ -62,6 +62,10 @@ describe('agenda', () => {
     expect(a.body.endsAt).toBe('2026-11-11T13:00:00.000Z');
     expect(a.body.price).toBe(5000);
     expect(a.body.pet.name).toBe('Thor');
+    // PET-134: a tela não adivinha o serviço pelo nome; a API manda o tipo e não vaza o papel do executor
+    expect(a.body.service).toHaveProperty('serviceKind');
+    expect(a.body.service).not.toHaveProperty('performerRole');
+    expect(['creche', 'hotel', 'banho', null]).toContain(a.body.service.serviceKind);
     const day = await ctx
       .http()
       .get('/v1/appointments?from=2026-11-11')

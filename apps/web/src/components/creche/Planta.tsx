@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { PlantaConfigDrawer } from "./PlantaConfig";
 import { splitArrivals } from "./Quadro";
+import { CardServico, servicoDeLinha } from "@/components/CardServico";
 import { DogBySize, GuideRail, PetPortrait, ServiceIcon, TURMA_SCALE, type ServiceKind, type Turma } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { crecheApi } from "@/lib/api";
@@ -13,8 +14,6 @@ import { buildPlanta, countText, type RoomView } from "@/lib/planta";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
-/** Retrato no tamanho do porte, como no desenho 04 (filhotes pequenos, grandes maiores). */
-const PORTRAIT_PX: Record<string, number> = { filhotes: 36, pequenos: 44, medios: 54, grandes: 64 };
 const MAX_SPOTS = 24;
 
 const serviceOfRoom = (r: PlantaRoom): ServiceKind | null =>
@@ -44,15 +43,14 @@ function PetSpot({
   roomName: string;
 }) {
   const alert = pet.vaccine.state === "vencida";
-  const size = PORTRAIT_PX[pet.turma ?? "pequenos"] ?? 48;
   const body = (
-    <>
-      <PetPortrait name={pet.petName} id={pet.petId} {...(pet.species ? { species: pet.species } : {})} size={size} />
-      <span className={`planta-etiqueta${alert ? " alerta" : ""}`}>
-        {alert && <Icon name="alert" size={14} />}
-        {pet.petName}
-      </span>
-    </>
+    <CardServico
+      servico={servicoDeLinha(pet.line) ?? "creche"}
+      tamanho="casa"
+      nome={pet.petName}
+      {...(alert ? { aviso: { texto: "Vacina vencida", tom: "erro" as const } } : { situacao: petLine(pet) })}
+      retrato={<PetPortrait name={pet.petName} id={pet.petId} {...(pet.species ? { species: pet.species } : {})} size={30} />}
+    />
   );
   if (!onPick || readOnly) return <li className="planta-pet">{body}</li>;
   return (
@@ -121,16 +119,22 @@ function Banheira({
           aria-label={`${pet.petName}, Banho${alert ? ", vacina vencida" : ""}. Toque e depois no cômodo de destino`}
           onClick={() => onPick(pet)}
         >
-          <span className={`planta-etiqueta${alert ? " alerta" : ""}`}>
-            {alert && <Icon name="alert" size={14} />}
-            {pet.petName}
-          </span>
+          <CardServico
+            servico="banho"
+            tamanho="casa"
+            nome={pet.petName}
+            {...(alert ? { aviso: { texto: "Vacina vencida", tom: "erro" as const } } : { situacao: petLine(pet) })}
+          />
         </button>
+      ) : pet ? (
+        <CardServico
+          servico="banho"
+          tamanho="casa"
+          nome={pet.petName}
+          {...(alert ? { aviso: { texto: "Vacina vencida", tom: "erro" as const } } : { situacao: petLine(pet) })}
+        />
       ) : (
-        <span className={alert ? "planta-etiqueta alerta" : undefined}>
-          {alert && <Icon name="alert" size={14} />}
-          {nome ?? "Livre"}
-        </span>
+        <span>Livre</span>
       )}
     </li>
   );

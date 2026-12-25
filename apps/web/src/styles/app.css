@@ -1855,7 +1855,7 @@ tr.off td {
   cursor: pointer;
   animation: rise 0.4s var(--ease) both;
 }
-.list-appt div {
+.list-appt:not(.cs) div {
   display: grid;
   min-width: 0;
 }

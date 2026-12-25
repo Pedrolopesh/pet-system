@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { OverCapacityPrompt, useOverCapacity } from "@/components/app/OverCapacity";
 import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
+import { FaixaServico, servicoDoAtendimento } from "@/components/CardServico";
 import { Icon, type IconName } from "@/components/Icon";
 import { EntryDrawer } from "@/components/creche/Hoje";
 import { Modal } from "@/components/Modal";
@@ -179,6 +180,7 @@ export function AppointmentDetail({
   const title = a ? `${a.pet.name} · ${a.service.name}` : "";
   const body = a && (
     <div className="appt-detail">
+          {servicoDoAtendimento(a.service) && <FaixaServico servico={servicoDoAtendimento(a.service)!} />}
           <div className="pills-row">
             <div className={`status-pill st-${a.status}`}>{LABELS.status[a.status]}</div>
             {a.source === "online" && <span className="badge"><Icon name="link" size={12} /> Agendado pelo tutor</span>}

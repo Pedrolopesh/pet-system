@@ -25,7 +25,7 @@ const make = (id: string, pet: string, occupiesSlot: boolean, h: number): Appoin
   notes: "",
   client: { id: "c1", name: "Ana Souza", phone: "" },
   pet: { id: `p-${id}`, name: pet, species: "cao", breed: "" },
-  service: { id: `s-${id}`, name: occupiesSlot ? "Diária de creche" : "Banho e tosa", serviceLine: "creche", occupiesSlot },
+  service: { id: `s-${id}`, name: occupiesSlot ? "Diária de creche" : "Banho e tosa", serviceLine: "creche", occupiesSlot, serviceKind: occupiesSlot ? "creche" : "banho" },
   employee: null,
   saleId: null,
   source: "balcao",
@@ -76,6 +76,21 @@ describe("PET-120 · Agenda da creche: grade e lugares", () => {
     expect(grade).toHaveLength(1);
     expect(grade[0]).toContain("Thor");
     expect(grade.join(" ")).not.toContain("Bento");
+  });
+
+  it("PET-134: lista e grade mostram o card do serviço, também com API que ainda não manda o serviço", async () => {
+    const semCampo = (a: Appointment): Appointment => {
+      const { serviceKind: _ignora, ...service } = a.service;
+      void _ignora;
+      return { ...a, service };
+    };
+    api.agendaApi.list.mockResolvedValue([semCampo(creche), semCampo(banho)]);
+    const { container } = render(<AgendaBoard />);
+    await waitFor(() => expect(container.querySelectorAll(".day-list .list-appt").length).toBe(2));
+    const lista = [...container.querySelectorAll(".day-list .list-appt.cs")].map((el) => el.getAttribute("data-servico"));
+    expect(lista).toEqual(["creche", "banho"]);
+    expect(container.querySelector(".col .appt.cs[data-servico='banho']")).toBeTruthy();
+    expect(container.querySelector(".day-list .list-appt.cs .cs-servico")?.textContent).toBe("Creche");
   });
 
   it("na lista do dia o profissional fica em linha própria, sem partir o nome", async () => {

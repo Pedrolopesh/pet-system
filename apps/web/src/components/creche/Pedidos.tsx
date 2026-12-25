@@ -4,6 +4,7 @@ import type { ConfirmationAccess, Queue, QueueItem, RequestView } from "@petsyst
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
+import { FaixaServico, servicoDoTitulo } from "@/components/CardServico";
 import { Skeletons } from "@/components/ui";
 import { accountApi, crecheApi } from "@/lib/api";
 import { brl } from "@/lib/format";
@@ -101,7 +102,12 @@ export function PedidosCreche() {
         <div className="cr-grid-2">
           <div className="tq-stack">
             {data.pending.map((it) => (
-              <article key={it.id} className={`cr-card${it.overdue ? " overdue" : ""}`}>
+              <article
+                key={it.id}
+                className={`cr-card${it.overdue ? " overdue" : ""}${servicoDoTitulo(it.title) ? " cs-pedido" : ""}`}
+                {...(servicoDoTitulo(it.title) ? { "data-servico": servicoDoTitulo(it.title)! } : {})}
+              >
+                {servicoDoTitulo(it.title) && <FaixaServico servico={servicoDoTitulo(it.title)!} />}
                 {it.overdue && <span className="cr-pill danger">Fora do prazo de resposta</span>}
                 <header>
                   <div>

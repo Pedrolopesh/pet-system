@@ -193,8 +193,9 @@ describe("PET-122 · tela Hoje, visão Planta (desenho 04)", () => {
   it("vacina vencida tem ícone e texto, não só cor", async () => {
     await abrirPlanta();
     const zeca = screen.getAllByText("Zeca")[0]!;
-    expect(zeca.closest(".planta-etiqueta")?.classList.contains("alerta")).toBe(true);
-    expect(zeca.querySelector("svg")).toBeTruthy();
+    const aviso = zeca.closest(".cs")!.querySelector(".cs-aviso.erro")!;
+    expect(aviso.textContent).toContain("Vacina vencida");
+    expect(aviso.querySelector("svg")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Zeca, sem cômodo, vacina vencida/ })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Sem cômodo" })).toBeTruthy();
   });

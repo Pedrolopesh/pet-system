@@ -138,7 +138,7 @@ describe("peças do desenho", () => {
     expect(forma).toBe("#fff");
     expect(fundo).not.toBe("");
     expect(forma).not.toBe(fundo);
-    const banho = render(<TurmaPlate turma="Só banho" />).container;
+    const banho = render(<TurmaPlate turma="Banho" />).container;
     expect(banho.querySelector(".turma-plate-service ellipse")!.getAttribute("fill")).toBe("#fff");
   });
 

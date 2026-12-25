@@ -279,6 +279,7 @@ describe('agendamento pelo tutor', () => {
     expect(appt).toMatchObject({
       service: 'Banho',
       professional: 'Caio',
+      serviceKind: 'banho',
       status: 'agendado',
       cancellable: true,
     });
