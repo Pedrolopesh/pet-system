@@ -719,7 +719,7 @@
 }
 .quadro-topo {
   display: grid;
-  grid-template-columns: minmax(220px, 340px) 1fr auto;
+  grid-template-columns: minmax(220px, 340px) auto 1fr auto;
   gap: 16px;
   align-items: center;
 }
@@ -870,6 +870,7 @@
   color: var(--muted);
   font-size: 13px;
 }
+.quadro-ficha p.quadro-aviso,
 .quadro p.quadro-aviso {
   display: flex;
   gap: 8px;
@@ -955,9 +956,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.quadro-col .guide-rail {
-  margin: 0 -8px 12px;
-}
 .quadro-erro {
   background: var(--surface);
   border: 1px solid var(--line);
@@ -982,15 +980,182 @@
 }
 /* Quadro do dia: uma divisória por coluna, etiqueta sem furo nem canto cortado (parecia defeito)
    e a ação do passo direto na etiqueta. */
+/* O trilho é uma faixa só: cada coluna desenha o seu pedaço e a margem negativa emenda com a vizinha (desenho 01). */
 .quadro-col .guide-rail {
-  height: 0;
-  margin: 0 0 12px;
-  border-bottom: 0;
+  height: 18px;
+  margin: 0 -8px 4px;
+  border: 0;
+  background: var(--destaque);
+  opacity: 1;
+  position: relative;
+  background-image: repeating-linear-gradient(90deg, var(--on-destaque, #17313b) 0 7px, transparent 7px 12px), repeating-linear-gradient(90deg, var(--on-destaque, #17313b) 0 7px, transparent 7px 12px);
+  background-size: 100% 1.4px, 100% 1.4px;
+  background-position: 0 4px, 0 13px;
+  background-repeat: no-repeat;
 }
+/* A argola fica no alto da fita (centro a 9 px da borda da coluna, como no desenho). */
+.quadro-col .guide-rail::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: -2px;
+  width: 26px;
+  height: 16px;
+  border: 3.5px solid var(--ink);
+  border-radius: 5px;
+  background: transparent;
+  z-index: 3;
+}
+.quadro-col.col-casa .guide-rail::after {
+  left: calc(50% - 13px);
+}
+/* Etiqueta: texto à esquerda e o retrato num espaço fixo à direita, nunca por cima do texto. */
 .quadro .guide-tag {
   clip-path: none;
-  padding-left: 12px;
-  padding-right: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  column-gap: 8px;
+  align-items: center;
+  padding: 6px 8px 6px 22px;
+  min-height: 56px;
+  border: 0;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+}
+.quadro .guide-tag strong,
+.quadro .guide-tag-line {
+  grid-column: 1;
+}
+.quadro .guide-tag strong {
+  font-size: 16px;
+}
+.quadro .guide-tag-portrait {
+  position: static;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: end;
+  justify-self: end;
+}
+/* Alerta em uma linha só, como selo com o motivo escrito: perigo (vacina) e atenção (termo). */
+.quadro .guide-tag.alert .guide-tag-line {
+  white-space: nowrap;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: var(--sun-soft);
+  color: var(--sun);
+}
+.quadro .guide-tag.alert.tone-perigo .guide-tag-line {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+/* O fecho atravessa a fita: sai da etiqueta para a esquerda e prende nela. */
+.guide-tag-clasp {
+  position: absolute;
+  left: -21px;
+  top: 28px;
+  transform: translateY(-50%);
+  display: grid;
+  z-index: 2;
+}
+.quadro .guide-tag.selected .guide-tag-clasp .clasp path:first-child {
+  stroke: var(--barra);
+}
+/* O cartão é a etiqueta mais a ação na base, no mesmo quadro. */
+.quadro-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.quadro-card:has(.guide-tag.alert) {
+  border-color: var(--sun);
+}
+.quadro-card:has(.guide-tag.tone-perigo) {
+  border-color: var(--danger);
+}
+.quadro-card .quadro-passo {
+  width: calc(100% - 16px);
+  min-height: 40px;
+  margin: 0 8px 8px;
+}
+/* A fita desce contínua, da argola até o fim do grupo, passando pela placa da turma. */
+.quadro-grupo {
+  position: relative;
+  margin-bottom: 2px;
+}
+.quadro-grupo::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  background: var(--fita, var(--svc-creche));
+  opacity: 0.85;
+}
+.quadro-grupo > .quadro-placa {
+  position: relative;
+  z-index: 1;
+}
+.quadro-grupo > ul {
+  position: relative;
+  margin-top: 12px;
+  padding-left: 28px;
+}
+.quadro-abas {
+  display: none;
+}
+.quadro-ficha-retrato {
+  justify-self: end;
+  margin-bottom: -4px;
+}
+.quadro-porta .quadro-ficha {
+  margin-bottom: 12px;
+}
+.quadro-lado {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+.quadro-van {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.quadro-van h3 {
+  font-family: var(--display);
+  font-size: 16px;
+  margin: 0 0 4px;
+  color: var(--ink);
+}
+.quadro-van p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.quadro-dia {
+  display: flex;
+  gap: 8px;
+}
+.quadro-seta {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+.quadro-voltar {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 44px;
+  color: var(--acao);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
 }
 .quadro .guide-tag-hole {
   display: none;
@@ -1007,4 +1172,64 @@
   display: grid;
   gap: 4px;
   font-size: 14px;
+}
+@media (max-width: 720px) {
+  .quadro-col .guide-rail {
+    margin: 0 0 16px;
+  }
+}
+
+/* Celular: uma coluna por vez, escolhida pelas abas com a contagem; setas de dia na linha da data. */
+@media (max-width: 720px) {
+  .quadro-abas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .quadro-aba {
+    min-height: 44px;
+    padding: 0 12px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .quadro-aba.on {
+    background: var(--barra);
+    border-color: var(--barra);
+    color: var(--on-barra);
+  }
+  .quadro > .quadro-col:not(.is-active),
+  .quadro > .quadro-lado:not(.is-active) {
+    display: none;
+  }
+  .quadro-topo {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "ant titulo prox"
+      "busca busca busca"
+      "diario diario diario";
+  }
+  .quadro-dia {
+    display: contents;
+  }
+  .quadro-seta-ant {
+    grid-area: ant;
+  }
+  .quadro-seta-prox {
+    grid-area: prox;
+  }
+  .quadro-titulo {
+    grid-area: titulo;
+  }
+  .quadro-topo .cr-search {
+    grid-area: busca;
+  }
+  .quadro-diario {
+    grid-area: diario;
+  }
 }

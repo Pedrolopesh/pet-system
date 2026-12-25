@@ -24,6 +24,7 @@ import {
   type ExitResult,
   exitSchema,
   type Hoje,
+  hojeQuerySchema,
   type HojeSearchHit,
   type Pacotes,
   type PetFicha,
@@ -85,8 +86,11 @@ export class CrecheController {
 
   /** "Hoje na creche": quem chega, quem está, vagas e alerta de vacina. */
   @Get('hoje')
-  hoje(@CurrentPrincipal() p: Principal): Promise<Hoje> {
-    return this.day.hoje(p.shopId);
+  hoje(
+    @CurrentPrincipal() p: Principal,
+    @Query(new ZodValidationPipe(hojeQuerySchema)) query: z.output<typeof hojeQuerySchema>,
+  ): Promise<Hoje> {
+    return this.day.hoje(p.shopId, query.dia);
   }
 
   /** Lugares do dia por turma e hotel (Agenda e quadro Hoje). */

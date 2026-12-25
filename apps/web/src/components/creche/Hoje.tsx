@@ -11,17 +11,28 @@ import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
-import { Quadro } from "./Quadro";
+import { hhmmShop, Quadro, splitArrivals } from "./Quadro";
 
 const LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-/** "Às 12h40, 14 na casa. Ainda cabem 6 na creche e 4 no hotel." só com o que o sistema sabe. */
-function resumo(data: Hoje): string {
+const addDays = (day: string, n: number) => {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * "Às 12h40: 4 a caminho, 2 na porta, 14 na casa. Ainda cabem 6 na creche e 4 no hotel."
+ * Os números são os das colunas (banho incluído): o texto e o quadro nunca divergem.
+ */
+export function resumo(data: Hoje): string {
   const free = (u: { used: number; limit: number | null }) => (u.limit === null ? null : Math.max(0, u.limit - u.used));
-  const h = hhmm(data.now);
-  const parts = [`Às ${h}: ${data.expected} a caminho, ${data.inside} na casa.`];
+  const { caminho, porta } = splitArrivals(data);
+  const parts =
+    data.isToday === false
+      ? [`${data.arrivals.length} esperados, ${data.present.length} na casa, ${data.departed.length} já foram.`]
+      : [`Às ${hhmmShop(data.now)}: ${caminho.length} a caminho, ${porta.length} na porta, ${data.present.length} na casa.`];
   const c = free(data.slots);
   const b = free(data.boardingSlots);
   if (c !== null && b !== null) parts.push(`Ainda cabem ${c} na creche e ${b} no hotel.`);
@@ -82,6 +93,8 @@ export function normalizeHoje(raw: Partial<Hoje> | null | undefined): Hoje {
     departed,
     left: r.left ?? departed.length,
     nextDays: Array.isArray(r.nextDays) ? r.nextDays : [],
+    isToday: r.isToday ?? true,
+    van: r.van ?? null,
     // Sem o bloco vindo do servidor, vale a mesma fonte das etiquetas: os pets do quadro.
     vaccinesToRenew: r.vaccinesToRenew ?? fromBoard([...arrivals, ...present, ...ready]),
     turmas: r.turmas ?? {
@@ -130,6 +143,7 @@ export function HojeCreche() {
   const [data, setData] = useState<Hoje | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [day, setDay] = useState<string | null>(null);
   const [hits, setHits] = useState<HojeSearchHit[] | null>(null);
   const searchParams = useSearchParams();
   const [entry, setEntry] = useState<{ petId: string; appointmentId?: string } | null>(() => {
@@ -140,14 +154,14 @@ export function HojeCreche() {
 
   const load = useCallback(
     () =>
-      crecheApi.hoje().then(
+      crecheApi.hoje(day ?? undefined).then(
         (d) => {
           setData(normalizeHoje(d));
           setError("");
         },
         (e) => setError(friendly(e)),
       ),
-    [],
+    [day],
   );
   useEffect(() => {
     void load();
@@ -217,9 +231,34 @@ export function HojeCreche() {
             </ul>
           )}
         </div>
+        <div className="quadro-dia">
+          <button
+            type="button"
+            className="btn ghost quadro-seta quadro-seta-ant"
+            aria-label="Dia anterior"
+            disabled={!data}
+            onClick={() => data && setDay(addDays(data.today, -1))}
+          >
+            <Icon name="left" size={18} />
+          </button>
+          <button
+            type="button"
+            className="btn ghost quadro-seta quadro-seta-prox"
+            aria-label="Próximo dia"
+            disabled={!data}
+            onClick={() => data && setDay(addDays(data.today, 1))}
+          >
+            <Icon name="right" size={18} />
+          </button>
+        </div>
         <div className="quadro-titulo">
           <h1>{data ? cap(LONG.format(new Date(`${data.today}T12:00:00Z`)).replace("-feira", "")) : "Hoje"}</h1>
           {data && <p>{resumo(data)}</p>}
+          {data && data.isToday === false && (
+            <button type="button" className="quadro-voltar" onClick={() => setDay(null)}>
+              Voltar para hoje
+            </button>
+          )}
         </div>
         <Link className="btn ghost quadro-diario" href="/app/diario/">
           <Icon name="edit" size={18} /> Escrever no diário

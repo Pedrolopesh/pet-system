@@ -265,7 +265,7 @@ export const capacityApi = {
 
 export const crecheApi = {
   painel: () => request<CrechePainel>("/creche/painel"),
-  hoje: () => request<Hoje>("/creche/hoje"),
+  hoje: (dia?: string) => request<Hoje>(dia ? `/creche/hoje?dia=${dia}` : "/creche/hoje"),
   busca: (q: string) => request<HojeSearchHit[]>(`/creche/busca?q=${encodeURIComponent(q)}`),
   entryPrep: (petId: string, appointmentId?: string) =>
     request<EntryPrep>(`/creche/entrada/${petId}${appointmentId ? `?appointmentId=${appointmentId}` : ""}`),

@@ -17,12 +17,20 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api", () => ({ crecheApi: api }));
 
+// O jsdom ainda não tem <dialog>.showModal().
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.setAttribute("open", "");
+};
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.removeAttribute("open");
+};
+
 import { HojeCreche } from "@/components/creche/Hoje";
 
 const vac = { state: "em_dia", label: "Vacinas em dia", vaccine: null, dueDay: "2027-03-10", days: 80 } as const;
 const expired = {
   state: "vencida",
-  label: "Vacina vencida",
+  label: "Antirrábica vencida",
   vaccine: "Antirrábica",
   dueDay: "2026-11-01",
   days: -20,
@@ -68,8 +76,8 @@ const data: Hoje = {
   vaccineProblems: { total: 1, expired: 1, soon: 0 },
   alert: null,
   arrivals: [
-    pet({ appointmentId: "a1", petId: "p1", petName: "Kiko", time: "12:55" }),
-    pet({ appointmentId: "a2", petId: "p2", petName: "Fred", vaccine: expired }),
+    pet({ appointmentId: "a1", petId: "p1", petName: "Kiko", time: "23:55", species: "gato" }),
+    pet({ appointmentId: "a2", petId: "p2", petName: "Fred", time: "09:00", vaccine: expired }),
   ],
   present: [
     pet({
@@ -104,6 +112,8 @@ const data: Hoje = {
     { day: "2026-12-31", daycare: { used: 4, limit: 9 }, boarding: { used: 5, limit: 5 }, closed: false, baths: 4 },
   ],
   vaccinesToRenew: { total: 2, names: ["Fred", "Bob"] },
+  isToday: true,
+  van: { pets: 2, seats: 6, names: ["Kiko", "Pipoca"] },
 };
 
 beforeEach(() => {
@@ -116,18 +126,20 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-/** A hora do resumo segue o fuso de quem abre a tela; o teste usa o mesmo fuso. */
-const hora = new Date(data.now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+/** A hora é a da loja (America/Sao_Paulo), não a do aparelho: 15:40 UTC = 12:40. */
+const hora = "12:40";
 const coluna = (nome: string) => screen.getByRole("region", { name: new RegExp(`^${nome}`) });
 
 describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
-  it("mostra as quatro colunas do desenho, a ficha, próximos dias e vacinas para renovar", async () => {
+  it("mostra as colunas do desenho, a ficha, próximos dias e vacinas para renovar", async () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
-    for (const t of ["A caminho", "Na casa", "Pronto para sair", "Já foi"]) expect(coluna(t)).toBeTruthy();
-    expect(screen.getByText("Ficha do pet")).toBeTruthy();
+    for (const t of ["A caminho", "Na casa", "Pronto para sair", "Já foi", "Na porta agora"]) expect(coluna(t)).toBeTruthy();
+    // sem seleção não há ficha solta na tela: ela só abre ao tocar numa etiqueta
+    expect(screen.queryByText("Ficha do pet")).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Ficha de Pipoca" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Quinta, 24 de dezembro" })).toBeTruthy();
-    expect(screen.getByText(`Às ${hora}: 2 a caminho, 3 na casa. Ainda cabem 6 na creche e 4 no hotel.`)).toBeTruthy();
+    expect(screen.getByText(`Às ${hora}: 1 a caminho, 1 na porta, 1 na casa. Ainda cabem 6 na creche e 4 no hotel.`)).toBeTruthy();
     expect(screen.getByText("Próximos dias")).toBeTruthy();
     expect(screen.getByText("Creche fechada")).toBeTruthy();
     expect(screen.getByText("Vacinas para renovar")).toBeTruthy();
@@ -145,8 +157,8 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(within(coluna("Pronto para sair")).getByText("Jade")).toBeTruthy();
     expect(within(coluna("Já foi")).getByText("Kiara")).toBeTruthy();
     // o motivo vem escrito, não só pela cor
-    expect(within(coluna("A caminho")).getByText("Vacina vencida")).toBeTruthy();
-    expect(within(coluna("A caminho")).getByText("chega 12:55")).toBeTruthy();
+    expect(within(coluna("A caminho")).getByText("falta termo")).toBeTruthy();
+    expect(within(coluna("A caminho")).queryByText("Fred")).toBeNull();
     expect(within(coluna("Já foi")).getByText("saiu às 11:50")).toBeTruthy();
   });
 
@@ -186,17 +198,205 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
   it("sem termo, registra a data na ficha; a caminho oferece Dar entrada", async () => {
     render(<HojeCreche />);
     fireEvent.click(await screen.findByRole("button", { name: /^Kiko/ }));
-    expect(screen.getByRole("button", { name: "Dar entrada" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Registrar termo" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("Termo assinado em"), { target: { value: "2026-12-02" } });
+    const ficha = screen.getByRole("complementary", { name: "Ficha de Kiko" });
+    expect(within(ficha).getByRole("button", { name: "Dar entrada" })).toBeTruthy();
+    expect((within(ficha).getByRole("button", { name: "Registrar termo" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(within(ficha).getByLabelText("Termo assinado em"), { target: { value: "2026-12-02" } });
     api.setTerm.mockResolvedValue({ petId: "p1" });
-    fireEvent.click(screen.getByRole("button", { name: "Registrar termo" }));
+    fireEvent.click(within(ficha).getByRole("button", { name: "Registrar termo" }));
     await waitFor(() => expect(api.setTerm).toHaveBeenCalledWith("p1", "2026-12-02"));
+  });
+
+  it("quem está chegando ganha a coluna Na porta agora com a ficha e a ação principal", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    api.entryPrep.mockReturnValue(new Promise(() => {}));
+    const porta = coluna("Na porta agora");
+    const ficha = within(porta).getByRole("complementary", { name: "Ficha de Fred" });
+    expect(within(porta).getByRole("heading", { level: 2 }).textContent).toContain("1");
+    fireEvent.click(within(ficha).getByRole("button", { name: "Dar entrada" }));
+    await waitFor(() => expect(api.entryPrep).toHaveBeenCalledWith("p2", "a2"));
+  });
+
+  it("o texto do topo soma o mesmo que as colunas e na casa não conta quem está pronto", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const n = (nome: string) => Number(within(coluna(nome)).getAllByText(/^\d+$/)[0]!.textContent);
+    expect(n("A caminho")).toBe(1);
+    expect(n("Na porta agora")).toBe(1);
+    expect(n("Na casa")).toBe(1);
+    expect(n("Pronto para sair")).toBe(1);
+    // "inside" do servidor (4) soma quem está pronto; o texto segue a coluna.
+    api.hoje.mockResolvedValue({ ...data, inside: 4, expected: 2 });
+    cleanup();
+    render(<HojeCreche />);
+    expect(await screen.findByText(new RegExp(`^Às ${hora}: 1 a caminho, 1 na porta, 1 na casa\\.`))).toBeTruthy();
+  });
+
+  it("a etiqueta tem o retrato do pet e o fecho; o fecho abre quando falta vacina ou termo", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const casa = within(coluna("Na casa"));
+    const etiqueta = casa.getByRole("button", { name: /^Pipoca/ });
+    expect(etiqueta.querySelector(".pet-portrait")).toBeTruthy();
+    expect(etiqueta.querySelector('[data-clasp="closed"]')).toBeTruthy();
+    const pronto = within(coluna("Pronto para sair")).getByRole("button", { name: /^Jade/ });
+    expect(pronto.querySelector('[data-clasp="open"]')).toBeTruthy(); // sem termo
+    expect(coluna("A caminho").querySelector(".guide-rail")).toBeTruthy();
+  });
+
+  it("a ficha não repete o nome da vacina", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const ficha = screen.getByRole("complementary", { name: "Ficha de Fred" });
+    expect(within(ficha).getByText("Antirrábica vencida")).toBeTruthy();
+    expect(within(ficha).queryByText("Antirrábica")).toBeNull();
+  });
+
+  it("a van do dia mostra só o que o sistema sabe e some sem transporte", async () => {
+    const { unmount } = render(<HojeCreche />);
+    const van = await screen.findByRole("region", { name: "Van do dia" });
+    expect(within(van).getByText("2 pets de 6 lugares")).toBeTruthy();
+    expect(within(van).getByText("Kiko, Pipoca")).toBeTruthy();
+    unmount();
+    api.hoje.mockResolvedValue({ ...data, van: null });
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    expect(screen.queryByText("Van do dia")).toBeNull();
+  });
+
+  it("as setas trocam de dia, pedem o dia ao servidor e o dia de outra data não tem porta", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    api.hoje.mockResolvedValue({ ...data, today: "2026-12-25", isToday: false, arrivals: [data.arrivals[0]!] });
+    fireEvent.click(screen.getByRole("button", { name: "Próximo dia" }));
+    await waitFor(() => expect(api.hoje).toHaveBeenLastCalledWith("2026-12-25"));
+    expect(await screen.findByRole("heading", { level: 1, name: "Sexta, 25 de dezembro" })).toBeTruthy();
+    expect(screen.getByText(/^1 esperados, 1 na casa, 1 já foram\./)).toBeTruthy();
+    expect(within(coluna("Na porta agora")).getByText("Ninguém chegando agora.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Voltar para hoje" }));
+    await waitFor(() => expect(api.hoje).toHaveBeenLastCalledWith(undefined));
+  });
+
+  it("a hora da porta usa o fuso da loja: 12h30 de Brasília já está na porta às 12h40, em qualquer aparelho", async () => {
+    const lia = pet({ appointmentId: "a9", petId: "p9", petName: "Lia", time: "12:30", termSignedOn: "2026-12-02" });
+    api.hoje.mockResolvedValue({ ...data, arrivals: [lia, data.arrivals[0]!], present: [] });
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    expect(within(coluna("Na porta agora")).getByRole("complementary", { name: "Ficha de Lia" })).toBeTruthy();
+    expect(screen.getByText(new RegExp(`^Às 12:40: 1 a caminho, 1 na porta, 0 na casa`))).toBeTruthy();
+  });
+
+  it("sem termo a etiqueta diz 'falta termo' em atenção e o fecho abre; com termo e vacina em dia, não", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const kiko = within(coluna("A caminho")).getByRole("button", { name: /^Kiko/ });
+    expect(kiko.querySelector(".guide-tag.alert")).toBeTruthy();
+    expect(kiko.querySelector('[data-clasp="open"]')).toBeTruthy();
+    const pipoca = within(coluna("Na casa")).getByRole("button", { name: /^Pipoca/ });
+    expect(pipoca.querySelector(".guide-tag.alert")).toBeNull();
+    expect(coluna("Na casa").classList.contains("col-casa")).toBe(true);
+  });
+
+  it("em outro dia o quadro só mostra: sem entrada, pronto, saída nem desfazer", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    expect(screen.getByRole("button", { name: "Dar entrada · Kiko" })).toBeTruthy();
+    api.hoje.mockResolvedValue({ ...data, today: "2026-12-25", isToday: false });
+    fireEvent.click(screen.getByRole("button", { name: "Próximo dia" }));
+    await screen.findByRole("heading", { level: 1, name: "Sexta, 25 de dezembro" });
+    for (const nome of [/^Dar entrada/, /^Marcar pronto/, /^Dar saída/]) {
+      expect(screen.queryAllByRole("button", { name: nome })).toHaveLength(0);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /^Pipoca/ }));
+    const ficha = screen.getByRole("complementary", { name: "Ficha de Pipoca" });
+    expect(within(ficha).queryAllByRole("button")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Registrar termo" })).toBeNull();
+  });
+
+  it("a ficha abre em painel ao tocar na etiqueta e fecha sem deixar nada na coluna da porta", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    expect(within(coluna("Na porta agora")).queryByText("Ficha do pet")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Pipoca/ }));
+    const painel = screen.getByRole("dialog", { name: "Ficha do pet" });
+    expect(within(painel).getByRole("complementary", { name: "Ficha de Pipoca" })).toBeTruthy();
+    expect(coluna("Na porta agora").contains(painel)).toBe(false);
+    fireEvent.click(within(painel).getByRole("button", { name: "Fechar" }));
+    expect(screen.queryByRole("complementary", { name: "Ficha de Pipoca" })).toBeNull();
+  });
+
+  it("a ação fica dentro do cartão da etiqueta, e todas as colunas usam a mesma etiqueta, com o fecho do mesmo lado", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const kiko = within(coluna("A caminho")).getByRole("button", { name: /^Kiko/ }).closest("li")!;
+    expect(kiko.classList.contains("quadro-card")).toBe(true);
+    expect(within(kiko).getByRole("button", { name: "Dar entrada · Kiko" })).toBeTruthy();
+    const pipoca = within(coluna("Na casa")).getByRole("button", { name: /^Pipoca/ }).closest("li")!;
+    expect(within(pipoca).getByRole("button", { name: "Marcar pronto · Pipoca" })).toBeTruthy();
+    // mesma estrutura nas duas colunas: um fecho, à esquerda do texto, sem versão espelhada
+    for (const li of [kiko, pipoca]) {
+      expect(li.querySelectorAll(".guide-tag-clasp")).toHaveLength(1);
+      expect(li.querySelector(".guide-tag")!.firstElementChild!.classList.contains("guide-tag-hole")).toBe(true);
+    }
+    expect(document.querySelector(".col-casa .quadro-grupo > ul")?.className).toBe("");
+  });
+
+  it("vacina vencida é selo de perigo e falta termo é selo de atenção, cada um com o motivo escrito", async () => {
+    api.hoje.mockResolvedValue({
+      ...data,
+      present: [
+        pet({ appointmentId: "m1", petId: "m1", petName: "Mimi", arrivedAt: "08:00", vaccine: expired, termSignedOn: "2026-12-02" }),
+        pet({ appointmentId: "m2", petId: "m2", petName: "Nina", arrivedAt: "08:00", termSignedOn: null }),
+      ],
+    });
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const casa = within(coluna("Na casa"));
+    const mimi = casa.getByRole("button", { name: /^Mimi/ }).querySelector(".guide-tag")!;
+    expect(mimi.classList.contains("tone-perigo")).toBe(true);
+    expect(within(mimi as HTMLElement).getByText("Vacina vencida")).toBeTruthy();
+    const nina = casa.getByRole("button", { name: /^Nina/ }).querySelector(".guide-tag")!;
+    expect(nina.classList.contains("tone-atencao")).toBe(true);
+    expect(within(nina as HTMLElement).getByText("falta termo")).toBeTruthy();
+  });
+
+  it("no celular as colunas viram abas com a contagem, começando pela porta quando há alguém nela", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const abas = screen.getByRole("tablist", { name: "Colunas do quadro" });
+    const nomes = within(abas)
+      .getAllByRole("tab")
+      .map((t) => t.textContent);
+    expect(nomes).toEqual(["Na porta · 1", "A caminho · 1", "Na casa · 1", "Pronto para sair · 1", "Já foi · 1"]);
+    expect(within(abas).getByRole("tab", { name: "Na porta · 1" }).getAttribute("aria-selected")).toBe("true");
+    expect(document.querySelector(".quadro-lado")!.classList.contains("is-active")).toBe(true);
+    fireEvent.click(within(abas).getByRole("tab", { name: "Na casa · 1" }));
+    expect(coluna("Na casa").classList.contains("is-active")).toBe(true);
+    expect(document.querySelector(".quadro-lado")!.classList.contains("is-active")).toBe(false);
+  });
+
+  it("sem ninguém na porta a aba inicial é A caminho", async () => {
+    api.hoje.mockResolvedValue({ ...data, arrivals: [data.arrivals[0]!] });
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    expect(screen.getByRole("tab", { name: "A caminho · 1" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("as setas de dia ficam no cabeçalho junto da data, com a busca e o diário no mesmo bloco", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const topo = document.querySelector(".quadro-topo")!;
+    expect(topo.querySelector(".quadro-seta-ant")).toBeTruthy();
+    expect(topo.querySelector(".quadro-seta-prox")).toBeTruthy();
+    expect(topo.querySelector(".quadro-titulo h1")).toBeTruthy();
+    expect(topo.querySelector(".cr-search")).toBeTruthy();
+    expect(topo.querySelector(".quadro-diario")).toBeTruthy();
   });
 
   it("sem dado não inventa: sem limite de hotel o resumo só fala da creche", async () => {
     api.hoje.mockResolvedValue({ ...data, boardingSlots: { used: 0, limit: null } });
     render(<HojeCreche />);
-    expect(await screen.findByText(`Às ${hora}: 2 a caminho, 3 na casa. Ainda cabem 6 na creche.`)).toBeTruthy();
+    expect(await screen.findByText(`Às ${hora}: 1 a caminho, 1 na porta, 1 na casa. Ainda cabem 6 na creche.`)).toBeTruthy();
   });
 });

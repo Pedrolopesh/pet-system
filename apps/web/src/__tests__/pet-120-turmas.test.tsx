@@ -18,6 +18,14 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api", () => ({ crecheApi: api }));
 
+// O jsdom ainda não tem <dialog>.showModal(): a ficha abre em painel.
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.setAttribute("open", "");
+};
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.removeAttribute("open");
+};
+
 import { HojeCreche } from "@/components/creche/Hoje";
 import { Lugares, lotText } from "@/components/creche/Lugares";
 

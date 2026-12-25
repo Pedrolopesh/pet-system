@@ -17,6 +17,7 @@ export function TurmaFix({
   weightKg,
   currentSize,
   startOpen = false,
+  readOnly = false,
   onChanged,
 }: {
   petId: string;
@@ -27,6 +28,8 @@ export function TurmaFix({
   currentSize: PetSize | null;
   /** Abre já com o seletor (dentro de um painel que a pessoa mesma abriu). */
   startOpen?: boolean;
+  /** Em outro dia o quadro só mostra: a turma aparece, sem ação. */
+  readOnly?: boolean;
   onChanged: (msg: string) => void;
 }) {
   const toast = useToast();
@@ -58,10 +61,15 @@ export function TurmaFix({
   if (!open)
     return (
       <p className="turma-fix-linha" role="group" aria-label={`Turma de ${petName}`}>
-        Turma: <strong>{nome}</strong> ·{" "}
-        <button type="button" className="cr-link turma-fix-abrir" onClick={() => setOpen(true)}>
-          {turma ? "Trocar" : "Definir"}
-        </button>
+        Turma: <strong>{nome}</strong>
+        {!readOnly && (
+          <>
+            {" · "}
+            <button type="button" className="cr-link turma-fix-abrir" onClick={() => setOpen(true)}>
+              {turma ? "Trocar" : "Definir"}
+            </button>
+          </>
+        )}
       </p>
     );
   return (
