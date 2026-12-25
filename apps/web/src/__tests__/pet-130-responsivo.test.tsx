@@ -98,6 +98,28 @@ describe("etapas e abas em 320 px (PET-130)", () => {
   });
 });
 
+describe("Hoje e Pets e tutores no celular (PET-130, revisão de experiência)", () => {
+  const planta = readFileSync(join(process.cwd(), "src/styles/planta.css"), "utf8");
+  const rev = planta.slice(planta.indexOf("PET-130 (revisão de experiência)"));
+  it("as colunas do quadro quebram em linhas e o título do dia fica em uma linha", () => {
+    expect(rev).toMatch(/\.quadro-pagina \.quadro-abas \{\s*flex-wrap: wrap;\s*overflow: visible;/);
+    expect(rev).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{[^}]*white-space: nowrap;/);
+  });
+  it("a ficha do pet põe o retrato pequeno ao lado do nome", () => {
+    expect(rev).toMatch(/\.quadro-ficha \{\s*grid-template-columns: 56px minmax\(0, 1fr\);/);
+    expect(rev).toMatch(/\.quadro-ficha > \.quadro-ficha-retrato \{[^}]*grid-row: 1 \/ span 3;/);
+  });
+  it("cada pet vira um cartão de uma coluna, todo clicável, com os filtros numa faixa só", () => {
+    expect(rev).toMatch(/\.cr-chips \{\s*flex-wrap: nowrap;\s*overflow-x: auto;/);
+    expect(rev).toMatch(/mask-image: linear-gradient/);
+    expect(rev).toMatch(/\.cr-row\.pt \.cr-open \{\s*position: absolute;\s*inset: 0;/);
+    expect(rev).toMatch(/\.cr-row\.pt \{\s*position: relative;/);
+  });
+  it("o contador do filtro ativo usa a cor clara do rótulo", () => {
+    expect(rev).toMatch(/\.cr-chip\.on b \{\s*color: inherit;/);
+  });
+});
+
 describe("cachorro de porte pequeno (PET-130)", () => {
   it("tem rabo, orelhas caídas e não tem as orelhas pontudas de gato", () => {
     const { container } = render(<DogBySize turma="Pequenos" />);
