@@ -152,6 +152,8 @@ export type EntryPrep = {
   balance: { available: number | null; label: string; purchaseLabel: string | null } | null;
   bringers: PersonOption[];
   suggestedTime: string;
+  /** A creche não recebe pet com vacina vencida (regra do dono). */
+  blockExpiredVaccine: boolean;
   /** Contador do mensal na semana de hoje; null = sem limite semanal. */
   plan?: DayPlan | null;
 };
@@ -384,7 +386,13 @@ export const weekQuerySchema = z.object({
 
 /* ---------- Pets e tutores, ficha e pacotes (PET-23, telas 05 a 07) ---------- */
 
-export const PET_FILTERS = ['todos', 'vacina_vencida', 'vacina_30', 'saldo_acabando', 'sem_pacote'] as const;
+export const PET_FILTERS = [
+  'todos',
+  'vacina_vencida',
+  'vacina_30',
+  'saldo_acabando',
+  'sem_pacote',
+] as const;
 export type PetFilter = (typeof PET_FILTERS)[number];
 
 export const petsQuerySchema = z.object({

@@ -1,0 +1,342 @@
+"use client";
+
+import type { Hoje, HojePet } from "@petsystem/contracts";
+import { useState } from "react";
+import { GuideRail, GuideTag, ServiceIcon, type ServiceKind } from "@/components/design";
+import { Icon } from "@/components/Icon";
+import { crecheApi } from "@/lib/api";
+import { friendly } from "@/lib/messages";
+import { useToast } from "@/lib/toast";
+
+/** Dia da semana e número ("Sex 25") a partir de AAAA-MM-DD. */
+const SHORT = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", timeZone: "UTC" });
+const dayLabel = (day: string) => {
+  const t = SHORT.format(new Date(`${day}T12:00:00Z`)).replace(".", "");
+  return t.charAt(0).toUpperCase() + t.slice(1).replace(",", "");
+};
+const fmtDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+const serviceOf = (p: HojePet): ServiceKind => (p.line === "hospedagem" ? "hotel" : "creche");
+
+export type Column = "caminho" | "casa" | "pronto" | "foi";
+
+/** Texto da linha de situação da etiqueta, sempre com o motivo escrito (nunca só cor). */
+function lineOf(p: HojePet, col: Column): string {
+  if (col === "caminho") return p.vaccine.state === "vencida" ? "Vacina vencida" : `chega ${p.time}`;
+  if (col === "casa") return p.vaccine.state === "vencida" ? "Vacina vencida" : `chegou ${p.arrivedAt ?? p.time}`;
+  if (col === "pronto") return `pronto ${p.readyAt ?? ""}`.trim();
+  return `saiu às ${p.departedAt ?? ""}`.trim();
+}
+
+function Placa({ service, label, count }: { service: ServiceKind; label: string; count: number }) {
+  return (
+    <div className="quadro-placa">
+      <span className="quadro-placa-icone" style={{ background: `var(--svc-${service})` }}>
+        <ServiceIcon service={service} size={20} color="#fff" accent={`var(--svc-${service})`} />
+      </span>
+      <span>
+        {label} · {count}
+      </span>
+    </div>
+  );
+}
+
+function Coluna({
+  id,
+  title,
+  pets,
+  selected,
+  onSelect,
+  empty,
+}: {
+  id: Column;
+  title: string;
+  pets: HojePet[];
+  selected: string | null;
+  onSelect: (p: HojePet) => void;
+  empty: string;
+}) {
+  const groups: { service: ServiceKind; label: string; items: HojePet[] }[] = [
+    { service: "creche", label: "Creche", items: pets.filter((p) => p.line !== "hospedagem") },
+    { service: "hotel", label: "Hotel", items: pets.filter((p) => p.line === "hospedagem") },
+  ];
+  return (
+    <section className="quadro-col" aria-labelledby={`q-${id}`}>
+      <h2 id={`q-${id}`}>
+        {title} <small>{pets.length}</small>
+      </h2>
+      {pets.length === 0 ? (
+        <p className="quadro-vazio">{empty}</p>
+      ) : (
+        groups
+          .filter((g) => g.items.length)
+          .map((g) => (
+            <div key={g.service} className="quadro-grupo">
+              <Placa service={g.service} label={g.label} count={g.items.length} />
+              <ul>
+                {g.items.map((p) => (
+                  <li key={p.appointmentId}>
+                    <button
+                      type="button"
+                      className="quadro-item"
+                      aria-pressed={selected === p.appointmentId}
+                      onClick={() => onSelect(p)}
+                    >
+                      <GuideTag
+                        name={p.petName}
+                        line={lineOf(p, id)}
+                        service={g.service}
+                        alert={p.vaccine.state === "vencida" && id !== "foi"}
+                        selected={selected === p.appointmentId}
+                        compact={id === "casa"}
+                      />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+      )}
+    </section>
+  );
+}
+
+/** Ficha do pet ao lado do quadro: o que já existe no cadastro, pertences, termo e as ações do passo. */
+function Ficha({
+  pet,
+  col,
+  onEntry,
+  onExit,
+  onChanged,
+}: {
+  pet: HojePet;
+  col: Column;
+  onEntry: (petId: string) => void;
+  onExit: (appointmentId: string) => void;
+  onChanged: (msg: string) => void;
+}) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const [termDay, setTermDay] = useState("");
+  const run = async (fn: () => Promise<unknown>, msg: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await fn();
+      onChanged(msg);
+    } catch (e) {
+      toast(friendly(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const vac = pet.vaccine;
+  const vacOk = vac.state === "em_dia";
+  return (
+    <aside className="quadro-ficha" aria-label={`Ficha de ${pet.petName}`}>
+      <p className="quadro-ficha-serv">
+        <ServiceIcon service={serviceOf(pet)} size={18} />
+        {pet.line === "hospedagem" ? "Hotel" : "Creche"}
+      </p>
+      <h3>{pet.petName}</h3>
+      <p>{[pet.breed || "Sem raça", pet.ageText].filter(Boolean).join(", ")}</p>
+      <p>
+        Tutor: {pet.tutorName}
+        {pet.tutorPhone ? `, ${pet.tutorPhone}` : ""}
+      </p>
+      <ul className="quadro-ficha-lista">
+        <li>
+          <Icon name={vacOk ? "check" : "alert"} size={16} />
+          <span>{vacOk ? "Vacinas em dia" : vac.label}</span>
+          {vac.dueDay && <small>{vacOk ? `até ${fmtDate(vac.dueDay)}` : (vac.vaccine ?? "")}</small>}
+        </li>
+        <li>
+          <Icon name={pet.termSignedOn ? "check" : "alert"} size={16} />
+          <span>{pet.termSignedOn ? "Termo assinado" : "Termo sem assinatura"}</span>
+          <small>{pet.termSignedOn ? `em ${fmtDate(pet.termSignedOn)}` : ""}</small>
+        </li>
+        <li>
+          <Icon name={pet.belongings ? "check" : "clock"} size={16} />
+          <span>Pertences</span>
+          <small>{pet.belongings || (col === "caminho" ? "anote na entrada" : "nenhum anotado")}</small>
+        </li>
+      </ul>
+      {pet.allergies && (
+        <p className="quadro-aviso" role="note">
+          <Icon name="alert" size={16} /> Alergia: {pet.allergies}
+        </p>
+      )}
+      {pet.notes && <p className="quadro-obs">Observações: {pet.notes}</p>}
+      {pet.vaccineOverride && <p className="quadro-obs">Entrou com vacina vencida: {pet.vaccineOverride}</p>}
+      {!pet.termSignedOn && (
+        <div className="quadro-termo">
+          <label className="field">
+            <span>Termo assinado em</span>
+            <input className="input" type="date" value={termDay} onChange={(e) => setTermDay(e.target.value)} />
+          </label>
+          <button
+            type="button"
+            className="btn ghost quadro-btn"
+            disabled={!termDay || busy}
+            onClick={() => run(() => crecheApi.setTerm(pet.petId, termDay), "Termo registrado.")}
+          >
+            Registrar termo
+          </button>
+        </div>
+      )}
+      <p className="quadro-horas">
+        {[
+          pet.arrivedAt && `Entrada ${pet.arrivedAt}`,
+          pet.readyAt && `Pronto ${pet.readyAt}`,
+          pet.departedAt && `Saída ${pet.departedAt}`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+      {col === "caminho" && (
+        <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId)}>
+          Dar entrada
+        </button>
+      )}
+      {col === "casa" && (
+        <>
+          <button
+            type="button"
+            className="btn quadro-btn"
+            disabled={busy}
+            onClick={() => run(() => crecheApi.ready(pet.appointmentId), `${pet.petName} está pronto para sair.`)}
+          >
+            Marcar pronto para sair
+          </button>
+          <button type="button" className="btn ghost quadro-btn" onClick={() => onExit(pet.appointmentId)}>
+            Dar saída
+          </button>
+          <button
+            type="button"
+            className="quadro-desfazer quadro-btn"
+            disabled={busy}
+            onClick={() => run(() => crecheApi.undo(pet.appointmentId, "entrada"), "Entrada desfeita.")}
+          >
+            Desfazer entrada
+          </button>
+        </>
+      )}
+      {col === "pronto" && (
+        <>
+          <button type="button" className="btn quadro-btn" onClick={() => onExit(pet.appointmentId)}>
+            Dar saída
+          </button>
+          <button
+            type="button"
+            className="quadro-desfazer quadro-btn"
+            disabled={busy}
+            onClick={() => run(() => crecheApi.undo(pet.appointmentId, "pronto"), "Voltou para a casa.")}
+          >
+            Desfazer pronto
+          </button>
+        </>
+      )}
+      {col === "foi" && (
+        <button
+          type="button"
+          className="quadro-desfazer quadro-btn"
+          disabled={busy}
+          onClick={() => run(() => crecheApi.undo(pet.appointmentId, "saida"), "Saída desfeita.")}
+        >
+          Desfazer saída
+        </button>
+      )}
+    </aside>
+  );
+}
+
+export function Quadro({
+  data,
+  onEntry,
+  onExit,
+  onChanged,
+}: {
+  data: Hoje;
+  onEntry: (petId: string) => void;
+  onExit: (appointmentId: string) => void;
+  onChanged: (msg: string) => void;
+}) {
+  const [sel, setSel] = useState<string | null>(null);
+  const cols: { id: Column; title: string; pets: HojePet[]; empty: string }[] = [
+    { id: "caminho", title: "A caminho", pets: data.arrivals, empty: "Ninguém a caminho." },
+    { id: "casa", title: "Na casa", pets: data.present, empty: "Ninguém na casa agora." },
+    { id: "pronto", title: "Pronto para sair", pets: data.ready, empty: "Ninguém pronto para sair." },
+    { id: "foi", title: "Já foi", pets: data.departed, empty: "Ninguém saiu ainda." },
+  ];
+  let current: { pet: HojePet; col: Column } | null = null;
+  for (const c of cols) {
+    const pet = c.pets.find((p) => p.appointmentId === sel);
+    if (pet) current = { pet, col: c.id };
+  }
+  return (
+    <>
+      <div className="quadro" data-testid="quadro">
+        {cols.map((c) => (
+          <Coluna
+            key={c.id}
+            id={c.id}
+            title={c.title}
+            pets={c.pets}
+            empty={c.empty}
+            selected={sel}
+            onSelect={(p) => setSel(p.appointmentId)}
+          />
+        ))}
+        <div className="quadro-lado">
+          <h2>Ficha do pet</h2>
+          {current ? (
+            <Ficha
+              key={current.pet.appointmentId + current.col}
+              pet={current.pet}
+              col={current.col}
+              onEntry={onEntry}
+              onExit={onExit}
+              onChanged={onChanged}
+            />
+          ) : (
+            <p className="quadro-vazio">Toque numa etiqueta para ver a ficha e dar entrada, pronto ou saída.</p>
+          )}
+        </div>
+      </div>
+      <GuideRail />
+      <div className="quadro-baixo">
+        <section aria-labelledby="q-prox">
+          <h2 id="q-prox">Próximos dias</h2>
+          <ul className="quadro-dias">
+            {data.nextDays.map((d) => (
+              <li key={d.day}>
+                <strong>{dayLabel(d.day)}</strong>
+                <span className="quadro-dia-linha">
+                  <ServiceIcon service="creche" size={16} />
+                  {d.closed ? "Creche fechada" : `${d.daycare.used} na creche`}
+                </span>
+                <span className="quadro-dia-linha">
+                  <ServiceIcon service="hotel" size={16} />
+                  {d.boarding.limit === 0 ? "Hotel fechado" : `${d.boarding.used} no hotel`}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section aria-labelledby="q-vac">
+          <h2 id="q-vac">Vacinas para renovar</h2>
+          {data.vaccinesToRenew.total === 0 ? (
+            <p>Nenhuma vacina vencida ou perto de vencer.</p>
+          ) : (
+            <p>
+              {data.vaccinesToRenew.total} {data.vaccinesToRenew.total === 1 ? "pet" : "pets"}
+              {data.vaccinesToRenew.names.length ? `, entre eles ${data.vaccinesToRenew.names.join(", ")}` : ""}.
+            </p>
+          )}
+          <a className="quadro-link" href="/app/vacinas/">
+            Avisar os tutores
+          </a>
+        </section>
+      </div>
+    </>
+  );
+}

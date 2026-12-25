@@ -293,10 +293,7 @@ export const crecheApi = {
   addWait: (body: WaitInput) => request<WaitEntry[]>("/creche/vagas/espera", json("POST", body)),
   removeWait: (id: string) => request<WaitEntry[]>(`/creche/vagas/espera/${id}`, { method: "DELETE" }),
   promote: (id: string, single = false, confirmOverCapacity = false) =>
-    request<ReserveResult>(
-      `/creche/vagas/espera/${id}/reservar`,
-      json("POST", { single, confirmOverCapacity }),
-    ),
+    request<ReserveResult>(`/creche/vagas/espera/${id}/reservar`, json("POST", { single, confirmOverCapacity })),
   pets: (q: string, filter: PetFilter, page: number) =>
     request<PetList>(`/creche/pets${qs({ q, filter, page: String(page) })}`),
   ficha: (id: string) => request<PetFicha>(`/creche/pets/${id}`),
@@ -311,8 +308,7 @@ export const crecheApi = {
 
 export const vaccineRemindersApi = {
   get: () => request<VaccineReminderSettings>("/vaccine-reminders"),
-  update: (body: VaccineReminderInput) =>
-    request<VaccineReminderSettings>("/vaccine-reminders", json("PATCH", body)),
+  update: (body: VaccineReminderInput) => request<VaccineReminderSettings>("/vaccine-reminders", json("PATCH", body)),
 };
 
 export const noticesApi = {

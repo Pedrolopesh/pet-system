@@ -1,68 +1,32 @@
 "use client";
 
-import type { EntryPrep, ExitPrep, Hoje, HojePet, HojeSearchHit } from "@petsystem/contracts";
+import type { EntryPrep, ExitPrep, Hoje, HojeSearchHit } from "@petsystem/contracts";
 import { needsSingle, weekPlanText } from "@petsystem/contracts";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { PageHeader } from "@/components/app/PageHeader";
+import { Icon } from "@/components/Icon";
 import { Avatar, Skeletons } from "@/components/ui";
 import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
+import { Quadro } from "./Quadro";
 
 const LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const SHOW = 6;
 
-function VaccineTag({ pet }: { pet: HojePet }) {
-  const s = pet.vaccine;
-  const tone =
-    s.state === "vencida"
-      ? "danger"
-      : s.state === "vence_em_breve"
-        ? "warn"
-        : s.state === "sem_registro"
-          ? "muted"
-          : "ok";
-  return <i className={`cr-pill ${tone}`}>{s.label}</i>;
-}
-
-function PetRow({
-  pet,
-  action,
-  onAction,
-  present,
-}: {
-  pet: HojePet;
-  action: string;
-  onAction: () => void;
-  present?: boolean;
-}) {
-  return (
-    <li className="cr-pet">
-      {!present && <span className="cr-time">{pet.time}</span>}
-      <Avatar name={pet.petName} size={38} />
-      <div className="cr-pet-id">
-        <strong>{pet.petName}</strong>
-        <small>
-          {present
-            ? `${pet.breed || "Sem raça"} · chegou ${pet.time}`
-            : `${[pet.breed || "Sem raça", pet.ageText].filter(Boolean).join(", ")} · ${pet.tutorName}`}
-        </small>
-      </div>
-      {!present && (
-        <>
-          <VaccineTag pet={pet} />
-          <span className="cr-balance">{pet.balance}</span>
-        </>
-      )}
-      <button type="button" className={present ? "btn ghost" : "btn"} onClick={onAction}>
-        {action}
-      </button>
-    </li>
-  );
+/** "Às 12h40, 14 na casa. Ainda cabem 6 na creche e 4 no hotel." só com o que o sistema sabe. */
+function resumo(data: Hoje): string {
+  const free = (u: { used: number; limit: number | null }) => (u.limit === null ? null : Math.max(0, u.limit - u.used));
+  const h = hhmm(data.now).replace(":", "h");
+  const parts = [`Às ${h}, ${data.inside} na casa.`];
+  const c = free(data.slots);
+  const b = free(data.boardingSlots);
+  if (c !== null && b !== null) parts.push(`Ainda cabem ${c} na creche e ${b} no hotel.`);
+  else if (c !== null) parts.push(`Ainda cabem ${c} na creche.`);
+  return parts.join(" ");
 }
 
 export function HojeCreche() {
@@ -73,8 +37,6 @@ export function HojeCreche() {
   const [hits, setHits] = useState<HojeSearchHit[] | null>(null);
   const [entry, setEntry] = useState<string | null>(useSearchParams().get("entrada"));
   const [exit, setExit] = useState<string | null>(null);
-  const [allArr, setAllArr] = useState(false);
-  const [allIn, setAllIn] = useState(false);
 
   const load = useCallback(() => crecheApi.hoje().then(setData, (e) => setError(friendly(e))), []);
   useEffect(() => {
@@ -99,26 +61,21 @@ export function HojeCreche() {
     void load();
   };
 
-  const arrivals = data ? (allArr ? data.arrivals : data.arrivals.slice(0, SHOW)) : [];
-  const present = data ? (allIn ? data.present : data.present.slice(0, SHOW)) : [];
-
   return (
-    <div className="cr">
-      <PageHeader
-        title="Hoje na creche"
-        subtitle={
-          data ? `${cap(LONG.format(new Date(`${data.today}T12:00:00Z`)))} · Agora ${hhmm(data.now)}` : undefined
-        }
-      >
+    <div className="cr quadro-pagina">
+      <div className="quadro-topo">
         <div className="cr-search">
-          <input
-            className="input"
-            type="search"
-            placeholder="Buscar pet ou tutor"
-            aria-label="Buscar pet ou tutor"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <label className="quadro-busca">
+            <Icon name="search" size={18} />
+            <input
+              className="input"
+              type="search"
+              placeholder="Buscar pet ou tutor"
+              aria-label="Buscar pet ou tutor"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
           {shownHits && (
             <ul className="cr-hits" role="listbox">
               {shownHits.length === 0 && <li className="cr-hit-empty">Nenhum pet encontrado para “{query.trim()}”.</li>}
@@ -150,14 +107,14 @@ export function HojeCreche() {
             </ul>
           )}
         </div>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => document.querySelector<HTMLInputElement>(".cr-search input")?.focus()}
-        >
-          Registrar entrada
-        </button>
-      </PageHeader>
+        <div className="quadro-titulo">
+          <h1>{data ? cap(LONG.format(new Date(`${data.today}T12:00:00Z`)).replace("-feira", "")) : "Hoje"}</h1>
+          {data && <p>{resumo(data)}</p>}
+        </div>
+        <Link className="btn ghost quadro-diario" href="/app/diario/">
+          <Icon name="edit" size={18} /> Escrever no diário
+        </Link>
+      </div>
 
       {error && (
         <p className="cr-error" role="alert">
@@ -165,124 +122,7 @@ export function HojeCreche() {
         </p>
       )}
       {!data && !error && <Skeletons count={3} height={120} />}
-      {data && (
-        <>
-          <section className="cr-kpis" aria-label="Resumo de hoje">
-            <article className="cr-kpi">
-              <p>Na creche agora</p>
-              <strong>{data.inside}</strong>
-              <small>{data.firstArrival ? `Primeira chegada às ${data.firstArrival}` : "Ninguém chegou ainda"}</small>
-            </article>
-            <article className="cr-kpi">
-              <p>Ainda vão chegar</p>
-              <strong>{data.expected}</strong>
-              <small>
-                {data.nextExpected
-                  ? `Próxima: ${data.nextExpected.petName}, ${data.nextExpected.time}`
-                  : "Todos os esperados chegaram"}
-              </small>
-            </article>
-            <article className="cr-kpi">
-              <p>Vagas livres hoje</p>
-              <strong>{data.slots.limit === null ? "—" : Math.max(0, data.slots.limit - data.slots.used)}</strong>
-              <small>
-                {data.slots.limit === null
-                  ? "Sem limite cadastrado"
-                  : `${data.slots.used} de ${data.slots.limit} vagas ocupadas`}
-              </small>
-            </article>
-            <article className="cr-kpi">
-              <p>Vacina com problema</p>
-              <strong className={data.vaccineProblems.total ? "danger" : "ok"}>{data.vaccineProblems.total}</strong>
-              <small>
-                {data.vaccineProblems.total === 0
-                  ? "Nenhuma pendência"
-                  : [
-                      data.vaccineProblems.expired
-                        ? `${data.vaccineProblems.expired} vencida${data.vaccineProblems.expired > 1 ? "s" : ""}`
-                        : "",
-                      data.vaccineProblems.soon
-                        ? `${data.vaccineProblems.soon} vence${data.vaccineProblems.soon > 1 ? "m" : ""} esta semana`
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-              </small>
-            </article>
-          </section>
-
-          {data.alert && (
-            <div className="cr-alert danger" role="alert">
-              <div>
-                <strong>{data.alert.title}</strong>
-                <p>{data.alert.text}</p>
-              </div>
-              <button type="button" className="btn ghost" onClick={() => setEntry(data.alert!.petId)}>
-                Ver vacina
-              </button>
-            </div>
-          )}
-
-          <div className="cr-cols even">
-            <section className="cr-card" aria-labelledby="cr-arr">
-              <header>
-                <h3 id="cr-arr">
-                  Chegam hoje <i className="cr-count">{data.arrivals.length} esperados</i>
-                </h3>
-                <span className="cr-head-hint">Saldo agora</span>
-              </header>
-              {data.arrivals.length === 0 ? (
-                <div className="cr-empty-box">
-                  <strong>Todos os esperados de hoje já chegaram</strong>
-                  <p>Visitas extras entram pelo botão Registrar entrada.</p>
-                </div>
-              ) : (
-                <ul className="cr-list">
-                  {arrivals.map((p) => (
-                    <PetRow key={p.appointmentId} pet={p} action="Entrada" onAction={() => setEntry(p.petId)} />
-                  ))}
-                </ul>
-              )}
-              {data.arrivals.length > SHOW && (
-                <button type="button" className="cr-more" onClick={() => setAllArr((v) => !v)}>
-                  {allArr ? "Ver menos" : `Ver os outros ${data.arrivals.length - SHOW}`}
-                </button>
-              )}
-            </section>
-
-            <section className="cr-card" aria-labelledby="cr-in">
-              <header>
-                <h3 id="cr-in">
-                  Na creche agora <i className="cr-count ok">{data.inside} pets</i>
-                </h3>
-              </header>
-              {data.present.length === 0 ? (
-                <div className="cr-empty-box">
-                  <strong>Ninguém na creche no momento</strong>
-                  <p>Quem der entrada aparece aqui para a saída.</p>
-                </div>
-              ) : (
-                <ul className="cr-list">
-                  {present.map((p) => (
-                    <PetRow
-                      key={p.appointmentId}
-                      pet={p}
-                      present
-                      action="Saída"
-                      onAction={() => setExit(p.appointmentId)}
-                    />
-                  ))}
-                </ul>
-              )}
-              {data.present.length > SHOW && (
-                <button type="button" className="cr-more" onClick={() => setAllIn((v) => !v)}>
-                  {allIn ? "Ver menos" : `Ver os outros ${data.present.length - SHOW}`}
-                </button>
-              )}
-            </section>
-          </div>
-        </>
-      )}
+      {data && <Quadro data={data} onEntry={setEntry} onExit={setExit} onChanged={done} />}
 
       <EntryDrawer petId={entry} onClose={() => setEntry(null)} onDone={done} />
       <ExitDrawer appointmentId={exit} onClose={() => setExit(null)} onDone={done} />
@@ -310,6 +150,7 @@ function EntryDrawer({
   const [other, setOther] = useState("");
   const [time, setTime] = useState("");
   const [note, setNote] = useState("");
+  const [belongings, setBelongings] = useState("");
   const [action, setAction] = useState<"conferida" | "entrar" | "nao_receber">("conferida");
   const [reason, setReason] = useState("");
   const [billing, setBilling] = useState<"pacote" | "avulsa">("pacote");
@@ -324,6 +165,7 @@ function EntryDrawer({
         setOther("");
         setTime(p.suggestedTime);
         setNote("");
+        setBelongings("");
         setAction("conferida");
         setReason("");
         setBilling(p.balance ? "pacote" : "avulsa");
@@ -349,6 +191,7 @@ function EntryDrawer({
         bringer: { kind: bringer.kind, name: who },
         time,
         note,
+        belongings,
         vaccine: expired ? { action, reason: action === "conferida" ? "" : reason } : null,
         billing,
       });
@@ -460,15 +303,17 @@ function EntryDrawer({
                   ["entrar", "Entrar mesmo assim", "O motivo fica anotado na visita e na ficha do pet."],
                   ["nao_receber", "Não receber hoje", "A vaga é liberada e o pacote não baixa."],
                 ] as const
-              ).map(([v, t, d]) => (
-                <label key={v} className={action === v ? "on" : ""}>
-                  <input type="radio" name="vac" checked={action === v} onChange={() => setAction(v)} />
-                  <span>
-                    <strong>{t}</strong>
-                    <small>{d}</small>
-                  </span>
-                </label>
-              ))}
+              )
+                .filter(([v]) => !(v === "entrar" && prep.blockExpiredVaccine))
+                .map(([v, t, d]) => (
+                  <label key={v} className={action === v ? "on" : ""}>
+                    <input type="radio" name="vac" checked={action === v} onChange={() => setAction(v)} />
+                    <span>
+                      <strong>{t}</strong>
+                      <small>{d}</small>
+                    </span>
+                  </label>
+                ))}
               {action !== "conferida" && (
                 <label className="field">
                   <span>Motivo{action === "entrar" ? " (obrigatório)" : ""}</span>
@@ -569,6 +414,16 @@ function EntryDrawer({
               <span>Horário de chegada</span>
               <input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
               <small>Preenchido com a hora de agora</small>
+            </label>
+            <label className="field">
+              <span>Pertences (opcional)</span>
+              <input
+                className="input"
+                value={belongings}
+                maxLength={200}
+                onChange={(e) => setBelongings(e.target.value)}
+                placeholder="Ex.: 2 guias e ração"
+              />
             </label>
             <label className="field">
               <span>Observação (opcional)</span>

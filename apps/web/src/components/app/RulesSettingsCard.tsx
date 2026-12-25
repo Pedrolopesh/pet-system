@@ -24,7 +24,13 @@ import {
 } from "@/lib/rules-texts";
 import { useToast } from "@/lib/toast";
 
-type Form = Record<RuleField, string> & { attendant: boolean; hours: string; days: number[]; overbook: boolean };
+type Form = Record<RuleField, string> & {
+  attendant: boolean;
+  hours: string;
+  days: number[];
+  overbook: boolean;
+  block: boolean;
+};
 
 /** O que a loja ainda não preencheu aparece com a sugestão; só vale depois de salvar. */
 const toForm = (r: ShopRules): Form => {
@@ -38,6 +44,7 @@ const toForm = (r: ShopRules): Form => {
     hours: String(r.responseHours ?? (untouched ? SUGGESTED_BOOKING_RULES.responseHours : "")),
     days: r.vanWeekdays ?? SUGGESTED_BOOKING_RULES.vanWeekdays,
     overbook: r.overbookOnVagas,
+    block: r.blockExpiredVaccine,
   };
 };
 
@@ -57,6 +64,7 @@ function bookingChanges(saved: ShopRules, form: Form): ShopRulesInput {
   if (hours !== (saved.responseHours ?? null)) body.responseHours = hours;
   if (saved.vanWeekdays == null || form.days.join() !== saved.vanWeekdays.join()) body.vanWeekdays = form.days;
   if (form.overbook !== saved.overbookOnVagas) body.overbookOnVagas = form.overbook;
+  if (form.block !== saved.blockExpiredVaccine) body.blockExpiredVaccine = form.block;
   return body;
 }
 
@@ -109,8 +117,7 @@ export function RulesSettingsCard({
     }
   }
   const dirty = Object.keys(changes).length > 0;
-  const suggested =
-    creche && saved !== null && saved.attendantCanConfirm == null && saved.vanWeekdays == null;
+  const suggested = creche && saved !== null && saved.attendantCanConfirm == null && saved.vanWeekdays == null;
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -220,6 +227,19 @@ export function RulesSettingsCard({
                   <small className="muted">{BOOKING_TEXTS.overbookHint}</small>
                 </div>
                 <div className="rules-q">
+                  <h4>{BOOKING_TEXTS.blockQuestion}</h4>
+                  <label className={`cr-check${form.block ? " on" : ""}`}>
+                    <input
+                      type="checkbox"
+                      disabled={locked}
+                      checked={form.block}
+                      onChange={(e) => setForm({ ...form, block: e.target.checked })}
+                    />
+                    <span>{BOOKING_TEXTS.blockLabel}</span>
+                  </label>
+                  <small className="muted">{BOOKING_TEXTS.blockHint}</small>
+                </div>
+                <div className="rules-q">
                   <h4>{BOOKING_TEXTS.hoursQuestion}</h4>
                   <label className="field">
                     <span>{BOOKING_TEXTS.hoursLabel}</span>
@@ -272,14 +292,21 @@ export function RulesSettingsCard({
                   <li>{bookingSummary.hours(parseIn(form.hours, RESPONSE_HOURS_RANGE))}</li>
                   <li>{bookingSummary.days(form.days)}</li>
                   <li>{bookingSummary.overbook(form.overbook)}</li>
+                  <li>{bookingSummary.block(form.block)}</li>
                 </>
               )}
             </ul>
           </aside>
-          {error && <p className="error" role="alert">{error}</p>}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
           {canEdit ? (
             <div className="form-actions">
-              <button className="btn" disabled={busy || !valid || !dirty}>{busy ? RULES_TEXTS.saving : RULES_TEXTS.save}</button>
+              <button className="btn" disabled={busy || !valid || !dirty}>
+                {busy ? RULES_TEXTS.saving : RULES_TEXTS.save}
+              </button>
               <button
                 type="button"
                 className="btn ghost"

@@ -99,7 +99,11 @@ export class CrecheDayService {
     return new Map(petIds.map((id) => [id, vaccineStatus(by.get(id) ?? [], today)]));
   }
 
-  async balanceLabel(shopId: string, petId: string, planCoverage?: boolean | null): Promise<string> {
+  async balanceLabel(
+    shopId: string,
+    petId: string,
+    planCoverage?: boolean | null,
+  ): Promise<string> {
     // Reservado como diária avulsa (PET-115): o dia não gasta o mensal.
     if (planCoverage === false) return 'Avulsa';
     const b = await this.packages.petBalance(shopId, petId);
@@ -129,7 +133,11 @@ export class CrecheDayService {
   }
 
   /** "Pacote 8 · saldo 3", "Mensal" ou "Diária avulsa" (tela de vagas). */
-  async packageLabel(shopId: string, petId: string, planCoverage?: boolean | null): Promise<string> {
+  async packageLabel(
+    shopId: string,
+    petId: string,
+    planCoverage?: boolean | null,
+  ): Promise<string> {
     if (planCoverage === false) return 'Diária avulsa';
     const b = await this.packages.petBalance(shopId, petId);
     if (!b || !b.purchases.length) return 'Diária avulsa';
@@ -339,7 +347,11 @@ export class CrecheDayService {
   }
 
   /** Data do termo assinado do pet (null apaga). */
-  async setTerm(shopId: string, petId: string, signedOn: string | null): Promise<{ petId: string }> {
+  async setTerm(
+    shopId: string,
+    petId: string,
+    signedOn: string | null,
+  ): Promise<{ petId: string }> {
     const pet = await this.prisma.pet.findFirst({
       where: { id: petId, client: { shopId } },
       select: { id: true },
@@ -484,6 +496,7 @@ export class CrecheDayService {
         'Autorizado a levar e buscar',
       ),
       suggestedTime: hhmmOf(now, this.tz),
+      blockExpiredVaccine: (await this.rules.get(shopId)).blockExpiredVaccine,
     };
   }
 

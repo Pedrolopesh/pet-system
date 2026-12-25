@@ -55,6 +55,9 @@ export const BOOKING_TEXTS = {
   overbookQuestion: "Encaixar em dia lotado pela Agenda de vagas?",
   overbookLabel: "Permitir o encaixe na Agenda de vagas",
   overbookHint: "Dono e gerente confirmam. Desligado: só lista de espera.",
+  blockQuestion: "Pet com vacina vencida na entrada?",
+  blockLabel: "Não receber enquanto a carteira estiver vencida",
+  blockHint: "Desligado (recomendado): recebe, mas a equipe precisa registrar o motivo.",
   suggested: "Já preenchemos uma sugestão: ela só vale depois de salvar.",
 } as const;
 
@@ -62,6 +65,7 @@ export const WEEKDAY_NAMES = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 export const bookingSummary = {
   overbook: (on: boolean) => (on ? "Encaixe na Agenda de vagas ligado" : "Agenda de vagas só com lista de espera"),
+  block: (on: boolean) => (on ? "Vacina vencida: não recebe" : "Vacina vencida: recebe com o motivo registrado"),
   attendant: (can: boolean) => (can ? "Dono, gerente e atendente confirmam" : "Só dono e gerente confirmam"),
   hours: (h: number | null) => (h === null ? "Pedidos sem prazo de resposta" : `Responder em até ${h} h`),
   days: (days: number[]) =>
