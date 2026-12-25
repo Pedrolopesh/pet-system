@@ -62,8 +62,13 @@ export class RulesService {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async get(shopId: string): Promise<ShopRules> {
-    const row = await this.prisma.shopRules.findUnique({ where: { shopId }, select: SELECT });
-    return row ? toRules(row) : { ...DEFAULT_SHOP_RULES };
+    const [row, shop] = await Promise.all([
+      this.prisma.shopRules.findUnique({ where: { shopId }, select: SELECT }),
+      this.prisma.shop.findUnique({ where: { id: shopId }, select: { daycareCapacity: true } }),
+    ]);
+    const rules = row ? toRules(row) : { ...DEFAULT_SHOP_RULES };
+    // O limite que vale é o da Agenda (vagas por dia); Regras da creche mostra o mesmo número.
+    return shop?.daycareCapacity != null ? { ...rules, daycareSlots: shop.daycareCapacity } : rules;
   }
 
   /** Para a checagem de vagas: se a leitura falhar, usa os padrões para não travar o dia. */
@@ -158,11 +163,17 @@ export class RulesService {
         : { vanWeekdays: vanWeekdays === null ? null : weekdaysToMask(vanWeekdays) }),
     };
     const { daycareSlots, boardingSlots, vanSeats, overbookPercent } = DEFAULT_SHOP_RULES;
-    const row = await this.prisma.shopRules.upsert({
-      where: { shopId },
-      create: { shopId, daycareSlots, boardingSlots, vanSeats, overbookPercent, ...patch },
-      update: patch,
-      select: SELECT,
+    // Um número só: "Vagas por dia" daqui e "Vagas por dia" da Agenda (shops.daycare_capacity).
+    const row = await this.prisma.$transaction(async (tx) => {
+      const saved = await tx.shopRules.upsert({
+        where: { shopId },
+        create: { shopId, daycareSlots, boardingSlots, vanSeats, overbookPercent, ...patch },
+        update: patch,
+        select: SELECT,
+      });
+      if (patch.daycareSlots !== undefined)
+        await tx.shop.update({ where: { id: shopId }, data: { daycareCapacity: patch.daycareSlots } });
+      return saved;
     });
     return toRules(row);
   }

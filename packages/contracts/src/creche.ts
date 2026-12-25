@@ -349,6 +349,8 @@ export type ReservePet = {
   packageLabel: string;
   /** Contador do mensal na semana do dia consultado; null = sem limite semanal. */
   plan?: DayPlan | null;
+  /** A turma do pet já está cheia no dia consultado (PET-120); a tela oferece encaixe e espera. */
+  turmaFull?: { turma: TurmaId; used: number; limit: number; canOverbook: boolean } | null;
 };
 
 export const reserveSchema = z.object({

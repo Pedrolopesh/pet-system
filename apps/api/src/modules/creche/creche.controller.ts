@@ -199,7 +199,7 @@ export class CrecheController {
     @Query(new ZodValidationPipe(reservePetQuerySchema))
     query: z.output<typeof reservePetQuerySchema>,
   ): Promise<ReservePet> {
-    return this.vagas.petInfo(p.shopId, petId, query.day, query.appointmentId);
+    return this.vagas.petInfo(p.shopId, petId, query.day, query.appointmentId, actor(p));
   }
 
   @Post('vagas/reservar')
