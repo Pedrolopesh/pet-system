@@ -112,6 +112,8 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+/** A hora do resumo segue o fuso de quem abre a tela; o teste usa o mesmo fuso. */
+const hora = new Date(data.now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }).replace(":", "h");
 const coluna = (nome: string) => screen.getByRole("region", { name: new RegExp(`^${nome}`) });
 
 describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
@@ -121,7 +123,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     for (const t of ["A caminho", "Na casa", "Pronto para sair", "Já foi"]) expect(coluna(t)).toBeTruthy();
     expect(screen.getByText("Ficha do pet")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Quinta, 24 de dezembro" })).toBeTruthy();
-    expect(screen.getByText("Às 12h40, 3 na casa. Ainda cabem 6 na creche e 4 no hotel.")).toBeTruthy();
+    expect(screen.getByText(`Às ${hora}, 3 na casa. Ainda cabem 6 na creche e 4 no hotel.`)).toBeTruthy();
     expect(screen.getByText("Próximos dias")).toBeTruthy();
     expect(screen.getByText("Creche fechada")).toBeTruthy();
     expect(screen.getByText("Vacinas para renovar")).toBeTruthy();
@@ -191,6 +193,6 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
   it("sem dado não inventa: sem limite de hotel o resumo só fala da creche", async () => {
     api.hoje.mockResolvedValue({ ...data, boardingSlots: { used: 0, limit: null } });
     render(<HojeCreche />);
-    expect(await screen.findByText("Às 12h40, 3 na casa. Ainda cabem 6 na creche.")).toBeTruthy();
+    expect(await screen.findByText(`Às ${hora}, 3 na casa. Ainda cabem 6 na creche.`)).toBeTruthy();
   });
 });
