@@ -43,7 +43,8 @@ const pet: HojePet = {
   breed: "SRD",
   ageText: "2 anos",
   tutorName: "Ana",
-  time: "09:00",
+  // Hora combinada bem depois do "agora" do teste: fica em A caminho, não em "Na porta agora".
+  time: "23:55",
   vaccine: expired,
   balance: "Avulsa",
   line: "creche",
@@ -109,7 +110,7 @@ describe("Hoje · correções da revisão", () => {
     const { container } = render(<HojeCreche />);
     await screen.findAllByText("Fred");
     const cols = container.querySelectorAll(".quadro-col");
-    expect(cols).toHaveLength(4);
+    expect(cols).toHaveLength(5); // A caminho, Na casa, Pronto para sair, Já foi e Na porta agora
     for (const c of cols) {
       expect(c.children[0]?.tagName).toBe("H2");
       expect(c.children[1]?.classList.contains("guide-rail")).toBe(true);
@@ -151,12 +152,14 @@ describe("Hoje · correções da revisão", () => {
     expect(screen.getByText(/V10 venceu em 01\/01/)).toBeTruthy();
   });
 
-  it("ação do passo direto na etiqueta, ficha do primeiro a caminho já aberta e resumo com 24 h", async () => {
+  it("ação do passo direto na etiqueta, ficha ao tocar e resumo com 24 h", async () => {
     api.entryPrep.mockResolvedValue(prep(false));
     render(<HojeCreche />);
-    await screen.findAllByText("Fred");
+    fireEvent.click((await screen.findAllByRole("button", { name: /^Fred/ }))[0]!);
     expect(screen.getByLabelText("Ficha de Fred")).toBeTruthy();
-    expect(screen.getByRole("heading", { level: 1 }).parentElement?.textContent).toMatch(/Às \d\d:\d\d: 1 a caminho, 0 na casa\./);
+    expect(screen.getByRole("heading", { level: 1 }).parentElement?.textContent).toMatch(
+      /Às \d\d:\d\d: 1 a caminho, 0 na porta, 0 na casa\./,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Dar entrada · Fred" }));
     await waitFor(() => expect(api.entryPrep).toHaveBeenCalledWith("p1", "a1"));
   });

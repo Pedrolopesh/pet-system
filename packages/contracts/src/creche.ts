@@ -59,6 +59,8 @@ export type HojePet = {
   appointmentId: string;
   petId: string;
   petName: string;
+  /** Espécie do cadastro: define a ilustração da etiqueta (cachorro ou gato). */
+  species?: 'cao' | 'gato' | 'outro';
   breed: string;
   ageText: string;
   tutorName: string;
@@ -135,6 +137,10 @@ export type Hoje = {
   boardingSlots: { used: number; limit: number | null };
   nextDays: HojeNextDay[];
   vaccinesToRenew: HojeVaccines;
+  /** O dia mostrado é o de hoje (as setas trocam de dia; fora de hoje não há "agora"). */
+  isToday?: boolean;
+  /** Van do dia: quem usa o transporte e os lugares; null = ninguém com transporte no dia. */
+  van?: { pets: number; seats: number | null; names: string[] } | null;
 };
 
 /** Resultado da busca de pet ou tutor do balcão. */
@@ -263,6 +269,11 @@ export interface TermResult {
 export interface ExitResult {
   appointmentId: string;
 }
+
+/** Dia do quadro (AAAA-MM-DD); sem o campo vale hoje. */
+export const hojeQuerySchema = z.object({
+  dia: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a data AAAA-MM-DD').optional(),
+});
 
 /** Busca da tela Hoje: pelo menos dois caracteres (o resto volta vazio). */
 export const searchQuerySchema = z.object({ q: z.string().trim().max(60).default('') });
