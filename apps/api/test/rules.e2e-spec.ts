@@ -86,6 +86,13 @@ describe('regras da creche', () => {
       vanWeekdays: null,
       overbookOnVagas: true,
       blockExpiredVaccine: false,
+      puppyMaxMonths: 12,
+      smallMaxKg: 10,
+      mediumMaxKg: 20,
+      turmaSlotsFilhotes: null,
+      turmaSlotsPequenos: null,
+      turmaSlotsMedios: null,
+      turmaSlotsGrandes: null,
     });
     const gerente = await member('gerente');
     await patch(gerente, { boardingSlots: 12 }).expect(200);
