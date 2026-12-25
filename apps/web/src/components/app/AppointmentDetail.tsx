@@ -45,7 +45,7 @@ export function AppointmentDetail({
   // PET-56 (PET-23): na creche o detalhe abre como painel sobre a tela, com película; sem creche fica o modal de sempre.
   const creche = hasCreche(me?.shop.businessTypes);
   const [busy, setBusy] = useState(false);
-  const [confirming, setConfirming] = useState<"faltou" | "cancelado" | null>(null);
+  const [asked, setConfirming] = useState<{ id: string; status: "faltou" | "cancelado" } | null>(null);
   const [error, setError] = useState("");
   const [moving, setMoving] = useState(false);
   const [draft, setDraft] = useState({ day: "", time: "", employeeId: "" });
@@ -135,6 +135,7 @@ export function AppointmentDetail({
   function startMove() {
     if (!a) return;
     setDraft({ day: toDay(new Date(a.startsAt)), time: hhmm(minuteOfDay(a.startsAt)), employeeId: a.employee?.id ?? "" });
+    setConfirming(null);
     setMoving(true);
   }
 
@@ -164,7 +165,11 @@ export function AppointmentDetail({
 
   const final = a ? FINAL_STATUSES.includes(a.status) : true;
   const forward = a ? NEXT_STATUS[a.status].filter((s) => s !== "cancelado" && s !== "faltou") : [];
+  // A confirmação vale só para o atendimento em que foi pedida.
+  const confirming = asked && asked.id === a?.id ? asked.status : null;
+
   const close = () => {
+    setConfirming(null);
     setMoving(false);
     setCharging(false);
     setError("");
@@ -250,8 +255,8 @@ export function AppointmentDetail({
             {!final && !moving && (
               <>
                 <button className="btn quiet" onClick={startMove}><Icon name="clock" size={16} /> Remarcar</button>
-                {NEXT_STATUS[a.status].includes("faltou") && <button className="btn quiet" disabled={busy} onClick={() => setConfirming("faltou")}>Faltou</button>}
-                <button className="btn quiet danger-text" disabled={busy} onClick={() => setConfirming("cancelado")}>Cancelar</button>
+                {NEXT_STATUS[a.status].includes("faltou") && <button className="btn quiet" disabled={busy} onClick={() => setConfirming({ id: a.id, status: "faltou" })}>Faltou</button>}
+                <button className="btn quiet danger-text" disabled={busy} onClick={() => setConfirming({ id: a.id, status: "cancelado" })}>Cancelar</button>
               </>
             )}
             {!final && !moving && confirming && (

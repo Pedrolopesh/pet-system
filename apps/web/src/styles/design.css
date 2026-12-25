@@ -1529,7 +1529,7 @@
 @media (max-width: 960px) {
   .shell .content .cart {
     bottom: calc(72px + env(safe-area-inset-bottom, 0px));
-    z-index: 41;
+    z-index: 30; /* abaixo do painel Mais (39): o carrinho já fica acima do menu pela posição */
   }
   .shell .content .cart.open {
     max-height: calc(88dvh - 72px - env(safe-area-inset-bottom, 0px));

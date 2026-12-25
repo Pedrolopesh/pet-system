@@ -16,7 +16,7 @@ describe("PET-139: caixa no celular", () => {
   it("a barra do carrinho fica acima do menu de baixo, no celular e a 768 px", () => {
     const bloco = designCss.slice(designCss.indexOf("PET-139: no celular e a 768 px"));
     expect(bloco).toContain("@media (max-width: 960px)");
-    expect(bloco).toMatch(/\.cart \{\s*bottom: calc\(72px \+ env\(safe-area-inset-bottom, 0px\)\);\s*z-index: 41;/);
+    expect(bloco).toMatch(/\.cart \{\s*bottom: calc\(72px \+ env\(safe-area-inset-bottom, 0px\)\);\s*z-index: 30;/);
   });
 
   it("pacote e plano pedem o pet e a mensagem diz o que falta", () => {
@@ -117,11 +117,20 @@ describe("PET-139: portal, reservas e agendamento", () => {
   });
 });
 
+describe("PET-139: revisão", () => {
+  it("o seletor Creche/Hotel marcado tem texto legível e o carrinho fica abaixo do painel Mais", () => {
+    expect(crecheCss).toMatch(/\.tq-kind button\.on \{ background: var\(--brand\); color: var\(--on-brand/);
+    const bloco = designCss.slice(designCss.indexOf("PET-139: no celular e a 768 px"));
+    expect(bloco).toMatch(/\.cart \{[^}]*z-index: 30;/);
+    expect(bloco).not.toContain("z-index: 41");
+  });
+});
+
 describe("PET-139: agenda, entrada e toque", () => {
   it("Cancelar e Faltou pedem confirmação antes de agir", () => {
     const det = lerSrc("components/app/AppointmentDetail.tsx");
-    expect(det).toContain('setConfirming("faltou")');
-    expect(det).toContain('setConfirming("cancelado")');
+    expect(det).toContain('status: "faltou"');
+    expect(det).toContain('status: "cancelado"');
     expect(det).not.toContain('onClick={() => setStatus("cancelado")}');
     expect(det).not.toContain('onClick={() => setStatus("faltou")}');
     expect(det).toContain("Sim, cancelar");
