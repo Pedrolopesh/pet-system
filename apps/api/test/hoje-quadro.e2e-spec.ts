@@ -593,6 +593,12 @@ describe('Hoje: quadro do dia (PET-119)', () => {
       .expect(201);
     const row = await ctx.prisma.appointment.findUniqueOrThrow({ where: { id } });
     expect(row.arrivedAt).not.toBeNull();
+    // A Agenda grava a hora com o relógio real e a API do teste usa um relógio fixo: põe a
+    // entrada uma hora antes do "agora" do teste para a saída fazer sentido.
+    await ctx.prisma.appointment.update({
+      where: { id },
+      data: { arrivedAt: new Date(ctx.clock.now().getTime() - 3_600_000) },
+    });
     await ctx
       .http()
       .get(`/v1/creche/saida/${id}`)
