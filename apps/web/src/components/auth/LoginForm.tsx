@@ -20,7 +20,9 @@ export function LoginForm() {
   const lojaPedida = entrada.estado === "loja" ? entrada.slug : "";
   const deOutraLoja = (slug: string | null | undefined) => lojaPedida !== "" && slug !== lojaPedida;
   const presetType = params.get("tipo");
-  const [mode, setMode] = useState<"login" | "signup" | "code">(params.get("criar") ? "signup" : "login");
+  const [modeState, setMode] = useState<"login" | "signup" | "code">(params.get("criar") ? "signup" : "login");
+  // Conta nova cria uma loja nova: no endereço de uma creche só existe entrar (e ?criar é ignorado).
+  const mode = lojaPedida && modeState === "signup" ? "login" : modeState;
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"form" | "demo" | null>(null);
@@ -133,6 +135,18 @@ export function LoginForm() {
         </a>
       </>
     );
+  if (entrada.estado === "falha")
+    return (
+      <>
+        <h1>Não deu para abrir agora</h1>
+        <p className="muted" role="alert">
+          Não conseguimos falar com o servidor. Confira a conexão e tente de novo.
+        </p>
+        <button className="btn lg" onClick={entrada.tentar}>
+          Tentar de novo
+        </button>
+      </>
+    );
   if (entrada.estado === "carregando") return <p className="muted" role="status">Abrindo o endereço da creche...</p>;
   if (entrada.estado === "loja" && me && deOutraLoja(me.shop.slug))
     return (
@@ -163,15 +177,17 @@ export function LoginForm() {
       </p>
       {params.get("expirou") && <p className="badge warn">Sua sessão expirou. Entre de novo.</p>}
 
-      <div className="tabs" role="tablist" aria-label="Entrar ou criar conta">
-        <button role="tab" aria-selected={mode !== "signup"} onClick={backToPassword}>
-          Entrar
-        </button>
-        <button role="tab" aria-selected={mode === "signup"} onClick={() => (setMode("signup"), setError(""))}>
-          Criar conta
-        </button>
-        <span className={`pill ${mode === "signup" ? "signup" : "login"}`} />
-      </div>
+      {!lojaPedida && (
+        <div className="tabs" role="tablist" aria-label="Entrar ou criar conta">
+          <button role="tab" aria-selected={mode !== "signup"} onClick={backToPassword}>
+            Entrar
+          </button>
+          <button role="tab" aria-selected={mode === "signup"} onClick={() => (setMode("signup"), setError(""))}>
+            Criar conta
+          </button>
+          <span className={`pill ${mode === "signup" ? "signup" : "login"}`} />
+        </div>
+      )}
 
       {mode === "code" ? (
         <form className="form" onSubmit={submitCode}>

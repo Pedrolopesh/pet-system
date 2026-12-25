@@ -13,7 +13,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Skeletons } from "@/components/ui";
+import { EmptyState, Skeletons } from "@/components/ui";
 import { lojaLink, useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
@@ -139,7 +139,14 @@ export function TutorReservas() {
     }
   }
 
+  if (loja.invalido) return <PortalFrame slug=""><EmptyState icon="search" title="Endereço não encontrado" text="Confira o link com a sua creche." /></PortalFrame>;
   if (!slug) return <p className="cr-error">Abra o portal pela página da sua creche.</p>;
+  if (!shop && error)
+    return (
+      <PortalFrame slug={slug}>
+        <EmptyState icon="calendar" title="Reservas indisponíveis" text={error} />
+      </PortalFrame>
+    );
   if (!shop)
     return (
       <PortalFrame slug={slug}>

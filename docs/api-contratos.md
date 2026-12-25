@@ -250,6 +250,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | Método | Caminho | Entrada | Saída |
 | --- | --- | --- | --- |
 | `GET` | `/public/shops/:slug` | nenhuma entrada (`:slug` normalizado) | `PublicShop` |
+| `GET` | `/public/shops/:slug/entrada` | nenhuma entrada (`:slug` normalizado; vale com o agendamento online desligado) | `PublicShopEntry` |
 | `GET` | `/public/shops/:slug/slots` | `slotsQuerySchema` | `Slots` |
 | `POST` | `/public/shops/:slug/code` | `tutorCodeRequestSchema` | `CodeRequested` |
 | `POST` | `/public/shops/:slug/verify` | `tutorCodeVerifySchema` | `TutorSession` |

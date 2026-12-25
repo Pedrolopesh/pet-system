@@ -57,6 +57,12 @@ export type BookingSettings = z.infer<typeof bookingSettingsSchema>;
 
 export type PublicService = { id: string; name: string; price: number; durationMinutes: number };
 
+/** Marca da loja para a tela de entrada (/<loja>/entrar): só o necessário, sem depender do agendamento online. */
+export type PublicShopEntry = Pick<
+  PublicShop,
+  'name' | 'slug' | 'businessTypes' | 'logoUrl' | 'coverUrl' | 'brandColor' | 'brandBarColor' | 'brandAccentColor'
+>;
+
 export type PublicShop = {
   name: string;
   slug: string;

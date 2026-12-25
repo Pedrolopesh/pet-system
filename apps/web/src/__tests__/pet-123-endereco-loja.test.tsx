@@ -1,4 +1,4 @@
-import type { PublicShop } from "@petsystem/contracts";
+import type { PublicShop, PublicShopEntry } from "@petsystem/contracts";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,8 +21,15 @@ const shopFor = vi.fn(async (slug: string): Promise<PublicShop> => {
     services: [],
   } as unknown as PublicShop;
 });
+const entryFor = vi.fn(async (slug: string) => {
+  if (slug !== "ctd") throw new ApiError(404, "NOT_FOUND", "x");
+  // Independe do agendamento: vale mesmo quando shopFor (rota de agendamento) responde 404.
+  return { name: "CTD Creche", slug: "ctd", businessTypes: ["creche"], brandColor: "#2563eb", logoUrl: null, coverUrl: null, brandBarColor: null, brandAccentColor: null } as PublicShopEntry;
+});
 const login = vi.fn();
+let ultimaLoja = "";
 
+vi.mock("@/lib/http", async (orig) => ({ ...(await orig<typeof import("@/lib/http")>()) }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(query),
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -35,13 +42,16 @@ vi.mock("@/lib/api", () => ({
 }));
 vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
 vi.mock("@/lib/tutor", () => ({
-  publicApi: { shop: (s: string) => shopFor(s), slots: vi.fn(), requestCode: vi.fn(), verify: vi.fn(), demo: vi.fn() },
+  publicApi: { entry: (s: string) => entryFor(s), shop: (s: string) => shopFor(s), slots: vi.fn(), requestCode: vi.fn(), verify: vi.fn(), demo: vi.fn() },
   tutorApi: { me: vi.fn(), book: vi.fn() },
   tutorToken: { get: () => null, set: vi.fn(), clear: vi.fn() },
-  lastShop: { get: () => null, set: vi.fn() },
+  lastShop: { get: () => ultimaLoja, set: vi.fn() },
 }));
 
 import AgendarPage from "@/app/agendar/page";
+import PortalPage from "@/app/portal/page";
+import ReservasPage from "@/app/portal/reservas/page";
+import { ApiError } from "@/lib/http";
 import EntrarPage from "@/app/entrar/page";
 import { DEMO_SLUG, enderecoDoCaminho } from "@/lib/loja";
 
@@ -54,6 +64,8 @@ const root = () => document.documentElement.style;
 
 beforeEach(() => {
   shopFor.mockClear();
+  entryFor.mockClear();
+  ultimaLoja = "";
   start.mockClear();
   login.mockReset();
 });
@@ -81,7 +93,7 @@ describe("PET-123: /<loja>/entrar", () => {
     render(<EntrarPage />);
     expect(await screen.findByText("CTD Creche")).toBeTruthy();
     await waitFor(() => expect(root().getPropertyValue("--brand")).toBe("#2563eb"));
-    expect(shopFor).toHaveBeenCalledWith("ctd");
+    expect(entryFor).toHaveBeenCalledWith("ctd");
     expect(screen.queryByRole("button", { name: /loja de demonstração/ })).toBeNull();
   });
 
@@ -89,7 +101,7 @@ describe("PET-123: /<loja>/entrar", () => {
     at("/CTD/entrar/");
     render(<EntrarPage />);
     expect(await screen.findByText("CTD Creche")).toBeTruthy();
-    expect(shopFor).toHaveBeenCalledWith("ctd");
+    expect(entryFor).toHaveBeenCalledWith("ctd");
   });
 
   it("/default/entrar abre o visual padrão com a loja de demonstração, sem buscar loja", async () => {
@@ -97,7 +109,7 @@ describe("PET-123: /<loja>/entrar", () => {
     render(<EntrarPage />);
     expect(await screen.findByRole("button", { name: /loja de demonstração/ })).toBeTruthy();
     expect(root().getPropertyValue("--brand")).toBe("#0b6570");
-    expect(shopFor).not.toHaveBeenCalled();
+    expect(entryFor).not.toHaveBeenCalled();
   });
 
   it.each([["/naoexiste/entrar/"], ["/ab/entrar/"]])("%s: avisa sem quebrar e sem formulário", async (path) => {
@@ -112,7 +124,7 @@ describe("PET-123: /<loja>/entrar", () => {
     at("/app/entrar/");
     render(<EntrarPage />);
     expect(screen.getByRole("heading", { name: "Entrar no Pet System" })).toBeTruthy();
-    expect(shopFor).not.toHaveBeenCalled();
+    expect(entryFor).not.toHaveBeenCalled();
   });
 
   it("conta de outra creche não entra pelo endereço da CTD", async () => {
@@ -207,5 +219,69 @@ describe("PET-123: iniciais e nome da creche no portal", () => {
     expect(nome.textContent).toBe("ABC - Centro de Treinamento");
     fireEvent.error(container.querySelector("img.portal-logo")!);
     expect(container.querySelector(".portal-mark")?.textContent).toBe("AC");
+  });
+});
+
+describe("PET-123: correções da revisão", () => {
+  it("creche com agendamento online desligado abre a entrada (a marca vem da leitura de entrada)", async () => {
+    at("/ctd/entrar/");
+    shopFor.mockRejectedValueOnce(new ApiError(404, "NOT_FOUND", "agendamento desligado"));
+    render(<EntrarPage />);
+    expect(await screen.findByText("CTD Creche")).toBeTruthy();
+    expect(screen.getByLabelText("Senha")).toBeTruthy();
+    expect(entryFor).toHaveBeenCalledWith("ctd");
+  });
+
+  it("falha de rede não vira \"endereço não encontrado\": avisa e deixa tentar de novo", async () => {
+    at("/ctd/entrar/");
+    entryFor.mockRejectedValueOnce(new ApiError(0, "NETWORK", "sem rede"));
+    render(<EntrarPage />);
+    expect((await screen.findByRole("alert")).textContent).toContain("Não conseguimos falar com o servidor");
+    expect(screen.queryByRole("heading", { name: "Endereço não encontrado" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("CTD Creche")).toBeTruthy();
+  });
+
+  it("erro 500 também pede nova tentativa", async () => {
+    at("/ctd/entrar/");
+    entryFor.mockRejectedValueOnce(new ApiError(500, "INTERNAL", "erro"));
+    render(<EntrarPage />);
+    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  });
+
+  it("no endereço da creche não há \"Criar conta\", nem com ?criar, e signup nunca é chamado", async () => {
+    const { authApi } = await import("@/lib/api");
+    at("/ctd/entrar/", "?criar=1");
+    render(<EntrarPage />);
+    await screen.findByText("CTD Creche");
+    expect(screen.queryByRole("tab", { name: "Criar conta" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Entrar no Pet System" })).toBeTruthy();
+    expect(authApi.signup).not.toHaveBeenCalled();
+  });
+
+  it("na entrada comum, ?criar continua abrindo o cadastro", () => {
+    at("/entrar/", "?criar=1");
+    render(<EntrarPage />);
+    expect(screen.getByRole("heading", { name: "Criar minha conta" })).toBeTruthy();
+  });
+
+  it("/ab/portal com loja guardada no aparelho mostra o aviso, não a loja guardada", async () => {
+    ultimaLoja = "ctd";
+    at("/ab/portal/");
+    render(<PortalPage />);
+    expect(await screen.findByText("Endereço não encontrado")).toBeTruthy();
+    expect(shopFor).not.toHaveBeenCalled();
+  });
+
+  it("/ab/agendar também mostra o aviso de endereço", async () => {
+    at("/ab/agendar/");
+    render(<AgendarPage />);
+    expect(await screen.findByText("Endereço não encontrado")).toBeTruthy();
+  });
+
+  it("/naoexiste/portal/reservas mostra aviso em vez de ficar carregando", async () => {
+    at("/naoexiste/portal/reservas/");
+    render(<ReservasPage />);
+    expect(await screen.findByText("Reservas indisponíveis")).toBeTruthy();
   });
 });

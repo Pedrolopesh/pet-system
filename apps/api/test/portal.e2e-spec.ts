@@ -64,6 +64,32 @@ beforeAll(async () => {
     .expect(201);
 });
 beforeEach(() => ctx.clock.set(NOW));
+
+describe('entrada da loja (/<loja>/entrar, PET-123)', () => {
+  it('devolve só a marca, mesmo com o agendamento online desligado', async () => {
+    const other = await signup(ctx);
+    const off = `off-${Date.now().toString(36)}`;
+    await ctx.http().patch('/v1/account/booking').set(...bearer(other)).send({ slug: off, bookingEnabled: false }).expect(200);
+    // O agendamento segue exigindo o online ligado.
+    await ctx.http().get(`/v1/public/shops/${off}`).expect(404);
+    const res = await ctx.http().get(`/v1/public/shops/${off.toUpperCase()}/entrada`).expect(200);
+    expect(Object.keys(res.body).sort()).toEqual([
+      'brandAccentColor',
+      'brandBarColor',
+      'brandColor',
+      'businessTypes',
+      'coverUrl',
+      'logoUrl',
+      'name',
+      'slug',
+    ]);
+    expect(res.body.slug).toBe(off);
+  });
+
+  it('loja que não existe responde 404', async () => {
+    await ctx.http().get('/v1/public/shops/nao-existe-mesmo/entrada').expect(404);
+  });
+});
 afterAll(async () => ctx.app.close());
 
 /** Entra no portal por código e completa o cadastro se for um e-mail novo. */

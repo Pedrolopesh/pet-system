@@ -4,6 +4,7 @@ import {
   ERROR_CODES,
   type PublicService,
   type PublicShop,
+  type PublicShopEntry,
 } from '@petsystem/contracts';
 
 import { AppError } from '../../common/app-error.js';
@@ -59,6 +60,20 @@ export class AvailabilityService {
     const shop = await this.prisma.shop.findUnique({ where: { slug: slug.toLowerCase() } });
     if (!shop) throw bookingDisabled();
     return shop;
+  }
+
+  /** Marca para a entrada da loja: vale com o agendamento online desligado e não expõe serviços. */
+  entry(shop: Shop): PublicShopEntry {
+    return {
+      name: shop.name,
+      slug: shop.slug!,
+      businessTypes: shop.businessTypes,
+      logoUrl: shop.logoUrl,
+      coverUrl: shop.coverUrl,
+      brandColor: shop.brandColor,
+      brandBarColor: shop.brandBarColor,
+      brandAccentColor: shop.brandAccentColor,
+    };
   }
 
   async publicShop(shop: Shop): Promise<PublicShop> {

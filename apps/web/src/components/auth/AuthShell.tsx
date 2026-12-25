@@ -1,11 +1,12 @@
 "use client";
 
-import type { PublicShop } from "@petsystem/contracts";
+import type { PublicShopEntry } from "@petsystem/contracts";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { useBrandTheme } from "@/lib/brand";
 import { useLojaDoCaminho } from "@/lib/loja";
+import { ApiError } from "@/lib/http";
 import { publicApi } from "@/lib/tutor";
 
 /**
@@ -15,7 +16,8 @@ import { publicApi } from "@/lib/tutor";
  */
 export type Entrada =
   | { estado: "nenhuma" | "padrao" | "carregando" | "inexistente" }
-  | { estado: "loja"; slug: string; shop: PublicShop };
+  | { estado: "falha"; tentar: () => void }
+  | { estado: "loja"; slug: string; shop: PublicShopEntry };
 
 const EntradaContext = createContext<Entrada>({ estado: "nenhuma" });
 export const useEntrada = () => useContext(EntradaContext);
@@ -28,19 +30,25 @@ export const useEntrada = () => useContext(EntradaContext);
 export function AuthShell({ children }: { children: ReactNode }) {
   const loja = useLojaDoCaminho();
   const pedida = loja.doCaminho && !loja.padrao && !loja.invalido ? loja.slug : "";
-  const [achada, setAchada] = useState<{ slug: string; shop: PublicShop | null } | null>(null);
+  const [achada, setAchada] = useState<{ slug: string; shop: PublicShopEntry | null; falha: boolean } | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
+  // Só o 404 quer dizer "não existe". Rede fora, 429 e 500 pedem nova tentativa, não o aviso de endereço.
   useEffect(() => {
     if (!pedida) return;
     let vivo = true;
-    publicApi.shop(pedida).then(
-      (shop) => vivo && setAchada({ slug: pedida, shop }),
-      () => vivo && setAchada({ slug: pedida, shop: null }),
+    publicApi.entry(pedida).then(
+      (shop) => vivo && setAchada({ slug: pedida, shop, falha: false }),
+      (e) => vivo && setAchada({ slug: pedida, shop: null, falha: !(e instanceof ApiError && e.status === 404) }),
     );
     return () => {
       vivo = false;
     };
-  }, [pedida]);
+  }, [pedida, tentativa]);
+  const tentar = () => {
+    setAchada(null);
+    setTentativa((n) => n + 1);
+  };
 
   const resposta = achada?.slug === pedida ? achada : null;
   const entrada: Entrada = loja.invalido
@@ -53,7 +61,9 @@ export function AuthShell({ children }: { children: ReactNode }) {
           ? { estado: "carregando" }
           : resposta.shop
             ? { estado: "loja", slug: pedida, shop: resposta.shop }
-            : { estado: "inexistente" };
+            : resposta.falha
+              ? { estado: "falha", tentar }
+              : { estado: "inexistente" };
   const shop = entrada.estado === "loja" ? entrada.shop : null;
 
   useBrandTheme(shop, shop?.businessTypes ?? ["creche"]);

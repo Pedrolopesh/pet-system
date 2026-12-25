@@ -107,6 +107,7 @@ export function BookingFlow() {
     }
   }
 
+  if (loja.invalido) return <PortalFrame slug=""><EmptyState icon="search" title="Endereço não encontrado" text="Confira o link com a sua creche." /></PortalFrame>;
   if (!slug) return <PortalFrame slug=""><EmptyState icon="search" title="Loja não informada" text="Use o link de agendamento que a loja enviou." /></PortalFrame>;
   if (failure) return <PortalFrame slug={slug}><EmptyState icon="calendar" title="Agendamento indisponível" text={failure} /></PortalFrame>;
   if (!shop) return <PortalFrame slug={slug}><Skeletons count={3} height={120} /></PortalFrame>;

@@ -1,5 +1,6 @@
 import type {
   PublicShop,
+  PublicShopEntry,
   Quote,
   QuoteInput,
   QuoteOptions,
@@ -76,6 +77,7 @@ const post = (body?: unknown): RequestInit => ({
 });
 
 export const publicApi = {
+  entry: (slug: string) => call<PublicShopEntry>(`/public/shops/${encodeURIComponent(slug)}/entrada`),
   shop: (slug: string) => call<PublicShop>(`/public/shops/${encodeURIComponent(slug)}`),
   slots: (slug: string, serviceId: string, day: string) =>
     call<Slots>(`/public/shops/${encodeURIComponent(slug)}/slots?serviceId=${serviceId}&day=${day}`),

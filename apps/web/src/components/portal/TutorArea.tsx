@@ -24,9 +24,11 @@ const WHEN = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric"
 const noopSubscribe = () => () => {};
 
 export function TutorArea() {
-  const param = useLoja().slug;
+  const loja = useLoja();
+  const param = loja.slug;
   // Sem ?loja (app instalado), usa a última loja aberta neste aparelho; null = ainda lendo.
   const stored = useSyncExternalStore(noopSubscribe, lastShop.get, () => null);
+  if (loja.invalido) return <PortalFrame slug=""><EmptyState icon="search" title="Endereço não encontrado" text="Confira o link com a sua creche." /></PortalFrame>;
   if (!param && stored === null) return <PortalFrame slug=""><Skeletons count={3} height={120} /></PortalFrame>;
   return <TutorShop key={param || stored} slug={param || stored || ""} />;
 }
