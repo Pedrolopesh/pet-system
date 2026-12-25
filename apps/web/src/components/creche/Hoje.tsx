@@ -358,6 +358,7 @@ export function EntryDrawer({
         setBelongings("");
         setAction("");
         setReason("");
+        setTried(false);
         setBilling(p.balance ? "pacote" : "avulsa");
       },
       (e) => {
@@ -384,11 +385,27 @@ export function EntryDrawer({
   const needAction = expired && action === "";
   const needReason = expired && (action === "entrar" || action === "conferida") && !reason.trim();
   const noSlot = !!prep && !prep.reserved && prep.slots.limit !== null && prep.slots.used >= prep.slots.limit;
-  const canSubmit =
-    !!prep && !!who && !needAction && !needReason && !(noSlot && !(expired && action === "nao_receber"));
+  const noSlotBlocks = noSlot && !(expired && action === "nao_receber");
+  // O botão responde sempre: o que falta aparece escrito junto do campo, não fica um botão mudo.
+  const missing = !prep
+    ? ""
+    : !who
+      ? "Diga quem trouxe o pet."
+      : needAction
+        ? "Escolha o que aconteceu com a vacina vencida: carteira conferida, entrar mesmo assim ou não receber hoje."
+        : needReason
+          ? "Escreva o motivo da entrada com a vacina vencida."
+          : noSlotBlocks
+            ? "Não há vaga livre hoje. Libere uma vaga ou escolha não receber hoje."
+            : "";
+  const [tried, setTried] = useState(false);
 
   async function submit() {
     if (!prep || busy) return;
+    if (missing) {
+      setTried(true);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -432,7 +449,7 @@ export function EntryDrawer({
           <button type="button" className="btn ghost" onClick={close}>
             Cancelar
           </button>
-          <ActionButton busy={busy} disabled={!canSubmit} onClick={submit}>
+          <ActionButton busy={busy} disabled={!prep} onClick={submit}>
             {label}
           </ActionButton>
         </>
@@ -549,7 +566,17 @@ export function EntryDrawer({
                   />
                 </label>
               )}
+              {tried && missing && (needAction || needReason) && (
+                <p className="cr-error" role="alert" ref={(el) => el?.scrollIntoView?.({ block: "nearest" })}>
+                  {missing}
+                </p>
+              )}
             </fieldset>
+          )}
+          {tried && missing && !(needAction || needReason) && (
+            <p className="cr-error" role="alert" ref={(el) => el?.scrollIntoView?.({ block: "nearest" })}>
+              {missing}
+            </p>
           )}
 
           {prep.plan && (

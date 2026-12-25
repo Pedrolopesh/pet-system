@@ -45,6 +45,7 @@ export function AppointmentDetail({
   // PET-56 (PET-23): na creche o detalhe abre como painel sobre a tela, com película; sem creche fica o modal de sempre.
   const creche = hasCreche(me?.shop.businessTypes);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<"faltou" | "cancelado" | null>(null);
   const [error, setError] = useState("");
   const [moving, setMoving] = useState(false);
   const [draft, setDraft] = useState({ day: "", time: "", employeeId: "" });
@@ -249,9 +250,32 @@ export function AppointmentDetail({
             {!final && !moving && (
               <>
                 <button className="btn quiet" onClick={startMove}><Icon name="clock" size={16} /> Remarcar</button>
-                {NEXT_STATUS[a.status].includes("faltou") && <button className="btn quiet" disabled={busy} onClick={() => setStatus("faltou")}>Faltou</button>}
-                <button className="btn quiet danger-text" disabled={busy} onClick={() => setStatus("cancelado")}>Cancelar</button>
+                {NEXT_STATUS[a.status].includes("faltou") && <button className="btn quiet" disabled={busy} onClick={() => setConfirming("faltou")}>Faltou</button>}
+                <button className="btn quiet danger-text" disabled={busy} onClick={() => setConfirming("cancelado")}>Cancelar</button>
               </>
+            )}
+            {!final && !moving && confirming && (
+              <div className="confirm-status" role="alertdialog" aria-label="Confirmar mudança">
+                <p>
+                  {confirming === "cancelado"
+                    ? `Cancelar o atendimento de ${a.pet.name}? A vaga e o horário ficam livres.`
+                    : `Marcar que ${a.pet.name} faltou? O atendimento fica como falta.`}
+                </p>
+                <div className="form-actions">
+                  <button className="btn ghost" disabled={busy} onClick={() => setConfirming(null)}>Voltar</button>
+                  <button
+                    className="btn danger"
+                    disabled={busy}
+                    onClick={async () => {
+                      const next = confirming;
+                      setConfirming(null);
+                      await setStatus(next);
+                    }}
+                  >
+                    {confirming === "cancelado" ? "Sim, cancelar" : "Sim, marcar falta"}
+                  </button>
+                </div>
+              </div>
             )}
           </div>
     </div>

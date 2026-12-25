@@ -530,3 +530,5 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .tutor-home, .tutor-home > *, .portal-main { min-width: 0; max-width: 100%; }
 .portal-main input, .portal-main select, .portal-main textarea { min-width: 0; max-width: 100%; }
 .portal-main { overflow-wrap: anywhere; }
+.tq, .tq > *, .tq .cr-card, .tq form { min-width: 0; max-width: 100%; }
+.tq input, .tq select, .tq textarea { min-width: 0; max-width: 100%; }

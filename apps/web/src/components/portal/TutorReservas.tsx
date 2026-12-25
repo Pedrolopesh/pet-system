@@ -125,6 +125,8 @@ export function TutorReservas() {
   // Mudou o pedido, o aceite da diária avulsa precisa ser dado de novo.
   const set = (patch: Partial<QuoteInput>) => f && setForm({ ...f, single: false, ...patch });
   const shopName = shop?.name ?? "";
+  // Creche sem serviço de creche nem de hospedagem não recebe pedido online: avisa em vez de abrir o formulário.
+  const semServico = !!options && !options.daycare && !options.half && !options.hotel;
 
   async function submit() {
     if (!request || busy) return;
@@ -186,12 +188,21 @@ export function TutorReservas() {
           </button>
         </nav>
 
-        {error && view !== "minhas" && (
+        {semServico && view !== "minhas" && (
+          <EmptyState
+            icon="calendar"
+            title={`${shopName || "A creche"} ainda não recebe pedidos de reserva pelo app`}
+            text="Nenhum serviço de creche ou hospedagem está cadastrado para pedido online. Para reservar, fale direto com a creche: entre na sua área e abra a aba Fale com a creche."
+          >
+            <Link className="btn" href={lojaLink(loja, "portal")}>Falar com a creche</Link>
+          </EmptyState>
+        )}
+        {error && !semServico && view !== "minhas" && (
           <p className="cr-error" role="alert">
             {error}
           </p>
         )}
-        {view === "orcamento" && options && f && (
+        {view === "orcamento" && options && f && !semServico && (
           <Orcamento
             options={options}
             f={f}
