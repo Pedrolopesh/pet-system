@@ -203,9 +203,15 @@ describe("Hoje · correções da revisão", () => {
     expect(radios.every((r) => !(r as HTMLInputElement).checked)).toBe(true);
     const confirmar = () =>
       screen.getByRole("button", { name: /Registrar entrada com aviso|Confirmar entrada/ }) as HTMLButtonElement;
-    expect(confirmar().disabled).toBe(true);
+    // O botão responde sempre: sem escolha, mostra o que falta junto do campo e não envia (PET-139).
+    expect(confirmar().disabled).toBe(false);
+    fireEvent.click(confirmar());
+    expect((await screen.findAllByText(/Escolha o que aconteceu com a vacina vencida/)).length).toBeGreaterThan(0);
+    expect(api.entry).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("radio", { name: /Carteira conferida/ }));
-    expect(confirmar().disabled).toBe(true);
+    fireEvent.click(confirmar());
+    expect((await screen.findAllByText(/Escreva o motivo da entrada/)).length).toBeGreaterThan(0);
+    expect(api.entry).not.toHaveBeenCalled();
     fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: "Mostrou a carteira" } });
     expect(confirmar().disabled).toBe(false);
     fireEvent.click(confirmar());

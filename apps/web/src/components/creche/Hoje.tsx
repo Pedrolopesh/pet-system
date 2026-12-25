@@ -338,6 +338,7 @@ export function EntryDrawer({
 
   // PET-129: o erro aparece dentro da gaveta (o aviso no canto fica por baixo dela).
   const [error, setError] = useState("");
+  const [tried, setTried] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -398,7 +399,6 @@ export function EntryDrawer({
           : noSlotBlocks
             ? "Não há vaga livre hoje. Libere uma vaga ou escolha não receber hoje."
             : "";
-  const [tried, setTried] = useState(false);
 
   async function submit() {
     if (!prep || busy) return;

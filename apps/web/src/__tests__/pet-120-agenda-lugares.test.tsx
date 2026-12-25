@@ -99,6 +99,8 @@ describe("PET-120 · Agenda da creche: grade e lugares", () => {
     const antes = api.crecheApi.turmas.mock.calls.length;
     fireEvent.click(container.querySelector(".day-list .list-appt")!);
     fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
+    expect(api.agendaApi.setStatus).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Sim, cancelar" }));
     await waitFor(() => expect(api.agendaApi.setStatus).toHaveBeenCalledWith("c1", "cancelado"));
     await waitFor(() => expect(api.crecheApi.turmas.mock.calls.length).toBeGreaterThan(antes));
   });

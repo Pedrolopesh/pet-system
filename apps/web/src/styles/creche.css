@@ -532,3 +532,9 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .portal-main { overflow-wrap: anywhere; }
 .tq, .tq > *, .tq .cr-card, .tq form { min-width: 0; max-width: 100%; }
 .tq input, .tq select, .tq textarea { min-width: 0; max-width: 100%; }
+
+/* PET-139: alvos de toque de 44 px (Ver todas, cores prontas e brilho da Marca). */
+.cr-more { min-height: 44px; padding-block: 10px; }
+.swatch { width: 44px; height: 44px; }
+.swatch::after { inset: 0; }
+.brand-custom input[type="range"], .brand-color input[type="range"] { min-height: 44px; width: 100%; }
