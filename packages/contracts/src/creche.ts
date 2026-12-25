@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 import type { Usage } from './capacity.js';
 import type { DayPlan } from './rules.js';
-import type { TurmaId, TurmasDay } from './turmas.js';
+import type { PetSize, TurmaId, TurmasDay } from './turmas.js';
 
 /** Situação de um dia da creche no painel do dono. */
 export type DaySituation = 'aberta' | 'lotada' | 'fechada' | 'so_hotel';
@@ -92,6 +92,8 @@ export type HojePet = {
   turma: TurmaId | null;
   /** Peso em kg e porte escolhido à mão (para a correção na ficha). */
   weightKg: number | null;
+  /** Porte escolhido à mão; null = a turma segue o peso e a idade. */
+  size: PetSize | null;
 };
 
 /** Um dia da faixa "Próximos dias": só creche e hotel, com a contagem real das reservas. */

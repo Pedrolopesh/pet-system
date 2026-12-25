@@ -70,7 +70,7 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
                 <li key={p.petId}>
                   <details>
                     <summary>{p.petName}</summary>
-                    <TurmaFix petId={p.petId} petName={p.petName} turma={null} weightKg={null} onChanged={onChanged} />
+                    <TurmaFix petId={p.petId} petName={p.petName} turma={null} weightKg={null} currentSize={null} onChanged={onChanged} />
                   </details>
                 </li>
               ))}

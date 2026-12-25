@@ -15,27 +15,32 @@ export function TurmaFix({
   petName,
   turma,
   weightKg,
+  currentSize,
   onChanged,
 }: {
   petId: string;
   petName: string;
   turma: TurmaId | null;
   weightKg: number | null;
+  /** Porte escolhido à mão (manda sobre o peso); null = a turma segue peso e idade. */
+  currentSize: PetSize | null;
   onChanged: (msg: string) => void;
 }) {
   const toast = useToast();
-  const [size, setSize] = useState<PetSize | "">("");
+  // "" = pelo peso e idade. Começa na escolha que já vale, para a tela não esconder o porte à mão.
+  const [size, setSize] = useState<PetSize | "">(currentSize ?? "");
   const [weight, setWeight] = useState(weightKg === null ? "" : String(weightKg).replace(".", ","));
   const [busy, setBusy] = useState(false);
   const kg = weight.trim() === "" ? null : Number(weight.replace(",", "."));
   const badWeight = kg !== null && (!Number.isFinite(kg) || kg < 0.1 || kg > 150);
-  const dirty = size !== "" || kg !== weightKg;
+  const dirty = size !== (currentSize ?? "") || kg !== weightKg;
   async function save() {
     if (busy || badWeight || !dirty) return;
     setBusy(true);
     try {
       const r = await crecheApi.setSize(petId, {
-        ...(size !== "" ? { size } : {}),
+        // "Pelo peso e idade" desfaz o porte à mão (size: null); sem mudança, não manda nada.
+        ...(size !== (currentSize ?? "") ? { size: size === "" ? null : size } : {}),
         ...(kg !== weightKg ? { weightKg: kg } : {}),
       });
       onChanged(r.turma ? `${petName} ficou na turma ${TURMA_LABEL[r.turma]}.` : `${petName} segue sem turma.`);
@@ -54,7 +59,7 @@ export function TurmaFix({
       <label className="field">
         <span>Escolher a turma</span>
         <select className="input" value={size} onChange={(e) => setSize(e.target.value as PetSize | "")}>
-          <option value="">{turma ? "Manter pelo peso e idade" : "Escolher a turma"}</option>
+          <option value="">{turma || currentSize ? "Pelo peso e idade" : "Escolher a turma"}</option>
           {PET_SIZES.map((s) => (
             <option key={s} value={s}>
               {TURMA_LABEL[SIZE_TURMA[s]]}

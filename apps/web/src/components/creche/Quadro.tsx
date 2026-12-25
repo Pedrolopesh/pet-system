@@ -182,11 +182,12 @@ function Ficha({
       </ul>
       {pet.line !== "banho" && (
         <TurmaFix
-          key={`${pet.petId}-${pet.turma}-${pet.weightKg}`}
+          key={`${pet.petId}-${pet.turma}-${pet.weightKg}-${pet.size}`}
           petId={pet.petId}
           petName={pet.petName}
           turma={pet.turma}
           weightKg={pet.weightKg}
+          currentSize={pet.size}
           onChanged={onChanged}
         />
       )}

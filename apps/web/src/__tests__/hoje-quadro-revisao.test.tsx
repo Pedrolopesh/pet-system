@@ -58,6 +58,7 @@ const pet: HojePet = {
   vaccineOverride: null,
   turma: "pequenos",
   weightKg: 6,
+  size: null,
 };
 
 const data: Hoje = {

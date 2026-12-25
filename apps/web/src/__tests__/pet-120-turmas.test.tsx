@@ -44,6 +44,7 @@ const pet = (over: Partial<HojePet>): HojePet => ({
   vaccineOverride: null,
   turma: "pequenos",
   weightKg: 6,
+  size: null,
   ...over,
 });
 

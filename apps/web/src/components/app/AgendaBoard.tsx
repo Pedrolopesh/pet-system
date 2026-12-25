@@ -105,13 +105,14 @@ export function AgendaBoard() {
 
   // Lugares do dia por turma e hotel (só creche, só na visão do dia).
   const [lugares, setLugares] = useState<{ day: string; data: TurmasDay | null } | null>(null);
+  const [lugaresTick, setLugaresTick] = useState(0);
   useEffect(() => {
     if (!isCreche || view !== "dia") return;
     crecheApi.turmas(day).then(
       (data) => setLugares({ day, data }),
       () => setLugares({ day, data: null }),
     );
-  }, [isCreche, view, day, tick]);
+  }, [isCreche, view, day, tick, lugaresTick]);
 
   // Colunas: profissionais com agenda + "sem profissional" quando houver atendimento assim.
   const visible = useMemo(() => items?.filter((a) => a.status !== "cancelado") ?? [], [items]);
@@ -152,6 +153,8 @@ export function AgendaBoard() {
     setOpen(a);
     setLoaded((s) => (s ? { ...s, items: s.items.map((x) => (x.id === a.id ? a : x)) } : s));
     if (toDay(new Date(a.startsAt)) !== day && view === "dia") load();
+    // Cancelar, faltar ou concluir muda os lugares do dia: recarrega o topo sem refazer a grade.
+    else setLugaresTick((t) => t + 1);
   }
 
   const card = (a: Appointment, style?: CSSProperties) => (

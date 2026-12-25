@@ -247,6 +247,7 @@ export class CrecheDayService {
       vaccineOverride: r.vaccineOverride,
       turma: turmaFor(r.pet, today, shopRules),
       weightKg: r.pet.weightKg,
+      size: r.pet.size,
     });
 
     // A coluna sai da entrada/saída gravadas; quem a Agenda avançou de status sem registrar
