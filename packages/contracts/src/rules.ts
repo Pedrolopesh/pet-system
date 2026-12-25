@@ -22,6 +22,11 @@ export type ShopRules = {
   vanWeekdays: number[] | null;
   /** Em dia lotado, o dono e o gerente encaixam também pela Agenda de vagas. */
   overbookOnVagas: boolean;
+  /**
+   * Pet com vacina vencida na entrada (PET-119). false (padrão recomendado) = recebe, mas exige o
+   * motivo registrado; true = a creche não recebe até a carteira ser atualizada.
+   */
+  blockExpiredVaccine: boolean;
 };
 
 /** Padrões provisórios: valem só enquanto a loja não salvou regra. */
@@ -34,6 +39,7 @@ export const DEFAULT_SHOP_RULES: Readonly<ShopRules> = {
   responseHours: null,
   vanWeekdays: null,
   overbookOnVagas: true,
+  blockExpiredVaccine: false,
 };
 
 /** Já vem preenchido no formulário de uma creche que ainda não salvou; só vale depois de salvar. */
@@ -94,6 +100,7 @@ export const shopRulesSchema = z
       .transform((days) => [...new Set(days)].sort())
       .nullable(),
     overbookOnVagas: z.boolean(),
+    blockExpiredVaccine: z.boolean(),
   })
   .partial();
 export type ShopRulesInput = z.infer<typeof shopRulesSchema>;

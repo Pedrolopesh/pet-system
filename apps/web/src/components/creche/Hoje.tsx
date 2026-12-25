@@ -1,67 +1,118 @@
 "use client";
 
-import type { EntryPrep, ExitPrep, Hoje, HojePet, HojeSearchHit } from "@petsystem/contracts";
+import type { EntryPrep, ExitPrep, Hoje, HojeSearchHit } from "@petsystem/contracts";
 import { needsSingle, weekPlanText } from "@petsystem/contracts";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
-import { PageHeader } from "@/components/app/PageHeader";
+import { Component, type ReactNode, useCallback, useEffect, useState } from "react";
+import { Icon } from "@/components/Icon";
 import { Avatar, Skeletons } from "@/components/ui";
 import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
+import { Quadro } from "./Quadro";
 
 const LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-const SHOW = 6;
 
-function VaccineTag({ pet }: { pet: HojePet }) {
-  const s = pet.vaccine;
-  const tone =
-    s.state === "vencida"
-      ? "danger"
-      : s.state === "vence_em_breve"
-        ? "warn"
-        : s.state === "sem_registro"
-          ? "muted"
-          : "ok";
-  return <i className={`cr-pill ${tone}`}>{s.label}</i>;
+/** "Às 12h40, 14 na casa. Ainda cabem 6 na creche e 4 no hotel." só com o que o sistema sabe. */
+function resumo(data: Hoje): string {
+  const free = (u: { used: number; limit: number | null }) => (u.limit === null ? null : Math.max(0, u.limit - u.used));
+  const h = hhmm(data.now);
+  const parts = [`Às ${h}: ${data.expected} a caminho, ${data.inside} na casa.`];
+  const c = free(data.slots);
+  const b = free(data.boardingSlots);
+  if (c !== null && b !== null) parts.push(`Ainda cabem ${c} na creche e ${b} no hotel.`);
+  else if (c !== null) parts.push(`Ainda cabem ${c} na creche.`);
+  return parts.join(" ");
 }
 
-function PetRow({
-  pet,
-  action,
-  onAction,
-  present,
-}: {
-  pet: HojePet;
-  action: string;
-  onAction: () => void;
-  present?: boolean;
-}) {
+const NO_VACCINE = { state: "sem_registro", label: "Sem carteira", vaccine: null, dueDay: null, days: null } as const;
+const NO_SLOTS = { used: 0, limit: null };
+
+const dm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/** Vacinas para renovar a partir das etiquetas do quadro (pet com vacina vencida ou a vencer). */
+function fromBoard(pets: Hoje["arrivals"]): Hoje["vaccinesToRenew"] {
+  const seen = new Set<string>();
+  const due = pets.filter((p) => {
+    const ok = (p.vaccine.state === "vencida" || p.vaccine.state === "vence_em_breve") && !seen.has(p.petId);
+    seen.add(p.petId);
+    return ok;
+  });
+  const items = due.slice(0, 5).map((p) => {
+    const what = p.vaccine.vaccine ?? "Vacina";
+    const d = p.vaccine.dueDay ? dm(p.vaccine.dueDay) : "";
+    return { name: p.petName, text: p.vaccine.state === "vencida" ? `${what} venceu em ${d}` : `${what} vence em ${d}` };
+  });
+  return { total: due.length, names: due.slice(0, 3).map((p) => p.petName), items };
+}
+
+/** Resposta incompleta (ex.: servidor mais antigo) não derruba a tela: o que falta vira vazio. */
+export function normalizeHoje(raw: Partial<Hoje> | null | undefined): Hoje {
+  const r = raw ?? {};
+  const pets = (list: unknown) =>
+    (Array.isArray(list) ? (list as Hoje["arrivals"]) : []).map((p) => ({
+      ...p,
+      vaccine: p.vaccine ?? NO_VACCINE,
+    }));
+  const arrivals = pets(r.arrivals);
+  const present = pets(r.present);
+  const ready = pets(r.ready);
+  const departed = pets(r.departed);
+  return {
+    today: r.today ?? new Date().toISOString().slice(0, 10),
+    now: r.now ?? new Date().toISOString(),
+    inside: r.inside ?? present.length + ready.length,
+    firstArrival: r.firstArrival ?? null,
+    lastArrival: r.lastArrival ?? null,
+    expected: r.expected ?? arrivals.length,
+    nextExpected: r.nextExpected ?? null,
+    slots: r.slots ?? NO_SLOTS,
+    boardingSlots: r.boardingSlots ?? NO_SLOTS,
+    vaccineProblems: r.vaccineProblems ?? { total: 0, expired: 0, soon: 0 },
+    alert: r.alert ?? null,
+    arrivals,
+    present,
+    ready,
+    departed,
+    left: r.left ?? departed.length,
+    nextDays: Array.isArray(r.nextDays) ? r.nextDays : [],
+    // Sem o bloco vindo do servidor, vale a mesma fonte das etiquetas: os pets do quadro.
+    vaccinesToRenew: r.vaccinesToRenew ?? fromBoard([...arrivals, ...present, ...ready]),
+  };
+}
+
+/** Se o quadro falhar ao desenhar, a página (menu e título) continua de pé. */
+class QuadroBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <ErroQuadro
+        onRetry={() => {
+          this.setState({ failed: false });
+          this.props.onRetry();
+        }}
+      />
+    );
+  }
+}
+
+function ErroQuadro({ message, onRetry }: { message?: string; onRetry: () => void }) {
   return (
-    <li className="cr-pet">
-      {!present && <span className="cr-time">{pet.time}</span>}
-      <Avatar name={pet.petName} size={38} />
-      <div className="cr-pet-id">
-        <strong>{pet.petName}</strong>
-        <small>
-          {present
-            ? `${pet.breed || "Sem raça"} · chegou ${pet.time}`
-            : `${[pet.breed || "Sem raça", pet.ageText].filter(Boolean).join(", ")} · ${pet.tutorName}`}
-        </small>
-      </div>
-      {!present && (
-        <>
-          <VaccineTag pet={pet} />
-          <span className="cr-balance">{pet.balance}</span>
-        </>
-      )}
-      <button type="button" className={present ? "btn ghost" : "btn"} onClick={onAction}>
-        {action}
+    <div className="quadro-erro" role="alert">
+      <h2>Não deu para carregar o quadro do dia</h2>
+      {message && <p>{message}</p>}
+      <button type="button" className="btn" onClick={onRetry}>
+        Tentar de novo
       </button>
-    </li>
+    </div>
   );
 }
 
@@ -71,12 +122,24 @@ export function HojeCreche() {
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [hits, setHits] = useState<HojeSearchHit[] | null>(null);
-  const [entry, setEntry] = useState<string | null>(useSearchParams().get("entrada"));
+  const searchParams = useSearchParams();
+  const [entry, setEntry] = useState<{ petId: string; appointmentId?: string } | null>(() => {
+    const id = searchParams.get("entrada");
+    return id ? { petId: id } : null;
+  });
   const [exit, setExit] = useState<string | null>(null);
-  const [allArr, setAllArr] = useState(false);
-  const [allIn, setAllIn] = useState(false);
 
-  const load = useCallback(() => crecheApi.hoje().then(setData, (e) => setError(friendly(e))), []);
+  const load = useCallback(
+    () =>
+      crecheApi.hoje().then(
+        (d) => {
+          setData(normalizeHoje(d));
+          setError("");
+        },
+        (e) => setError(friendly(e)),
+      ),
+    [],
+  );
   useEffect(() => {
     void load();
     const t = setInterval(() => void load(), 60_000);
@@ -99,26 +162,21 @@ export function HojeCreche() {
     void load();
   };
 
-  const arrivals = data ? (allArr ? data.arrivals : data.arrivals.slice(0, SHOW)) : [];
-  const present = data ? (allIn ? data.present : data.present.slice(0, SHOW)) : [];
-
   return (
-    <div className="cr">
-      <PageHeader
-        title="Hoje na creche"
-        subtitle={
-          data ? `${cap(LONG.format(new Date(`${data.today}T12:00:00Z`)))} · Agora ${hhmm(data.now)}` : undefined
-        }
-      >
+    <div className="cr quadro-pagina">
+      <div className="quadro-topo">
         <div className="cr-search">
-          <input
-            className="input"
-            type="search"
-            placeholder="Buscar pet ou tutor"
-            aria-label="Buscar pet ou tutor"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <label className="quadro-busca">
+            <Icon name="search" size={18} />
+            <input
+              className="input"
+              type="search"
+              placeholder="Buscar pet ou tutor"
+              aria-label="Buscar pet ou tutor"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
           {shownHits && (
             <ul className="cr-hits" role="listbox">
               {shownHits.length === 0 && <li className="cr-hit-empty">Nenhum pet encontrado para “{query.trim()}”.</li>}
@@ -127,7 +185,7 @@ export function HojeCreche() {
                   <button
                     type="button"
                     onClick={() =>
-                      h.state === "na_creche" && h.appointmentId ? setExit(h.appointmentId) : setEntry(h.petId)
+                      h.state === "na_creche" && h.appointmentId ? setExit(h.appointmentId) : setEntry({ petId: h.petId, ...(h.appointmentId ? { appointmentId: h.appointmentId } : {}) })
                     }
                   >
                     <strong>{h.petName}</strong>
@@ -150,141 +208,29 @@ export function HojeCreche() {
             </ul>
           )}
         </div>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => document.querySelector<HTMLInputElement>(".cr-search input")?.focus()}
-        >
-          Registrar entrada
-        </button>
-      </PageHeader>
+        <div className="quadro-titulo">
+          <h1>{data ? cap(LONG.format(new Date(`${data.today}T12:00:00Z`)).replace("-feira", "")) : "Hoje"}</h1>
+          {data && <p>{resumo(data)}</p>}
+        </div>
+        <Link className="btn ghost quadro-diario" href="/app/diario/">
+          <Icon name="edit" size={18} /> Escrever no diário
+        </Link>
+      </div>
 
-      {error && (
+      {error && !data && <ErroQuadro message={error} onRetry={() => void load()} />}
+      {error && data && (
         <p className="cr-error" role="alert">
           {error}
         </p>
       )}
       {!data && !error && <Skeletons count={3} height={120} />}
       {data && (
-        <>
-          <section className="cr-kpis" aria-label="Resumo de hoje">
-            <article className="cr-kpi">
-              <p>Na creche agora</p>
-              <strong>{data.inside}</strong>
-              <small>{data.firstArrival ? `Primeira chegada às ${data.firstArrival}` : "Ninguém chegou ainda"}</small>
-            </article>
-            <article className="cr-kpi">
-              <p>Ainda vão chegar</p>
-              <strong>{data.expected}</strong>
-              <small>
-                {data.nextExpected
-                  ? `Próxima: ${data.nextExpected.petName}, ${data.nextExpected.time}`
-                  : "Todos os esperados chegaram"}
-              </small>
-            </article>
-            <article className="cr-kpi">
-              <p>Vagas livres hoje</p>
-              <strong>{data.slots.limit === null ? "—" : Math.max(0, data.slots.limit - data.slots.used)}</strong>
-              <small>
-                {data.slots.limit === null
-                  ? "Sem limite cadastrado"
-                  : `${data.slots.used} de ${data.slots.limit} vagas ocupadas`}
-              </small>
-            </article>
-            <article className="cr-kpi">
-              <p>Vacina com problema</p>
-              <strong className={data.vaccineProblems.total ? "danger" : "ok"}>{data.vaccineProblems.total}</strong>
-              <small>
-                {data.vaccineProblems.total === 0
-                  ? "Nenhuma pendência"
-                  : [
-                      data.vaccineProblems.expired
-                        ? `${data.vaccineProblems.expired} vencida${data.vaccineProblems.expired > 1 ? "s" : ""}`
-                        : "",
-                      data.vaccineProblems.soon
-                        ? `${data.vaccineProblems.soon} vence${data.vaccineProblems.soon > 1 ? "m" : ""} esta semana`
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-              </small>
-            </article>
-          </section>
-
-          {data.alert && (
-            <div className="cr-alert danger" role="alert">
-              <div>
-                <strong>{data.alert.title}</strong>
-                <p>{data.alert.text}</p>
-              </div>
-              <button type="button" className="btn ghost" onClick={() => setEntry(data.alert!.petId)}>
-                Ver vacina
-              </button>
-            </div>
-          )}
-
-          <div className="cr-cols even">
-            <section className="cr-card" aria-labelledby="cr-arr">
-              <header>
-                <h3 id="cr-arr">
-                  Chegam hoje <i className="cr-count">{data.arrivals.length} esperados</i>
-                </h3>
-                <span className="cr-head-hint">Saldo agora</span>
-              </header>
-              {data.arrivals.length === 0 ? (
-                <div className="cr-empty-box">
-                  <strong>Todos os esperados de hoje já chegaram</strong>
-                  <p>Visitas extras entram pelo botão Registrar entrada.</p>
-                </div>
-              ) : (
-                <ul className="cr-list">
-                  {arrivals.map((p) => (
-                    <PetRow key={p.appointmentId} pet={p} action="Entrada" onAction={() => setEntry(p.petId)} />
-                  ))}
-                </ul>
-              )}
-              {data.arrivals.length > SHOW && (
-                <button type="button" className="cr-more" onClick={() => setAllArr((v) => !v)}>
-                  {allArr ? "Ver menos" : `Ver os outros ${data.arrivals.length - SHOW}`}
-                </button>
-              )}
-            </section>
-
-            <section className="cr-card" aria-labelledby="cr-in">
-              <header>
-                <h3 id="cr-in">
-                  Na creche agora <i className="cr-count ok">{data.inside} pets</i>
-                </h3>
-              </header>
-              {data.present.length === 0 ? (
-                <div className="cr-empty-box">
-                  <strong>Ninguém na creche no momento</strong>
-                  <p>Quem der entrada aparece aqui para a saída.</p>
-                </div>
-              ) : (
-                <ul className="cr-list">
-                  {present.map((p) => (
-                    <PetRow
-                      key={p.appointmentId}
-                      pet={p}
-                      present
-                      action="Saída"
-                      onAction={() => setExit(p.appointmentId)}
-                    />
-                  ))}
-                </ul>
-              )}
-              {data.present.length > SHOW && (
-                <button type="button" className="cr-more" onClick={() => setAllIn((v) => !v)}>
-                  {allIn ? "Ver menos" : `Ver os outros ${data.present.length - SHOW}`}
-                </button>
-              )}
-            </section>
-          </div>
-        </>
+        <QuadroBoundary onRetry={() => void load()}>
+          <Quadro data={data} onEntry={(petId, appointmentId) => setEntry({ petId, ...(appointmentId ? { appointmentId } : {}) })} onExit={setExit} onChanged={done} />
+        </QuadroBoundary>
       )}
 
-      <EntryDrawer petId={entry} onClose={() => setEntry(null)} onDone={done} />
+      <EntryDrawer petId={entry?.petId ?? null} appointmentId={entry?.appointmentId ?? null} onClose={() => setEntry(null)} onDone={done} />
       <ExitDrawer appointmentId={exit} onClose={() => setExit(null)} onDone={done} />
     </div>
   );
@@ -296,48 +242,54 @@ type Bringer = { kind: "tutor" | "autorizado" | "outro"; name: string };
 
 function EntryDrawer({
   petId,
+  appointmentId,
   onClose,
   onDone,
 }: {
   petId: string | null;
+  appointmentId: string | null;
   onClose: () => void;
   onDone: (msg: string) => void;
 }) {
   const toast = useToast();
   const [loaded, setPrep] = useState<EntryPrep | null>(null);
-  const prep = loaded && loaded.petId === petId ? loaded : null;
+  const prep = loaded && loaded.petId === petId && (!appointmentId || loaded.appointmentId === appointmentId) ? loaded : null;
   const [bringer, setBringer] = useState<Bringer>({ kind: "tutor", name: "" });
   const [other, setOther] = useState("");
   const [time, setTime] = useState("");
   const [note, setNote] = useState("");
-  const [action, setAction] = useState<"conferida" | "entrar" | "nao_receber">("conferida");
+  const [belongings, setBelongings] = useState("");
+  const [action, setAction] = useState<"" | "conferida" | "entrar" | "nao_receber">("");
   const [reason, setReason] = useState("");
   const [billing, setBilling] = useState<"pacote" | "avulsa">("pacote");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!petId) return;
-    crecheApi.entryPrep(petId).then(
+    crecheApi.entryPrep(petId, appointmentId ?? undefined).then(
       (p) => {
         setPrep(p);
         setBringer({ kind: "tutor", name: p.bringers[0]?.name ?? "" });
         setOther("");
         setTime(p.suggestedTime);
         setNote("");
-        setAction("conferida");
+        setBelongings("");
+        setAction("");
         setReason("");
         setBilling(p.balance ? "pacote" : "avulsa");
       },
       (e) => toast(friendly(e), "error"),
     );
-  }, [petId, toast]);
+  }, [petId, appointmentId, toast]);
 
   const expired = prep?.vaccine.state === "vencida";
   const soon = prep?.vaccine.state === "vence_em_breve";
   const who = bringer.kind === "outro" ? other.trim() : bringer.name;
-  const needReason = expired && action === "entrar" && !reason.trim();
+  const needAction = expired && action === "";
+  const needReason = expired && (action === "entrar" || action === "conferida") && !reason.trim();
   const noSlot = !!prep && !prep.reserved && prep.slots.limit !== null && prep.slots.used >= prep.slots.limit;
-  const canSubmit = !!prep && !!who && !needReason && !(noSlot && !(expired && action === "nao_receber"));
+  const canSubmit =
+    !!prep && !!who && !needAction && !needReason && !(noSlot && !(expired && action === "nao_receber"));
 
   async function submit() {
     if (!prep || busy) return;
@@ -349,7 +301,8 @@ function EntryDrawer({
         bringer: { kind: bringer.kind, name: who },
         time,
         note,
-        vaccine: expired ? { action, reason: action === "conferida" ? "" : reason } : null,
+        belongings,
+        vaccine: expired && action ? { action, reason } : null,
         billing,
       });
       onDone(
@@ -456,22 +409,28 @@ function EntryDrawer({
               <legend>O que aconteceu</legend>
               {(
                 [
-                  ["conferida", "Carteira conferida", "O tutor mostrou a vacina nova. Você atualiza a data e segue."],
+                  [
+                    "conferida",
+                    "Carteira conferida",
+                    "O tutor mostrou a carteira nova. Anote o motivo e atualize a data na ficha.",
+                  ],
                   ["entrar", "Entrar mesmo assim", "O motivo fica anotado na visita e na ficha do pet."],
                   ["nao_receber", "Não receber hoje", "A vaga é liberada e o pacote não baixa."],
                 ] as const
-              ).map(([v, t, d]) => (
-                <label key={v} className={action === v ? "on" : ""}>
-                  <input type="radio" name="vac" checked={action === v} onChange={() => setAction(v)} />
-                  <span>
-                    <strong>{t}</strong>
-                    <small>{d}</small>
-                  </span>
-                </label>
-              ))}
-              {action !== "conferida" && (
+              )
+                .filter(([v]) => !(v !== "nao_receber" && prep.blockExpiredVaccine))
+                .map(([v, t, d]) => (
+                  <label key={v} className={action === v ? "on" : ""}>
+                    <input type="radio" name="vac" checked={action === v} onChange={() => setAction(v)} />
+                    <span>
+                      <strong>{t}</strong>
+                      <small>{d}</small>
+                    </span>
+                  </label>
+                ))}
+              {action !== "" && action !== "nao_receber" && (
                 <label className="field">
-                  <span>Motivo{action === "entrar" ? " (obrigatório)" : ""}</span>
+                  <span>Motivo (obrigatório)</span>
                   <input
                     className="input"
                     value={reason}
@@ -569,6 +528,16 @@ function EntryDrawer({
               <span>Horário de chegada</span>
               <input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
               <small>Preenchido com a hora de agora</small>
+            </label>
+            <label className="field">
+              <span>Pertences (opcional)</span>
+              <input
+                className="input"
+                value={belongings}
+                maxLength={200}
+                onChange={(e) => setBelongings(e.target.value)}
+                placeholder="Ex.: 2 guias e ração"
+              />
             </label>
             <label className="field">
               <span>Observação (opcional)</span>

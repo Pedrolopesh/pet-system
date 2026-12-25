@@ -17,6 +17,7 @@ import type {
   EntryPrep,
   EntryResult,
   ExitInput,
+  DayStep,
   ExitResult,
   ExitPrep,
   Hoje,
@@ -266,9 +267,15 @@ export const crecheApi = {
   painel: () => request<CrechePainel>("/creche/painel"),
   hoje: () => request<Hoje>("/creche/hoje"),
   busca: (q: string) => request<HojeSearchHit[]>(`/creche/busca?q=${encodeURIComponent(q)}`),
-  entryPrep: (petId: string) => request<EntryPrep>(`/creche/entrada/${petId}`),
+  entryPrep: (petId: string, appointmentId?: string) =>
+    request<EntryPrep>(`/creche/entrada/${petId}${appointmentId ? `?appointmentId=${appointmentId}` : ""}`),
   entry: (body: EntryInput) => request<EntryResult>("/creche/entrada", json("POST", body)),
   exitPrep: (id: string) => request<ExitPrep>(`/creche/saida/${id}`),
+  ready: (appointmentId: string) => request<ExitResult>("/creche/pronto", json("POST", { appointmentId })),
+  undo: (appointmentId: string, step: DayStep) =>
+    request<ExitResult>("/creche/desfazer", json("POST", { appointmentId, step })),
+  setTerm: (petId: string, signedOn: string | null) =>
+    request<{ petId: string }>(`/creche/termo/${petId}`, json("POST", { signedOn })),
   pedidos: () => request<Queue>("/creche/pedidos"),
   confirmarPedido: (id: string, overbook = false) =>
     request<RequestView>(`/creche/pedidos/${id}/confirmar`, json("POST", { overbook })),
@@ -287,10 +294,7 @@ export const crecheApi = {
   addWait: (body: WaitInput) => request<WaitEntry[]>("/creche/vagas/espera", json("POST", body)),
   removeWait: (id: string) => request<WaitEntry[]>(`/creche/vagas/espera/${id}`, { method: "DELETE" }),
   promote: (id: string, single = false, confirmOverCapacity = false) =>
-    request<ReserveResult>(
-      `/creche/vagas/espera/${id}/reservar`,
-      json("POST", { single, confirmOverCapacity }),
-    ),
+    request<ReserveResult>(`/creche/vagas/espera/${id}/reservar`, json("POST", { single, confirmOverCapacity })),
   pets: (q: string, filter: PetFilter, page: number) =>
     request<PetList>(`/creche/pets${qs({ q, filter, page: String(page) })}`),
   ficha: (id: string) => request<PetFicha>(`/creche/pets/${id}`),
@@ -305,8 +309,7 @@ export const crecheApi = {
 
 export const vaccineRemindersApi = {
   get: () => request<VaccineReminderSettings>("/vaccine-reminders"),
-  update: (body: VaccineReminderInput) =>
-    request<VaccineReminderSettings>("/vaccine-reminders", json("PATCH", body)),
+  update: (body: VaccineReminderInput) => request<VaccineReminderSettings>("/vaccine-reminders", json("PATCH", body)),
 };
 
 export const noticesApi = {

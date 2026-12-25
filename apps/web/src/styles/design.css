@@ -572,3 +572,300 @@
   background: var(--surface);
   color: var(--ink);
 }
+
+/* ---------- Hoje: quadro do dia (PET-119) ---------- */
+.quadro-pagina {
+  display: grid;
+  gap: 16px;
+}
+.quadro-topo {
+  display: grid;
+  grid-template-columns: minmax(220px, 340px) 1fr auto;
+  gap: 16px;
+  align-items: center;
+}
+.quadro-busca {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  min-height: 44px;
+}
+.quadro-busca .input {
+  border: 0;
+  min-height: 42px;
+  flex: 1;
+}
+.quadro-titulo h1 {
+  font-family: var(--display);
+  font-size: 24px;
+  margin: 0;
+  color: var(--ink);
+}
+.quadro-titulo p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.quadro-diario {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.quadro {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(280px, 1.3fr);
+  gap: 16px;
+  align-items: start;
+}
+.quadro-col h2,
+.quadro-lado > h2,
+.quadro-baixo h2 {
+  font-family: var(--display);
+  font-size: 18px;
+  margin: 0 0 12px;
+  color: var(--ink);
+}
+.quadro-col h2 small {
+  font-family: var(--body, inherit);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.quadro-grupo {
+  margin-bottom: 16px;
+}
+.quadro-grupo ul,
+.quadro-dias {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.quadro-placa {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-right: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.quadro-placa-icone {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  padding: 0 10px;
+}
+.quadro-item {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+.quadro-item:focus-visible {
+  outline: 3px solid var(--acao);
+  outline-offset: 2px;
+}
+.quadro-vazio {
+  font-size: 14px;
+  color: var(--muted);
+}
+.quadro-ficha {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+.quadro-ficha h3 {
+  font-family: var(--display);
+  font-size: 24px;
+  margin: 0;
+  color: var(--ink);
+}
+.quadro-ficha p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.quadro-ficha-serv {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+}
+.quadro-ficha-lista {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+}
+.quadro-ficha-lista li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--ink);
+}
+.quadro-ficha-lista small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.quadro p.quadro-aviso {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 12px;
+  background: var(--sun-soft);
+  color: var(--sun);
+  font-weight: 600;
+  border-radius: 6px;
+}
+.quadro-obs {
+  color: var(--ink);
+}
+.quadro-horas:empty {
+  display: none;
+}
+.quadro-btn {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+}
+.quadro-desfazer {
+  background: none;
+  border: 0;
+  color: var(--acao);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+.quadro-termo {
+  display: grid;
+  gap: 8px;
+}
+.quadro-baixo {
+  display: grid;
+  grid-template-columns: 3fr 1fr;
+  gap: 32px;
+  padding-top: 8px;
+}
+.quadro-dias {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+}
+.quadro-dias li {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.quadro-dia-linha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.quadro-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--acao);
+  font-weight: 600;
+}
+@media (max-width: 1100px) {
+  .quadro {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .quadro-lado {
+    grid-column: 1 / -1;
+  }
+  .quadro-dias {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .quadro-topo,
+  .quadro-baixo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quadro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quadro-dias {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.quadro-col .guide-rail {
+  margin: 0 -8px 12px;
+}
+.quadro-erro {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--danger);
+  border-radius: 6px;
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.quadro-erro h2 {
+  font-family: var(--display);
+  font-size: 20px;
+  margin: 0;
+}
+.quadro-erro p {
+  margin: 0;
+  color: var(--ink, inherit);
+}
+.quadro-erro .btn {
+  min-height: 44px;
+}
+/* Quadro do dia: uma divisória por coluna, etiqueta sem furo nem canto cortado (parecia defeito)
+   e a ação do passo direto na etiqueta. */
+.quadro-col .guide-rail {
+  height: 0;
+  margin: 0 0 12px;
+  border-bottom: 0;
+}
+.quadro .guide-tag {
+  clip-path: none;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+.quadro .guide-tag-hole {
+  display: none;
+}
+.quadro-passo {
+  min-height: 44px;
+  width: 100%;
+  margin-top: 4px;
+}
+.quadro-renovar {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 14px;
+}

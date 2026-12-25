@@ -16,6 +16,7 @@ import {
   can,
   type CrechePainel,
   type EntryPrep,
+  entryPrepQuerySchema,
   type EntryResult,
   entrySchema,
   type ExitPrep,
@@ -28,6 +29,7 @@ import {
   type PetList,
   petsQuerySchema,
   promoteSchema,
+  readySchema,
   type ReleaseResult,
   releaseSchema,
   type ReservePet,
@@ -37,6 +39,9 @@ import {
   searchQuerySchema,
   type SellPackageResult,
   sellPackageSchema,
+  type TermResult,
+  termSchema,
+  undoSchema,
   type VagasDayDetail,
   type VagasWeek,
   type WaitEntry,
@@ -89,8 +94,9 @@ export class CrecheController {
   entryPrep(
     @CurrentPrincipal() p: Principal,
     @Param('petId', ParseUUIDPipe) petId: string,
+    @Query(new ZodValidationPipe(entryPrepQuerySchema)) query: z.output<typeof entryPrepQuerySchema>,
   ): Promise<EntryPrep> {
-    return this.day.entryPrep(p.shopId, petId);
+    return this.day.entryPrep(p.shopId, petId, query.appointmentId);
   }
 
   @Post('entrada')
@@ -115,6 +121,34 @@ export class CrecheController {
     @Body(new ZodValidationPipe(exitSchema)) body: z.output<typeof exitSchema>,
   ): Promise<ExitResult> {
     return this.day.exit(p.shopId, p.userId, body);
+  }
+
+  /** Pronto para sair (PET-119). */
+  @Post('pronto')
+  ready(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(readySchema)) body: z.output<typeof readySchema>,
+  ): Promise<ExitResult> {
+    return this.day.ready(p.shopId, body);
+  }
+
+  /** Desfaz entrada, pronto ou saída (um passo por vez, do último para o primeiro). */
+  @Post('desfazer')
+  undo(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(undoSchema)) body: z.output<typeof undoSchema>,
+  ): Promise<ExitResult> {
+    return this.day.undo(p.shopId, body.appointmentId, body.step);
+  }
+
+  /** Data do termo assinado na ficha do pet. */
+  @Post('termo/:petId')
+  term(
+    @CurrentPrincipal() p: Principal,
+    @Param('petId', ParseUUIDPipe) petId: string,
+    @Body(new ZodValidationPipe(termSchema)) body: z.output<typeof termSchema>,
+  ): Promise<TermResult> {
+    return this.day.setTerm(p.shopId, petId, body.signedOn);
   }
 
   /* ---------- Agenda de vagas ---------- */

@@ -67,8 +67,45 @@ export type HojePet = {
   vaccine: VaccineStatus;
   /** "8 de 8", "Avulsa" etc. — saldo do pacote agora. */
   balance: string;
-  /** Serviço que a visita usa (creche ou hotel). */
-  line: 'creche' | 'hospedagem';
+  /** Serviço que a visita usa (creche, hotel ou só banho). */
+  line: 'creche' | 'hospedagem' | 'banho';
+  /** Banho do mesmo dia (HH:mm) de quem também tem creche ou hotel: vira informação da etiqueta. */
+  bath?: string | null;
+  /** Entrou em dia anterior (hóspede em curso): a entrada não se desfaz hoje. */
+  carriedOver?: boolean;
+  /** Hora de cada passo do dia (HH:mm); null = ainda não aconteceu. */
+  arrivedAt: string | null;
+  readyAt: string | null;
+  departedAt: string | null;
+  /** Ficha do balcão: o que já existe no cadastro e o que a visita registrou. */
+  tutorPhone: string;
+  allergies: string;
+  /** Observação da reserva e da entrada, juntas. */
+  notes: string;
+  belongings: string;
+  /** Data (AAAA-MM-DD) do termo assinado; null = sem termo. */
+  termSignedOn: string | null;
+  /** Motivo registrado para receber com vacina vencida. */
+  vaccineOverride: string | null;
+};
+
+/** Um dia da faixa "Próximos dias": só creche e hotel, com a contagem real das reservas. */
+export type HojeNextDay = {
+  day: string;
+  daycare: { used: number; limit: number | null };
+  boarding: { used: number; limit: number | null };
+  /** Creche fechada (limite zero no dia). */
+  closed: boolean;
+  /** Banhos marcados no dia (serviços feitos pela equipe de banho). */
+  baths: number;
+};
+
+/** Bloco "Vacinas para renovar": pets da casa com vacina vencida ou perto de vencer. */
+export type HojeVaccines = {
+  total: number;
+  names: string[];
+  /** Os primeiros pets, com a vacina e a data (vencida ou a vencer). */
+  items?: { name: string; text: string }[];
 };
 
 export type HojeAlert = { petName: string; title: string; text: string; petId: string };
@@ -85,10 +122,19 @@ export type Hoje = {
   slots: { used: number; limit: number | null };
   vaccineProblems: { total: number; expired: number; soon: number };
   alert: HojeAlert | null;
+  /** A caminho: reservado para hoje e ainda sem entrada. */
   arrivals: HojePet[];
+  /** Na casa: deu entrada e ainda não foi marcado como pronto. */
   present: HojePet[];
+  /** Pronto para sair: avisado, esperando o tutor. */
+  ready: HojePet[];
+  /** Já foi: saída registrada hoje. */
+  departed: HojePet[];
   /** Quem já chegou e já saiu hoje. */
   left: number;
+  boardingSlots: { used: number; limit: number | null };
+  nextDays: HojeNextDay[];
+  vaccinesToRenew: HojeVaccines;
 };
 
 /** Resultado da busca de pet ou tutor do balcão. */
@@ -117,6 +163,8 @@ export type EntryPrep = {
   balance: { available: number | null; label: string; purchaseLabel: string | null } | null;
   bringers: PersonOption[];
   suggestedTime: string;
+  /** A creche não recebe pet com vacina vencida (regra do dono). */
+  blockExpiredVaccine: boolean;
   /** Contador do mensal na semana de hoje; null = sem limite semanal. */
   plan?: DayPlan | null;
 };
@@ -144,6 +192,8 @@ export const entrySchema = z.object({
     .nullish(),
   /** Como conta a visita sem reserva ou sem pacote. */
   billing: z.enum(['pacote', 'avulsa']).default('pacote'),
+  /** Pertences que vieram com o pet (guia, ração, caminha...). */
+  belongings: z.string().trim().max(200).default(''),
 });
 export type EntryInput = z.input<typeof entrySchema>;
 
@@ -179,6 +229,18 @@ export const exitSchema = z
         });
     }
   });
+/** Marcar pronto para sair e desfazer um passo (PET-119). */
+export const readySchema = z.object({ appointmentId: z.uuid(), time: hhmmField.optional() });
+export const DAY_STEPS = ['entrada', 'pronto', 'saida'] as const;
+export type DayStep = (typeof DAY_STEPS)[number];
+export const undoSchema = z.object({ appointmentId: z.uuid(), step: z.enum(DAY_STEPS) });
+/** Termo de responsabilidade assinado; `signedOn` nulo apaga o registro. */
+export const termSchema = z.object({
+  signedOn: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a data no formato AAAA-MM-DD')
+    .nullable(),
+});
 export type ExitInput = z.input<typeof exitSchema>;
 
 export type ExitPrep = {
@@ -192,6 +254,11 @@ export type ExitPrep = {
   suggestedTime: string;
 };
 
+/** Resposta do termo: o pet atualizado. */
+export interface TermResult {
+  petId: string;
+}
+
 /** Resposta da saída: o atendimento que foi encerrado. */
 export interface ExitResult {
   appointmentId: string;
@@ -199,6 +266,9 @@ export interface ExitResult {
 
 /** Busca da tela Hoje: pelo menos dois caracteres (o resto volta vazio). */
 export const searchQuerySchema = z.object({ q: z.string().trim().max(60).default('') });
+
+/** Entrada pela etiqueta tocada: o atendimento escolhido (o pet pode ter banho e creche no dia). */
+export const entryPrepQuerySchema = z.object({ appointmentId: z.string().uuid().optional() });
 
 /* ---------- Agenda de vagas (PET-23, telas 04) ---------- */
 
@@ -330,7 +400,13 @@ export const weekQuerySchema = z.object({
 
 /* ---------- Pets e tutores, ficha e pacotes (PET-23, telas 05 a 07) ---------- */
 
-export const PET_FILTERS = ['todos', 'vacina_vencida', 'vacina_30', 'saldo_acabando', 'sem_pacote'] as const;
+export const PET_FILTERS = [
+  'todos',
+  'vacina_vencida',
+  'vacina_30',
+  'saldo_acabando',
+  'sem_pacote',
+] as const;
 export type PetFilter = (typeof PET_FILTERS)[number];
 
 export const petsQuerySchema = z.object({

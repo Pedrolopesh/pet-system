@@ -23,6 +23,7 @@ import {
   overCapacityStamp,
 } from '../capacity/capacity.rules.js';
 import { CapacityService } from '../capacity/capacity.service.js';
+import { vaccineStatus } from '../creche/creche.rules.js';
 import { PackageBalanceService, weeklyLimitError } from '../packages/package-balance.service.js';
 
 export const APPOINTMENT_SELECT = {
@@ -259,9 +260,44 @@ export class AgendaService {
   async setStatus(shopId: string, id: string, status: AppointmentStatus): Promise<Appointment> {
     const current = await this.prisma.appointment.findFirst({
       where: { id, shopId },
-      select: { status: true },
+      select: {
+        status: true,
+        arrivedAt: true,
+        readyAt: true,
+        departedAt: true,
+        petId: true,
+        service: { select: { occupiesSlot: true, performerRole: true } },
+      },
     });
     if (!current) throw notFound('Atendimento');
+    // Começar a diária pela Agenda é dar entrada: com vacina vencida, o motivo (ou a recusa) é
+    // pedido na tela Hoje, então aqui não passa.
+    if (
+      current.service.occupiesSlot &&
+      !current.arrivedAt &&
+      ['em_atendimento', 'pronto', 'concluido'].includes(status)
+    ) {
+      const vaccines = await this.prisma.vaccination.findMany({
+        where: { shopId, petId: current.petId },
+        select: { petId: true, vaccine: true, appliedAt: true, nextDoseAt: true },
+      });
+      if (vaccineStatus(vaccines, localDay(new Date(), this.env.SHOP_TIMEZONE)).state === 'vencida')
+        throw new AppError(
+          409,
+          ERROR_CODES.VALIDATION_ERROR,
+          'Vacina vencida: registre a entrada na tela Hoje, onde o motivo é pedido',
+        );
+    }
+    // Diária de creche/hotel: o quadro "Hoje" lê a hora de cada passo, então a Agenda a grava
+    // também (sem sobrescrever o que a recepção já registrou).
+    const stamps: Prisma.AppointmentUpdateManyMutationInput = {};
+    if (current.service.occupiesSlot || current.service.performerRole === 'banho') {
+      const at = new Date();
+      if (['em_atendimento', 'pronto', 'concluido'].includes(status) && !current.arrivedAt)
+        stamps.arrivedAt = at;
+      if (['pronto', 'concluido'].includes(status) && !current.readyAt) stamps.readyAt = at;
+      if (status === 'concluido' && !current.departedAt) stamps.departedAt = at;
+    }
     if (!canMove(current.status, status)) {
       throw new AppError(
         409,
@@ -274,7 +310,7 @@ export class AgendaService {
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.appointment.updateMany({
         where: { id, shopId, status: current.status },
-        data: { status },
+        data: { status, ...stamps },
       });
       if (count !== 1)
         throw new AppError(409, ERROR_CODES.INVALID_STATUS, 'O atendimento mudou. Atualize a agenda.');
