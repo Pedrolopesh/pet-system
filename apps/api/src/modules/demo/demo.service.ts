@@ -8,6 +8,7 @@ import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashPassword } from '../auth/passwords.js';
 import { PetPhotoService } from '../pet-photo/pet-photo.service.js';
+import { startingCapacity } from '../rules/booking-rules.js';
 import { SampleDataService } from './sample-data.service.js';
 
 /** E-mail reservado da conta de demonstração (não dá para cadastrar nem logar com senha). */
@@ -51,6 +52,7 @@ export class DemoService {
         businessTypes: ['petshop', 'creche', 'clinica'],
         slug: 'patas-e-cia',
         bookingEnabled: true,
+        ...startingCapacity(['creche']),
         users: { create: { name: 'Visitante', email: DEMO_EMAIL, passwordHash } },
       },
       include: { users: { select: { id: true } } },

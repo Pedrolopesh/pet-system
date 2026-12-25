@@ -14,5 +14,7 @@ ADD COLUMN     "turma_slots_grandes" INTEGER,
 ADD COLUMN     "turma_slots_medios" INTEGER,
 ADD COLUMN     "turma_slots_pequenos" INTEGER;
 
--- Valor de partida recomendado: 25 lugares na creche, para quem ainda não definiu (o dono ajusta)
-UPDATE "shops" SET "daycare_capacity" = 25 WHERE "daycare_capacity" IS NULL AND 'creche' = ANY ("business_types"::text[]);
+-- Valor de partida recomendado: o número já salvo em Regras da creche (vagas por dia);
+-- sem regra salva, 25 lugares. O dono ajusta depois.
+UPDATE "shops" SET "daycare_capacity" = COALESCE((SELECT r."daycare_slots" FROM "shop_rules" r WHERE r."shop_id" = "shops"."id"), 25)
+WHERE "daycare_capacity" IS NULL AND 'creche' = ANY ("business_types"::text[]);

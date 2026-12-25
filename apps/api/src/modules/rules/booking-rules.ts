@@ -2,10 +2,14 @@
  * Regras da creche para reservas (PET-76), sem banco: dá para testar isolado.
  * Tudo vazio (null) mantém o comportamento de antes, e nada vale para loja sem creche.
  */
-import type { UserRole } from '@petsystem/contracts';
+import { DEFAULT_SHOP_RULES, type UserRole } from '@petsystem/contracts';
 
 export const isCrecheShop = (businessTypes: readonly string[]): boolean =>
   businessTypes.includes('creche');
+
+/** Vagas de partida da creche nova (valor recomendado, o dono ajusta); loja sem creche não recebe. */
+export const startingCapacity = (businessTypes: readonly string[]): { daycareCapacity?: number } =>
+  isCrecheShop(businessTypes) ? { daycareCapacity: DEFAULT_SHOP_RULES.daycareSlots } : {};
 
 /** Dono e gerente sempre confirmam; o atendente só não confirma se a creche desligou. */
 export function canConfirmReservations(

@@ -23,6 +23,7 @@ import { SHOP_SELECT, toShop } from '../account/shop-view.js';
 import { DEMO_EMAIL, DemoService } from '../demo/demo.service.js';
 import { SampleDataService } from '../demo/sample-data.service.js';
 import { NotificationOutboxService } from '../notifications/outbox.service.js';
+import { startingCapacity } from '../rules/booking-rules.js';
 import { dummyHash, hashPassword, verifyPassword } from './passwords.js';
 import { TokensService } from './tokens.service.js';
 
@@ -70,6 +71,7 @@ export class AuthService {
           name: input.shopName,
           slug: await this.freeSlug(input.shopName),
           businessTypes: input.businessTypes,
+          ...startingCapacity(input.businessTypes),
           trialEndsAt: new Date(this.clock.now().getTime() + TRIAL_DAYS * 86_400_000),
           users: { create: { name: input.name, email: input.email, passwordHash, role: 'dono' } },
         },

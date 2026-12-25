@@ -3,12 +3,9 @@ import {
   addDays,
   BLOCKING_STATUSES,
   ERROR_CODES,
-  type PetSize,
   type PetSizeInput,
   type PetSizeResult,
-  type ShopRules,
   type TurmaId,
-  turmaOf,
   TURMAS,
   type TurmasDay,
   type TurmaUsage,
@@ -21,31 +18,10 @@ import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { dbDay } from '../capacity/capacity.rules.js';
 import { CapacityService, OCCUPYING_SELECT, occupyingUsage } from '../capacity/capacity.service.js';
+import { turmaFor, turmaLimit } from '../capacity/turma.rules.js';
 import { RulesService } from '../rules/rules.service.js';
 
-/** Pet como a regra da turma lê. */
-export type TurmaPet = {
-  birthDate: Date | null;
-  weightKg: number | null;
-  size: PetSize | null;
-};
-
-const isoDay = (d: Date | null): string | null => (d ? d.toISOString().slice(0, 10) : null);
-
-/** A turma do pet nas faixas da creche (idade, peso e porte escolhido à mão). */
-export const turmaFor = (pet: TurmaPet, today: string, rules: ShopRules): TurmaId | null =>
-  turmaOf({ birthDate: isoDay(pet.birthDate), weightKg: pet.weightKg, size: pet.size }, today, rules);
-
-const LIMIT_OF: Record<TurmaId, keyof ShopRules> = {
-  filhotes: 'turmaSlotsFilhotes',
-  pequenos: 'turmaSlotsPequenos',
-  medios: 'turmaSlotsMedios',
-  grandes: 'turmaSlotsGrandes',
-};
-
-/** Lotação de uma turma; sem número definido, não limita nada. */
-export const turmaLimit = (rules: ShopRules, turma: TurmaId): number | null =>
-  rules[LIMIT_OF[turma]] as number | null;
+export { type TurmaPet, turmaFor, turmaLimit } from '../capacity/turma.rules.js';
 
 /**
  * Lugares do dia por turma e hotel (PET-120). Sai das mesmas reservas que a ocupação da creche
@@ -69,12 +45,18 @@ export class CrecheTurmasService {
       this.prisma.appointment.findMany({
         where: {
           shopId,
-          status: { in: BLOCKING_STATUSES },
+          // Pago no caixa e ainda na casa (concluído, com entrada e sem saída) segue ocupando lugar,
+          // como no quadro Hoje; quem já saiu não conta.
+          OR: [
+            { status: { in: BLOCKING_STATUSES } },
+            { status: 'concluido', arrivedAt: { not: null }, departedAt: null },
+          ],
           startsAt: { lt: dbDay(addDays(day, 2)) },
           endsAt: { gte: dbDay(addDays(day, -1)) },
         },
         select: {
           ...OCCUPYING_SELECT,
+          status: true,
           pet: { select: { id: true, name: true, birthDate: true, weightKg: true, size: true } },
         },
         orderBy: { startsAt: 'asc' },
@@ -84,8 +66,15 @@ export class CrecheTurmasService {
     const by = new Map<TurmaId, TurmaUsage['pets']>(TURMAS.map((t) => [t, []]));
     const semTurma: TurmasDay['semTurma'] = [];
     const hotel: TurmasDay['hotel']['pets'] = [];
+    // Pagos no caixa e ainda na casa: a ocupação do banco não os conta, o quadro Hoje conta.
+    let extraDaycare = 0;
+    let extraBoarding = 0;
     for (const a of rows) {
       const usage = occupyingUsage(a, tz);
+      if (a.status === 'concluido') {
+        if (usage.daycare.includes(day)) extraDaycare += 1;
+        if (usage.boarding.includes(day)) extraBoarding += 1;
+      }
       const who = { petId: a.pet.id, petName: a.pet.name };
       if (usage.boarding.includes(day)) hotel.push(who);
       if (!usage.daycare.includes(day)) continue;
@@ -95,7 +84,7 @@ export class CrecheTurmasService {
     }
     return {
       day,
-      daycare: occ.daycare,
+      daycare: { used: occ.daycare.used + extraDaycare, limit: occ.daycare.limit },
       turmas: TURMAS.map((turma) => ({
         turma,
         used: by.get(turma)!.length,
@@ -103,7 +92,7 @@ export class CrecheTurmasService {
         pets: by.get(turma)!,
       })),
       semTurma,
-      hotel: { used: occ.boarding.used, limit: occ.boarding.limit, pets: hotel },
+      hotel: { used: occ.boarding.used + extraBoarding, limit: occ.boarding.limit, pets: hotel },
     };
   }
 

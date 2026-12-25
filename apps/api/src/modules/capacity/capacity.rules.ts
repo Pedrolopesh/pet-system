@@ -22,6 +22,8 @@ import type { Prisma } from '../../generated/prisma/client.js';
 export type Booking = {
   serviceId: string;
   serviceLine: ServiceLine;
+  /** Pet da reserva: com ele a lotação da turma também é conferida (PET-120). */
+  petId?: string;
   /** Serviço ligado ao campo "ocupa vaga" (linha do serviço). */
   occupiesSlot: boolean;
   withTransport: boolean;
@@ -169,6 +171,7 @@ export function limitMessage(c: CapacityConflict): string {
       ? 'Sem transporte nesse dia. Fale com a creche.'
       : `Sem lugar no transporte nesse dia (${c.label}).`;
   if (c.kind === 'hospedagem') return `Sem vagas de hospedagem nesse dia (${c.label}).`;
+  if (c.turma) return `Sem vagas na turma ${c.label} nesse dia.`;
   return c.limit === 0
     ? 'A creche está fechada nesse dia. Fale com a creche.'
     : `Sem vagas de creche nesse dia (${c.label}).`;

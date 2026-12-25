@@ -145,6 +145,7 @@ export class AgendaService {
       await this.assertFree(tx, shopId, input.employeeId, startsAt, endsAt);
       const booking: Booking = {
         serviceId: service.id,
+        petId: input.petId,
         serviceLine: service.serviceLine,
         occupiesSlot: service.occupiesSlot,
         withTransport: input.withTransport,
@@ -219,6 +220,7 @@ export class AgendaService {
       await this.assertFree(tx, shopId, employeeId, startsAt, endsAt, id);
       const booking: Booking = {
         serviceId: current.serviceId,
+        petId: current.petId,
         serviceLine: service.serviceLine,
         occupiesSlot: service.occupiesSlot,
         withTransport,

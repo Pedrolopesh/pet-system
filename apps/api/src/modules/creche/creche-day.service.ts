@@ -303,6 +303,8 @@ export class CrecheDayService {
     }));
     const renew = await this.vaccinesToRenew(shopId, today);
     const last = arrivedTimes.at(-1);
+    // Os lugares de Hoje e da Agenda saem da mesma conta (inclui quem pagou e ainda está na casa).
+    const turmas = await this.turmas.day(shopId, today);
 
     return {
       today,
@@ -312,7 +314,7 @@ export class CrecheDayService {
       lastArrival: last ? { petName: last.pet.name, time: hhmmOf(last.arrivedAt!, this.tz) } : null,
       expected: arrivals.filter(vaga).length,
       nextExpected: arrivals[0] ? { petName: arrivals[0].petName, time: arrivals[0].time } : null,
-      slots: occ.daycare,
+      slots: turmas.daycare,
       vaccineProblems: {
         total: expired.length + soon.length,
         expired: expired.length,
@@ -331,10 +333,10 @@ export class CrecheDayService {
       ready,
       departed,
       left: departed.filter(vaga).length,
-      boardingSlots: occ.boarding,
+      boardingSlots: { used: turmas.hotel.used, limit: turmas.hotel.limit },
       nextDays,
       vaccinesToRenew: renew,
-      turmas: await this.turmas.day(shopId, today),
+      turmas,
     };
   }
 
@@ -761,6 +763,7 @@ export class CrecheDayService {
           shopId,
           {
             serviceId: service.id,
+            petId: pet.id,
             serviceLine: service.serviceLine,
             occupiesSlot: service.occupiesSlot,
             withTransport: false,
