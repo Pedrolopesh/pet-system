@@ -243,7 +243,7 @@ export function VagasCreche() {
                         {r.arrived ? (
                           <small>Na creche</small>
                         ) : (
-                          <button type="button" className="cr-link" onClick={() => setRelease(r.appointmentId)}>
+                          <button type="button" className="btn sm ghost" onClick={() => setRelease(r.appointmentId)}>
                             Liberar vaga
                           </button>
                         )}

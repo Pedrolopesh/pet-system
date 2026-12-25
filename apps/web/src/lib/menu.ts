@@ -74,8 +74,7 @@ const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
 
 /** Telas sem item no menu da creche marcam o item de onde se chega nelas. */
 export function menuPath(creche: boolean, path: string): string {
-  const money = path === "/app/vender/" || path === "/app/vendas/" || path.startsWith("/app/relatorios/");
-  return creche && money ? "/app/financeiro/" : path;
+  return creche && path.startsWith("/app/relatorios/") ? "/app/financeiro/" : path;
 }
 /* ---------- Design A: os sete destinos do topo e as telas de cada um ---------- */
 export type DestKey = "hoje" | "agenda" | "reservas" | "pets" | "vendas" | "mensagens" | "gestao";
@@ -120,15 +119,15 @@ const DEST_OF: Record<string, DestKey> = {
   "/app/configuracoes/": "gestao",
 };
 
-/** Com creche não há destino Vendas: Financeiro e Relatórios ficam em Gestão. */
-export const destinosFor = (creche: boolean) => (creche ? DESTINOS.filter((d) => d.key !== "vendas") : DESTINOS);
+/** Os sete destinos do desenho aprovado valem para todo tipo de negócio, creche inclusive. */
+export const destinosFor = (_creche: boolean) => DESTINOS;
 
+/** Na creche, Financeiro e Relatórios ficam em Gestão; Vender e Vendas ficam em Vendas. */
 export function destOf(path: string, creche = false): DestKey {
   if (creche && (path.startsWith("/app/financeiro/") || path.startsWith("/app/relatorios/"))) return "gestao";
   if (path === "/app/") return "hoje";
   const hit = Object.keys(DEST_OF).find((h) => h !== "/app/" && path.startsWith(h));
-  const dest = hit ? DEST_OF[hit]! : "gestao";
-  return creche && dest === "vendas" ? "gestao" : dest;
+  return hit ? DEST_OF[hit]! : "gestao";
 }
 
 /** Limite do critério: itens à vista com todos os grupos fechados. */
@@ -148,8 +147,8 @@ const PADRAO_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
 ];
 
 /** Páginas atuais visíveis para este usuário, com as permissões e os tipos de negócio de hoje. */
-/** Venda, caixa e produtos de pet shop ficam fora do menu de quem tem creche (fora do escopo da V1 da creche). */
-export const FORA_DA_CRECHE = ["/app/vender/", "/app/vendas/", "/app/produtos/"];
+/** Produtos de pet shop ficam fora do menu de quem tem creche. Vender e Vendas voltaram: o desenho aprovado tem o destino Vendas. */
+export const FORA_DA_CRECHE = ["/app/produtos/"];
 
 export function visibleNav(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): NavItem[] {
   return NAV.filter(

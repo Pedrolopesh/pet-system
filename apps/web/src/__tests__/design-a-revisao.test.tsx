@@ -24,7 +24,7 @@ vi.mock("@/lib/session", () => ({
 import { AppShell } from "@/components/app/AppShell";
 import { DogBySize, TURMAS, TurmaPlate } from "@/components/design";
 import { brandVars } from "@/lib/brand";
-import { menuFor, visibleNav } from "@/lib/menu";
+import { visibleNav } from "@/lib/menu";
 import { contrast, themeVars } from "@/lib/theme";
 
 afterEach(() => {
@@ -50,14 +50,17 @@ describe("alcance de todas as telas (computador e celular)", () => {
       types = c.tipos;
       allowed = c.pode;
       const itens = visibleNav(c.tipos, () => c.pode);
-      const noMenu = menuFor(c.tipos, () => c.pode);
       expect(itens.length).toBeGreaterThan(0);
-      const unicos = [...new Map([...noMenu.top, ...noMenu.groups.flatMap((g) => g.items), ...itens].map((i) => [i.href, i])).values()];
-      // computador: link no topo ou nas abas do destino aberto em cada tela
+      const unicos = itens;
+      // computador: link no topo, na marca (Painel) ou nas abas do destino aberto em cada tela
       for (const item of unicos) {
         path = item.href;
         const { container, unmount } = render(<AppShell>x</AppShell>);
-        const desktop = [...hrefs(container.querySelector(".top-nav")), ...hrefs(container.querySelector(".sub-nav"))];
+        const desktop = [
+          ...hrefs(container.querySelector(".top-nav")),
+          ...hrefs(container.querySelector(".sub-nav")),
+          ...hrefs(container.querySelector(".topbar")).slice(0, 1), // a marca leva ao Painel
+        ];
         expect(desktop, `computador: ${item.href}`).toContain(item.href);
         unmount();
       }
@@ -65,23 +68,28 @@ describe("alcance de todas as telas (computador e celular)", () => {
       path = "/app/";
       const { container } = render(<AppShell>x</AppShell>);
       fireEvent.click(within(container.querySelector(".bottom-nav")!).getByRole("button", { name: "Mais" }));
-      const vistos = new Set(hrefs(container.querySelector(".mais-panel")));
-      for (const g of noMenu.groups) {
-        fireEvent.click(within(container.querySelector(".mais-panel")!).getByRole("button", { name: new RegExp(`^${g.title}`) }));
+      const vistos = new Set([...hrefs(container.querySelector(".mais-panel")), ...hrefs(container.querySelector(".bottom-nav"))]);
+      for (const b of within(container.querySelector(".mais-panel")!).queryAllByRole("button")) {
+        fireEvent.click(b);
         hrefs(container.querySelector(".mais-panel")).forEach((h) => vistos.add(h));
       }
       for (const item of unicos) expect(vistos.has(item.href), `celular: ${item.href}`).toBe(true);
     }, 60_000);
   }
 
-  it("creche não mostra Vendas, Vender nem Produtos; pet shop mostra Vendas e Vender", () => {
+  it("creche tem Vendas e Vender no destino Vendas, Financeiro e Relatórios em Gestão, sem Produtos; pet shop mostra Vendas e Vender", () => {
     types = ["creche"];
     path = "/app/financeiro/";
     const a = render(<AppShell>x</AppShell>);
-    const todos = [...hrefs(a.container.querySelector(".top-nav")), ...hrefs(a.container.querySelector(".sub-nav")), ...hrefs(a.container.querySelector(".mais-panel"))];
-    for (const h of ["/app/vendas/", "/app/vender/", "/app/produtos/"]) expect(todos).not.toContain(h);
+    expect(hrefs(a.container.querySelector(".top-nav"))).toContain("/app/vendas/");
+    expect(hrefs(a.container.querySelector(".sub-nav"))).not.toContain("/app/vendas/");
     expect(hrefs(a.container.querySelector(".sub-nav"))).toContain("/app/relatorios/");
+    expect(hrefs(a.container.querySelector(".sub-nav"))).not.toContain("/app/produtos/");
     a.unmount();
+    path = "/app/vendas/";
+    const v = render(<AppShell>x</AppShell>);
+    expect(hrefs(v.container.querySelector(".sub-nav"))).toEqual(["/app/vender/", "/app/vendas/"]);
+    v.unmount();
     types = ["petshop"];
     path = "/app/vendas/";
     const b = render(<AppShell>x</AppShell>);
@@ -157,7 +165,9 @@ describe("topo sem corte entre 961 e 1440 px", () => {
     // rótulo visível a partir de 1024 px; só o ícone (com title) abaixo disso
     expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1023px\)[\s\S]*?\.top-nav \.nav-label \{[^}]*clip-path/);
     expect(d).not.toMatch(/@media \(min-width: 961px\) and \(max-width: 1439px\)[^{]*\{[\s\S]{0,80}\.nav-label/);
-    expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1439px\)[\s\S]*?\.brand-text \{\s*display: none/);
+    // o nome da creche nunca some no notebook; só o subtítulo
+    expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1439px\)[\s\S]*?\.brand-text small \{\s*display: none/);
+    expect(d).not.toMatch(/\.brand-text \{\s*display: none/);
     expect(d).toMatch(/@media \(min-width: 961px\) and \(max-width: 1599px\)[\s\S]*?\.who-name \{\s*display: none/);
   });
 

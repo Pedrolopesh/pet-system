@@ -38,16 +38,16 @@ afterEach(() => {
 });
 
 describe("menu no topo (Design A)", () => {
-  const DESTINOS = ["Hoje", "Agenda", "Reservas", "Pets e tutores", "Mensagens", "Gestão"];
+  const DESTINOS = ["Hoje", "Agenda", "Reservas", "Pets e tutores", "Vendas", "Mensagens", "Gestão"];
 
-  it("creche: seis destinos no topo (sem Vendas, fora da V1 da creche) e o resto em Mais", () => {
+  it("creche: sete destinos no topo, com Vendas como no desenho aprovado, e o resto em Mais", () => {
     types = ["creche", "petshop"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     expect(container.querySelector(".shell.creche")).not.toBeNull();
     const nav = within(container.querySelector(".top-nav")!);
     for (const l of DESTINOS) expect(nav.getByRole("link", { name: l })).toBeTruthy();
-    expect(nav.getAllByRole("link")).toHaveLength(6);
-    expect(nav.queryByRole("link", { name: "Vendas" })).toBeNull();
+    expect(nav.getAllByRole("link").map((a) => a.textContent)).toEqual(DESTINOS);
+    expect(nav.getByRole("link", { name: "Vendas" }).getAttribute("href")).toBe("/app/vendas");
     // o menu lateral antigo saiu: o resto fica no painel Mais
     expect(container.querySelector(".side")).toBeNull();
     expect(document.documentElement.style.getPropertyValue("--brand")).toBe("#0b6570");
@@ -64,10 +64,46 @@ describe("menu no topo (Design A)", () => {
     // Mais abre os grupos com as demais rotas
     fireEvent.click(within(container.querySelector(".bottom-nav")!).getByRole("button", { name: "Mais" }));
     const mais = within(container.querySelector(".mais-panel")!);
-    fireEvent.click(mais.getByRole("button", { name: /Dia a dia/ }));
+    fireEvent.click(mais.getByRole("button", { name: /^Reservas/ }));
     expect(mais.getByRole("link", { name: "Agenda de vagas" })).toBeTruthy();
     fireEvent.click(mais.getByRole("button", { name: /^Gestão/ }));
     expect(mais.getByRole("link", { name: "Financeiro" })).toBeTruthy();
+  });
+
+  it("celular: o Mais abre Vendas, Pets e tutores, Mensagens e Gestão, mais o Painel", () => {
+    types = ["creche"];
+    const { container } = render(<AppShell>conteúdo</AppShell>);
+    fireEvent.click(within(container.querySelector(".bottom-nav")!).getByRole("button", { name: "Mais" }));
+    const mais = within(container.querySelector(".mais-panel")!);
+    for (const g of ["Vendas", "Pets e tutores", "Mensagens", "Gestão"]) expect(mais.getByRole("button", { name: new RegExp(`^${g}`) })).toBeTruthy();
+    fireEvent.click(mais.getByRole("button", { name: /^Vendas/ }));
+    expect(mais.getByRole("link", { name: "Vender" }).getAttribute("href")).toBe("/app/vender");
+    expect(mais.getByRole("link", { name: "Vendas" }).getAttribute("href")).toBe("/app/vendas");
+    fireEvent.click(mais.getByRole("button", { name: /^Pets e tutores/ }));
+    expect(mais.getByRole("link", { name: "Pets e tutores" }).getAttribute("href")).toBe("/app/clientes");
+    expect(mais.getByRole("link", { name: "Painel" }).getAttribute("href")).toBe("/app");
+  });
+
+  it("não há faixa com Painel e Hoje abaixo do menu; as duas telas seguem alcançáveis", () => {
+    types = ["creche"];
+    for (const p of ["/app/", "/app/hoje/"]) {
+      path = p;
+      const { container, unmount } = render(<AppShell>conteúdo</AppShell>);
+      expect(container.querySelector(".sub-nav")).toBeNull();
+      expect(container.querySelector(".brand")!.getAttribute("href")).toBe("/app");
+      expect(within(container.querySelector(".top-nav")!).getByRole("link", { name: "Hoje" }).getAttribute("href")).toBe("/app/hoje");
+      unmount();
+    }
+  });
+
+  it("nenhum controle usa o fundo lilás antigo (#f1e8f4) e o seletor ativo usa os tokens do design A", () => {
+    for (const f of ["app.css", "components.css", "design.css", "creche.css"]) {
+      const css = readFileSync(join(process.cwd(), "src/styles", f), "utf8");
+      expect(css, f).not.toMatch(/#f1e8f4|#f3eefe/i);
+    }
+    const comp = readFileSync(join(process.cwd(), "src/styles/components.css"), "utf8");
+    expect(comp).toMatch(/\.segmented \{[^}]*background: var\(--brand-soft\)/);
+    expect(comp).toMatch(/\.segmented button\[aria-selected="true"\] \{[^}]*background: var\(--barra\);\s*color: var\(--on-barra\)/);
   });
 
   it("no celular a barra embaixo tem Hoje, Agenda, Reservas e Mais (Vendas só fora da creche)", () => {
@@ -95,6 +131,39 @@ describe("menu da creche (PET-61)", () => {
     expect(css).toMatch(/@media \(max-width: 960px\) \{[\s\S]*?\.bottom-nav \{/);
     expect(css).toMatch(/\.mais-panel \.item \{[^}]*min-height: 44px;/);
     expect(css).toMatch(/\.mais-panel \.nav-title \{[^}]*min-height: 44px;/);
+  });
+
+  it("no Mais o título do grupo tocado (hover) não vira branco sobre o fundo claro", () => {
+    const design = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
+    const app = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    // a regra antiga do menu lateral escuro existe e tem especificidade (0,2,1)...
+    expect(app).toMatch(/button\.nav-title:hover \{\s*color: rgba\(255, 255, 255, 0\.8\);/);
+    // ...então o Mais precisa de uma regra com "button" e o mesmo :hover, com cor escura
+    expect(design).toMatch(/\.mais-panel button\.nav-title:hover[^{]*\{\s*color: var\(--ink\);/);
+    // e ela vem depois de .mais-panel .nav-title, dentro do bloco do celular
+    expect(design.indexOf(".mais-panel button.nav-title:hover")).toBeGreaterThan(design.indexOf(".mais-panel .nav-title {"));
+  });
+
+  it("barra de baixo e Mais ficam escondidos no computador com força para vencer `nav { display: grid }`", () => {
+    const design = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
+    expect(design).toMatch(/\.shell \.bottom-nav,\s*\.shell \.mais-panel \{\s*display: none;/);
+    expect(design).toMatch(/@media \(max-width: 960px\) \{[\s\S]*?\.shell \.bottom-nav \{[^}]*display: grid;/);
+    expect(design).toMatch(/\.shell \.mais-panel \{[^}]*display: block;/);
+  });
+
+  it("alvos de 40 px: Liberar vaga é botão, o cabeçalho da sanfona e o lápis da equipe têm área própria", () => {
+    const app = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    const cr = readFileSync(join(process.cwd(), "src/styles/creche.css"), "utf8");
+    expect(cr).toMatch(/\.cr-row \.btn\.sm \{ min-height: 40px; \}/);
+    expect(readFileSync(join(process.cwd(), "src/components/creche/Vagas.tsx"), "utf8")).toMatch(/className="btn sm ghost" onClick=\{\(\) => setRelease\(r\.appointmentId\)\}>\s*Liberar vaga/);
+    expect(app).toMatch(/\.settings \.acc-head \{[^}]*min-height: 48px;/);
+    expect(app).toMatch(/\.equipe \.icon-btn,\s*\.stack-page \.icon-btn \{[^}]*min-height: 44px;\s*flex: none;/);
+  });
+
+  it("o título da página tem folga no computador e o espaço até o primeiro bloco é um só", () => {
+    const app = readFileSync(join(process.cwd(), "src/styles/app.css"), "utf8");
+    expect(app).toMatch(/@media \(min-width: 961px\) \{\s*\.shell\.creche \.content \{\s*padding-top: 28px;/);
+    expect(app).toMatch(/\.page-head \{[^}]*margin-bottom: 16px;/);
   });
 
   it("rótulos do topo ficam em uma linha, sem quebrar", () => {
