@@ -78,6 +78,18 @@ describe("PET-120 · Agenda da creche: grade e lugares", () => {
     expect(grade.join(" ")).not.toContain("Bento");
   });
 
+  it("na lista do dia o profissional fica em linha própria, sem partir o nome", async () => {
+    api.agendaApi.list.mockResolvedValue([
+      { ...banho, service: { ...banho.service, name: "Banho Porte Pequeno" }, employee: { id: "e1", name: "Caio Martins" } },
+    ]);
+    const { container } = render(<AgendaBoard />);
+    await waitFor(() => expect(container.querySelectorAll(".day-list .list-appt").length).toBe(1));
+    const pro = container.querySelector(".day-list .list-appt-pro")!;
+    expect(pro.textContent).toBe("Caio Martins");
+    const servico = [...container.querySelectorAll(".day-list .list-appt small")].find((s) => s.textContent === "Banho Porte Pequeno");
+    expect(servico).toBeTruthy();
+  });
+
   it("cancelar pela lista do dia recarrega os lugares do topo", async () => {
     api.agendaApi.list.mockResolvedValue([creche]);
     api.agendaApi.setStatus.mockResolvedValue({ ...creche, status: "cancelado" });

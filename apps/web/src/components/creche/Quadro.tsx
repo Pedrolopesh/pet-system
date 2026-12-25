@@ -63,10 +63,12 @@ function Coluna({
       label: TURMA_LABEL[t] as Turma,
       items: creche.filter((p) => p.turma === t),
     })),
-    { key: "sem", service: "creche", label: "Sem turma", items: creche.filter((p) => !p.turma) },
     { key: "hotel", service: "hotel", label: "Hotel", items: pets.filter((p) => p.line === "hospedagem") },
     { key: "banho", service: "banho", label: "Só banho", items: pets.filter((p) => p.line === "banho") },
+    // No fim da coluna; sem nenhuma turma em uso ela nem ganha placa (não agrupa nada).
+    { key: "sem", service: "creche", label: "Sem turma", items: creche.filter((p) => !p.turma) },
   ];
+  const turmasEmUso = creche.some((p) => p.turma);
   return (
     <section className="quadro-col" aria-labelledby={`q-${id}`}>
       <h2 id={`q-${id}`}>
@@ -81,7 +83,9 @@ function Coluna({
           .filter((g) => g.items.length)
           .map((g) => (
             <div key={g.key} className="quadro-grupo">
-              <TurmaPlate turma={g.label} service={g.service} count={g.items.length} />
+              {(g.key !== "sem" || turmasEmUso) && (
+                <TurmaPlate turma={g.label} service={g.service} count={g.items.length} />
+              )}
               <ul>
                 {g.items.map((p) => (
                   <li key={p.appointmentId}>

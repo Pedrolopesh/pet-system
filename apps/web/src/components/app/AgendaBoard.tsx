@@ -259,7 +259,8 @@ export function AgendaBoard() {
                       <span className="t num">{hhmm(minuteOfDay(a.startsAt))}</span>
                       <div>
                         <strong>{a.pet.name} <small className="muted">· {a.client.name}</small>{a.source === "online" && <span className="online-dot">online</span>}</strong>
-                        <small>{a.service.name}{a.employee ? ` · ${a.employee.name}` : ""}</small>
+                        <small>{a.service.name}</small>
+                        {a.employee && <small className="list-appt-pro">{a.employee.name}</small>}
                       </div>
                       <span className="badge gray">{LABELS.status[a.status]}</span>
                     </button>

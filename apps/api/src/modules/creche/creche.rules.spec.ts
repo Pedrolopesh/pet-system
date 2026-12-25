@@ -31,6 +31,12 @@ describe('vaccineStatus', () => {
     expect(s).toMatchObject({ state: 'vence_em_breve', days: 5, label: 'V10 vence em 5 dias' });
   });
 
+  it('vence hoje e amanhã: texto de pessoa, sem "em 0 dias"', () => {
+    const doses = [{ vaccine: 'Antirrábica', appliedAt: d('2025-12-15'), nextDoseAt: d('2026-12-15') }];
+    expect(vaccineStatus(doses, '2026-12-15')).toMatchObject({ days: 0, label: 'Antirrábica vence hoje' });
+    expect(vaccineStatus(doses, '2026-12-14')).toMatchObject({ days: 1, label: 'Antirrábica vence amanhã' });
+  });
+
   it('vale a dose mais recente de cada vacina: a renovada não conta como vencida', () => {
     const s = vaccineStatus(
       [

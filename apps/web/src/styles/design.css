@@ -454,6 +454,14 @@
   border-radius: 6px;
   overflow: hidden;
 }
+.turma-plate.neutral {
+  min-height: 36px;
+  padding: 4px 12px;
+  background: var(--surface-2, var(--surface));
+}
+.turma-plate.neutral .turma-plate-name {
+  color: var(--ink-2, var(--ink));
+}
 .turma-plate-service {
   display: grid;
   place-items: center;
@@ -571,6 +579,24 @@
 .turma-fix-dica {
   font-size: 14px;
   color: var(--muted);
+}
+.turma-fix-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px 0;
+}
+.turma-fix-abrir {
+  min-height: 44px;
+  padding: 0 4px;
+}
+/* Desabilitado com contraste legível (texto 4,5:1 sobre o fundo). */
+.turma-fix .turma-fix-salvar:disabled {
+  opacity: 1;
+  color: #4a4439;
+  background: #e8e3d8;
+  border: 1px solid #c9c2b2;
 }
 .turma-fix-erro {
   color: #b3261e;

@@ -97,6 +97,32 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
+describe("PET-120 · 'Sem turma' no quadro Hoje", () => {
+  it("sem nenhuma turma em uso, não há placa de grupo (nem 'Sem turma') e os pets seguem listados", async () => {
+    api.hoje.mockResolvedValue({
+      ...data,
+      present: [pet({ appointmentId: "9", petId: "s9", petName: "Rex", turma: null, weightKg: null })],
+    });
+    const { container } = render(<HojeCreche />);
+    await screen.findAllByText("Rex");
+    const placas = [...container.querySelectorAll(".turma-plate")].map((e) => e.textContent ?? "");
+    expect(placas.some((t) => t.startsWith("Sem turma"))).toBe(false);
+  });
+
+  it("com turma em uso, 'Sem turma' vem no fim da coluna, neutra e sem o ícone da creche", async () => {
+    const { container } = render(<HojeCreche />);
+    await screen.findAllByText("Rex");
+    const placas = [...container.querySelectorAll(".turma-plate")];
+    const sem = placas.find((e) => e.textContent?.startsWith("Sem turma"))!;
+    expect(sem.classList.contains("neutral")).toBe(true);
+    expect(sem.querySelector(".turma-plate-service")).toBeNull();
+    // Na coluna "Na casa": Pequenos, Grandes, Hotel e só depois Sem turma.
+    const coluna = sem.closest(".quadro-col")!;
+    const nomes = [...coluna.querySelectorAll(".turma-plate")].map((e) => e.textContent ?? "");
+    expect(nomes.at(-1)).toMatch(/^Sem turma/);
+  });
+});
+
 describe("PET-120 · placas de turma no quadro Hoje", () => {
   it("separa a creche por turma, com 'Sem turma' e o hotel, cada placa com a contagem escrita", async () => {
     const { container } = render(<HojeCreche />);
@@ -114,9 +140,14 @@ describe("PET-120 · placas de turma no quadro Hoje", () => {
   it("pet sem turma abre a ficha com a dica e corrige pelo porte ou pelo peso", async () => {
     render(<HojeCreche />);
     fireEvent.click((await screen.findAllByText("Rex"))[0]!);
+    // Recolhido: uma linha só, "Turma: sem turma · Definir", sem seletor nem botão de salvar.
+    const linha = await screen.findByRole("group", { name: "Turma de Rex" });
+    expect(linha.textContent).toContain("Turma: sem turma");
+    expect(screen.queryByRole("button", { name: "Salvar turma" })).toBeNull();
+    fireEvent.click(within(linha).getByRole("button", { name: "Definir" }));
     const fix = await screen.findByRole("group", { name: "Turma de Rex" });
     expect(within(fix).getByText("sem turma")).toBeTruthy();
-    expect(within(fix).getByText("Informe o peso ou escolha a turma para este pet.")).toBeTruthy();
+    expect(within(fix).getByText("Com o peso, a turma é sugerida pelo porte.")).toBeTruthy();
     fireEvent.change(within(fix).getByLabelText("Peso (kg)"), { target: { value: "14,5" } });
     fireEvent.click(within(fix).getByRole("button", { name: "Salvar turma" }));
     await waitFor(() => expect(api.setSize).toHaveBeenCalledWith("s1", { weightKg: 14.5 }));
@@ -126,6 +157,7 @@ describe("PET-120 · placas de turma no quadro Hoje", () => {
   it("recusa peso fora da faixa e escolhe a turma sem peso", async () => {
     render(<HojeCreche />);
     fireEvent.click((await screen.findAllByText("Rex"))[0]!);
+    fireEvent.click(within(await screen.findByRole("group", { name: "Turma de Rex" })).getByRole("button", { name: "Definir" }));
     const fix = await screen.findByRole("group", { name: "Turma de Rex" });
     fireEvent.change(within(fix).getByLabelText("Peso (kg)"), { target: { value: "900" } });
     expect(within(fix).getByText("Use um peso entre 0,1 e 150 kg.")).toBeTruthy();

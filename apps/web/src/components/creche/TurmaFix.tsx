@@ -16,6 +16,7 @@ export function TurmaFix({
   turma,
   weightKg,
   currentSize,
+  startOpen = false,
   onChanged,
 }: {
   petId: string;
@@ -24,6 +25,8 @@ export function TurmaFix({
   weightKg: number | null;
   /** Porte escolhido à mão (manda sobre o peso); null = a turma segue peso e idade. */
   currentSize: PetSize | null;
+  /** Abre já com o seletor (dentro de um painel que a pessoa mesma abriu). */
+  startOpen?: boolean;
   onChanged: (msg: string) => void;
 }) {
   const toast = useToast();
@@ -50,12 +53,22 @@ export function TurmaFix({
       setBusy(false);
     }
   }
+  const [open, setOpen] = useState(startOpen);
+  const nome = turma ? TURMA_LABEL[turma] : "sem turma";
+  if (!open)
+    return (
+      <p className="turma-fix-linha" role="group" aria-label={`Turma de ${petName}`}>
+        Turma: <strong>{nome}</strong> ·{" "}
+        <button type="button" className="cr-link turma-fix-abrir" onClick={() => setOpen(true)}>
+          {turma ? "Trocar" : "Definir"}
+        </button>
+      </p>
+    );
   return (
     <div className="turma-fix" role="group" aria-label={`Turma de ${petName}`}>
       <p className="turma-fix-titulo">
-        Turma: <strong>{turma ? TURMA_LABEL[turma] : "sem turma"}</strong>
+        Turma: <strong>{nome}</strong>
       </p>
-      {!turma && <p className="turma-fix-dica">Informe o peso ou escolha a turma para este pet.</p>}
       <label className="field">
         <span>Escolher a turma</span>
         <select className="input" value={size} onChange={(e) => setSize(e.target.value as PetSize | "")}>
@@ -74,11 +87,15 @@ export function TurmaFix({
           inputMode="decimal"
           value={weight}
           aria-invalid={badWeight}
+          aria-describedby={`turma-dica-${petId}`}
           onChange={(e) => setWeight(e.target.value)}
         />
       </label>
+      <small id={`turma-dica-${petId}`} className="turma-fix-dica">
+        Com o peso, a turma é sugerida pelo porte.
+      </small>
       {badWeight && <small className="turma-fix-erro">Use um peso entre 0,1 e 150 kg.</small>}
-      <button type="button" className="btn ghost quadro-btn" disabled={busy || badWeight || !dirty} onClick={save}>
+      <button type="button" className="btn quadro-btn turma-fix-salvar" disabled={busy || badWeight || !dirty} onClick={save}>
         Salvar turma
       </button>
     </div>
