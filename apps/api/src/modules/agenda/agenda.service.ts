@@ -259,9 +259,25 @@ export class AgendaService {
   async setStatus(shopId: string, id: string, status: AppointmentStatus): Promise<Appointment> {
     const current = await this.prisma.appointment.findFirst({
       where: { id, shopId },
-      select: { status: true },
+      select: {
+        status: true,
+        arrivedAt: true,
+        readyAt: true,
+        departedAt: true,
+        service: { select: { occupiesSlot: true } },
+      },
     });
     if (!current) throw notFound('Atendimento');
+    // Diária de creche/hotel: o quadro "Hoje" lê a hora de cada passo, então a Agenda a grava
+    // também (sem sobrescrever o que a recepção já registrou).
+    const stamps: Prisma.AppointmentUpdateManyMutationInput = {};
+    if (current.service.occupiesSlot) {
+      const at = new Date();
+      if (['em_atendimento', 'pronto', 'concluido'].includes(status) && !current.arrivedAt)
+        stamps.arrivedAt = at;
+      if (['pronto', 'concluido'].includes(status) && !current.readyAt) stamps.readyAt = at;
+      if (status === 'concluido' && !current.departedAt) stamps.departedAt = at;
+    }
     if (!canMove(current.status, status)) {
       throw new AppError(
         409,
@@ -274,7 +290,7 @@ export class AgendaService {
     await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.appointment.updateMany({
         where: { id, shopId, status: current.status },
-        data: { status },
+        data: { status, ...stamps },
       });
       if (count !== 1)
         throw new AppError(409, ERROR_CODES.INVALID_STATUS, 'O atendimento mudou. Atualize a agenda.');

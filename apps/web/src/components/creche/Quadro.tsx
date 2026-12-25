@@ -64,6 +64,8 @@ function Coluna({
       <h2 id={`q-${id}`}>
         {title} <small>{pets.length}</small>
       </h2>
+      {/* O trilho fica logo abaixo do título e as etiquetas pendem dele (desenho 01). */}
+      <GuideRail />
       {pets.length === 0 ? (
         <p className="quadro-vazio">{empty}</p>
       ) : (
@@ -302,7 +304,6 @@ export function Quadro({
           )}
         </div>
       </div>
-      <GuideRail />
       <div className="quadro-baixo">
         <section aria-labelledby="q-prox">
           <h2 id="q-prox">Próximos dias</h2>
@@ -317,6 +318,10 @@ export function Quadro({
                 <span className="quadro-dia-linha">
                   <ServiceIcon service="hotel" size={16} />
                   {d.boarding.limit === 0 ? "Hotel fechado" : `${d.boarding.used} no hotel`}
+                </span>
+                <span className="quadro-dia-linha">
+                  <ServiceIcon service="banho" size={16} />
+                  {d.baths === 0 ? "Sem banho" : `${d.baths} ${d.baths === 1 ? "banho" : "banhos"}`}
                 </span>
               </li>
             ))}

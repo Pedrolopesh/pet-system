@@ -1,0 +1,175 @@
+import type { EntryPrep, Hoje, HojePet } from "@petsystem/contracts";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const toast = vi.fn();
+vi.mock("@/lib/toast", () => ({ useToast: () => toast }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
+
+const api = vi.hoisted(() => ({
+  hoje: vi.fn(),
+  busca: vi.fn(),
+  entryPrep: vi.fn(),
+  entry: vi.fn(),
+  exitPrep: vi.fn(),
+}));
+vi.mock("@/lib/api", () => ({ crecheApi: api }));
+
+// O jsdom ainda não tem <dialog>.showModal(): o suficiente para abrir e fechar.
+HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+  this.setAttribute("open", "");
+};
+HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+  this.removeAttribute("open");
+};
+
+import { HojeCreche } from "@/components/creche/Hoje";
+
+const vac = { state: "em_dia", label: "Vacinas em dia", vaccine: null, dueDay: null, days: null } as const;
+const expired = {
+  state: "vencida",
+  label: "Vacina vencida",
+  vaccine: "V10",
+  dueDay: "2026-01-01",
+  days: -300,
+} as const;
+
+const pet: HojePet = {
+  appointmentId: "a1",
+  petId: "p1",
+  petName: "Fred",
+  breed: "SRD",
+  ageText: "2 anos",
+  tutorName: "Ana",
+  time: "09:00",
+  vaccine: expired,
+  balance: "Avulsa",
+  line: "creche",
+  arrivedAt: null,
+  readyAt: null,
+  departedAt: null,
+  tutorPhone: "",
+  allergies: "",
+  notes: "",
+  belongings: "",
+  termSignedOn: null,
+  vaccineOverride: null,
+};
+
+const data: Hoje = {
+  today: "2026-12-24",
+  now: "2026-12-24T15:40:00.000Z",
+  inside: 0,
+  firstArrival: null,
+  lastArrival: null,
+  expected: 1,
+  nextExpected: null,
+  slots: { used: 0, limit: 9 },
+  boardingSlots: { used: 0, limit: 5 },
+  vaccineProblems: { total: 1, expired: 1, soon: 0 },
+  alert: null,
+  arrivals: [pet],
+  present: [],
+  ready: [],
+  departed: [],
+  left: 0,
+  nextDays: [
+    { day: "2026-12-26", daycare: { used: 5, limit: 9 }, boarding: { used: 2, limit: 5 }, closed: false, baths: 4 },
+    { day: "2026-12-27", daycare: { used: 1, limit: 9 }, boarding: { used: 1, limit: 5 }, closed: false, baths: 0 },
+  ],
+  vaccinesToRenew: { total: 1, names: ["Fred"] },
+};
+
+const prep = (block: boolean): EntryPrep => ({
+  petId: "p1",
+  appointmentId: "a1",
+  pet: { name: "Fred", breed: "SRD", line: "creche", tutorName: "Ana", tutorPhone: "" },
+  vaccine: expired,
+  reserved: true,
+  slots: { used: 0, limit: 9 },
+  balance: null,
+  bringers: [{ kind: "tutor", name: "Ana", label: "Tutor" }],
+  suggestedTime: "09:00",
+  blockExpiredVaccine: block,
+});
+
+beforeEach(() => {
+  api.hoje.mockResolvedValue(data);
+  api.entry.mockResolvedValue({ appointmentId: "a1", balanceBefore: null, balanceAfter: null, received: true });
+});
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe("Hoje · correções da revisão", () => {
+  it("o trilho da guia fica logo abaixo do título de cada coluna, e não depois do quadro", async () => {
+    const { container } = render(<HojeCreche />);
+    await screen.findByText("Fred");
+    const cols = container.querySelectorAll(".quadro-col");
+    expect(cols).toHaveLength(4);
+    for (const c of cols) {
+      expect(c.children[0]?.tagName).toBe("H2");
+      expect(c.children[1]?.classList.contains("guide-rail")).toBe(true);
+    }
+    expect(container.querySelector(".quadro + .guide-rail")).toBeNull();
+  });
+
+  it("próximos dias mostra a linha de banho com a contagem real", async () => {
+    render(<HojeCreche />);
+    expect(await screen.findByText("4 banhos")).toBeTruthy();
+    expect(screen.getByText("Sem banho")).toBeTruthy();
+  });
+
+  it("vacina vencida: nenhuma opção vem marcada e conferida também pede o motivo", async () => {
+    api.entryPrep.mockResolvedValue(prep(false));
+    render(<HojeCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: /Fred/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dar entrada" }));
+    const radios = await screen.findAllByRole("radio", {
+      name: /Carteira conferida|Entrar mesmo assim|Não receber hoje/,
+    });
+    expect(radios.every((r) => !(r as HTMLInputElement).checked)).toBe(true);
+    const confirmar = () =>
+      screen.getByRole("button", { name: /Registrar entrada com aviso|Confirmar entrada/ }) as HTMLButtonElement;
+    expect(confirmar().disabled).toBe(true);
+    fireEvent.click(screen.getByRole("radio", { name: /Carteira conferida/ }));
+    expect(confirmar().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Motivo/), { target: { value: "Mostrou a carteira" } });
+    expect(confirmar().disabled).toBe(false);
+    fireEvent.click(confirmar());
+    await waitFor(() =>
+      expect(api.entry).toHaveBeenCalledWith(
+        expect.objectContaining({ vaccine: { action: "conferida", reason: "Mostrou a carteira" } }),
+      ),
+    );
+  });
+
+  it("com o bloqueio ligado só resta não receber hoje", async () => {
+    api.entryPrep.mockResolvedValue(prep(true));
+    render(<HojeCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: /Fred/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dar entrada" }));
+    await screen.findAllByRole("radio");
+    const radios = screen.getAllByRole("radio").filter((r) => (r as HTMLInputElement).name === "vac");
+    const names = radios.map((r) => within(r.closest("label")!).getByText(/./, { selector: "strong" }).textContent);
+    expect(names).toEqual(["Não receber hoje"]);
+  });
+});
+
+describe("Design A · carregamento", () => {
+  it("o bloco de carregamento usa tokens do design A, sem o lilás antigo", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/base.css"), "utf8");
+    const bloco = css.slice(css.indexOf(".skeleton {"), css.indexOf("}", css.indexOf(".skeleton {")));
+    expect(bloco).toContain("var(--line)");
+    expect(bloco).toContain("var(--brand-mist)");
+    expect(bloco).toContain("var(--radius");
+    expect(bloco).not.toMatch(/#f1eaf4|#f8f3fa/i);
+    for (const f of ["base.css", "app.css", "design.css", "components.css", "creche.css"]) {
+      const text = readFileSync(join(process.cwd(), "src/styles", f), "utf8");
+      expect(text, f).not.toMatch(/#f1eaf4|#f8f3fa/i);
+    }
+  });
+});

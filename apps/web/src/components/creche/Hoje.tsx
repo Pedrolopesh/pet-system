@@ -151,7 +151,7 @@ function EntryDrawer({
   const [time, setTime] = useState("");
   const [note, setNote] = useState("");
   const [belongings, setBelongings] = useState("");
-  const [action, setAction] = useState<"conferida" | "entrar" | "nao_receber">("conferida");
+  const [action, setAction] = useState<"" | "conferida" | "entrar" | "nao_receber">("");
   const [reason, setReason] = useState("");
   const [billing, setBilling] = useState<"pacote" | "avulsa">("pacote");
   const [busy, setBusy] = useState(false);
@@ -166,7 +166,7 @@ function EntryDrawer({
         setTime(p.suggestedTime);
         setNote("");
         setBelongings("");
-        setAction("conferida");
+        setAction("");
         setReason("");
         setBilling(p.balance ? "pacote" : "avulsa");
       },
@@ -177,9 +177,11 @@ function EntryDrawer({
   const expired = prep?.vaccine.state === "vencida";
   const soon = prep?.vaccine.state === "vence_em_breve";
   const who = bringer.kind === "outro" ? other.trim() : bringer.name;
-  const needReason = expired && action === "entrar" && !reason.trim();
+  const needAction = expired && action === "";
+  const needReason = expired && (action === "entrar" || action === "conferida") && !reason.trim();
   const noSlot = !!prep && !prep.reserved && prep.slots.limit !== null && prep.slots.used >= prep.slots.limit;
-  const canSubmit = !!prep && !!who && !needReason && !(noSlot && !(expired && action === "nao_receber"));
+  const canSubmit =
+    !!prep && !!who && !needAction && !needReason && !(noSlot && !(expired && action === "nao_receber"));
 
   async function submit() {
     if (!prep || busy) return;
@@ -192,7 +194,7 @@ function EntryDrawer({
         time,
         note,
         belongings,
-        vaccine: expired ? { action, reason: action === "conferida" ? "" : reason } : null,
+        vaccine: expired && action ? { action, reason } : null,
         billing,
       });
       onDone(
@@ -299,12 +301,16 @@ function EntryDrawer({
               <legend>O que aconteceu</legend>
               {(
                 [
-                  ["conferida", "Carteira conferida", "O tutor mostrou a vacina nova. Você atualiza a data e segue."],
+                  [
+                    "conferida",
+                    "Carteira conferida",
+                    "O tutor mostrou a carteira nova. Anote o motivo e atualize a data na ficha.",
+                  ],
                   ["entrar", "Entrar mesmo assim", "O motivo fica anotado na visita e na ficha do pet."],
                   ["nao_receber", "Não receber hoje", "A vaga é liberada e o pacote não baixa."],
                 ] as const
               )
-                .filter(([v]) => !(v === "entrar" && prep.blockExpiredVaccine))
+                .filter(([v]) => !(v !== "nao_receber" && prep.blockExpiredVaccine))
                 .map(([v, t, d]) => (
                   <label key={v} className={action === v ? "on" : ""}>
                     <input type="radio" name="vac" checked={action === v} onChange={() => setAction(v)} />
@@ -314,9 +320,9 @@ function EntryDrawer({
                     </span>
                   </label>
                 ))}
-              {action !== "conferida" && (
+              {action !== "" && action !== "nao_receber" && (
                 <label className="field">
-                  <span>Motivo{action === "entrar" ? " (obrigatório)" : ""}</span>
+                  <span>Motivo (obrigatório)</span>
                   <input
                     className="input"
                     value={reason}

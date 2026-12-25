@@ -234,4 +234,135 @@ describe('Hoje: quadro do dia (PET-119)', () => {
       vaccineOverride: 'Mostrou a carteira',
     });
   });
+
+  it('vacina vencida: "carteira conferida" não libera sozinha, com a regra ligada ou desligada', async () => {
+    const zeca = await client('Eva Souza', 'Zeca');
+    await ctx.prisma.vaccination.create({
+      data: {
+        shopId: owner.shop.id,
+        petId: zeca.pet,
+        vaccine: 'V10',
+        appliedAt: new Date('2025-01-01'),
+        nextDoseAt: new Date('2026-01-01'),
+      },
+    });
+    const id = await reserve(zeca, 7);
+    // desligada: exige o motivo, como "entrar"
+    await post(
+      owner,
+      'entrada',
+      enterBody(zeca, id, { vaccine: { action: 'conferida', reason: '' } }),
+    ).expect(400);
+    const rules = (blockExpiredVaccine: boolean) =>
+      ctx
+        .http()
+        .patch('/v1/account/rules')
+        .set(...bearer(owner))
+        .send({ blockExpiredVaccine })
+        .expect(200);
+    await rules(true);
+    // ligada: recusa mesmo com motivo
+    await post(
+      owner,
+      'entrada',
+      enterBody(zeca, id, { vaccine: { action: 'conferida', reason: 'Mostrou a carteira' } }),
+    ).expect(409);
+    await rules(false);
+    await post(
+      owner,
+      'entrada',
+      enterBody(zeca, id, { vaccine: { action: 'conferida', reason: 'Mostrou a carteira' } }),
+    ).expect(201);
+    const row = await ctx.prisma.appointment.findUniqueOrThrow({ where: { id } });
+    expect(row.vaccineOverride).toBe('Mostrou a carteira');
+  });
+
+  it('hóspede do hotel que entrou ontem continua na casa e pode sair hoje', async () => {
+    const hotel = await ctx
+      .http()
+      .post('/v1/products')
+      .set(...bearer(owner))
+      .send({
+        category: 'servico',
+        cost: 0,
+        stock: null,
+        durationMinutes: 4320,
+        name: 'Hotel',
+        price: 12000,
+        billingType: 'diaria',
+        serviceLine: 'hospedagem',
+        occupiesSlot: true,
+      })
+      .expect(201)
+      .then((r) => r.body.id as string);
+    const mimi = await client('Lia Prado', 'Mimi');
+    const ontem = new Date(Date.now() - 26 * 3_600_000);
+    const row = await ctx.prisma.appointment.create({
+      data: {
+        shopId: owner.shop.id,
+        clientId: mimi.client,
+        petId: mimi.pet,
+        serviceId: hotel,
+        startsAt: ontem,
+        endsAt: new Date(Date.now() + 48 * 3_600_000),
+        price: 12000,
+        status: 'em_atendimento',
+        arrivedAt: ontem,
+      },
+    });
+    let h = await hoje();
+    expect(h.present.map((p) => p.petName)).toContain('Mimi');
+    const hit = (
+      await ctx
+        .http()
+        .get('/v1/creche/busca?q=Mimi')
+        .set(...bearer(owner))
+        .expect(200)
+    ).body;
+    expect(hit[0]).toMatchObject({ state: 'na_creche', appointmentId: row.id });
+    await post(owner, 'pronto', { appointmentId: row.id }).expect(201);
+    await post(owner, 'saida', {
+      appointmentId: row.id,
+      pickup: { kind: 'tutor', name: 'Lia Prado' },
+    }).expect(201);
+    h = await hoje();
+    expect(h.departed.map((p) => p.petName)).toContain('Mimi');
+  });
+
+  it('quem a Agenda avançou de status nunca fica em "a caminho"', async () => {
+    const tom = await client('Nico Reis', 'Tom');
+    const id = await reserve(tom, 14);
+    const status = (s: string) =>
+      ctx
+        .http()
+        .post(`/v1/appointments/${id}/status`)
+        .set(...bearer(owner))
+        .send({ status: s });
+    await status('em_atendimento').expect(201);
+    let h = await hoje();
+    expect(h.arrivals.map((p) => p.petName)).not.toContain('Tom');
+    expect(h.present.find((p) => p.petName === 'Tom')?.arrivedAt).toMatch(/^\d\d:\d\d$/);
+    await status('pronto').expect(201);
+    h = await hoje();
+    expect(h.ready.map((p) => p.petName)).toContain('Tom');
+    await status('concluido').expect(201);
+    h = await hoje();
+    expect(h.arrivals.map((p) => p.petName)).not.toContain('Tom');
+    expect(h.departed.map((p) => p.petName)).toContain('Tom');
+  });
+
+  it('pedidos simultâneos: desfazer a entrada e dar a saída não deixam o registro torto', async () => {
+    const lu = await client('Rui Alves', 'Lu');
+    const id = await reserve(lu, 15);
+    await post(owner, 'entrada', enterBody(lu, id)).expect(201);
+    const [a, b] = await Promise.all([
+      post(owner, 'desfazer', { appointmentId: id, step: 'entrada' }),
+      post(owner, 'saida', { appointmentId: id, pickup: { kind: 'tutor', name: 'Rui' } }),
+    ]);
+    // no máximo um dos dois vence; o outro recebe erro, nunca os dois 201
+    expect([a.status, b.status].filter((s) => s === 201).length).toBeLessThanOrEqual(1);
+    const row = await ctx.prisma.appointment.findUniqueOrThrow({ where: { id } });
+    // nunca "sem entrada e com saída" ao mesmo tempo
+    expect(row.arrivedAt === null && row.departedAt !== null).toBe(false);
+  });
 });

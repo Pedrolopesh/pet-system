@@ -1742,7 +1742,7 @@ tr.off td {
   left: 0;
   right: 0;
   border: 0;
-  border-top: 1px dashed #f1eaf4;
+  border-top: 1px dashed var(--line);
   background: transparent;
   cursor: pointer;
   transition: background 0.15s;

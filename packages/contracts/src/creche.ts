@@ -92,6 +92,8 @@ export type HojeNextDay = {
   boarding: { used: number; limit: number | null };
   /** Creche fechada (limite zero no dia). */
   closed: boolean;
+  /** Banhos marcados no dia (serviços feitos pela equipe de banho). */
+  baths: number;
 };
 
 /** Bloco "Vacinas para renovar": pets da casa com vacina vencida ou perto de vencer. */

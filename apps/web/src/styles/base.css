@@ -367,8 +367,8 @@ p {
 }
 
 .skeleton {
-  border-radius: 10px;
-  background: linear-gradient(90deg, #f1eaf4 25%, #f8f3fa 50%, #f1eaf4 75%);
+  border-radius: var(--radius, 6px);
+  background: linear-gradient(90deg, var(--line) 25%, var(--brand-mist) 50%, var(--line) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.3s infinite linear;
 }
