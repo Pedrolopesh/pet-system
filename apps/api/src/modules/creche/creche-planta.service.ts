@@ -2,10 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   DEFAULT_ROOMS,
   ERROR_CODES,
+  type MoveRoomResult,
   type PlantaConfig,
   type PlantaConfigInput,
   plantaConfigSchema,
-  type PlantaRoom,
   STAY_KINDS,
 } from '@petsystem/contracts';
 
@@ -24,7 +24,7 @@ export class CrechePlantaService {
     const row = await this.prisma.crechePlanta.findUnique({ where: { shopId } });
     const parsed = row ? plantaConfigSchema.safeParse({ rooms: row.rooms }) : null;
     if (!parsed?.success) return { rooms: DEFAULT_ROOMS, custom: false };
-    return { rooms: parsed.data.rooms as PlantaRoom[], custom: true };
+    return { rooms: parsed.data.rooms, custom: true };
   }
 
   async save(shopId: string, input: PlantaConfigInput): Promise<PlantaConfig> {
@@ -57,7 +57,7 @@ export class CrechePlantaService {
     shopId: string,
     appointmentId: string,
     roomKey: string | null,
-  ): Promise<{ appointmentId: string; roomKey: string | null }> {
+  ): Promise<MoveRoomResult> {
     const a = await this.prisma.appointment.findFirst({
       where: { id: appointmentId, shopId },
       select: { id: true, arrivedAt: true, departedAt: true },

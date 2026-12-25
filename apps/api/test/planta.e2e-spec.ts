@@ -1,4 +1,4 @@
-import { DEFAULT_ROOMS, type AuthResponse, type Hoje, type PlantaConfig } from '@petsystem/contracts';
+import { type AuthResponse, DEFAULT_ROOMS, type Hoje, type PlantaConfig } from '@petsystem/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { bearer, createTestApp, type Ctx, signup } from './helpers.js';

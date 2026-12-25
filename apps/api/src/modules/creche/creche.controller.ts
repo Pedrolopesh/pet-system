@@ -27,15 +27,16 @@ import {
   type Hoje,
   hojeQuerySchema,
   type HojeSearchHit,
+  type MoveRoomResult,
   moveRoomSchema,
-  type PlantaConfig,
-  plantaConfigSchema,
   type Pacotes,
   type PetFicha,
   type PetList,
   type PetSizeResult,
   petSizeSchema,
   petsQuerySchema,
+  type PlantaConfig,
+  plantaConfigSchema,
   promoteSchema,
   readySchema,
   type ReleaseResult,
@@ -114,7 +115,7 @@ export class CrecheController {
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
     @Body(new ZodValidationPipe(moveRoomSchema)) body: z.output<typeof moveRoomSchema>,
-  ): Promise<{ appointmentId: string; roomKey: string | null }> {
+  ): Promise<MoveRoomResult> {
     return this.plantaService.move(p.shopId, id, body.roomKey);
   }
 

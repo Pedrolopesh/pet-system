@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 import type { Usage } from './capacity.js';
-import type { DayPlan } from './rules.js';
 import type { PlantaConfig } from './planta.js';
+import type { DayPlan } from './rules.js';
 import type { PetSize, TurmaId, TurmasDay } from './turmas.js';
 
 /** Situação de um dia da creche no painel do dono. */

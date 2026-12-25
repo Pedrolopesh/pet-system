@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { TURMAS, type TurmaId } from './turmas.js';
+import { type TurmaId,TURMAS } from './turmas.js';
 
 /**
  * Planta do dia (PET-122): os cômodos da creche e onde cada pet está. A creche parte de um
@@ -73,3 +73,6 @@ export type PlantaConfig = { rooms: PlantaRoom[]; custom: boolean };
 
 export const moveRoomSchema = z.object({ roomKey: z.string().regex(KEY).nullable() });
 export type MoveRoomInput = z.input<typeof moveRoomSchema>;
+
+/** Resposta de mover o pet de cômodo. */
+export type MoveRoomResult = { appointmentId: string; roomKey: string | null };

@@ -444,17 +444,20 @@ export function Planta({
         )}
       </section>
 
-      <PlantaConfigDrawer
-        open={config}
-        rooms={data.planta?.rooms ?? []}
-        custom={!!data.planta?.custom}
-        onClose={() => setConfig(false)}
-        onSaved={(msg) => {
-          setConfig(false);
-          setOpenKey(null);
-          onChanged(msg);
-        }}
-      />
+      {/* Monta só aberto: cada abertura parte do que está valendo agora. */}
+      {config && (
+        <PlantaConfigDrawer
+          open
+          rooms={data.planta?.rooms ?? []}
+          custom={!!data.planta?.custom}
+          onClose={() => setConfig(false)}
+          onSaved={(msg) => {
+            setConfig(false);
+            setOpenKey(null);
+            onChanged(msg);
+          }}
+        />
+      )}
     </div>
   );
 }

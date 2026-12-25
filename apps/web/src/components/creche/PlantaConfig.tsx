@@ -12,7 +12,7 @@ import {
   type RoomKind,
   type TurmaId,
 } from "@petsystem/contracts";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActionButton, Drawer } from "./Drawer";
 import { Icon } from "@/components/Icon";
 import { crecheApi } from "@/lib/api";
@@ -56,11 +56,6 @@ export function PlantaConfigDrawer({
   const toast = useToast();
   const [draft, setDraft] = useState<PlantaRoom[]>(rooms.length ? rooms : DEFAULT_ROOMS);
   const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    if (open) setDraft(rooms.length ? rooms : DEFAULT_ROOMS);
-    // abre sempre com o que está valendo
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
 
   const set = (i: number, patch: Partial<PlantaRoom>) => setDraft((d) => d.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const names = draft.map((r) => r.name.trim().toLowerCase());
