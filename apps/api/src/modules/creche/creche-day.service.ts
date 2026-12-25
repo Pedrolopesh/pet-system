@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  type DayStep,
   type EntryPrep,
   type EntryResult,
   type entrySchema,
@@ -7,7 +8,6 @@ import {
   type ExitPrep,
   type exitSchema,
   type Hoje,
-  type DayStep,
   type HojeNextDay,
   type HojePet,
   type HojeSearchHit,
