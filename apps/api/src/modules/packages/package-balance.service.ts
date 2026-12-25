@@ -227,6 +227,24 @@ export class PackageBalanceService {
     return { alreadyUsed: !used, purchaseId: purchase.id, remaining, offerSingle: remaining <= 0, weeklyLimitReached: false };
   }
 
+  /** Desfaz a baixa de um atendimento (desfazer entrada): devolve a diária ao pacote. */
+  async releaseForAppointment(
+    tx: Prisma.TransactionClient,
+    shopId: string,
+    appointmentId: string,
+  ): Promise<void> {
+    const usage = await tx.packageUsage.findFirst({
+      where: { shopId, appointmentId },
+      select: { id: true, purchaseId: true },
+    });
+    if (!usage) return;
+    await tx.packageUsage.delete({ where: { id: usage.id } });
+    await tx.packagePurchase.updateMany({
+      where: { id: usage.purchaseId, daysBought: { not: null }, daysUsed: { gt: 0 } },
+      data: { daysUsed: { decrement: 1 } },
+    });
+  }
+
   /** Saldo do pet: soma das compras em vigor e a linha de cada uma, pela ordem de consumo. */
   async petBalance(shopId: string, petId: string): Promise<PetBalance | null> {
     const rows = await this.prisma.packagePurchase.findMany({

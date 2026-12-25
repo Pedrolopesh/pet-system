@@ -29,14 +29,18 @@ import {
   petsQuerySchema,
   promoteSchema,
   type ReleaseResult,
+  type TermResult,
   releaseSchema,
   type ReservePet,
+  readySchema,
   reservePetQuerySchema,
   type ReserveResult,
   reserveSchema,
   searchQuerySchema,
   type SellPackageResult,
   sellPackageSchema,
+  termSchema,
+  undoSchema,
   type VagasDayDetail,
   type VagasWeek,
   type WaitEntry,
@@ -115,6 +119,34 @@ export class CrecheController {
     @Body(new ZodValidationPipe(exitSchema)) body: z.output<typeof exitSchema>,
   ): Promise<ExitResult> {
     return this.day.exit(p.shopId, p.userId, body);
+  }
+
+  /** Pronto para sair (PET-119). */
+  @Post('pronto')
+  ready(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(readySchema)) body: z.output<typeof readySchema>,
+  ): Promise<ExitResult> {
+    return this.day.ready(p.shopId, body);
+  }
+
+  /** Desfaz entrada, pronto ou saída (um passo por vez, do último para o primeiro). */
+  @Post('desfazer')
+  undo(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(undoSchema)) body: z.output<typeof undoSchema>,
+  ): Promise<ExitResult> {
+    return this.day.undo(p.shopId, body.appointmentId, body.step);
+  }
+
+  /** Data do termo assinado na ficha do pet. */
+  @Post('termo/:petId')
+  term(
+    @CurrentPrincipal() p: Principal,
+    @Param('petId', ParseUUIDPipe) petId: string,
+    @Body(new ZodValidationPipe(termSchema)) body: z.output<typeof termSchema>,
+  ): Promise<TermResult> {
+    return this.day.setTerm(p.shopId, petId, body.signedOn);
   }
 
   /* ---------- Agenda de vagas ---------- */

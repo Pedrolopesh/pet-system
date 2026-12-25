@@ -17,6 +17,7 @@ import type {
   EntryPrep,
   EntryResult,
   ExitInput,
+  DayStep,
   ExitResult,
   ExitPrep,
   Hoje,
@@ -269,6 +270,11 @@ export const crecheApi = {
   entryPrep: (petId: string) => request<EntryPrep>(`/creche/entrada/${petId}`),
   entry: (body: EntryInput) => request<EntryResult>("/creche/entrada", json("POST", body)),
   exitPrep: (id: string) => request<ExitPrep>(`/creche/saida/${id}`),
+  ready: (appointmentId: string) => request<ExitResult>("/creche/pronto", json("POST", { appointmentId })),
+  undo: (appointmentId: string, step: DayStep) =>
+    request<ExitResult>("/creche/desfazer", json("POST", { appointmentId, step })),
+  setTerm: (petId: string, signedOn: string | null) =>
+    request<{ petId: string }>(`/creche/termo/${petId}`, json("POST", { signedOn })),
   pedidos: () => request<Queue>("/creche/pedidos"),
   confirmarPedido: (id: string, overbook = false) =>
     request<RequestView>(`/creche/pedidos/${id}/confirmar`, json("POST", { overbook })),

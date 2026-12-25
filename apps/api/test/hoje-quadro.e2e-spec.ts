@@ -1,0 +1,237 @@
+import type { AuthResponse, Hoje } from '@petsystem/contracts';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { bearer, createTestApp, type Ctx, signup } from './helpers.js';
+
+let ctx: Ctx;
+let owner: AuthResponse;
+let other: AuthResponse;
+let diaria: string;
+let today: string;
+
+const post = (who: AuthResponse, path: string, body: Record<string, unknown>) =>
+  ctx
+    .http()
+    .post(`/v1/creche/${path}`)
+    .set(...bearer(who))
+    .send(body);
+
+const hoje = async (who = owner): Promise<Hoje> =>
+  (
+    await ctx
+      .http()
+      .get('/v1/creche/hoje')
+      .set(...bearer(who))
+      .expect(200)
+  ).body;
+
+beforeAll(async () => {
+  ctx = await createTestApp();
+  owner = await signup(ctx);
+  other = await signup(ctx);
+  diaria = await ctx
+    .http()
+    .post('/v1/products')
+    .set(...bearer(owner))
+    .send({
+      category: 'servico',
+      cost: 0,
+      stock: null,
+      durationMinutes: 540,
+      name: 'Diária',
+      price: 9500,
+      billingType: 'diaria',
+      serviceLine: 'creche',
+      occupiesSlot: true,
+    })
+    .expect(201)
+    .then((r) => r.body.id as string);
+  await ctx
+    .http()
+    .patch('/v1/capacity/settings')
+    .set(...bearer(owner))
+    .send({ daycareCapacity: 5 })
+    .expect(200);
+  today = (await hoje()).today;
+});
+afterAll(async () => ctx.app.close());
+
+const client = async (name: string, pet: string) => {
+  const c = await ctx
+    .http()
+    .post('/v1/clients')
+    .set(...bearer(owner))
+    .send({ name, pets: [{ name: pet, species: 'cao' }] })
+    .expect(201);
+  return { client: c.body.id as string, pet: c.body.pets[0].id as string };
+};
+
+const reserve = async (c: { client: string; pet: string }, hour = 9) =>
+  (
+    await ctx
+      .http()
+      .post('/v1/appointments')
+      .set(...bearer(owner))
+      .send({
+        clientId: c.client,
+        petId: c.pet,
+        serviceId: diaria,
+        employeeId: null,
+        startsAt: `${today}T${String(hour).padStart(2, '0')}:00:00-03:00`,
+      })
+      .expect(201)
+  ).body.id as string;
+
+const enterBody = (c: { pet: string }, id: string, extra: Record<string, unknown> = {}) => ({
+  petId: c.pet,
+  appointmentId: id,
+  bringer: { kind: 'tutor', name: 'Tutor' },
+  billing: 'avulsa',
+  ...extra,
+});
+
+describe('Hoje: quadro do dia (PET-119)', () => {
+  it('entrada, pronto e saída movem o pet de coluna, com a hora de cada passo', async () => {
+    const mel = await client('Marina Costa', 'Mel');
+    const id = await reserve(mel);
+    let h = await hoje();
+    expect(h.arrivals.map((p) => p.petName)).toEqual(['Mel']);
+
+    await post(owner, 'entrada', enterBody(mel, id, { belongings: '2 guias e ração' })).expect(201);
+    h = await hoje();
+    expect(h.arrivals).toHaveLength(0);
+    expect(h.present[0]).toMatchObject({ petName: 'Mel', belongings: '2 guias e ração' });
+    expect(h.present[0]!.arrivedAt).toMatch(/^\d\d:\d\d$/);
+    expect(h.present[0]!.readyAt).toBeNull();
+
+    await post(owner, 'pronto', { appointmentId: id }).expect(201);
+    await post(owner, 'pronto', { appointmentId: id }).expect(400);
+    h = await hoje();
+    expect(h.present).toHaveLength(0);
+    expect(h.ready[0]).toMatchObject({ petName: 'Mel' });
+    expect(h.ready[0]!.readyAt).toMatch(/^\d\d:\d\d$/);
+    expect(h.inside).toBe(1);
+
+    await post(owner, 'saida', {
+      appointmentId: id,
+      pickup: { kind: 'tutor', name: 'Marina Costa' },
+    }).expect(201);
+    h = await hoje();
+    expect(h.ready).toHaveLength(0);
+    expect(h.departed[0]).toMatchObject({ petName: 'Mel' });
+    expect(h.departed[0]!.departedAt).toMatch(/^\d\d:\d\d$/);
+    expect(h.left).toBe(1);
+  });
+
+  it('desfazer volta um passo por vez e a entrada devolve o pet para "a caminho"', async () => {
+    const rex = await client('Paulo Dias', 'Rex');
+    const id = await reserve(rex, 10);
+    await post(owner, 'desfazer', { appointmentId: id, step: 'entrada' }).expect(400);
+    await post(owner, 'entrada', enterBody(rex, id)).expect(201);
+    await post(owner, 'pronto', { appointmentId: id }).expect(201);
+    // a entrada só volta depois do pronto
+    await post(owner, 'desfazer', { appointmentId: id, step: 'entrada' }).expect(400);
+    await post(owner, 'desfazer', { appointmentId: id, step: 'pronto' }).expect(201);
+    let h = await hoje();
+    expect(h.present.map((p) => p.petName)).toContain('Rex');
+
+    await post(owner, 'saida', { appointmentId: id, pickup: { kind: 'tutor', name: 'Paulo' } }).expect(201);
+    await post(owner, 'desfazer', { appointmentId: id, step: 'saida' }).expect(201);
+    h = await hoje();
+    expect(h.departed.map((p) => p.petName)).not.toContain('Rex');
+    expect(h.present.map((p) => p.petName)).toContain('Rex');
+
+    await post(owner, 'desfazer', { appointmentId: id, step: 'entrada' }).expect(201);
+    h = await hoje();
+    expect(h.arrivals.map((p) => p.petName)).toContain('Rex');
+    expect(h.present.map((p) => p.petName)).not.toContain('Rex');
+    const row = await ctx.prisma.appointment.findUniqueOrThrow({ where: { id } });
+    expect(row).toMatchObject({ status: 'agendado', arrivedAt: null, belongings: '' });
+  });
+
+  it('quem chegou nunca aparece em "a caminho"', async () => {
+    const bia = await client('Rita Melo', 'Bia');
+    const id = await reserve(bia, 11);
+    await post(owner, 'entrada', enterBody(bia, id)).expect(201);
+    const h = await hoje();
+    const names = (list: Hoje['arrivals']) => list.map((p) => p.petName);
+    expect(names(h.arrivals)).not.toContain('Bia');
+    expect([...names(h.present), ...names(h.ready), ...names(h.departed)]).toContain('Bia');
+  });
+
+  it('uma creche nunca vê nem mexe no pet de outra', async () => {
+    const lola = await client('Carla Reis', 'Lola');
+    const id = await reserve(lola, 12);
+    await post(owner, 'entrada', enterBody(lola, id)).expect(201);
+    const h = await hoje(other);
+    const all = [...h.arrivals, ...h.present, ...h.ready, ...h.departed].map((p) => p.petName);
+    expect(all).not.toContain('Lola');
+    await post(other, 'pronto', { appointmentId: id }).expect(404);
+    await post(other, 'desfazer', { appointmentId: id, step: 'entrada' }).expect(404);
+    await post(other, `termo/${lola.pet}`, { signedOn: '2026-12-02' }).expect(404);
+  });
+
+  it('termo assinado entra na ficha e pode ser apagado', async () => {
+    const nina = await client('Ana Lima', 'Nina');
+    const id = await reserve(nina, 13);
+    await post(owner, `termo/${nina.pet}`, { signedOn: '2026-12-02' }).expect(201);
+    let h = await hoje();
+    expect(h.arrivals.find((p) => p.petName === 'Nina')).toMatchObject({ termSignedOn: '2026-12-02' });
+    await post(owner, `termo/${nina.pet}`, { signedOn: null }).expect(201);
+    h = await hoje();
+    expect(h.arrivals.find((p) => p.petName === 'Nina')!.termSignedOn).toBeNull();
+    expect(id).toBeTruthy();
+  });
+
+  it('próximos dias trazem 7 dias com creche e hotel reais', async () => {
+    const h = await hoje();
+    expect(h.nextDays).toHaveLength(7);
+    expect(h.nextDays[0]!.day > h.today).toBe(true);
+    expect(h.nextDays[0]!.daycare).toEqual({ used: 0, limit: 5 });
+  });
+
+  it('vacina vencida: por padrão recebe com motivo; o dono pode trocar para bloquear', async () => {
+    const fred = await client('Davi Prado', 'Fred');
+    await ctx.prisma.vaccination.create({
+      data: {
+        shopId: owner.shop.id,
+        petId: fred.pet,
+        vaccine: 'Antirrábica',
+        appliedAt: new Date('2025-01-01'),
+        nextDoseAt: new Date('2026-01-01'),
+      },
+    });
+    const id = await reserve(fred, 8);
+    expect((await hoje()).vaccinesToRenew.names).toContain('Fred');
+    const vaccine = { action: 'entrar', reason: '' };
+    await post(owner, 'entrada', enterBody(fred, id, { vaccine })).expect(400);
+
+    await ctx
+      .http()
+      .patch('/v1/account/rules')
+      .set(...bearer(owner))
+      .send({ blockExpiredVaccine: true })
+      .expect(200);
+    await post(
+      owner,
+      'entrada',
+      enterBody(fred, id, { vaccine: { action: 'entrar', reason: 'Mostrou a carteira' } }),
+    ).expect(409);
+
+    await ctx
+      .http()
+      .patch('/v1/account/rules')
+      .set(...bearer(owner))
+      .send({ blockExpiredVaccine: false })
+      .expect(200);
+    await post(
+      owner,
+      'entrada',
+      enterBody(fred, id, { vaccine: { action: 'entrar', reason: 'Mostrou a carteira' } }),
+    ).expect(201);
+    const h = await hoje();
+    expect(h.present.find((p) => p.petName === 'Fred')).toMatchObject({
+      vaccineOverride: 'Mostrou a carteira',
+    });
+  });
+});

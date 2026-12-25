@@ -418,6 +418,8 @@ model Pet {
   neutered  Boolean?
   /// Alergias e alertas clínicos, mostrados em destaque no prontuário
   allergies String    @default("") @db.VarChar(300)
+  /// Termo de responsabilidade assinado (data); null = ainda sem termo
+  termSignedOn DateTime? @map("term_signed_on") @db.Date
   /// Chave da foto no bucket privado do R2 (shops/{shopId}/pets/{petId}.<ext>); null sem foto
   photoKey  String?   @map("photo_key") @db.VarChar(200)
 
@@ -598,8 +600,12 @@ model Appointment {
   arrivalNote        String            @default("") @map("arrival_note") @db.VarChar(200)
   /// Entrou com vacina vencida: o motivo fica na visita e na ficha do pet
   vaccineOverride    String?           @map("vaccine_override") @db.VarChar(200)
+  /// Pronto para sair (PET-119): hora em que a equipe avisou o tutor
+  readyAt            DateTime?         @map("ready_at") @db.Timestamptz
+  /// Pertences que vieram com o pet nesta visita (texto livre da entrada)
+  belongings         String            @default("") @db.VarChar(200)
   /// Saída da creche
-  departedAt         DateTime?         @map("departed_at") @db.Timestamptz
+  departedAt        DateTime?         @map("departed_at") @db.Timestamptz
   departedByKind     PersonKind?       @map("departed_by_kind")
   departedByName     String?           @map("departed_by_name") @db.VarChar(80)
   departedByDoc      String?           @map("departed_by_doc") @db.VarChar(40)
@@ -661,6 +667,8 @@ model ShopRules {
   /// Dias com van em bits (bit 0 = domingo)
   vanWeekdays         Int?     @map("van_weekdays")
   overbookOnVagas     Boolean  @default(true) @map("overbook_on_vagas")
+  /// PET-119: true = não recebe pet com vacina vencida; false (padrão) = recebe, com o motivo registrado
+  blockExpiredVaccine Boolean  @default(false) @map("block_expired_vaccine")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 

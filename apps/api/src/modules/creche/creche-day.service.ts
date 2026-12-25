@@ -7,6 +7,8 @@ import {
   type ExitPrep,
   type exitSchema,
   type Hoje,
+  type DayStep,
+  type HojeNextDay,
   type HojePet,
   type HojeSearchHit,
   type PersonOption,
@@ -21,6 +23,7 @@ import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CapacityService } from '../capacity/capacity.service.js';
 import { PackageBalanceService } from '../packages/package-balance.service.js';
+import { RulesService } from '../rules/rules.service.js';
 import { ageText, atLocalTime, expiredText, hhmmOf, vaccineStatus } from './creche.rules.js';
 
 type EntryBody = z.output<typeof entrySchema>;
@@ -37,12 +40,19 @@ const APPT = {
   arrivedAt: true,
   arrivedByName: true,
   departedAt: true,
+  readyAt: true,
+  belongings: true,
+  notes: true,
+  arrivalNote: true,
+  vaccineOverride: true,
   pet: {
     select: {
       id: true,
       name: true,
       breed: true,
       birthDate: true,
+      allergies: true,
+      termSignedOn: true,
       client: { select: { id: true, name: true, phone: true } },
     },
   },
@@ -59,6 +69,7 @@ export class CrecheDayService {
     @Inject(CapacityService) private readonly capacity: CapacityService,
     @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
     @Inject(Clock) private readonly clock: Clock,
+    @Inject(RulesService) private readonly rules: RulesService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -151,30 +162,56 @@ export class CrecheDayService {
       vaccine: vac.get(r.petId)!,
       balance: await this.balanceLabel(shopId, r.petId, r.planCoverage),
       line: r.service.serviceLine === 'hospedagem' ? 'hospedagem' : 'creche',
+      arrivedAt: r.arrivedAt ? hhmmOf(r.arrivedAt, this.tz) : null,
+      readyAt: r.readyAt ? hhmmOf(r.readyAt, this.tz) : null,
+      departedAt: r.departedAt ? hhmmOf(r.departedAt, this.tz) : null,
+      tutorPhone: r.pet.client.phone,
+      allergies: r.pet.allergies,
+      notes: [r.notes, r.arrivalNote]
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .join(' · '),
+      belongings: r.belongings,
+      termSignedOn: r.pet.termSignedOn ? r.pet.termSignedOn.toISOString().slice(0, 10) : null,
+      vaccineOverride: r.vaccineOverride,
     });
 
     const waiting = rows.filter((r) => !r.arrivedAt);
     const insideRows = rows.filter((r) => r.arrivedAt && !r.departedAt);
-    const left = rows.filter((r) => r.departedAt).length;
-    const [arrivals, present] = await Promise.all([
+    const departedRows = rows
+      .filter((r) => r.departedAt)
+      .sort((a, b) => b.departedAt!.getTime() - a.departedAt!.getTime());
+    const left = departedRows.length;
+    const [arrivals, inside, departed] = await Promise.all([
       Promise.all(waiting.map(toPet)),
       Promise.all(insideRows.map(toPet)),
+      Promise.all(departedRows.map(toPet)),
     ]);
+    const present = inside.filter((p) => !p.readyAt);
+    const ready = inside.filter((p) => !!p.readyAt);
 
-    const everyone = [...arrivals, ...present];
+    const everyone = [...arrivals, ...inside];
     const expired = everyone.filter((p) => p.vaccine.state === 'vencida');
     const soon = everyone.filter((p) => p.vaccine.state === 'vence_em_breve');
     const worst = expired[0] ?? null;
     const arrivedTimes = rows
       .filter((r) => r.arrivedAt)
       .sort((a, b) => a.arrivedAt!.getTime() - b.arrivedAt!.getTime());
-    const occ = (await this.capacity.occupancy(shopId, today, 1))[0]!;
+    const occupancy = await this.capacity.occupancy(shopId, today, 8);
+    const occ = occupancy[0]!;
+    const nextDays: HojeNextDay[] = occupancy.slice(1).map((o) => ({
+      day: o.day,
+      daycare: o.daycare,
+      boarding: o.boarding,
+      closed: o.daycare.limit === 0,
+    }));
+    const renew = await this.vaccinesToRenew(shopId, today);
     const last = arrivedTimes.at(-1);
 
     return {
       today,
       now: now.toISOString(),
-      inside: present.length,
+      inside: inside.length,
       firstArrival: arrivedTimes[0] ? hhmmOf(arrivedTimes[0].arrivedAt!, this.tz) : null,
       lastArrival: last ? { petName: last.pet.name, time: hhmmOf(last.arrivedAt!, this.tz) } : null,
       expected: arrivals.length,
@@ -195,8 +232,124 @@ export class CrecheDayService {
         : null,
       arrivals,
       present,
+      ready,
+      departed,
       left,
+      boardingSlots: occ.boarding,
+      nextDays,
+      vaccinesToRenew: renew,
     };
+  }
+
+  /** Pets da casa com vacina vencida ou que vence em breve (carteira real, sem estimativa). */
+  private async vaccinesToRenew(
+    shopId: string,
+    today: string,
+  ): Promise<{ total: number; names: string[] }> {
+    const pets = await this.prisma.pet.findMany({
+      where: { client: { shopId } },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+    const status = await this.vaccines(
+      shopId,
+      pets.map((p) => p.id),
+      today,
+    );
+    const due = pets.filter((p) => {
+      const st = status.get(p.id)?.state;
+      return st === 'vencida' || st === 'vence_em_breve';
+    });
+    return { total: due.length, names: due.slice(0, 3).map((p) => p.name) };
+  }
+
+  /** Pronto para sair: só quem está na casa e ainda não saiu. */
+  async ready(
+    shopId: string,
+    body: { appointmentId: string; time?: string | undefined },
+  ): Promise<{ appointmentId: string }> {
+    const now = this.clock.now();
+    const { from } = this.dayRange(now);
+    const a = await this.prisma.appointment.findFirst({
+      where: { id: body.appointmentId, shopId },
+      select: { id: true, arrivedAt: true, readyAt: true, departedAt: true },
+    });
+    if (!a) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Atendimento não encontrado');
+    if (!a.arrivedAt) throw validation('Este pet ainda não deu entrada');
+    if (a.departedAt) throw validation('A saída deste pet já foi registrada');
+    if (a.readyAt) throw validation('Este pet já está marcado como pronto para sair');
+    const readyAt = body.time ? atLocalTime(from, body.time) : now;
+    if (readyAt < a.arrivedAt) throw validation('A hora não pode ser antes da entrada');
+    await this.prisma.appointment.update({ where: { id: a.id }, data: { readyAt } });
+    return { appointmentId: a.id };
+  }
+
+  /**
+   * Desfaz o último passo. Cada passo só volta se o seguinte já foi desfeito (saída, depois
+   * pronto, depois entrada). Desfazer a entrada devolve a diária do pacote.
+   */
+  async undo(
+    shopId: string,
+    appointmentId: string,
+    step: DayStep,
+  ): Promise<{ appointmentId: string }> {
+    const a = await this.prisma.appointment.findFirst({
+      where: { id: appointmentId, shopId },
+      select: { id: true, arrivedAt: true, readyAt: true, departedAt: true },
+    });
+    if (!a) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Atendimento não encontrado');
+    if (step === 'saida') {
+      if (!a.departedAt) throw validation('Este pet não tem saída para desfazer');
+      await this.prisma.appointment.update({
+        where: { id: a.id },
+        data: {
+          status: 'em_atendimento',
+          departedAt: null,
+          departedByKind: null,
+          departedByName: null,
+          departedByDoc: null,
+          departurePhoneOk: false,
+          departureLoggedBy: null,
+        },
+      });
+    } else if (step === 'pronto') {
+      if (a.departedAt) throw validation('Desfaça a saída antes');
+      if (!a.readyAt) throw validation('Este pet não está marcado como pronto');
+      await this.prisma.appointment.update({ where: { id: a.id }, data: { readyAt: null } });
+    } else {
+      if (a.departedAt || a.readyAt) throw validation('Desfaça a saída e o pronto antes');
+      if (!a.arrivedAt) throw validation('Este pet não tem entrada para desfazer');
+      await this.prisma.$transaction(async (tx) => {
+        await this.packages.releaseForAppointment(tx, shopId, a.id);
+        await tx.appointment.update({
+          where: { id: a.id },
+          data: {
+            status: 'agendado',
+            arrivedAt: null,
+            arrivedByKind: null,
+            arrivedByName: null,
+            arrivalNote: '',
+            belongings: '',
+            vaccineOverride: null,
+          },
+        });
+      });
+    }
+    return { appointmentId: a.id };
+  }
+
+  /** Data do termo assinado do pet (null apaga). */
+  async setTerm(shopId: string, petId: string, signedOn: string | null): Promise<{ petId: string }> {
+    const pet = await this.prisma.pet.findFirst({
+      where: { id: petId, client: { shopId } },
+      select: { id: true },
+    });
+    if (!pet) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Pet não encontrado');
+    await this.prisma.pet.update({
+      where: { id: pet.id },
+      data: { termSignedOn: signedOn ? new Date(`${signedOn}T00:00:00.000Z`) : null },
+    });
+    return { petId: pet.id };
   }
 
   /** Busca do balcão: pet ou tutor, com a situação de hoje. */
@@ -353,6 +506,12 @@ export class CrecheDayService {
           ERROR_CODES.VALIDATION_ERROR,
           'Vacina vencida: escolha o que fazer antes de registrar a entrada',
         );
+      if (body.vaccine.action === 'entrar' && (await this.rules.get(shopId)).blockExpiredVaccine)
+        throw new AppError(
+          409,
+          ERROR_CODES.VALIDATION_ERROR,
+          'Esta creche não recebe pet com vacina vencida. Atualize a carteira ou escolha não receber hoje',
+        );
       if (body.vaccine.action === 'entrar' && !body.vaccine.reason)
         throw validation('Anote o motivo para receber com a vacina vencida');
       if (body.vaccine.action === 'entrar') override = body.vaccine.reason;
@@ -485,6 +644,7 @@ export class CrecheDayService {
           arrivedByKind: body.bringer.kind,
           arrivedByName: body.bringer.name,
           arrivalNote: body.note,
+          belongings: body.belongings,
           vaccineOverride: override,
         },
       });
