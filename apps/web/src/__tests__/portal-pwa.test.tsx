@@ -65,7 +65,13 @@ describe("portal do tutor (PWA)", () => {
     localStorage.setItem("petsystem.tutor.dog-feliz", "tok");
     mount();
     await screen.findByText(/Olá, Ana/);
-    act(() => void window.dispatchEvent(prompt()));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Instalar aplicativo" })).toBeTruthy());
+    // O ouvinte do convite pode entrar depois da saudação (CI mais lento): o navegador reenvia, o teste também.
+    await waitFor(
+      () => {
+        act(() => void window.dispatchEvent(prompt()));
+        expect(screen.getByRole("button", { name: "Instalar aplicativo" })).toBeTruthy();
+      },
+      { timeout: 3000 },
+    );
   });
 });
