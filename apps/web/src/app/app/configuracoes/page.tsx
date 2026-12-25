@@ -2,6 +2,7 @@
 
 import type { Account, BusinessType, InstagramSettings, InviteLink } from "@petsystem/contracts";
 import { BUSINESS_TYPES, brl, LABELS, PLAN_INFO, PLAN_LIMITS } from "@petsystem/contracts";
+import Link from "next/link";
 import { BookingSettingsCard } from "@/components/app/BookingSettingsCard";
 import { BrandSettingsCard } from "@/components/app/BrandSettingsCard";
 import { InstagramSettingsCard } from "@/components/app/InstagramSettingsCard";
@@ -214,7 +215,18 @@ export default function SettingsPage() {
         )}
       </section>
 
-      {can("editBrand") && (
+      {can("editBrand") && creche && (
+        <section className="card panel rise brand-card" id="marca">
+          <header>
+            <h3>Marca</h3>
+            <p className="muted small">Logo, foto de capa e as três cores ficam em um só lugar.</p>
+          </header>
+          <Link className="btn ghost" href="/app/marca/">
+            Abrir Marca da creche
+          </Link>
+        </section>
+      )}
+      {can("editBrand") && !creche && (
         <BrandSettingsCard
           shop={account.shop}
           canEdit={!me.shop.isDemo}

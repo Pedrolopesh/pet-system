@@ -655,10 +655,10 @@
   font-weight: 600;
 }
 .guide-rail {
-  height: 18px;
-  border-top: 2px dashed var(--destaque);
-  border-bottom: 2px dashed var(--destaque);
-  opacity: 0.7;
+  height: 10px;
+  background: var(--bg);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .price-tag {
   position: relative;
