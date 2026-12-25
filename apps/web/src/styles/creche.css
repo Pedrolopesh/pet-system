@@ -410,7 +410,8 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .stat { min-width: 0; }
 .cr-kpi { min-width: 0; }
 @media (max-width: 520px) {
-  .reports .stats { grid-template-columns: minmax(0, 1fr); }
+  .reports .stats,
+  .shell.creche .reports .stats { grid-template-columns: minmax(0, 1fr); }
   .reports .stats .stat-value,
   .shell.creche .reports .stats .stat-value { font-size: 28px; }
   .dash .stats .stat-value,
@@ -507,4 +508,17 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
   .steps-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
   .steps-bar li { white-space: normal; padding: 8px 6px; gap: 4px; font-size: 12px; flex-direction: column; text-align: center; }
   .day-strip { max-width: 100%; }
+}
+@media (max-width: 380px) {
+  /* 320 px: as quatro etapas em 2x2, para o nome de cada uma caber inteiro */
+  .steps-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .steps-bar li { flex-direction: row; text-align: left; font-size: 13px; }
+}
+
+/* Abas de Serviços e Pacotes: alvo de 44 px, quebram linha no celular e o cartão não cresce com elas. */
+.cr-card { grid-template-columns: minmax(0, 1fr); }
+.cal-layers button { min-height: 44px; }
+@media (max-width: 720px) {
+  .cal-layers { display: flex; flex-wrap: wrap; max-width: 100%; }
+  .cal-layers button { flex: 1 1 auto; min-width: 0; padding-inline: 12px; }
 }

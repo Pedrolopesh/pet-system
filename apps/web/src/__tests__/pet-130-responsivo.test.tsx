@@ -50,7 +50,8 @@ describe("serviços e pacotes em cartões no celular (PET-130)", () => {
 describe("valores em R$, marca, vender e produtos (PET-130)", () => {
   it("relatórios usam uma coluna e o painel quebra o valor longo no celular", () => {
     const r = media("520px");
-    expect(r).toMatch(/\.reports \.stats \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+    // precisa vencer `.shell.creche .stats` (app.css), que tem mais especificidade
+    expect(r).toMatch(/\.shell\.creche \.reports \.stats \{ grid-template-columns: minmax\(0, 1fr\); \}/);
     expect(r).toMatch(/\.dash \.stats \.stat-value[\s\S]*?overflow-wrap: anywhere/);
   });
 
@@ -82,6 +83,18 @@ describe("topo e agendamento online no celular (PET-130)", () => {
     expect(bloco).toMatch(/\.booking,\s*\.tutor-home,\s*\.tutor-entry \{ grid-template-columns: minmax\(0, 1fr\);/);
     expect(bloco).toMatch(/\.service-list \{ grid-template-columns: repeat\(auto-fill, minmax\(min\(220px, 100%\), 1fr\)\);/);
     expect(media("640px")).toMatch(/\.steps-bar \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); overflow: visible;/);
+  });
+});
+
+describe("etapas e abas em 320 px (PET-130)", () => {
+  it("as etapas do agendamento viram 2x2 abaixo de 380 px", () => {
+    expect(media("380px")).toMatch(/\.steps-bar \{ grid-template-columns: repeat\(2, minmax\(0, 1fr\)\); \}/);
+  });
+
+  it("as abas de serviços medem 44 px, quebram linha e o cartão não cresce com elas", () => {
+    expect(bloco).toMatch(/\.cal-layers button \{ min-height: 44px; \}/);
+    expect(bloco).toMatch(/\.cr-card \{ grid-template-columns: minmax\(0, 1fr\); \}/);
+    expect(media("720px")).toMatch(/\.cal-layers \{ display: flex; flex-wrap: wrap; max-width: 100%; \}/);
   });
 });
 
