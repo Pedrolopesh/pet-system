@@ -1463,3 +1463,49 @@
 .shell .kpi strong {
   white-space: nowrap;
 }
+
+/* ---------- PET-123: nome da creche no topo do portal pode ocupar duas linhas, sem corte ---------- */
+.portal.creche .portal-brand strong {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+/* ---------- PET-123: entrada pelo endereço da creche ---------- */
+.auth.creche .auth-marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-family: var(--display);
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.auth.creche .auth-marca img,
+.auth.creche .auth-marca-mark {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--destaque);
+}
+.auth.creche .auth-marca-mark {
+  display: grid;
+  place-items: center;
+  color: var(--on-destaque);
+  font-weight: 700;
+}
+.auth.creche .auth-side .auth-marca {
+  color: var(--theme-dark-ink);
+}
+.auth.creche .auth-panel .auth-marca {
+  color: var(--ink);
+}
+.auth.creche .auth-pet-foot {
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}

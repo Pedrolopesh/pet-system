@@ -7,15 +7,22 @@ import { Icon, type IconName } from "@/components/Icon";
 import { authApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
+import { useEntrada } from "./AuthShell";
 
 const TYPE_ICON: Record<BusinessType, IconName> = { petshop: "scissors", creche: "home2", clinica: "stethoscope" };
 
 export function LoginForm() {
   const params = useSearchParams();
   const router = useRouter();
-  const { me, start, restore } = useSession();
+  const { me, start, restore, logout } = useSession();
+  const entrada = useEntrada();
+  // O endereço /<loja>/entrar/ só escolhe a marca: conta de outra loja não entra por ele.
+  const lojaPedida = entrada.estado === "loja" ? entrada.slug : "";
+  const deOutraLoja = (slug: string | null | undefined) => lojaPedida !== "" && slug !== lojaPedida;
   const presetType = params.get("tipo");
-  const [mode, setMode] = useState<"login" | "signup" | "code">(params.get("criar") ? "signup" : "login");
+  const [modeState, setMode] = useState<"login" | "signup" | "code">(params.get("criar") ? "signup" : "login");
+  // Conta nova cria uma loja nova: no endereço de uma creche só existe entrar (e ?criar é ignorado).
+  const mode = lojaPedida && modeState === "signup" ? "login" : modeState;
   const [codeSent, setCodeSent] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"form" | "demo" | null>(null);
@@ -38,12 +45,15 @@ export function LoginForm() {
   };
 
   // Já logado: vai direto para o sistema.
+  // Em /<loja>/entrar/, quem já está logado numa loja diferente fica aqui e vê o aviso.
   useEffect(() => {
-    void restore().then((ok) => ok && router.replace("/app/"));
-  }, [restore, router]);
+    if (entrada.estado === "carregando") return;
+    void restore().then((ok) => ok && !lojaPedida && router.replace("/app/"));
+  }, [restore, router, entrada.estado, lojaPedida]);
   useEffect(() => {
-    if (me) router.replace("/app/");
-  }, [me, router]);
+    const livre = lojaPedida === "" || me?.shop.slug === lojaPedida;
+    if (me && livre && entrada.estado !== "carregando") router.replace("/app/");
+  }, [me, router, entrada.estado, lojaPedida]);
 
   function toggleType(t: BusinessType) {
     const has = form.businessTypes.includes(t);
@@ -60,6 +70,7 @@ export function LoginForm() {
         mode === "login"
           ? await authApi.login({ email: form.email, password: form.password })
           : await authApi.signup(form);
+      if (deOutraLoja(res.shop?.slug)) return recusar();
       start(res);
       next();
     } catch (err) {
@@ -79,12 +90,20 @@ export function LoginForm() {
         setBusy(null);
         return;
       }
-      start(await authApi.verifyCode(form.email, code.trim()));
+      const res = await authApi.verifyCode(form.email, code.trim());
+      if (deOutraLoja(res.shop?.slug)) return recusar();
+      start(res);
       next();
     } catch (err) {
       setError(friendly(err));
       setBusy(null);
     }
+  }
+
+  /** Conta de outra loja: a sessão não é aberta neste navegador. */
+  function recusar() {
+    setError("Esta conta não é desta creche. Entre pelo endereço da sua própria creche.");
+    setBusy(null);
   }
 
   function backToPassword() {
@@ -106,9 +125,43 @@ export function LoginForm() {
     }
   }
 
+  if (entrada.estado === "inexistente")
+    return (
+      <>
+        <h1>Endereço não encontrado</h1>
+        <p className="muted">Não encontramos uma creche neste endereço. Confira o link com a sua creche ou entre pelo Pet System.</p>
+        <a className="btn lg" href="/entrar/">
+          Ir para a entrada do Pet System
+        </a>
+      </>
+    );
+  if (entrada.estado === "falha")
+    return (
+      <>
+        <h1>Não deu para abrir agora</h1>
+        <p className="muted" role="alert">
+          Não conseguimos falar com o servidor. Confira a conexão e tente de novo.
+        </p>
+        <button className="btn lg" onClick={entrada.tentar}>
+          Tentar de novo
+        </button>
+      </>
+    );
+  if (entrada.estado === "carregando") return <p className="muted" role="status">Abrindo o endereço da creche...</p>;
+  if (entrada.estado === "loja" && me && deOutraLoja(me.shop.slug))
+    return (
+      <>
+        <h1>{entrada.shop.name}</h1>
+        <p className="muted">Este navegador está com outra conta aberta. Saia dela para entrar nesta creche.</p>
+        <button className="btn lg" onClick={() => void logout()}>
+          Sair e entrar nesta creche
+        </button>
+      </>
+    );
+
   return (
     <>
-      <h1>{mode === "signup" ? "Criar minha conta" : "Entrar no Pet System"}</h1>
+      <h1>{mode === "signup" ? "Criar minha conta" : entrada.estado === "loja" ? `Entrar em ${entrada.shop.name}` : "Entrar no Pet System"}</h1>
       <p className="muted">
         {mode === "login"
           ? "Use o e-mail e a senha do cadastro."
@@ -118,15 +171,17 @@ export function LoginForm() {
       </p>
       {params.get("expirou") && <p className="badge warn">Sua sessão expirou. Entre de novo.</p>}
 
-      <div className="tabs" role="tablist" aria-label="Entrar ou criar conta">
-        <button role="tab" aria-selected={mode !== "signup"} onClick={backToPassword}>
-          Entrar
-        </button>
-        <button role="tab" aria-selected={mode === "signup"} onClick={() => (setMode("signup"), setError(""))}>
-          Criar conta
-        </button>
-        <span className={`pill ${mode === "signup" ? "signup" : "login"}`} />
-      </div>
+      {!lojaPedida && (
+        <div className="tabs" role="tablist" aria-label="Entrar ou criar conta">
+          <button role="tab" aria-selected={mode !== "signup"} onClick={backToPassword}>
+            Entrar
+          </button>
+          <button role="tab" aria-selected={mode === "signup"} onClick={() => (setMode("signup"), setError(""))}>
+            Criar conta
+          </button>
+          <span className={`pill ${mode === "signup" ? "signup" : "login"}`} />
+        </div>
+      )}
 
       {mode === "code" ? (
         <form className="form" onSubmit={submitCode}>
@@ -279,13 +334,16 @@ export function LoginForm() {
         </form>
       )}
 
-      <div className="divider">
-        <span>ou</span>
-      </div>
-      <button className="btn lg ghost demo" disabled={busy !== null} onClick={demo}>
-        <Icon name="sparkle" size={18} />{" "}
-        {busy === "demo" ? "Abrindo a demonstração..." : "Entrar na loja de demonstração"}
-      </button>
+      {entrada.estado !== "loja" && (
+        <>
+          <div className="divider">
+            <span>ou</span>
+          </div>
+          <button className="btn lg ghost demo" disabled={busy !== null} onClick={demo}>
+            {busy === "demo" ? "Abrindo a demonstração..." : "Entrar na creche de demonstração"}
+          </button>
+        </>
+      )}
     </>
   );
 }

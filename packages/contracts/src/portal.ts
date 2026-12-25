@@ -4,6 +4,24 @@ import type { AppointmentStatus } from './agenda.js';
 import type { ShopBrand } from './brand.js';
 import { BUSINESS_TYPES } from './saas.js';
 
+/**
+ * Nomes que já são rota do app (ou do visual padrão): nunca viram endereço de loja, porque
+ * `/<loja>/entrar` e os caminhos `/app`, `/api` etc. se confundiriam.
+ */
+export const RESERVED_SLUGS = [
+  'app',
+  'api',
+  'entrar',
+  'agendar',
+  'portal',
+  '_next',
+  'default',
+] as const;
+
+export function isReservedSlug(slug: string): boolean {
+  return (RESERVED_SLUGS as readonly string[]).includes(slug.trim().toLowerCase());
+}
+
 /** Endereço público da loja: letras minúsculas, números e hífen. */
 export const slugSchema = z
   .string()
@@ -12,7 +30,8 @@ export const slugSchema = z
   .regex(
     /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/,
     'use de 3 a 40 letras minúsculas, números e hífen',
-  );
+  )
+  .refine((s) => !isReservedSlug(s), 'esse nome é reservado, escolha outro');
 
 /** Gera um endereço a partir do nome ("Pet Shop Patas & Cia" → "pet-shop-patas-cia"). */
 export function slugify(name: string): string {
@@ -24,7 +43,7 @@ export function slugify(name: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 34)
     .replace(/-+$/g, '');
-  return s.length >= 3 ? s : `loja-${s || 'pet'}`;
+  return s.length >= 3 && !isReservedSlug(s) ? s : `loja-${s || 'pet'}`;
 }
 
 export const bookingSettingsSchema = z.object({
@@ -37,6 +56,12 @@ export const bookingSettingsSchema = z.object({
 export type BookingSettings = z.infer<typeof bookingSettingsSchema>;
 
 export type PublicService = { id: string; name: string; price: number; durationMinutes: number };
+
+/** Marca da loja para a tela de entrada (/<loja>/entrar): só o necessário, sem depender do agendamento online. */
+export type PublicShopEntry = Pick<
+  PublicShop,
+  'name' | 'slug' | 'businessTypes' | 'logoUrl' | 'coverUrl' | 'brandColor' | 'brandBarColor' | 'brandAccentColor'
+>;
 
 export type PublicShop = {
   name: string;

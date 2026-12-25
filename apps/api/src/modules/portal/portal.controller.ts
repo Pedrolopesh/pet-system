@@ -18,6 +18,7 @@ import {
   type CalendarItem,
   type CodeRequested,
   type PublicShop,
+  type PublicShopEntry,
   type Slots,
   slotsQuerySchema,
   tutorBookingSchema,
@@ -60,6 +61,11 @@ export class PublicShopController {
   @Get()
   async shop(@Param('slug') slug: string): Promise<PublicShop> {
     return this.availability.publicShop(await this.availability.shopBySlug(slugParam(slug)));
+  }
+
+  @Get('entrada')
+  async entry(@Param('slug') slug: string): Promise<PublicShopEntry> {
+    return this.availability.entry(await this.availability.shopBySlugForLogin(slugParam(slug)));
   }
 
   @Get('slots')

@@ -46,12 +46,14 @@ export function phone(digits: string): string {
   return digits;
 }
 
+/** Iniciais de duas palavras; pontuação solta ("ABC - Centro") não conta como palavra. */
 export const initials = (name: string) =>
   name
     .split(/\s+/)
-    .filter(Boolean)
+    .map((p) => p.match(/[\p{L}\p{N}]/u)?.[0])
+    .filter((c): c is string => Boolean(c))
     .slice(0, 2)
-    .map((p) => p[0]!.toUpperCase())
+    .map((c) => c.toUpperCase())
     .join("");
 
 export const percent = (n: number) => `${n > 0 ? "+" : ""}${n.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;

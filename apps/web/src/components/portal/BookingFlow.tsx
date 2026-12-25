@@ -3,12 +3,12 @@
 import type { PublicService, PublicShop, TutorMe } from "@petsystem/contracts";
 import { brl } from "@petsystem/contracts";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/Icon";
 import { EmptyState, Skeletons } from "@/components/ui";
 import { addDays, localIso, minutesOf, shortDay, toDay } from "@/lib/dates";
 import { ApiError } from "@/lib/http";
+import { lojaLink, useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
 import { publicApi, tutorApi, tutorToken } from "@/lib/tutor";
 import { PortalFrame } from "./PortalFrame";
@@ -19,7 +19,8 @@ const LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric",
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function BookingFlow() {
-  const slug = (useSearchParams().get("loja") ?? "").toLowerCase();
+  const loja = useLoja();
+  const slug = loja.slug;
   const [shop, setShop] = useState<PublicShop | null>(null);
   const [failure, setFailure] = useState("");
   const [step, setStep] = useState<Step>(1);
@@ -106,6 +107,7 @@ export function BookingFlow() {
     }
   }
 
+  if (loja.invalido) return <PortalFrame slug=""><EmptyState icon="search" title="Endereço não encontrado" text="Confira o link com a sua creche." /></PortalFrame>;
   if (!slug) return <PortalFrame slug=""><EmptyState icon="search" title="Loja não informada" text="Use o link de agendamento que a loja enviou." /></PortalFrame>;
   if (failure) return <PortalFrame slug={slug}><EmptyState icon="calendar" title="Agendamento indisponível" text={failure} /></PortalFrame>;
   if (!shop) return <PortalFrame slug={slug}><Skeletons count={3} height={120} /></PortalFrame>;
@@ -123,7 +125,7 @@ export function BookingFlow() {
           </p>
           <p className="muted small">A loja pode confirmar o horário. Você acompanha e cancela pela sua área (até {shop.cancelNoticeHours} h antes).</p>
           <div className="row-center">
-            <Link className="btn" href={`/portal/?loja=${slug}`}>Ver meus agendamentos</Link>
+            <Link className="btn" href={lojaLink(loja, "portal")}>Ver meus agendamentos</Link>
             <button className="btn ghost" onClick={() => (setDone(false), setStep(1), setTime(""), setService(null))}>Agendar outro</button>
           </div>
         </section>

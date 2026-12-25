@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
+import { initials } from "@/lib/format";
 import { destinosFor, destOf, menuFor, menuPath, NAV, porAssunto, visibleNav, type DestKey, type NavItem } from "@/lib/menu";
 import { CTD_THEME } from "@/lib/theme";
 import { useSession } from "@/lib/session";
@@ -26,7 +27,7 @@ function CrecheMark({ name, src }: { name: string; src: string }) {
   if (failed)
     return (
       <span className="creche-mark" aria-hidden="true">
-        {name.split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase()}
+        {initials(name)}
       </span>
     );
   return <img className="creche-mark" src={src} alt="" onError={() => setFailed(true)} />;

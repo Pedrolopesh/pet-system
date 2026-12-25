@@ -7,6 +7,8 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
+import { initials } from "@/lib/format";
+import { lojaLink, useLoja } from "@/lib/loja";
 import { CTD_THEME, hasCreche } from "@/lib/theme";
 
 export type PortalShop = Partial<ShopBrand> & { name: string; businessTypes?: readonly string[] };
@@ -17,7 +19,7 @@ function CrecheLogo({ name, src }: { name: string; src: string }) {
   if (failed)
     return (
       <span className="portal-mark" aria-hidden="true">
-        {name.split(" ").slice(0, 2).map((p) => p[0]).join("").toUpperCase()}
+        {initials(name)}
       </span>
     );
   return <img className="portal-logo" src={src} alt="" onError={() => setFailed(true)} />;
@@ -29,6 +31,7 @@ function CrecheLogo({ name, src }: { name: string; src: string }) {
  * é preto, com logo e nome da creche à esquerda e o tutor (nome e avatar) à direita.
  */
 export function PortalFrame({ shop, slug, tutorName, children }: { shop?: PortalShop; slug: string; tutorName?: string; children: ReactNode }) {
+  const loja = useLoja();
   useBrandTheme(shop, shop?.businessTypes);
   const creche = hasCreche(shop?.businessTypes);
   return (
@@ -53,8 +56,8 @@ export function PortalFrame({ shop, slug, tutorName, children }: { shop?: Portal
             )}
           </div>
           <nav>
-            <Link className="btn sm quiet" href={`/agendar/?loja=${slug}`}><Icon name="calendar" size={16} /> Agendar</Link>
-            <Link className="btn sm ghost" href={`/portal/?loja=${slug}`}><Icon name="users" size={16} /> Minha área</Link>
+            <Link className="btn sm quiet" href={lojaLink({ ...loja, slug }, "agendar")}><Icon name="calendar" size={16} /> Agendar</Link>
+            <Link className="btn sm ghost" href={lojaLink({ ...loja, slug }, "portal")}><Icon name="users" size={16} /> Minha área</Link>
             {creche && tutorName && (
               <span className="portal-tutor">
                 <span>{tutorName}</span>
