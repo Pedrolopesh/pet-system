@@ -1,7 +1,7 @@
 "use client";
 
-import type { Appointment, AppointmentStatus, ConfirmationAccess, Employee } from "@petsystem/contracts";
-import { FINAL_STATUSES, LABELS, NEXT_STATUS } from "@petsystem/contracts";
+import type { Appointment, AppointmentStatus, ConfirmationAccess, Employee, Payment } from "@petsystem/contracts";
+import { FINAL_STATUSES, LABELS, NEXT_STATUS, PAYMENTS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { OverCapacityPrompt, useOverCapacity } from "@/components/app/OverCapacity";
@@ -11,7 +11,7 @@ import { EntryDrawer } from "@/components/creche/Hoje";
 import { Modal } from "@/components/Modal";
 import { Overlay } from "@/components/Overlay";
 import { hasCreche } from "@/lib/theme";
-import { accountApi, agendaApi } from "@/lib/api";
+import { accountApi, agendaApi, salesApi } from "@/lib/api";
 import { hhmm, localIso, minuteOfDay, minutesOf, toDay } from "@/lib/dates";
 import { brl, phone } from "@/lib/format";
 import { ApiError } from "@/lib/http";
@@ -63,8 +63,44 @@ export function AppointmentDetail({
 
   // PET-129: começar a diária é dar entrada; a mesma gaveta da tela Hoje abre aqui, já preenchida.
   const [entering, setEntering] = useState(false);
+  // A gaveta só vale para a reserva de hoje que ainda não entrou (agendado ou confirmado). Reserva de outro
+  // dia e atendimento já em andamento seguem pelo status, como sempre.
   const needsEntry = (s: AppointmentStatus) =>
-    !!a && creche && a.service.occupiesSlot && !a.arrivedAt && ["em_atendimento", "pronto", "concluido"].includes(s);
+    !!a &&
+    creche &&
+    a.service.occupiesSlot &&
+    !a.arrivedAt &&
+    s === "em_atendimento" &&
+    ["agendado", "confirmado"].includes(a.status) &&
+    toDay(new Date(a.startsAt)) === toDay(new Date());
+
+  // PET-129: cobrar pelo mesmo painel, com o valor do atendimento e a forma de pagamento.
+  const [charging, setCharging] = useState(false);
+  const [payment, setPayment] = useState<Payment>("pix");
+  async function charge() {
+    if (!a) return;
+    const seller = employees.find((e) => e.id === a.employee?.id) ?? employees.find((e) => e.active && (e.role === "atendente" || e.role === "gerente")) ?? employees.find((e) => e.active);
+    if (!seller) return setError("Cadastre um profissional ativo em Equipe para registrar a cobrança.");
+    setBusy(true);
+    setError("");
+    try {
+      await salesApi.create({
+        items: [{ productId: a.service.id, qty: 1 }],
+        clientId: a.client.id,
+        petId: a.pet.id,
+        employeeId: seller.id,
+        payment,
+        appointmentIds: [a.id],
+      });
+      setCharging(false);
+      onChanged(await agendaApi.get(a.id));
+      toast("Cobrança registrada.", "ok");
+    } catch (e) {
+      setError(friendly(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function entryDone(msg: string) {
     setEntering(false);
@@ -129,6 +165,7 @@ export function AppointmentDetail({
   const forward = a ? NEXT_STATUS[a.status].filter((s) => s !== "cancelado" && s !== "faltou") : [];
   const close = () => {
     setMoving(false);
+    setCharging(false);
     setError("");
     onClose();
   };
@@ -182,13 +219,30 @@ export function AppointmentDetail({
               <OverCapacityPrompt message={over.message} busy={busy} onConfirm={() => void saveMove(true)} />
             </div>
           )}
+          {charging && a && (
+            <div className="form-grid move" aria-label="Cobrar">
+              <p className="full">Valor: <strong className="num">{brl(a.price)}</strong></p>
+              <label className="field full"><span>Forma de pagamento</span>
+                <select className="select" value={payment} onChange={(e) => setPayment(e.target.value as Payment)}>
+                  {PAYMENTS.map((p) => <option key={p} value={p}>{LABELS.payment[p]}</option>)}
+                </select>
+              </label>
+              <div className="full form-actions">
+                <button className="btn quiet" onClick={() => setCharging(false)}>Voltar</button>
+                <button className="btn" disabled={busy} onClick={() => void charge()}>Confirmar cobrança</button>
+              </div>
+            </div>
+          )}
           {error && <p className="error" role="alert">{error}</p>}
 
           <div className="detail-actions">
             {clinic && a.employee && a.status !== "cancelado" && (
               <Link className="btn ghost" href={`/app/clinica/pet/?id=${a.pet.id}&atendimento=${a.id}`}><Icon name="stethoscope" size={16} /> Prontuário</Link>
             )}
-            {!a.saleId && a.status !== "cancelado" && a.status !== "faltou" && (
+            {creche && !a.saleId && a.status !== "cancelado" && a.status !== "faltou" && !charging && (
+              <button className="btn ghost" disabled={busy} onClick={() => { setError(""); setCharging(true); }}><Icon name="cart" size={16} /> Cobrar</button>
+            )}
+            {!creche && !a.saleId && a.status !== "cancelado" && a.status !== "faltou" && (
               <Link className="btn ghost" href={`/app/vender/?atendimento=${a.id}`}><Icon name="cart" size={16} /> Cobrar no caixa</Link>
             )}
             {a.saleId && <span className="badge ok"><Icon name="check" size={14} /> Cobrado</span>}

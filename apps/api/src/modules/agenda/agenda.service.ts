@@ -279,6 +279,8 @@ export class AgendaService {
     if (
       current.service.occupiesSlot &&
       !current.arrivedAt &&
+      // Quem já está em atendimento (ou pronto) entrou antes: a gaveta de entrada não conclui mais.
+      ['agendado', 'confirmado'].includes(current.status) &&
       ['em_atendimento', 'pronto', 'concluido'].includes(status)
     ) {
       const vaccines = await this.prisma.vaccination.findMany({
@@ -289,7 +291,7 @@ export class AgendaService {
         throw new AppError(
           409,
           ERROR_CODES.VALIDATION_ERROR,
-          'Vacina vencida: registre a entrada pela gaveta de entrada, onde se escolhe a conduta e o motivo',
+          'Vacina vencida: a entrada, com a conduta e o motivo, é registrada no dia da reserva pela gaveta de entrada. Remarque para hoje ou registre a entrada no dia',
         );
     }
     // Diária de creche/hotel: o quadro "Hoje" lê a hora de cada passo, então a Agenda a grava

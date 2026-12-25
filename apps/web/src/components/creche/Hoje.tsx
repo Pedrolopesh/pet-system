@@ -336,10 +336,22 @@ export function EntryDrawer({
   const [billing, setBilling] = useState<"pacote" | "avulsa">("pacote");
   const [busy, setBusy] = useState(false);
 
+  // PET-129: o erro aparece dentro da gaveta (o aviso no canto fica por baixo dela).
+  const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
   useEffect(() => {
     if (!petId) return;
+    setError("");
+    setLoadFailed(false);
     crecheApi.entryPrep(petId, appointmentId ?? undefined).then(
       (p) => {
+        if (p.petId !== petId || (appointmentId && p.appointmentId !== appointmentId)) {
+          setError("Esta reserva não é de hoje. A entrada só vale para as reservas do dia: remarque para hoje ou registre a entrada no dia.");
+          setLoadFailed(true);
+          return;
+        }
         setPrep(p);
         setBringer({ kind: "tutor", name: p.bringers[0]?.name ?? "" });
         setOther("");
@@ -350,9 +362,12 @@ export function EntryDrawer({
         setReason("");
         setBilling(p.balance ? "pacote" : "avulsa");
       },
-      (e) => toast(friendly(e), "error"),
+      (e) => {
+        setError(friendly(e));
+        setLoadFailed(true);
+      },
     );
-  }, [petId, appointmentId, toast]);
+  }, [petId, appointmentId, attempt]);
 
   const expired = prep?.vaccine.state === "vencida";
   const soon = prep?.vaccine.state === "vence_em_breve";
@@ -366,6 +381,7 @@ export function EntryDrawer({
   async function submit() {
     if (!prep || busy) return;
     setBusy(true);
+    setError("");
     try {
       const res = await crecheApi.entry({
         petId: prep.petId,
@@ -383,7 +399,7 @@ export function EntryDrawer({
           : `${prep.pet.name} não foi recebido hoje; a vaga foi liberada.`,
       );
     } catch (e) {
-      toast(friendly(e), "error");
+      setError(friendly(e));
     } finally {
       setBusy(false);
     }
@@ -413,8 +429,20 @@ export function EntryDrawer({
         </>
       }
     >
+      {error && (
+        <div className="cr-alert warn" role="alert">
+          <div>
+            <strong>{error}</strong>
+          </div>
+          {loadFailed && (
+            <button type="button" className="btn ghost" onClick={() => setAttempt((n) => n + 1)}>
+              Tentar de novo
+            </button>
+          )}
+        </div>
+      )}
       {!prep ? (
-        <Skeletons count={3} height={80} />
+        loadFailed ? null : <Skeletons count={3} height={80} />
       ) : (
         <>
           <div className="cr-pet-head">

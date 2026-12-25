@@ -26,9 +26,12 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
 
 const prep = vi.fn();
 const setStatusApi = vi.fn();
+const getApi = vi.fn();
+const saleApi = vi.fn();
 vi.mock("@/lib/api", () => ({
   accountApi: { confirmation: vi.fn() },
-  agendaApi: { setStatus: (...a: unknown[]) => setStatusApi(...a), get: vi.fn(), update: vi.fn() },
+  agendaApi: { setStatus: (...a: unknown[]) => setStatusApi(...a), get: (...a: unknown[]) => getApi(...a), update: vi.fn() },
+  salesApi: { create: (...a: unknown[]) => saleApi(...a) },
   crecheApi: { entryPrep: (...a: unknown[]) => prep(...a), entry: vi.fn() },
 }));
 vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
@@ -94,12 +97,70 @@ describe("detalhe do atendimento (PET-56/PET-23)", () => {
   it("PET-129: começar a diária sem entrada abre a gaveta de entrada, sem chamar a API de status", () => {
     types = ["creche"];
     prep.mockReturnValue(new Promise(() => {}));
-    const a: Appointment = { ...appt, status: "confirmado", arrivedAt: null };
+    const a: Appointment = { ...appt, startsAt: new Date().toISOString(), status: "confirmado", arrivedAt: null };
     render(<AppointmentDetail appointment={a} employees={[]} onClose={vi.fn()} onChanged={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /Em atendimento/ }));
     expect(prep).toHaveBeenCalledWith("p1", "a1");
     expect(setStatusApi).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog", { name: "Registrar entrada" })).toBeTruthy();
+  });
+
+  it.each([-1, 1])("PET-129: reserva de %i dia(s) não abre a gaveta e segue pelo status", (delta) => {
+    types = ["creche"];
+    prep.mockClear();
+    setStatusApi.mockReturnValue(new Promise(() => {}));
+    const starts = new Date(Date.now() + delta * 86_400_000).toISOString();
+    const a: Appointment = { ...appt, startsAt: starts, status: "confirmado", arrivedAt: null };
+    render(<AppointmentDetail appointment={a} employees={[]} onClose={vi.fn()} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Em atendimento/ }));
+    expect(prep).not.toHaveBeenCalled();
+    expect(setStatusApi).toHaveBeenCalledWith("a1", "em_atendimento");
+  });
+
+  it("PET-129: em atendimento sem entrada gravada avança para pronto pelo status", () => {
+    types = ["creche"];
+    prep.mockClear();
+    setStatusApi.mockReturnValue(new Promise(() => {}));
+    const a: Appointment = { ...appt, startsAt: new Date().toISOString(), status: "em_atendimento", arrivedAt: null };
+    render(<AppointmentDetail appointment={a} employees={[]} onClose={vi.fn()} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Pronto/ }));
+    expect(prep).not.toHaveBeenCalled();
+    expect(setStatusApi).toHaveBeenCalledWith("a1", "pronto");
+  });
+
+  it("PET-129: erro ao carregar a entrada aparece dentro da gaveta, com tentar de novo", async () => {
+    types = ["creche"];
+    prep.mockRejectedValue(new Error("falhou"));
+    const a: Appointment = { ...appt, startsAt: new Date().toISOString(), status: "confirmado", arrivedAt: null };
+    render(<AppointmentDetail appointment={a} employees={[]} onClose={vi.fn()} onChanged={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Em atendimento/ }));
+    const gaveta = screen.getByRole("dialog", { name: "Registrar entrada" });
+    const alerta = await within(gaveta).findByRole("alert");
+    expect(alerta.textContent).toContain("Algo deu errado");
+    expect(within(gaveta).getByRole("button", { name: "Tentar de novo" })).toBeTruthy();
+  });
+
+  it("PET-129: cobrar termina no painel, com valor e forma de pagamento", async () => {
+    types = ["creche"];
+    saleApi.mockResolvedValue({});
+    getApi.mockResolvedValue({ ...appt, saleId: "v1" });
+    const changed = vi.fn();
+    const a: Appointment = { ...appt, status: "pronto", arrivedAt: new Date().toISOString() };
+    const emp = [{ id: "e1", name: "Bia", role: "atendente", active: true, salesThisMonth: 0, revenueThisMonth: 0 }] as never;
+    render(<AppointmentDetail appointment={a} employees={emp} onClose={vi.fn()} onChanged={changed} />);
+    fireEvent.click(screen.getByRole("button", { name: /Cobrar/ }));
+    expect(screen.queryByRole("link", { name: /Cobrar/ })).toBeNull();
+    fireEvent.change(screen.getByLabelText("Forma de pagamento"), { target: { value: "dinheiro" } });
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar cobrança" }));
+    await vi.waitFor(() => expect(changed).toHaveBeenCalled());
+    expect(saleApi).toHaveBeenCalledWith({
+      items: [{ productId: "s1", qty: 1 }],
+      clientId: "c1",
+      petId: "p1",
+      employeeId: "e1",
+      payment: "dinheiro",
+      appointmentIds: ["a1"],
+    });
   });
 
   it("PET-129: diária que já tem entrada avança o status direto", () => {
