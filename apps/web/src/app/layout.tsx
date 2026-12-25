@@ -9,6 +9,7 @@ import "@/styles/marketing.css";
 import "@/styles/app.css";
 import "@/styles/creche.css";
 import "@/styles/design.css";
+import "@/styles/planta.css";
 
 // Baixadas no build e servidas pelo próprio site (sem Google Fonts em produção).
 // Design A: Montserrat 700 nos títulos e nomes de pets; Open Sans no resto.

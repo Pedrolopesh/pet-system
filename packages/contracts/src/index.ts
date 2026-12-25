@@ -17,6 +17,7 @@ export * from './money.js';
 export * from './notifications.js';
 export * from './packages.js';
 export * from './people.js';
+export * from './planta.js';
 export * from './portal.js';
 export * from './reminders.js';
 export * from './reports.js';

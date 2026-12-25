@@ -200,7 +200,8 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     fireEvent.click(await screen.findByRole("button", { name: /^Kiko/ }));
     const ficha = screen.getByRole("complementary", { name: "Ficha de Kiko" });
     expect(within(ficha).getByRole("button", { name: "Dar entrada" })).toBeTruthy();
-    expect((within(ficha).getByRole("button", { name: "Registrar termo" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(ficha).queryByRole("button", { name: "Registrar termo" })).toBeNull();
+    expect(within(ficha).getByText("Escolha a data para registrar")).toBeTruthy();
     fireEvent.change(within(ficha).getByLabelText("Termo assinado em"), { target: { value: "2026-12-02" } });
     api.setTerm.mockResolvedValue({ petId: "p1" });
     fireEvent.click(within(ficha).getByRole("button", { name: "Registrar termo" }));

@@ -49,9 +49,11 @@ const missing = (p: HojePet) => p.vaccine.state === "vencida" || !p.termSignedOn
 
 /** Texto da linha de situação da etiqueta, sempre com o motivo escrito (nunca só cor). */
 function lineOf(p: HojePet, col: Column): string {
-  const bath = p.bath ? ` · banho ${p.bath.replace(":", "h")}` : "";
-  return `${baseLine(p, col)}${bath}`;
+  return baseLine(p, col);
 }
+
+/** O banho do dia é outro aviso: vai num selo neutro à parte, nunca dentro do selo de alerta. */
+const bathNote = (p: HojePet): string | undefined => (p.bath ? `Banho ${p.bath.replace(":", "h")}` : undefined);
 
 function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho" || col === "casa") {
@@ -128,6 +130,7 @@ function Coluna({
                       <GuideTag
                         name={p.petName}
                         line={lineOf(p, id)}
+                        {...(bathNote(p) ? { note: bathNote(p)! } : {})}
                         service={g.service}
                         alert={(p.vaccine.state === "vencida" || !p.termSignedOn) && (id === "caminho" || id === "casa")}
                         selected={selected === p.appointmentId}
@@ -262,14 +265,18 @@ function Ficha({
             <span>Termo assinado em</span>
             <input className="input" type="date" value={termDay} onChange={(e) => setTermDay(e.target.value)} />
           </label>
-          <button
-            type="button"
-            className="btn ghost quadro-btn"
-            disabled={!termDay || busy}
-            onClick={() => run(() => crecheApi.setTerm(pet.petId, termDay), "Termo registrado.")}
-          >
-            Registrar termo
-          </button>
+          {termDay ? (
+            <button
+              type="button"
+              className="btn ghost quadro-btn"
+              disabled={busy}
+              onClick={() => run(() => crecheApi.setTerm(pet.petId, termDay), "Termo registrado.")}
+            >
+              Registrar termo
+            </button>
+          ) : (
+            <small className="quadro-termo-dica">Escolha a data para registrar</small>
+          )}
         </div>
       )}
       <p className="quadro-horas">
@@ -410,7 +417,7 @@ export function Quadro({
         data-testid="quadro"
         style={{
           ["--colunas" as string]: `${cols
-            .map((c) => (c.pets.length ? "minmax(232px, 1fr)" : "minmax(120px, 0.5fr)"))
+            .map((c) => (c.pets.length ? "minmax(232px, 1fr)" : "minmax(200px, 0.6fr)"))
             .join(" ")} minmax(280px, 1.3fr)`,
         }}
       >

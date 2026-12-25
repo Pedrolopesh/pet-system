@@ -99,9 +99,12 @@ export function GuideTag({
   portrait,
   clasp,
   tone,
+  note,
 }: {
   name: string;
   line: string;
+  /** Aviso neutro à parte (ex.: "Banho 13h35"), numa linha só. */
+  note?: string;
   service?: ServiceKind;
   alert?: boolean;
   selected?: boolean;
@@ -126,6 +129,7 @@ export function GuideTag({
         {service && !alert && <ServiceIcon service={service} size={15} />}
         {line}
       </span>
+      {note && <span className="guide-tag-note">{note}</span>}
       {portrait && <span className="guide-tag-portrait">{portrait}</span>}
     </div>
   );

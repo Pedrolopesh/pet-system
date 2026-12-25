@@ -138,7 +138,7 @@ describe("Hoje · correções da revisão", () => {
     api.hoje.mockResolvedValue({ ...data, arrivals: [paco] });
     api.entryPrep.mockResolvedValue(prep(false));
     render(<HojeCreche />);
-    expect(await screen.findByText(/banho 14h30/)).toBeTruthy();
+    expect(await screen.findByText("Banho 14h30")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^Paçoca/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dar entrada" }));
     await waitFor(() => expect(api.entryPrep).toHaveBeenCalledWith("p1", "c1"));

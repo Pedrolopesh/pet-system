@@ -1,0 +1,520 @@
+/* PET-122: visão Planta no Hoje (desenho "04 · Planta do dia"). Cores por token; estado e serviço são fixos. */
+.quadro-topo {
+  grid-template-columns: minmax(220px, 340px) auto minmax(0, 1fr) auto auto;
+}
+.quadro-visao {
+  display: inline-flex;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.quadro-visao-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.quadro-visao-btn.on {
+  background: var(--barra);
+  color: var(--on-barra);
+}
+@media (max-width: 720px) {
+  .quadro-topo {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "ant titulo prox"
+      "busca busca busca"
+      "visao visao visao";
+  }
+  /* Celular: Quadro/Planta só em ícone, na mesma linha do "Escrever no diário" (ele passa a dividir a linha). */
+  .quadro-topo {
+    grid-template-columns: 44px 52px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "ant titulo titulo prox"
+      "busca busca busca busca"
+      "visao visao diario diario";
+  }
+  .quadro-visao {
+    grid-area: visao;
+    display: inline-grid;
+    grid-template-columns: 48px 48px;
+  }
+  .quadro-visao-btn {
+    justify-content: center;
+    padding: 0;
+  }
+  .quadro-visao-txt {
+    display: none;
+  }
+  .quadro-abas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .quadro-aba {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .quadro-topo .quadro-diario {
+    justify-content: center;
+    margin-left: 8px;
+  }
+}
+
+.planta {
+  display: grid;
+  gap: 16px;
+}
+.planta-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+.planta-cab h2,
+.planta-ficha-t,
+.planta-todos h2 {
+  font-family: var(--display);
+  font-size: 18px;
+  margin: 0;
+  color: var(--ink);
+}
+.planta-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.planta-legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.planta-acoes {
+  margin-left: auto;
+}
+.planta-config {
+  min-height: 44px;
+}
+.planta-aviso,
+.planta-dica {
+  margin: 0;
+  padding: 10px 14px;
+  background: var(--sun-soft);
+  color: var(--ink);
+  border: 1px solid var(--sun);
+  border-radius: 6px;
+  font-size: 14px;
+}
+.planta-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 356px;
+  gap: 24px;
+  align-items: start;
+}
+.planta-casa {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  border: 3px solid var(--ink);
+  background: var(--line);
+}
+.planta-comodo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 170px;
+  min-width: 0;
+  padding: 0 0 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--ink);
+  border-top: 6px solid var(--line);
+}
+.planta-comodo.k-patio {
+  background: #e3efde;
+}
+.planta-comodo.k-patio,
+.planta-comodo.k-turma {
+  border-top-color: var(--svc-creche-soft);
+}
+.planta-comodo.k-hotel {
+  border-top-color: var(--svc-hotel-soft);
+}
+.planta-comodo.k-banho {
+  border-top-color: var(--svc-banho-soft);
+}
+.planta-comodo.aberto {
+  outline: 4px solid var(--barra);
+  outline-offset: -4px;
+}
+.planta-comodo > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 6px 12px 0;
+}
+.planta-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.planta-nome.static {
+  cursor: default;
+}
+.planta-comodo.aberto .planta-nome {
+  background: var(--barra);
+  color: var(--on-barra);
+}
+.planta-conta {
+  margin-left: auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.planta-over {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--danger);
+}
+.planta-levar {
+  margin: 0 12px;
+  min-height: 44px;
+  justify-content: center;
+  text-align: center;
+}
+.planta-lista {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  margin: 0;
+  padding: 4px 12px 0;
+  list-style: none;
+}
+.planta-pet,
+.planta-vago,
+.planta-banheira,
+.planta-casinha {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.planta-pet-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 2px 4px;
+  background: none;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.planta-pet-btn[aria-pressed="true"] {
+  border-color: var(--acao);
+  background: var(--brand-soft);
+}
+.planta-etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  background: var(--surface);
+  border: 1.2px solid var(--line-strong);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.planta-etiqueta.alerta {
+  border-color: var(--sun);
+  color: var(--sun);
+}
+.planta-livre,
+.planta-banheira span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.planta-banheira.cheia span {
+  font-weight: 600;
+  color: var(--ink);
+}
+.planta-vazio {
+  margin: 0;
+  padding: 0 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.planta-consultorio {
+  display: flex;
+  justify-content: center;
+  padding-top: 10px;
+}
+.planta-zonas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  padding: 0 12px;
+}
+.planta-zona {
+  padding: 8px;
+  border-radius: 6px;
+  background: var(--line);
+}
+.planta-zona.porta {
+  background: var(--sun-soft);
+}
+/* Texto sobre o cinza da zona: tinta, para passar de 4,5:1 (o --muted dá cerca de 4,1:1 ali). */
+.quadro-termo-dica {
+  font-size: 13px;
+  color: var(--muted);
+}
+.quadro-termo {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+.planta-zona .planta-vazio {
+  padding: 0;
+  color: var(--ink);
+}
+.planta-guardado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 108px;
+  text-align: center;
+}
+.planta-guardado strong {
+  font-size: 14px;
+  color: var(--ink);
+}
+.planta-guardado small {
+  font-size: 13px;
+  color: var(--muted);
+}
+/* Topo do Hoje entre o celular e o notebook: duas linhas, para a data nunca ficar espremida. */
+@media (min-width: 721px) and (max-width: 1200px) {
+  .quadro-topo {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      "busca busca visao diario"
+      "dia titulo titulo titulo";
+  }
+  .quadro-topo .cr-search {
+    grid-area: busca;
+  }
+  .quadro-visao {
+    grid-area: visao;
+  }
+  .quadro-diario {
+    grid-area: diario;
+  }
+  .quadro-dia {
+    grid-area: dia;
+  }
+  .quadro-titulo {
+    grid-area: titulo;
+  }
+}
+.planta-zona h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.planta-zona.porta h3 {
+  color: var(--sun);
+}
+.planta-ficha {
+  display: grid;
+  gap: 10px;
+}
+.planta-papel {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.planta-papel h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 26px;
+  color: var(--ink);
+}
+.planta-cabem {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.planta-sub {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.planta-ficha-lista {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.planta-ficha-lista li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+.planta-ficha-lista small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.planta-select {
+  min-height: 44px;
+  min-width: 120px;
+}
+.planta-mover {
+  min-height: 48px;
+  justify-content: center;
+}
+.planta-mover[aria-pressed="true"] {
+  background: var(--brand-deep);
+}
+.planta-rua {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px 40px;
+}
+.planta-rua h3 {
+  margin: 0 0 4px;
+  font-family: var(--display);
+  font-size: 16px;
+  color: var(--ink);
+}
+.planta-rua p {
+  margin: 0 0 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.planta-rua .quadro-link {
+  min-height: 44px;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.planta-todos table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+}
+.planta-todos th,
+.planta-todos td {
+  padding: 4px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.planta-config-dica {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.planta-config-lista {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.planta-config-lista > li {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.planta-remover,
+.planta-config-acoes .btn {
+  min-height: 44px;
+}
+.planta-config-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+@media (max-width: 1100px) {
+  .planta-corpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 720px) {
+  .planta-casa {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .planta-acoes {
+    margin-left: 0;
+  }
+  .planta-todos table,
+  .planta-todos tbody,
+  .planta-todos tr,
+  .planta-todos th,
+  .planta-todos td {
+    display: block;
+  }
+  .planta-todos thead {
+    position: absolute;
+    left: -9999px;
+  }
+  .planta-todos tr {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .planta-todos td,
+  .planta-todos th {
+    border: 0;
+  }
+  .planta-todos .planta-select {
+    width: 100%;
+  }
+}

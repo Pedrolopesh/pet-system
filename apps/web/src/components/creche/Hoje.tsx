@@ -1,7 +1,7 @@
 "use client";
 
 import type { EntryPrep, ExitPrep, Hoje, HojeSearchHit } from "@petsystem/contracts";
-import { needsSingle, weekPlanText } from "@petsystem/contracts";
+import { DEFAULT_ROOMS, needsSingle, weekPlanText } from "@petsystem/contracts";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Component, type ReactNode, useCallback, useEffect, useState } from "react";
@@ -11,6 +11,7 @@ import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
+import { Planta } from "./Planta";
 import { hhmmShop, Quadro, splitArrivals } from "./Quadro";
 
 const LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
@@ -95,6 +96,8 @@ export function normalizeHoje(raw: Partial<Hoje> | null | undefined): Hoje {
     nextDays: Array.isArray(r.nextDays) ? r.nextDays : [],
     isToday: r.isToday ?? true,
     van: r.van ?? null,
+    // Sem a planta vinda do servidor, vale o modelo pronto.
+    planta: r.planta ?? { rooms: DEFAULT_ROOMS, custom: false },
     // Sem o bloco vindo do servidor, vale a mesma fonte das etiquetas: os pets do quadro.
     vaccinesToRenew: r.vaccinesToRenew ?? fromBoard([...arrivals, ...present, ...ready]),
     turmas: r.turmas ?? {
@@ -151,6 +154,16 @@ export function HojeCreche() {
     return id ? { petId: id } : null;
   });
   const [exit, setExit] = useState<string | null>(null);
+  const [visao, setVisao] = useState<"quadro" | "planta">(() => (searchParams.get("visao") === "planta" ? "planta" : "quadro"));
+
+  /** A visão vai para o endereço (?visao=planta): dá para abrir, recarregar e compartilhar a Planta. */
+  const choose = (v: "quadro" | "planta") => {
+    setVisao(v);
+    const url = new URL(window.location.href);
+    if (v === "planta") url.searchParams.set("visao", "planta");
+    else url.searchParams.delete("visao");
+    window.history.replaceState(null, "", url);
+  };
 
   const load = useCallback(
     () =>
@@ -260,6 +273,13 @@ export function HojeCreche() {
             </button>
           )}
         </div>
+        <div className="quadro-visao" role="group" aria-label="Como ver o dia">
+          {(["quadro", "planta"] as const).map((v) => (
+            <button key={v} type="button" className={`quadro-visao-btn${visao === v ? " on" : ""}`} aria-pressed={visao === v} aria-label={v === "quadro" ? "Quadro" : "Planta"} onClick={() => choose(v)}>
+              <Icon name={v} size={18} /> <span className="quadro-visao-txt">{v === "quadro" ? "Quadro" : "Planta"}</span>
+            </button>
+          ))}
+        </div>
         <Link className="btn ghost quadro-diario" href="/app/diario/">
           <Icon name="edit" size={18} /> Escrever no diário
         </Link>
@@ -274,7 +294,11 @@ export function HojeCreche() {
       {!data && !error && <Skeletons count={3} height={120} />}
       {data && (
         <QuadroBoundary onRetry={() => void load()}>
-          <Quadro data={data} onEntry={(petId, appointmentId) => setEntry({ petId, ...(appointmentId ? { appointmentId } : {}) })} onExit={setExit} onChanged={done} />
+          {visao === "planta" ? (
+            <Planta data={data} onChanged={done} onGoQuadro={() => choose("quadro")} />
+          ) : (
+            <Quadro data={data} onEntry={(petId, appointmentId) => setEntry({ petId, ...(appointmentId ? { appointmentId } : {}) })} onExit={setExit} onChanged={done} />
+          )}
         </QuadroBoundary>
       )}
 
