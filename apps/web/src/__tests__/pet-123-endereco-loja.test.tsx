@@ -7,7 +7,7 @@ let me: unknown = null;
 const start = vi.fn();
 const logout = vi.fn();
 const shopFor = vi.fn(async (slug: string): Promise<PublicShop> => {
-  if (slug !== "ctd") throw new Error("nao existe");
+  if (slug !== "ctd") throw new ApiError(404, "NOT_FOUND", "nao existe");
   return {
     name: "CTD Creche",
     slug: "ctd",
@@ -91,23 +91,23 @@ describe("PET-123: /<loja>/entrar", () => {
   it("/ctd/entrar mostra a marca da CTD", async () => {
     at("/ctd/entrar/");
     render(<EntrarPage />);
-    expect(await screen.findByText("CTD Creche")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Entrar em CTD Creche" })).toBeTruthy();
     await waitFor(() => expect(root().getPropertyValue("--brand")).toBe("#2563eb"));
     expect(entryFor).toHaveBeenCalledWith("ctd");
-    expect(screen.queryByRole("button", { name: /loja de demonstração/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /creche de demonstração/ })).toBeNull();
   });
 
   it("maiúsculas no caminho valem como minúsculas", async () => {
     at("/CTD/entrar/");
     render(<EntrarPage />);
-    expect(await screen.findByText("CTD Creche")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Entrar em CTD Creche" })).toBeTruthy();
     expect(entryFor).toHaveBeenCalledWith("ctd");
   });
 
   it("/default/entrar abre o visual padrão com a loja de demonstração, sem buscar loja", async () => {
     at("/default/entrar/");
     render(<EntrarPage />);
-    expect(await screen.findByRole("button", { name: /loja de demonstração/ })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: /creche de demonstração/ })).toBeTruthy();
     expect(root().getPropertyValue("--brand")).toBe("#0b6570");
     expect(entryFor).not.toHaveBeenCalled();
   });
@@ -131,7 +131,7 @@ describe("PET-123: /<loja>/entrar", () => {
     at("/ctd/entrar/");
     login.mockResolvedValue({ accessToken: "a", refreshToken: "r", user: {}, shop: { slug: "outra" } });
     render(<EntrarPage />);
-    await screen.findByText("CTD Creche");
+    await screen.findByRole("heading", { name: "Entrar em CTD Creche" });
     fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "a@b.com" } });
     fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "senha-forte" } });
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
@@ -143,7 +143,7 @@ describe("PET-123: /<loja>/entrar", () => {
     at("/ctd/entrar/");
     login.mockResolvedValue({ accessToken: "a", refreshToken: "r", user: {}, shop: { slug: "ctd" } });
     render(<EntrarPage />);
-    await screen.findByText("CTD Creche");
+    await screen.findByRole("heading", { name: "Entrar em CTD Creche" });
     fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "a@b.com" } });
     fireEvent.change(screen.getByLabelText("Senha"), { target: { value: "senha-forte" } });
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
@@ -222,12 +222,50 @@ describe("PET-123: iniciais e nome da creche no portal", () => {
   });
 });
 
+describe("PET-123: revisão de experiência da entrada", () => {
+  it("/ctd/entrar troca título e logo pelos da creche e deixa o Pet System no rodapé", async () => {
+    at("/ctd/entrar/");
+    const { container } = render(<EntrarPage />);
+    expect(await screen.findByRole("heading", { name: "Entrar em CTD Creche" })).toBeTruthy();
+    // Nome no lado escuro e no topo do celular, ambos com o logo da creche.
+    expect(container.querySelectorAll(".auth-marca").length).toBe(2);
+    expect(container.querySelectorAll(".auth-marca img").length).toBe(2);
+    expect(container.querySelector(".auth-side .logo")).toBeNull();
+    expect(container.querySelector(".mobile-logo .logo")).toBeNull();
+    expect(screen.getByRole("link", { name: "Feito com Pet System" }).getAttribute("href")).toBe("/");
+  });
+
+  it("sem endereço de creche o logo do Pet System continua, em versão clara no celular", () => {
+    at("/entrar/");
+    const { container } = render(<EntrarPage />);
+    expect(container.querySelector(".mobile-logo .logo")).not.toBeNull();
+    expect(container.querySelector(".mobile-logo .logo.light")).toBeNull();
+    expect(container.querySelector(".auth-side .logo.light")).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "Feito com Pet System" })).toBeNull();
+  });
+
+  it("o botão da demonstração fala em creche e não tem ícone girando", () => {
+    at("/entrar/");
+    render(<EntrarPage />);
+    const botao = screen.getByRole("button", { name: "Entrar na creche de demonstração" });
+    expect(botao.querySelector("svg")).toBeNull();
+  });
+
+  it("servidor sem a leitura de entrada (404) cai na leitura do agendamento", async () => {
+    at("/ctd/entrar/");
+    entryFor.mockRejectedValueOnce(new ApiError(404, "NOT_FOUND", "rota"));
+    render(<EntrarPage />);
+    expect(await screen.findByRole("heading", { name: "Entrar em CTD Creche" })).toBeTruthy();
+    expect(shopFor).toHaveBeenCalledWith("ctd");
+  });
+});
+
 describe("PET-123: correções da revisão", () => {
   it("creche com agendamento online desligado abre a entrada (a marca vem da leitura de entrada)", async () => {
     at("/ctd/entrar/");
     shopFor.mockRejectedValueOnce(new ApiError(404, "NOT_FOUND", "agendamento desligado"));
     render(<EntrarPage />);
-    expect(await screen.findByText("CTD Creche")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Entrar em CTD Creche" })).toBeTruthy();
     expect(screen.getByLabelText("Senha")).toBeTruthy();
     expect(entryFor).toHaveBeenCalledWith("ctd");
   });
@@ -239,7 +277,7 @@ describe("PET-123: correções da revisão", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("Não conseguimos falar com o servidor");
     expect(screen.queryByRole("heading", { name: "Endereço não encontrado" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
-    expect(await screen.findByText("CTD Creche")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Entrar em CTD Creche" })).toBeTruthy();
   });
 
   it("erro 500 também pede nova tentativa", async () => {
@@ -253,9 +291,9 @@ describe("PET-123: correções da revisão", () => {
     const { authApi } = await import("@/lib/api");
     at("/ctd/entrar/", "?criar=1");
     render(<EntrarPage />);
-    await screen.findByText("CTD Creche");
+    await screen.findByRole("heading", { name: "Entrar em CTD Creche" });
     expect(screen.queryByRole("tab", { name: "Criar conta" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Entrar no Pet System" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Entrar em CTD Creche" })).toBeTruthy();
     expect(authApi.signup).not.toHaveBeenCalled();
   });
 

@@ -1474,15 +1474,38 @@
 }
 
 /* ---------- PET-123: entrada pelo endereço da creche ---------- */
-.auth.creche .auth-loja {
-  display: flex;
+.auth.creche .auth-marca {
+  display: inline-flex;
   align-items: center;
   gap: 12px;
-  margin: 0 0 16px;
-  color: var(--ink);
+  font-family: var(--display);
+  font-size: 20px;
+  overflow-wrap: anywhere;
 }
-.auth.creche .auth-loja img {
+.auth.creche .auth-marca img,
+.auth.creche .auth-marca-mark {
+  flex: none;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   object-fit: cover;
   background: var(--destaque);
+}
+.auth.creche .auth-marca-mark {
+  display: grid;
+  place-items: center;
+  color: var(--on-destaque);
+  font-weight: 700;
+}
+.auth.creche .auth-side .auth-marca {
+  color: var(--theme-dark-ink);
+}
+.auth.creche .auth-panel .auth-marca {
+  color: var(--ink);
+}
+.auth.creche .auth-pet-foot {
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
 }

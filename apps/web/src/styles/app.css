@@ -3985,13 +3985,6 @@ button.nav-title[aria-expanded="true"] svg {
   background: var(--surface);
   border-color: var(--line);
 }
-@media (max-width: 860px) {
-  .auth.creche .mobile-logo {
-    padding: 10px 14px;
-    border-radius: 12px;
-    background: var(--theme-dark);
-  }
-}
 
 .portal.creche .portal-main {
   width: min(1100px, 100% - 32px);

@@ -4,6 +4,8 @@ import type { PublicShopEntry } from "@petsystem/contracts";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Logo } from "@/components/Logo";
+import { initials } from "@/lib/format";
+import { CTD_THEME } from "@/lib/theme";
 import { useBrandTheme } from "@/lib/brand";
 import { useLojaDoCaminho } from "@/lib/loja";
 import { ApiError } from "@/lib/http";
@@ -22,6 +24,25 @@ export type Entrada =
 const EntradaContext = createContext<Entrada>({ estado: "nenhuma" });
 export const useEntrada = () => useContext(EntradaContext);
 
+/** Logo e nome da creche (ou o logo do Pet System quando o endereço não traz creche). */
+function Marca({ shop, light }: { shop: PublicShopEntry | null; light: boolean }) {
+  const [falhou, setFalhou] = useState(false);
+  if (!shop) return <Logo light={light} />;
+  const src = shop.logoUrl ?? CTD_THEME.logo;
+  return (
+    <span className="auth-marca">
+      {falhou ? (
+        <span className="auth-marca-mark" aria-hidden="true">
+          {initials(shop.name)}
+        </span>
+      ) : (
+        <img src={src} alt="" width={44} height={44} onError={() => setFalhou(true)} />
+      )}
+      <strong>{shop.name}</strong>
+    </span>
+  );
+}
+
 /**
  * Moldura das telas de entrada. Sem loja no endereço vale o visual novo da creche (lado preto com
  * a marca e o formulário à direita, cores pelos tokens). Com `/<loja>/entrar/`, a marca da loja
@@ -37,7 +58,11 @@ export function AuthShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!pedida) return;
     let vivo = true;
-    publicApi.entry(pedida).then(
+    // A leitura de entrada é a certa; se o servidor ainda não a tem (404), cai na leitura do agendamento.
+    publicApi
+      .entry(pedida)
+      .catch((e: unknown) => (e instanceof ApiError && e.status === 404 ? publicApi.shop(pedida) : Promise.reject(e)))
+      .then(
       (shop) => vivo && setAchada({ slug: pedida, shop, falha: false }),
       (e) => vivo && setAchada({ slug: pedida, shop: null, falha: !(e instanceof ApiError && e.status === 404) }),
     );
@@ -71,9 +96,15 @@ export function AuthShell({ children }: { children: ReactNode }) {
     <EntradaContext.Provider value={entrada}>
       <main className="auth creche">
         <section className="auth-side" aria-hidden="true">
-          <Link href="/" className="back">
-            <Logo light />
-          </Link>
+          {shop ? (
+            <span className="back">
+              <Marca shop={shop} light />
+            </span>
+          ) : (
+            <Link href="/" className="back">
+              <Logo light />
+            </Link>
+          )}
           <div className="quote">
             <img src="/img/carrinho.webp" alt="" width={570} height={452} />
             <p>Vagas, transporte e diário do pet no mesmo lugar.</p>
@@ -81,10 +112,21 @@ export function AuthShell({ children }: { children: ReactNode }) {
           </div>
         </section>
         <section className="auth-panel">
-          <Link href="/" className="mobile-logo">
-            <Logo light />
-          </Link>
+          {shop ? (
+            <span className="mobile-logo">
+              <Marca shop={shop} light={false} />
+            </span>
+          ) : (
+            <Link href="/" className="mobile-logo">
+              <Logo />
+            </Link>
+          )}
           <div className="auth-box">{children}</div>
+          {shop && (
+            <Link href="/" className="auth-pet-foot">
+              Feito com Pet System
+            </Link>
+          )}
         </section>
       </main>
     </EntradaContext.Provider>

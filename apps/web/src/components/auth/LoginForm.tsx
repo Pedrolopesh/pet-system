@@ -152,7 +152,7 @@ export function LoginForm() {
     return (
       <>
         <h1>{entrada.shop.name}</h1>
-        <p className="muted">Você está dentro de outra loja neste navegador. Saia dela para entrar nesta creche.</p>
+        <p className="muted">Este navegador está com outra conta aberta. Saia dela para entrar nesta creche.</p>
         <button className="btn lg" onClick={() => void logout()}>
           Sair e entrar nesta creche
         </button>
@@ -161,13 +161,7 @@ export function LoginForm() {
 
   return (
     <>
-      {entrada.estado === "loja" && (
-        <p className="auth-loja">
-          {entrada.shop.logoUrl && <img src={entrada.shop.logoUrl} alt="" width={40} height={40} />}
-          <strong>{entrada.shop.name}</strong>
-        </p>
-      )}
-      <h1>{mode === "signup" ? "Criar minha conta" : "Entrar no Pet System"}</h1>
+      <h1>{mode === "signup" ? "Criar minha conta" : entrada.estado === "loja" ? `Entrar em ${entrada.shop.name}` : "Entrar no Pet System"}</h1>
       <p className="muted">
         {mode === "login"
           ? "Use o e-mail e a senha do cadastro."
@@ -346,8 +340,7 @@ export function LoginForm() {
             <span>ou</span>
           </div>
           <button className="btn lg ghost demo" disabled={busy !== null} onClick={demo}>
-            <Icon name="sparkle" size={18} />{" "}
-            {busy === "demo" ? "Abrindo a demonstração..." : "Entrar na loja de demonstração"}
+            {busy === "demo" ? "Abrindo a demonstração..." : "Entrar na creche de demonstração"}
           </button>
         </>
       )}
