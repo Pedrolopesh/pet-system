@@ -1,5 +1,6 @@
 "use client";
 
+import { fold } from "@/lib/search";
 import type { Appointment, Category, Client, Employee, Payment, Product, Sale } from "@petsystem/contracts";
 import { CATEGORIES, LABELS, parseMoney, PAYMENTS } from "@petsystem/contracts";
 import Link from "next/link";
@@ -28,6 +29,7 @@ export function PosBoard() {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState<Category | "all">("all");
   const [cart, setCart] = useState<Line[]>([]);
+  const [petId, setPetId] = useState("");
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [clientId, setClientId] = useState("");
   const [employeeId, setEmployeeId] = useState("");
@@ -64,8 +66,8 @@ export function PosBoard() {
   }, [params, loading]);
 
   const visible = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    return products.filter((p) => (category === "all" || p.category === category) && (!term || p.name.toLowerCase().includes(term)));
+    const term = fold(q);
+    return products.filter((p) => (category === "all" || p.category === category) && (!term || fold(p.name).includes(term)));
   }, [products, category, q]);
   const inCart = (p: Product) => cart.find((l) => l.product.id === p.id)?.qty ?? 0;
   const available = (p: Product) => (p.stock === null ? Infinity : p.stock - inCart(p));
@@ -74,6 +76,8 @@ export function PosBoard() {
   const discountInvalid = discount === null || discount > subtotal;
   const total = subtotal - (discountInvalid ? 0 : (discount ?? 0));
   const items = cart.reduce((s, l) => s + l.qty, 0);
+  const hasPackage = cart.some((l) => l.product.category === "servico" && (l.product.billingType === "pacote" || l.product.billingType === "mensal"));
+  const clientPets = clients.find((c) => c.id === clientId)?.pets ?? [];
 
   function add(p: Product) {
     if (available(p) <= 0) return toast(`Sem estoque de ${p.name}.`, "error");
@@ -96,7 +100,9 @@ export function PosBoard() {
   async function finish() {
     setError("");
     if (!employeeId) return setError("Escolha quem está atendendo.");
-    if (discountInvalid) return setError("Confira o desconto.");
+    if (discountInvalid) return setError("O desconto não pode ser maior que o subtotal. Corrija o valor do desconto.");
+    if (hasPackage && !clientId) return setError("Pacote e plano precisam do cliente. Escolha o cliente da venda.");
+    if (hasPackage && !petId) return setError("Escolha o pet que vai usar o pacote ou o plano.");
     setBusy(true);
     try {
       const sale = await salesApi.create({
@@ -105,6 +111,7 @@ export function PosBoard() {
         employeeId,
         payment,
         discount: discount ?? 0,
+        petId: hasPackage ? petId : null,
         appointmentIds: appointments.map((a) => a.id),
       });
       setProducts((all) => all.map((p) => {
@@ -117,6 +124,7 @@ export function PosBoard() {
       setAppointments([]);
       setDiscountText("");
       setClientId("");
+      setPetId("");
       setCartOpen(false);
     } catch (err) {
       setError(friendly(err));
@@ -218,11 +226,19 @@ export function PosBoard() {
           )}
           <div className="form">
             <label className="field"><span>Cliente</span>
-              <select className="select" value={clientId} onChange={(e) => setClientId(e.target.value)}>
+              <select className="select" value={clientId} onChange={(e) => { setClientId(e.target.value); setPetId(""); }}>
                 <option value="">Cliente avulso</option>
                 {clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.pets.length ? ` · ${c.pets.map((p) => p.name).join(", ")}` : ""}</option>)}
               </select>
             </label>
+            {hasPackage && (
+              <label className="field"><span>Pet que vai usar o pacote ou o plano</span>
+                <select className="select" value={petId} onChange={(e) => setPetId(e.target.value)} aria-invalid={!petId}>
+                  <option value="">{clientId ? "Escolha o pet" : "Escolha o cliente primeiro"}</option>
+                  {clientPets.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                </select>
+              </label>
+            )}
             <label className="field"><span>Atendente</span>
               <select className="select" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} required>
                 {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}

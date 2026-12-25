@@ -1,5 +1,6 @@
 "use client";
 
+import { fold } from "@/lib/search";
 import type { BillingType, Category, Product, ServiceLine, StockAdjust } from "@petsystem/contracts";
 import { BILLING_TYPES, CATEGORIES, LABELS, parseMoney, PERFORMER_ROLES, SERVICE_LINES, toMoneyInput } from "@petsystem/contracts";
 import Link from "next/link";
@@ -47,14 +48,14 @@ export function ProductsBoard() {
 
   const isLow = (p: Product) => p.stock !== null && p.stock <= p.minStock;
   const visible = useMemo(() => {
-    const term = q.trim().toLowerCase();
+    const term = fold(q);
     return (list ?? []).filter(
       (p) =>
         (showInactive || p.active) &&
         (category === "all" || p.category === category) &&
         (category !== "servico" || line === "all" || p.serviceLine === line) &&
         (!onlyLow || isLow(p)) &&
-        (!term || p.name.toLowerCase().includes(term)),
+        (!term || fold(p.name).includes(term)),
     );
   }, [list, q, category, line, onlyLow, showInactive]);
   const margin = (p: Product) => (p.price ? Math.round(((p.price - p.cost) / p.price) * 100) : 0);

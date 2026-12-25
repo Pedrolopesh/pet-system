@@ -1,5 +1,6 @@
 "use client";
 
+import { fold } from "@/lib/search";
 import type { Appointment, Client, Employee, Product } from "@petsystem/contracts";
 import Link from "next/link";
 import { useMemo, useState, type FormEvent } from "react";
@@ -85,10 +86,10 @@ function Form({
   const usesPlan = !!service?.occupiesSlot && service.serviceLine === "creche";
   const offer = usePlanOffer(usesPlan ? petId || null : null, day);
   const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = fold(query);
     if (!q) return clients.slice(0, 6);
     return clients
-      .filter((c) => c.name.toLowerCase().includes(q) || c.pets.some((p) => p.name.toLowerCase().includes(q)))
+      .filter((c) => fold(c.name).includes(q) || c.pets.some((p) => fold(p.name).includes(q)))
       .slice(0, 6);
   }, [clients, query]);
 

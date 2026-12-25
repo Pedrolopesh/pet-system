@@ -1,5 +1,6 @@
 "use client";
 
+import { fold } from "@/lib/search";
 import type { Appointment, Client, DueVaccine } from "@petsystem/contracts";
 import { LABELS } from "@petsystem/contracts";
 import Link from "next/link";
@@ -40,11 +41,11 @@ export default function ClinicPage() {
   }, [days, toast]);
 
   const pets = useMemo(() => {
-    const term = q.trim().toLowerCase();
+    const term = fold(q);
     if (!term) return [];
     return clients
       .flatMap((c) => c.pets.map((p) => ({ ...p, client: c })))
-      .filter((p) => p.name.toLowerCase().includes(term) || p.client.name.toLowerCase().includes(term))
+      .filter((p) => fold(p.name).includes(term) || fold(p.client.name).includes(term))
       .slice(0, 8);
   }, [clients, q]);
 

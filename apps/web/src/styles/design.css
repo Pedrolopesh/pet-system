@@ -1524,3 +1524,17 @@
   font-size: 13px;
   text-decoration: none;
 }
+
+/* PET-139: no celular e a 768 px a barra do carrinho fica acima do menu de baixo, não atrás dele. */
+@media (max-width: 960px) {
+  .shell .content .cart {
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+    z-index: 41;
+  }
+  .shell .content .cart.open {
+    max-height: calc(88dvh - 72px - env(safe-area-inset-bottom, 0px));
+  }
+  .shell .content:has(.cart) {
+    padding-bottom: calc(96px + 64px + env(safe-area-inset-bottom, 0px));
+  }
+}

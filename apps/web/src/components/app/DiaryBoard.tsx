@@ -1,5 +1,6 @@
 "use client";
 
+import { fold } from "@/lib/search";
 import type { Client, DiaryPost, DiarySettings } from "@petsystem/contracts";
 import { checkDiaryLimits, formatBytes } from "@petsystem/contracts";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
@@ -222,7 +223,7 @@ function NewPost({
     () => clients.flatMap((c) => c.pets.map((p) => ({ id: p.id, name: p.name, tutor: c.name }))),
     [clients],
   );
-  const shown = options.filter((o) => `${o.name} ${o.tutor}`.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = options.filter((o) => fold(`${o.name} ${o.tutor}`).includes(fold(q)));
   const problem = files.length > 0 ? checkFiles(files, limits) : null;
 
   async function submit(e: FormEvent) {

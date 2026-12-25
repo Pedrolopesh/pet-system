@@ -11,6 +11,7 @@ import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
 import { defined } from '../../common/defined.js';
+import { fold } from '../../common/fold.js';
 import { notFound } from '../../common/not-found.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -70,14 +71,15 @@ export class ProductsService {
         ...(query.serviceLine
           ? { serviceLine: query.serviceLine, AND: [{ category: 'servico' as const }] }
           : {}),
-        ...(query.q ? { name: { contains: query.q, mode: 'insensitive' } } : {}),
       },
       select: SELECT,
       orderBy: { name: 'asc' },
     });
-    // "Estoque baixo" compara duas colunas: filtra aqui (a lista por loja é pequena).
+    // "Estoque baixo" compara duas colunas e a busca ignora acento: filtra aqui (a lista por loja é pequena).
+    const wanted = fold(query.q);
+    const byName = wanted ? products.filter((p) => fold(p.name).includes(wanted)) : products;
     return (
-      query.lowStock ? products.filter((p) => p.stock !== null && p.stock <= p.minStock) : products
+      query.lowStock ? byName.filter((p) => p.stock !== null && p.stock <= p.minStock) : byName
     ).map(toProduct);
   }
 
