@@ -20,7 +20,10 @@ const serviceOf = (p: HojePet): ServiceKind =>
 
 export type Column = "caminho" | "porta" | "casa" | "pronto" | "foi";
 
-const hhmmLocal = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+/** Hora da loja (a API manda p.time no fuso da loja): o fuso do aparelho não entra na conta. */
+export const SHOP_TZ = "America/Sao_Paulo";
+export const hhmmShop = (iso: string) =>
+  new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: SHOP_TZ });
 const DOOR_MARGIN_MIN = 15;
 const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5));
 
@@ -31,7 +34,7 @@ const toMin = (hm: string) => Number(hm.slice(0, 2)) * 60 + Number(hm.slice(3, 5
  */
 export function splitArrivals(data: Hoje): { caminho: HojePet[]; porta: HojePet[] } {
   if (data.isToday === false) return { caminho: data.arrivals, porta: [] };
-  const limit = toMin(hhmmLocal(data.now)) + DOOR_MARGIN_MIN;
+  const limit = toMin(hhmmShop(data.now)) + DOOR_MARGIN_MIN;
   const porta = data.arrivals.filter((p) => /^\d{2}:\d{2}$/.test(p.time) && toMin(p.time) <= limit);
   return { caminho: data.arrivals.filter((p) => !porta.includes(p)), porta };
 }
@@ -49,8 +52,11 @@ function lineOf(p: HojePet, col: Column): string {
 }
 
 function baseLine(p: HojePet, col: Column): string {
-  if (col === "caminho") return p.vaccine.state === "vencida" ? "Vacina vencida" : `chega ${p.time}`;
-  if (col === "casa") return p.vaccine.state === "vencida" ? "Vacina vencida" : `chegou ${p.arrivedAt ?? p.time}`;
+  if (col === "caminho" || col === "casa") {
+    if (p.vaccine.state === "vencida") return "Vacina vencida";
+    if (!p.termSignedOn) return "falta termo";
+    return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
+  }
   if (col === "pronto") return `pronto ${p.readyAt ?? ""}`.trim();
   return `saiu às ${p.departedAt ?? ""}`.trim();
 }
@@ -76,6 +82,7 @@ function Coluna({
   onSelect,
   onStep,
   empty,
+  readOnly,
 }: {
   id: Column;
   title: string;
@@ -84,6 +91,7 @@ function Coluna({
   onSelect: (p: HojePet) => void;
   onStep: (p: HojePet, col: Column) => void;
   empty: string;
+  readOnly: boolean;
 }) {
   const groups: { service: ServiceKind; label: string; items: HojePet[] }[] = [
     { service: "creche", label: "Creche", items: pets.filter((p) => p.line === "creche") },
@@ -91,7 +99,7 @@ function Coluna({
     { service: "banho", label: "Só banho", items: pets.filter((p) => p.line === "banho") },
   ];
   return (
-    <section className="quadro-col" aria-labelledby={`q-${id}`}>
+    <section className={`quadro-col col-${id}`} aria-labelledby={`q-${id}`}>
       <h2 id={`q-${id}`}>
         {title} <small>{pets.length}</small>
       </h2>
@@ -118,14 +126,14 @@ function Coluna({
                         name={p.petName}
                         line={lineOf(p, id)}
                         service={g.service}
-                        alert={p.vaccine.state === "vencida" && id !== "foi"}
+                        alert={(p.vaccine.state === "vencida" || !p.termSignedOn) && (id === "caminho" || id === "casa")}
                         selected={selected === p.appointmentId}
                         compact={id === "casa"}
                         portrait={<PetPortrait name={p.petName} id={p.petId} {...(p.species ? { species: p.species } : {})} size={id === "casa" ? 40 : 48} />}
                         {...(id !== "foi" ? { clasp: missing(p) ? ("open" as const) : ("closed" as const) } : {})}
                       />
                     </button>
-                    {STEP[id] && (
+                    {STEP[id] && !readOnly && (
                       <button
                         type="button"
                         className="btn ghost quadro-passo"
@@ -165,9 +173,11 @@ function Ficha({
   onEntry,
   onExit,
   onChanged,
+  readOnly = false,
 }: {
   pet: HojePet;
   col: Column;
+  readOnly?: boolean;
   onEntry: (petId: string, appointmentId?: string) => void;
   onExit: (appointmentId: string) => void;
   onChanged: (msg: string) => void;
@@ -230,7 +240,7 @@ function Ficha({
       )}
       {pet.notes && <p className="quadro-obs">Observações: {pet.notes}</p>}
       {pet.vaccineOverride && <p className="quadro-obs">Entrou com vacina vencida: {pet.vaccineOverride}</p>}
-      {!pet.termSignedOn && (
+      {!pet.termSignedOn && !readOnly && (
         <div className="quadro-termo">
           <label className="field">
             <span>Termo assinado em</span>
@@ -255,12 +265,12 @@ function Ficha({
           .filter(Boolean)
           .join(" · ")}
       </p>
-      {(col === "caminho" || col === "porta") && (
+      {!readOnly && (col === "caminho" || col === "porta") && (
         <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId, pet.appointmentId)}>
           Dar entrada
         </button>
       )}
-      {col === "casa" && (
+      {!readOnly && col === "casa" && (
         <>
           <button
             type="button"
@@ -285,7 +295,7 @@ function Ficha({
           )}
         </>
       )}
-      {col === "pronto" && (
+      {!readOnly && col === "pronto" && (
         <>
           <button type="button" className="btn quadro-btn" onClick={() => onExit(pet.appointmentId)}>
             Dar saída
@@ -300,7 +310,7 @@ function Ficha({
           </button>
         </>
       )}
-      {col === "foi" && (
+      {!readOnly && col === "foi" && (
         <button
           type="button"
           className="quadro-desfazer quadro-btn"
@@ -350,6 +360,8 @@ export function Quadro({
     if (pet) current = { pet, col: c.id };
   }
   const van = data.van ?? null;
+  // Em outro dia o quadro só mostra: entrada, pronto, saída e desfazer valem para o dia de hoje.
+  const readOnly = data.isToday === false;
   return (
     <>
       <div className="quadro" data-testid="quadro">
@@ -363,6 +375,7 @@ export function Quadro({
             selected={sel}
             onSelect={(p) => setSel(p.appointmentId)}
             onStep={step}
+            readOnly={readOnly}
           />
         ))}
         <div className="quadro-lado">
@@ -375,7 +388,7 @@ export function Quadro({
               <p className="quadro-vazio">Ninguém chegando agora.</p>
             ) : (
               porta.map((p) => (
-                <Ficha key={p.appointmentId} pet={p} col="porta" onEntry={onEntry} onExit={onExit} onChanged={onChanged} />
+                <Ficha key={p.appointmentId} pet={p} col="porta" readOnly={readOnly} onEntry={onEntry} onExit={onExit} onChanged={onChanged} />
               ))
             )}
           </section>
@@ -399,6 +412,7 @@ export function Quadro({
                 key={current.pet.appointmentId + current.col}
                 pet={current.pet}
                 col={current.col}
+                readOnly={readOnly}
                 onEntry={onEntry}
                 onExit={onExit}
                 onChanged={onChanged}

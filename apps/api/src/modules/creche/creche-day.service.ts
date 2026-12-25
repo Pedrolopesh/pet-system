@@ -171,10 +171,32 @@ export class CrecheDayService {
     };
   }
 
+  /**
+   * Outro dia (setas do quadro): só o que toca aquela data. Reservas do dia, estadias que cobrem
+   * a data (ainda sem saída ou com saída a partir dela) e saídas feitas nela. Quem está na casa
+   * hoje não aparece em um dia que a estadia não cobre.
+   */
+  private onOtherDay(shopId: string, from: Date, to: Date) {
+    return {
+      shopId,
+      status: { notIn: ['cancelado' as const, 'faltou' as const] },
+      service: ON_BOARD,
+      OR: [
+        { startsAt: { gte: from, lt: to } },
+        {
+          startsAt: { lt: from },
+          endsAt: { gt: from },
+          OR: [{ departedAt: null }, { departedAt: { gte: from } }],
+        },
+        { departedAt: { gte: from, lt: to } },
+      ],
+    };
+  }
+
   /** Atendimentos de creche e hotel do dia que contam presença (sem cancelados nem faltas). */
-  private async dayAppointments(shopId: string, from: Date, to: Date) {
+  private async dayAppointments(shopId: string, from: Date, to: Date, isToday = true) {
     return this.prisma.appointment.findMany({
-      where: this.onTheDay(shopId, from, to),
+      where: isToday ? this.onTheDay(shopId, from, to) : this.onOtherDay(shopId, from, to),
       select: APPT,
       orderBy: { startsAt: 'asc' },
     });
@@ -207,7 +229,7 @@ export class CrecheDayService {
     // Outro dia: o quadro mostra as reservas e as saídas daquela data (sem "agora").
     const isToday = !dia || dia === real.today;
     const { today, from, to } = isToday ? real : this.dayRange(new Date(`${dia}T12:00:00Z`));
-    const dayRows = await this.dayAppointments(shopId, from, to);
+    const dayRows = await this.dayAppointments(shopId, from, to, isToday);
     // Quem tem creche ou hotel no dia não ganha etiqueta de banho: o banho vira informação da
     // etiqueta ("banho 14h30"). "Só banho" fica para quem só tem banho.
     const isBath = (r: (typeof dayRows)[number]) => lineOfService(r.service) === 'banho';
@@ -302,10 +324,12 @@ export class CrecheDayService {
     }));
     const renew = await this.vaccinesToRenew(shopId, today);
     const last = arrivedTimes.at(-1);
+    // Quantidade e nomes saem da mesma lista (quem usa o transporte no dia, mesmo já tendo saído);
+    // a capacidade só dá o total de lugares.
     const rides = [...new Set(rows.filter((r) => r.withTransport).map((r) => r.pet.name))];
     const van =
-      occ.transport.used > 0
-        ? { pets: occ.transport.used, seats: occ.transport.limit, names: rides.slice(0, 4) }
+      rides.length > 0
+        ? { pets: rides.length, seats: occ.transport.limit, names: rides.slice(0, 4) }
         : null;
 
     return {
@@ -593,7 +617,7 @@ export class CrecheDayService {
     // creche e hotel vêm antes do banho.
     const chosen = appointmentId
       ? await this.prisma.appointment.findFirst({
-          where: { ...base, id: appointmentId },
+          where: { ...base, id: appointmentId, startsAt: { gte: from, lt: to } },
           select: pick,
         })
       : null;
@@ -698,7 +722,13 @@ export class CrecheDayService {
     return this.prisma.$transaction(async (tx) => {
       let appt = body.appointmentId
         ? await tx.appointment.findFirst({
-            where: { id: body.appointmentId, shopId, petId: pet.id },
+            where: {
+              id: body.appointmentId,
+              shopId,
+              petId: pet.id,
+              // Reserva de outro dia não recebe entrada de hoje (nem baixa pacote nem vaga).
+              startsAt: { gte: from, lt: to },
+            },
             select: { id: true, arrivedAt: true },
           })
         : await tx.appointment.findFirst({
@@ -712,6 +742,12 @@ export class CrecheDayService {
             },
             select: { id: true, arrivedAt: true },
           });
+      if (body.appointmentId && !appt)
+        throw new AppError(
+          409,
+          ERROR_CODES.INVALID_STATUS,
+          'Esta reserva não é de hoje. A entrada só vale para as reservas do dia',
+        );
       if (appt?.arrivedAt)
         throw new AppError(
           409,

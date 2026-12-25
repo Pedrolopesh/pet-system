@@ -129,10 +129,6 @@ describe('Hoje na creche: dia escolhido e espécie (PET-126)', () => {
       .set(...bearer(owner))
       .expect(400);
   });
-
-  it('a van só aparece com transporte no dia', async () => {
-    expect((await hoje()).van).toBeNull();
-  });
 });
 
 describe('Hoje na creche: entrada e saída (PET-23)', () => {
@@ -353,5 +349,100 @@ describe('Hoje na creche: entrada e saída (PET-23)', () => {
       departurePhoneOk: true,
       status: 'concluido',
     });
+  });
+});
+
+describe('Hoje na creche: outro dia, van e entrada de reserva futura (PET-126)', () => {
+  const shift = (day: string, n: number) => {
+    const d = new Date(`${day}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  const reserveOn = async (c: { client: string; pet: string }, day: string, withTransport = false) =>
+    (
+      await ctx
+        .http()
+        .post('/v1/appointments')
+        .set(...bearer(owner))
+        .send({
+          clientId: c.client,
+          petId: c.pet,
+          serviceId: diaria,
+          employeeId: null,
+          startsAt: `${day}T09:00:00-03:00`,
+          withTransport,
+        })
+        .expect(201)
+    ).body.id as string;
+  const hojeEm = async (dia: string): Promise<Hoje> =>
+    (
+      await ctx
+        .http()
+        .get(`/v1/creche/hoje?dia=${dia}`)
+        .set(...bearer(owner))
+        .expect(200)
+    ).body;
+
+  beforeAll(async () => {
+    await ctx
+      .http()
+      .patch('/v1/capacity/settings')
+      .set(...bearer(owner))
+      .send({ daycareCapacity: 20, transportSeats: 6 })
+      .expect(200);
+  });
+
+  it('quem está na casa hoje não aparece em ontem nem em amanhã', async () => {
+    const zeca = await client('Rita Alves', 'Zeca');
+    const id = await reserve(zeca, 8);
+    await enter({
+      petId: zeca.pet,
+      appointmentId: id,
+      bringer: { kind: 'tutor', name: 'Rita Alves' },
+      billing: 'avulsa',
+    }).expect(201);
+    expect((await hoje()).present.map((p) => p.petName)).toContain('Zeca');
+    for (const dia of [shift(today, -1), shift(today, 1)]) {
+      const h = await hojeEm(dia);
+      const todos = [...h.arrivals, ...h.present, ...h.ready, ...h.departed].map((p) => p.petName);
+      expect(todos).not.toContain('Zeca');
+    }
+  });
+
+  it('entrada em reserva de amanhã é recusada e a reserva fica intacta', async () => {
+    const nina = await client('Bia Souza', 'Nina');
+    const amanha = shift(today, 1);
+    const id = await reserveOn(nina, amanha);
+    expect((await hojeEm(amanha)).arrivals.map((p) => p.petName)).toContain('Nina');
+    await enter({
+      petId: nina.pet,
+      appointmentId: id,
+      bringer: { kind: 'tutor', name: 'Bia Souza' },
+      billing: 'avulsa',
+    }).expect(409);
+    const row = await ctx.prisma.appointment.findUniqueOrThrow({ where: { id } });
+    expect(row.arrivedAt).toBeNull();
+    expect(row.status).not.toBe('em_atendimento');
+  });
+
+  it('van: quantidade e nomes vêm da mesma lista, antes e depois da saída', async () => {
+    expect((await hoje()).van).toBeNull();
+    const kiko = await client('Lia Matos', 'Kiko');
+    const pipoca = await client('Davi Nunes', 'Pipoca');
+    const kId = await reserveOn(kiko, today, true);
+    await reserveOn(pipoca, today, true);
+    let v = (await hoje()).van;
+    expect(v).toMatchObject({ pets: 2, seats: 6 });
+    expect(v?.names.sort()).toEqual(['Kiko', 'Pipoca']);
+    await enter({
+      petId: kiko.pet,
+      appointmentId: kId,
+      bringer: { kind: 'tutor', name: 'Lia Matos' },
+      billing: 'avulsa',
+    }).expect(201);
+    await leave({ appointmentId: kId, pickup: { kind: 'tutor', name: 'Lia Matos' } }).expect(201);
+    v = (await hoje()).van;
+    expect(v?.pets).toBe(2);
+    expect(v?.names.sort()).toEqual(['Kiko', 'Pipoca']);
   });
 });

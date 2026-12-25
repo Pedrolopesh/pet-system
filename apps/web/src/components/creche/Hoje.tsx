@@ -11,11 +11,10 @@ import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
-import { Quadro, splitArrivals } from "./Quadro";
+import { hhmmShop, Quadro, splitArrivals } from "./Quadro";
 
 const LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 const addDays = (day: string, n: number) => {
   const d = new Date(`${day}T12:00:00Z`);
@@ -33,7 +32,7 @@ export function resumo(data: Hoje): string {
   const parts =
     data.isToday === false
       ? [`${data.arrivals.length} esperados, ${data.present.length} na casa, ${data.departed.length} já foram.`]
-      : [`Às ${hhmm(data.now)}: ${caminho.length} a caminho, ${porta.length} na porta, ${data.present.length} na casa.`];
+      : [`Às ${hhmmShop(data.now)}: ${caminho.length} a caminho, ${porta.length} na porta, ${data.present.length} na casa.`];
   const c = free(data.slots);
   const b = free(data.boardingSlots);
   if (c !== null && b !== null) parts.push(`Ainda cabem ${c} na creche e ${b} no hotel.`);

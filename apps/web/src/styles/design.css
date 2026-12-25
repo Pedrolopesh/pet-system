@@ -843,7 +843,7 @@
 /* O trilho é uma faixa só: cada coluna desenha o seu pedaço e a margem negativa emenda com a vizinha (desenho 01). */
 .quadro-col .guide-rail {
   height: 18px;
-  margin: 0 -8px 16px;
+  margin: 0 -8px 4px;
   border: 0;
   background: var(--destaque);
   opacity: 1;
@@ -853,32 +853,39 @@
   background-position: 0 4px, 0 13px;
   background-repeat: no-repeat;
 }
+/* A argola fica no alto da fita (centro a 9 px da borda da coluna, como no desenho). */
 .quadro-col .guide-rail::after {
   content: "";
   position: absolute;
-  left: 17px;
+  left: 4px;
   top: -2px;
   width: 26px;
   height: 16px;
   border: 3.5px solid var(--ink);
   border-radius: 5px;
   background: transparent;
+  z-index: 3;
+}
+.quadro-col.col-casa .guide-rail::after {
+  left: calc(50% - 13px);
 }
 .quadro .guide-tag {
   clip-path: none;
-  padding: 10px 64px 10px 46px;
+  padding: 10px 64px 10px 24px;
   min-height: 72px;
 }
 .quadro .guide-tag.compact {
-  padding: 6px 52px 6px 40px;
+  padding: 6px 12px 6px 24px;
   min-height: 56px;
 }
+/* O fecho atravessa a fita: sai da etiqueta para a esquerda e prende nela. */
 .guide-tag-clasp {
   position: absolute;
-  left: 4px;
+  left: -21px;
   top: 50%;
   transform: translateY(-50%);
   display: grid;
+  z-index: 2;
 }
 .guide-tag-portrait {
   position: absolute;
@@ -889,23 +896,85 @@
 .quadro .guide-tag.selected .guide-tag-clasp .clasp path:first-child {
   stroke: var(--barra);
 }
+/* A fita desce contínua, da argola até o fim do grupo, passando pela placa da turma. */
 .quadro-grupo {
   position: relative;
+  margin-bottom: 2px;
 }
-.quadro-grupo > ul {
-  position: relative;
-  padding-left: 22px;
-}
-.quadro-grupo > ul::before {
+.quadro-grupo::before {
   content: "";
   position: absolute;
-  left: 0;
-  top: -6px;
+  left: 2px;
+  top: 0;
   bottom: 0;
   width: 14px;
   background: var(--fita, var(--svc-creche));
   opacity: 0.85;
-  border-radius: 0 0 4px 4px;
+}
+.quadro-grupo > .quadro-placa {
+  position: relative;
+  z-index: 1;
+}
+.quadro-grupo > ul {
+  position: relative;
+  margin-top: 12px;
+  padding-left: 28px;
+}
+/* Na casa: a fita fica no meio e as etiquetas compactas pendem dos dois lados. */
+.col-casa .quadro-grupo {
+  text-align: center;
+}
+.col-casa .quadro-grupo::before {
+  left: calc(50% - 7px);
+}
+.col-casa .quadro-grupo > ul {
+  padding-left: 0;
+  text-align: left;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 28px;
+  align-items: start;
+}
+.col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag-clasp {
+  left: auto;
+  right: -21px;
+}
+.col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag.compact {
+  padding: 6px 24px 6px 12px;
+}
+.col-casa .quadro .guide-tag-portrait,
+.col-casa .guide-tag-portrait {
+  right: 4px;
+}
+.col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag-portrait {
+  right: 14px;
+}
+.col-casa .guide-tag.compact {
+  padding-right: 52px;
+}
+.col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag.compact {
+  padding-right: 52px;
+}
+@media (max-width: 720px) {
+  .col-casa .quadro-grupo > ul {
+    grid-template-columns: minmax(0, 1fr);
+    padding-left: 28px;
+  }
+  .col-casa .quadro-grupo::before {
+    left: 2px;
+  }
+  .col-casa .quadro-grupo {
+    text-align: left;
+  }
+  .quadro-col.col-casa .guide-rail::after {
+    left: 4px;
+  }
+  .col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag-clasp {
+    left: -21px;
+    right: auto;
+  }
+  .col-casa .quadro-grupo > ul > li:nth-child(odd) .guide-tag-portrait {
+    right: 4px;
+  }
 }
 .quadro-ficha-retrato {
   justify-self: end;
