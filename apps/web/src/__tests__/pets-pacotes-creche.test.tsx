@@ -13,7 +13,8 @@ vi.mock("@/lib/session", () => ({
 }));
 const toast = vi.fn();
 vi.mock("@/lib/toast", () => ({ useToast: () => toast }));
-vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("") }));
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(""), useRouter: () => ({ push }) }));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...r}>
@@ -56,6 +57,7 @@ const list: PetList = {
       petId: "p1",
       name: "Thor",
       breed: "Golden",
+      species: "cao",
       ageText: "3 anos",
       tutorName: "Lucas Andrade",
       tutorPhone: "(11) 99120-4410",
@@ -67,6 +69,7 @@ const list: PetList = {
       petId: "p2",
       name: "Nina",
       breed: "Border collie",
+      species: "gato",
       ageText: "5 anos",
       tutorName: "Felipe Ramos",
       tutorPhone: "(11) 97455-6620",
@@ -93,11 +96,30 @@ describe("Pets e tutores (FigCraft PET-23, tela 05)", () => {
     expect(within(filtros).getByRole("button", { name: /Vencidas/ }).textContent).toContain("1");
     expect(within(filtros).getByRole("button", { name: /Sem pacote/ }).textContent).toContain("3");
     expect(screen.getByText("8 diárias · saldo 3")).toBeTruthy();
-    expect(screen.getByText("Sem pacote", { selector: "span" })).toBeTruthy();
+    expect(screen.getByText("Sem pacote", { selector: "i" })).toBeTruthy();
     expect(screen.getByText("Antirrábica vencida")).toBeTruthy();
     expect(screen.getByText("Hoje")).toBeTruthy();
     expect(screen.getByText("11/12")).toBeTruthy();
     expect(screen.getAllByRole("link", { name: "Abrir" })[0]!.getAttribute("href")).toBe("/app/clientes/ficha/?id=p1");
+  });
+
+  it("PET-142: cada pet é um cartão com a ilustração dele e tocar em qualquer ponto abre a ficha", async () => {
+    render(<PetsTutores />);
+    await screen.findByText("Thor");
+    const cartoes = document.querySelectorAll(".cr-row.pt.pet-card");
+    expect(cartoes).toHaveLength(2);
+    expect(cartoes[0]!.querySelector("svg.pet-portrait")?.getAttribute("aria-label")).toBe("Retrato de Thor");
+    fireEvent.click(screen.getByText("Lucas Andrade"));
+    expect(push).toHaveBeenLastCalledWith("/app/clientes/ficha/?id=p1");
+    fireEvent.click(screen.getByText("Border collie, 5 anos"));
+    expect(push).toHaveBeenLastCalledWith("/app/clientes/ficha/?id=p2");
+  });
+
+  it("PET-142: o aviso de vacina vencida é etiqueta com ícone", async () => {
+    render(<PetsTutores />);
+    const etiqueta = (await screen.findByText("Antirrábica vencida")).closest("i")!;
+    expect(etiqueta.className).toContain("danger");
+    expect(etiqueta.querySelector("svg")).toBeTruthy();
   });
 
   it("trocar o filtro pede a lista de novo com o filtro escolhido", async () => {

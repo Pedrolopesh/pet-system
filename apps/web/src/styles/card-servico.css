@@ -299,6 +299,24 @@
   align-self: center;
 }
 
+/* PET-142: a ilustração do próprio pet à direita dos cartões da agenda (semana e dia). */
+.appt .appt-retrato {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  line-height: 0;
+}
+.list-appt .list-appt-fim {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.cs .cs-retrato .pet-portrait {
+  display: block;
+  max-width: 100%;
+}
+
 /* Celular: o card do Hoje vira o card de 358 x 160, com a faixa maior e o botão de 44 px. */
 @media (max-width: 720px) {
   .quadro .cs[data-tamanho="coluna"] {
