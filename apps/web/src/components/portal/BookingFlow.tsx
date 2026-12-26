@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/Icon";
 import { EmptyState, Skeletons } from "@/components/ui";
-import { addDays, localIso, minutesOf, shortDay, toDay } from "@/lib/dates";
+import { addDays, durationText, localIso, minutesOf, shortDayMonth, toDay } from "@/lib/dates";
 import { ApiError } from "@/lib/http";
 import { lojaLink, useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
@@ -157,7 +157,7 @@ export function BookingFlow() {
               {shop.services.map((s, i) => (
                 <button key={s.id} className="service-card card rise" style={{ "--i": i } as CSSProperties} onClick={() => (setService(s), setTime(""), setStep(2))}>
                   <strong>{s.name}</strong>
-                  <span className="muted small"><Icon name="clock" size={14} /> {s.durationMinutes} min</span>
+                  <span className="muted small"><Icon name="clock" size={14} /> {durationText(s.durationMinutes)}</span>
                   <span className="price num">{brl(s.price)}</span>
                 </button>
               ))}
@@ -170,13 +170,13 @@ export function BookingFlow() {
         {step === 2 && service && (
           <div className="card panel rise">
             <p className="picked-line">
-              <strong>{service.name}</strong> · {service.durationMinutes} min · {brl(service.price)}
+              <strong>{service.name}</strong> · {durationText(service.durationMinutes)} · {brl(service.price)}
               <button className="btn sm quiet" onClick={() => setStep(1)}>Trocar</button>
             </p>
             <div className="day-strip" role="group" aria-label="Dia">
               {days.map((d) => (
                 <button key={d} className="day-chip" aria-pressed={d === day} onClick={() => (setDay(d), setTime(""))}>
-                  <small>{shortDay(d).split(" ")[0]}</small>
+                  <small>{shortDayMonth(d)}</small>
                   <strong>{d.slice(8)}</strong>
                 </button>
               ))}

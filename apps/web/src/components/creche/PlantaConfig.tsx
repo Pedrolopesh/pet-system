@@ -60,7 +60,10 @@ export function PlantaConfigDrawer({
   const set = (i: number, patch: Partial<PlantaRoom>) => setDraft((d) => d.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   const names = draft.map((r) => r.name.trim().toLowerCase());
   const dup = names.some((n, i) => names.indexOf(n) !== i);
-  const invalid = draft.some((r) => !r.name.trim()) || dup || draft.length === 0;
+  const emptyName = draft.some((r) => !r.name.trim());
+  const tooMany = draft.some((r) => (r.capacity ?? 0) > MAX_ROOM_SLOTS);
+  const invalid = emptyName || dup || draft.length === 0 || tooMany;
+  const [askReset, setAskReset] = useState(false);
 
   async function save() {
     if (busy || invalid) return;
@@ -80,6 +83,7 @@ export function PlantaConfigDrawer({
     setBusy(true);
     try {
       await crecheApi.resetPlanta();
+      setAskReset(false);
       onSaved("A planta voltou ao modelo pronto.");
     } catch (e) {
       toast(friendly(e), "error");
@@ -144,8 +148,16 @@ export function PlantaConfigDrawer({
                     inputMode="numeric"
                     placeholder="Sem número"
                     value={r.capacity ?? ""}
-                    onChange={(e) => set(i, { capacity: e.target.value === "" ? null : Math.max(0, Math.min(MAX_ROOM_SLOTS, Number(e.target.value))) })}
+                    aria-invalid={(r.capacity ?? 0) > MAX_ROOM_SLOTS || undefined}
+                    onChange={(e) => set(i, { capacity: e.target.value === "" ? null : Math.max(0, Math.trunc(Number(e.target.value))) })}
                   />
+                  {(r.capacity ?? 0) > MAX_ROOM_SLOTS ? (
+                    <small className="cr-error" role="alert">
+                      O máximo é {MAX_ROOM_SLOTS} lugares por cômodo. Digite {MAX_ROOM_SLOTS} ou menos.
+                    </small>
+                  ) : (
+                    <small>Até {MAX_ROOM_SLOTS} lugares</small>
+                  )}
                 </label>
               )}
             </div>
@@ -183,6 +195,30 @@ export function PlantaConfigDrawer({
           Dois cômodos com o mesmo nome. Troque um deles.
         </p>
       )}
+      {emptyName && (
+        <p className="cr-error" role="alert">
+          Todo cômodo precisa de nome. Preencha o nome em branco para salvar.
+        </p>
+      )}
+      {tooMany && (
+        <p className="cr-error" role="alert">
+          Algum cômodo passa de {MAX_ROOM_SLOTS} lugares. Ajuste o campo Lugares para salvar.
+        </p>
+      )}
+      {askReset && (
+        <div className="cr-alert warn" role="alertdialog" aria-label="Voltar ao modelo pronto">
+          <div>
+            <strong>Voltar ao modelo pronto?</strong>
+            <p>Os cômodos que você configurou são apagados e a planta usa o modelo da creche padrão.</p>
+          </div>
+          <button type="button" className="btn ghost" disabled={busy} onClick={() => setAskReset(false)}>
+            Manter meus cômodos
+          </button>
+          <button type="button" className="btn" disabled={busy} onClick={reset}>
+            Sim, voltar ao modelo
+          </button>
+        </div>
+      )}
       <div className="planta-config-acoes">
         <button
           type="button"
@@ -198,7 +234,7 @@ export function PlantaConfigDrawer({
           <Icon name="plus" size={18} /> Adicionar cômodo
         </button>
         {custom && (
-          <button type="button" className="btn ghost" disabled={busy} onClick={reset}>
+          <button type="button" className="btn ghost" disabled={busy} onClick={() => setAskReset(true)}>
             Voltar ao modelo pronto
           </button>
         )}

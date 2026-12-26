@@ -535,6 +535,58 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 
 /* PET-139: alvos de toque de 44 px (Ver todas, cores prontas e brilho da Marca). */
 .cr-more { min-height: 44px; padding-block: 10px; }
+
+/* ---------- PET-131: responsivo, rodada 2 (o dia da creche: Hoje, Planta, Agenda, Vagas e gavetas) ---------- */
+
+/* Gavetas e janelas: nunca mais largas que a tela, rodapé sempre à vista, campos empilhados no celular. */
+.cr-drawer { width: min(460px, 100%); max-width: 100%; overflow: hidden; }
+.cr-drawer-box, .cr-drawer-body { min-width: 0; max-width: 100%; }
+.cr-drawer-body { overflow-x: hidden; }
+.cr-drawer-body > * { min-width: 0; max-width: 100%; }
+.cr-drawer-body input, .cr-drawer-body select, .cr-drawer-body textarea { max-width: 100%; }
+.cr-drawer-box > footer { flex-wrap: wrap; padding-bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
+.cr-drawer-box > footer .btn { min-height: 44px; white-space: normal; }
+.cr-drawer-box .icon-btn { min-width: 44px; min-height: 44px; }
+.cr-choices > label:not(.field), .cr-check { min-height: 44px; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .cr-drawer { width: 100%; }
+  .cr-drawer-box > header, .cr-drawer-box > footer { padding-inline: 16px; }
+  .cr-drawer-body { padding-inline: 16px; }
+  .cr-drawer .cr-two { grid-template-columns: minmax(0, 1fr); }
+  .cr-drawer-box > footer .btn { flex: 1 1 100%; }
+  .cr-drawer-box > footer .btn.ghost { order: 2; }
+}
+
+/* Hoje no celular: Quadro e Planta com nome escrito, e as abas mostram que há mais para o lado. */
+@media (max-width: 720px) {
+  .quadro-topo .quadro-diario { margin-left: 0; min-height: 44px; }
+  .quadro-abas {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    padding-right: 28px;
+  }
+  .quadro-aba { min-height: 44px; }
+}
+
+/* Ficha do Hoje: o CardServico (faixa, moldura e fundo tingido) é o cartão; a aside só guarda o lugar. */
+.quadro-ficha-corpo { display: grid; gap: 8px; min-width: 0; max-width: 100%; }
+.quadro-ficha-corpo .btn { min-height: 44px; }
+.quadro-ficha-corpo .quadro-ficha-lista { margin: 0; }
+.quadro-ficha-corpo .quadro-termo-linha { grid-template-columns: minmax(0, 1fr) auto; }
+.quadro-ficha-corpo .quadro-termo-linha .input { min-width: 0; max-width: 100%; }
+
+/* Lista de espera e linhas de pet dentro da gaveta: o nome nunca fica por baixo dos botões. */
+.cr-drawer .cr-pet { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; }
+.cr-drawer .cr-pet-id { flex: 1 1 160px; min-width: 0; overflow-wrap: anywhere; }
+.cr-link { min-height: 44px; padding-inline: 8px; }
+.planta-config-lista .cr-error, .planta-config-lista small.cr-error { display: block; }
+.planta-config-lista li { min-width: 0; }
+.planta-config-lista .input, .planta-config-lista select { min-height: 44px; }
+
+/* Agenda de vagas e Reservas: botões quebram em duas linhas em vez de encavalar o texto. */
+@media (max-width: 720px) {
+  .cr .btn, .cr .cr-more { white-space: normal; line-height: 1.2; min-height: 44px; text-align: center; }
+}
 .swatch { width: 44px; height: 44px; }
 .swatch::after { inset: 0; }
 .brand-custom input[type="range"], .brand-color input[type="range"] { min-height: 44px; width: 100%; }

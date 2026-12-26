@@ -7,6 +7,7 @@ import { TurmaFix } from "./TurmaFix";
 import { CardServico, nomeAcessivel } from "@/components/CardServico";
 import { GuideRail, PetPortrait, ServiceIcon, TurmaPlate, type ServiceKind, type Turma } from "@/components/design";
 import { Icon } from "@/components/Icon";
+import { toDay } from "@/lib/dates";
 import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
@@ -64,7 +65,7 @@ function baseLine(p: HojePet, col: Column): string {
     return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
   }
   if (col === "pronto") return `pronto ${p.readyAt ?? ""}`.trim();
-  return p.departedAt ? `saiu às ${p.departedAt}` : "saída registrada";
+  return p.departedAt ? `saiu às ${p.departedAt}` : "saída sem horário";
 }
 
 /** O aviso já tem o rótulo "Alergia:"; o texto do cadastro ("Alergia a frango") não repete a palavra. */
@@ -216,21 +217,22 @@ function Ficha({
   };
   const vac = pet.vaccine;
   const vacOk = vac.state === "em_dia";
+  const today = toDay(new Date());
+  const termFuture = !!termDay && termDay > today;
   return (
     <aside className="quadro-ficha" aria-label={`Ficha de ${pet.petName}`}>
-      <span className="quadro-ficha-retrato">
-        <PetPortrait name={pet.petName} id={pet.petId} {...(pet.species ? { species: pet.species } : {})} size={84} />
-      </span>
-      <p className="quadro-ficha-serv">
-        <ServiceIcon service={serviceOf(pet)} size={18} />
-        {pet.line === "hospedagem" ? "Hotel" : pet.line === "banho" ? "Banho" : "Creche"}
-      </p>
-      <h3>{pet.petName}</h3>
-      <p>{[pet.breed || "Sem raça", pet.ageText].filter(Boolean).join(", ")}</p>
-      <p>
-        Tutor: {pet.tutorName}
-        {pet.tutorPhone ? `, ${pet.tutorPhone}` : ""}
-      </p>
+      <CardServico
+        servico={serviceOf(pet)}
+        tamanho="gaveta"
+        nome={pet.petName}
+        retrato={<PetPortrait name={pet.petName} id={pet.petId} {...(pet.species ? { species: pet.species } : {})} size={84} />}
+      >
+        <div className="quadro-ficha-corpo">
+          <p>{[pet.breed || "Sem raça", pet.ageText].filter(Boolean).join(", ")}</p>
+          <p>
+            Tutor: {pet.tutorName}
+            {pet.tutorPhone ? `, ${pet.tutorPhone}` : ""}
+          </p>
       {!readOnly && (col === "caminho" || col === "porta") && (
         <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId, pet.appointmentId)}>
           Dar entrada
@@ -248,7 +250,14 @@ function Ficha({
           <Icon name={pet.termSignedOn ? "check" : "alert"} size={16} />
           <span className="quadro-termo-rotulo">{pet.termSignedOn ? "Termo assinado" : "Termo sem assinatura"}</span>
           {pet.termSignedOn ? (
-            <small>{`em ${fmtDate(pet.termSignedOn)}`}</small>
+            <>
+              <small>{`em ${fmtDate(pet.termSignedOn)}`}</small>
+              {!readOnly && !termOpen && (
+                <button type="button" className="btn ghost sm quadro-termo-abrir" onClick={() => { setTermDay(pet.termSignedOn!); setTermOpen(true); }}>
+                  Corrigir data
+                </button>
+              )}
+            </>
           ) : (
             !readOnly &&
             !termOpen && (
@@ -257,24 +266,30 @@ function Ficha({
               </button>
             )
           )}
-          {!pet.termSignedOn && !readOnly && termOpen && (
+          {!readOnly && termOpen && (
             <span className="quadro-termo-linha">
               <input
                 className="input"
                 type="date"
                 aria-label="Termo assinado em"
+                max={today}
                 value={termDay}
                 onChange={(e) => setTermDay(e.target.value)}
               />
               <button
                 type="button"
                 className="btn ghost quadro-btn"
-                disabled={busy || !termDay}
+                disabled={busy || !termDay || termFuture}
                 onClick={() => run(() => crecheApi.setTerm(pet.petId, termDay), "Termo registrado.")}
               >
-                Registrar termo
+                {pet.termSignedOn ? "Corrigir termo" : "Registrar termo"}
               </button>
             </span>
+          )}
+          {termFuture && (
+            <small className="cr-error" role="alert">
+              Essa data ainda não chegou. Escolha hoje ou um dia já passado.
+            </small>
           )}
         </li>
         <li>
@@ -361,6 +376,8 @@ function Ficha({
           Desfazer saída
         </button>
       )}
+        </div>
+      </CardServico>
     </aside>
   );
 }
@@ -485,7 +502,7 @@ export function Quadro({
         </div>
       </div>
       {/* A ficha abre em painel ao tocar numa etiqueta; sem seleção não há nada na tela. */}
-      <Drawer open={!!current} title="Ficha do pet" {...(current ? { servico: serviceOf(current.pet) } : {})} onClose={() => setSel(null)}>
+      <Drawer open={!!current} title="Ficha do pet" onClose={() => setSel(null)}>
         {current && (
           <Ficha
             key={current.pet.appointmentId + current.col}

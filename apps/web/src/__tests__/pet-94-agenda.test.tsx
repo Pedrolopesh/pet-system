@@ -73,7 +73,7 @@ describe("PET-94 agenda /app/agenda/", () => {
     // uma hora de diferença entre os atendimentos é uma hora de distância na grade
     const [a, b, c] = cards.map((el) => parseFloat(el.style.top));
     expect(b! - a!).toBeCloseTo(c! - b!);
-    expect(b! - a!).toBeCloseTo(parseFloat(cards[0]!.style.height) + 3);
+    expect(b! - a!).toBeCloseTo(parseFloat(cards[0]!.style.height) + 4);
   });
 
   it("atendimento antes da abertura puxa o começo da grade, e os que coincidem ficam lado a lado", async () => {

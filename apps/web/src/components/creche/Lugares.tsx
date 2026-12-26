@@ -1,8 +1,10 @@
 "use client";
 
 import { TURMA_LABEL, type TurmasDay } from "@petsystem/contracts";
+import { useState } from "react";
 import { DogBySize, ServiceIcon, TURMA_SCALE, type Turma } from "@/components/design";
 import { TurmaFix } from "./TurmaFix";
+import { toDay } from "@/lib/dates";
 
 /** No máximo tantos bichos desenhados por turma; o número escrito sempre vem inteiro. */
 const MAX_ICONS = 12;
@@ -23,8 +25,17 @@ export const lotText = (used: number, limit: number | null): string =>
  */
 export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg: string) => void }) {
   const { daycare, hotel } = data;
+  const [aberto, setAberto] = useState(false);
+  const cota = (u: number, l: number | null) => (l === null ? `${u}` : `${u}/${l}`);
+  const resumo = `Creche ${cota(daycare.used, daycare.limit)} · Hotel ${cota(hotel.used, hotel.limit)}${data.semTurma.length ? ` · ${data.semTurma.length} sem turma` : ""}`;
+  const emptyDay = data.day && data.day !== toDay(new Date()) ? "Ninguém nesse dia" : "Ninguém hoje";
   return (
-    <section className="lugares" aria-label="Lugares do dia" data-testid="lugares">
+    <section className={`lugares${aberto ? " aberto" : ""}`} aria-label="Lugares do dia" data-testid="lugares">
+      {/* Celular: a ocupação vira uma linha que abre e fecha, para a lista de atendimentos aparecer logo. */}
+      <button type="button" className="lugares-resumo" aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
+        <strong>{resumo}</strong>
+        <span>{aberto ? "Fechar" : "Ver lugares"}</span>
+      </button>
       <div className="lugares-creche">
         <h2 className="lugares-titulo lugares-creche-titulo">
           <ServiceIcon service="creche" size={22} />
@@ -55,7 +66,7 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
                     <DogBySize key={`e${i}`} turma={label} silhouette height={Math.round(46 * TURMA_SCALE[label])} />
                   ))}
                 </div>
-                <p className="lugares-nomes">{t.pets.length ? names(t.pets) : "Ninguém hoje"}</p>
+                <p className="lugares-nomes">{t.pets.length ? names(t.pets) : emptyDay}</p>
               </li>
             );
           })}
@@ -99,7 +110,7 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
             ),
           )}
         </div>
-        <p className="lugares-nomes">{hotel.pets.length ? names(hotel.pets) : "Ninguém hoje"}</p>
+        <p className="lugares-nomes">{hotel.pets.length ? names(hotel.pets) : emptyDay}</p>
       </div>
     </section>
   );

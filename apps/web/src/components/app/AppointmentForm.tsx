@@ -8,7 +8,7 @@ import { OverCapacityPrompt, useOverCapacity } from "@/components/app/OverCapaci
 import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
 import { Modal } from "@/components/Modal";
 import { agendaApi } from "@/lib/api";
-import { hhmm, localIso, minutesOf } from "@/lib/dates";
+import { hhmm, isPastDay, localIso, minutesOf } from "@/lib/dates";
 import { brl } from "@/lib/format";
 import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
@@ -96,6 +96,7 @@ function Form({
   function pickClient(c: Client) {
     setClientId(c.id);
     setPetId(c.pets.length === 1 ? c.pets[0]!.id : "");
+    setError("");
   }
 
   const over = useOverCapacity([clientId, petId, serviceId, employeeId, day, time, offer.single].join("|"));
@@ -110,6 +111,8 @@ function Form({
     if (!client) return setError("Escolha o tutor.");
     if (!petId) return setError("Escolha o pet.");
     if (!service) return setError("Escolha o serviço.");
+    if (!day) return setError("Escolha o dia do agendamento.");
+    if (isPastDay(day)) return setError("Esse dia já passou. Escolha hoje ou um dia à frente no campo Dia.");
     setBusy(true);
     try {
       const created = await agendaApi.create({
@@ -164,7 +167,7 @@ function Form({
           {client.pets.length ? (
             <div className="chips">
               {client.pets.map((p) => (
-                <button type="button" key={p.id} className="chip" aria-pressed={petId === p.id} onClick={() => setPetId(p.id)}>
+                <button type="button" key={p.id} className="chip" aria-pressed={petId === p.id} onClick={() => (setPetId(p.id), setError(""))}>
                   {p.name}{p.breed ? ` · ${p.breed}` : ""}
                 </button>
               ))}

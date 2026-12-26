@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui";
 import { Lugares } from "@/components/creche/Lugares";
 import { agendaApi, clientsApi, crecheApi, employeesApi, productsApi } from "@/lib/api";
 import { hasCreche } from "@/lib/theme";
-import { addDays, hhmm, layoutOverlaps, longDay, minuteOfDay, minutesOf, shortDay, toDay, weekStart } from "@/lib/dates";
+import { addDays, hhmm, layoutOverlaps, longDay, minuteOfDay, minutesOf, shortDay, shortDayMonth, toDay, weekStart } from "@/lib/dates";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
@@ -22,7 +22,7 @@ const ROW = 30; // minutos por linha da grade
 const PX_MAX = 2; // pixels por minuto no desktop
 const NONE = "__none";
 const TOP = 14; // PET-94: espaço no topo da grade para o rótulo 08:00 não ficar atrás do cabeçalho fixo
-const CARD_MIN = 44; // altura mínima do cartão (alvo de toque)
+const CARD_MIN = 58; // altura mínima do cartão: cabe nome e serviço, e é alvo de toque
 const SLICE_MIN = 120; // largura mínima de cada fatia quando atendimentos coincidem
 
 export function AgendaBoard() {
@@ -148,7 +148,7 @@ export function AgendaBoard() {
 
   function onSaved(a: Appointment) {
     setDraft(null);
-    toast(`${a.pet.name} agendado para ${hhmm(minuteOfDay(a.startsAt))}.`);
+    toast(`${a.pet.name} agendado para ${shortDayMonth(toDay(new Date(a.startsAt)))} às ${hhmm(minuteOfDay(a.startsAt))}.`);
     load();
   }
   function onChanged(a: Appointment) {
@@ -195,7 +195,7 @@ export function AgendaBoard() {
           <button className="icon-btn" aria-label="Anterior" onClick={() => setDay(addDays(day, view === "dia" ? -1 : -7))}><Icon name="left" /></button>
           <button className="btn sm ghost" onClick={() => setDay(toDay(new Date()))}>Hoje</button>
           <button className="icon-btn" aria-label="Próximo" onClick={() => setDay(addDays(day, view === "dia" ? 1 : 7))}><Icon name="right" /></button>
-          <h2>{view === "dia" ? <><span className="hide-sm">{longDay(day)}</span><span className="show-sm">{shortDay(day)}</span></> : `Semana de ${shortDay(from)}`}</h2>
+          <h2>{view === "dia" ? <><span className="hide-sm">{longDay(day)}</span><span className="show-sm">{shortDayMonth(day)}</span></> : `Semana de ${shortDayMonth(from)}`}</h2>
         </div>
         <div className="segmented" role="group" aria-label="Visualização">
           <button aria-pressed={view === "dia"} onClick={() => setView("dia")}>Dia</button>
@@ -243,7 +243,7 @@ export function AgendaBoard() {
                   {c.laid.map(({ a, start, end, col, cols }, i) =>
                     card(a, {
                       top: TOP + (start - gridStart) * px,
-                      height: Math.max(CARD_MIN, (end - start) * px - 3),
+                      height: Math.max(CARD_MIN, (end - start) * px - 4),
                       left: `calc(${(col / cols) * 100}% + 3px)`,
                       width: `calc(${100 / cols}% - 6px)`,
                       animationDelay: `${i * 30}ms`,
