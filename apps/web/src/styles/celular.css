@@ -29,14 +29,16 @@
   }
   .shell .topbar .creche-mark { flex: none; }
   .shell .topbar .topbar-user { flex: none; margin-left: 0; gap: 6px; }
-  .shell .topbar .demo { flex: none; white-space: nowrap; }
+  .shell .topbar .demo { flex: none; white-space: nowrap; min-height: 40px; }
+  .shell .topbar .topbar-user .icon-btn { flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .shell .topbar .brand { gap: 8px; }
   .shell .bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 100vw; }
   .shell .bottom-nav a,
   .shell .bottom-nav button { min-width: 0; padding-inline: 2px; text-align: center; overflow-wrap: anywhere; }
 }
 @media (max-width: 400px) {
-  /* 320 a 400 px: o nome inteiro (35 letras) em até 3 linhas vale mais que o círculo da marca */
-  .shell .topbar .creche-mark { display: none; }
+  /* 320 a 400 px: a marca fica, menor (28 px), e o nome quebra em até 3 linhas */
+  .shell .topbar .creche-mark { width: 28px; height: 28px; flex: none; font-size: 12px; }
   .shell .topbar { padding-inline: 12px; gap: 8px; }
 }
 

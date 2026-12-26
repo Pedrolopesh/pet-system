@@ -83,7 +83,12 @@ describe("PET-141 · nenhuma tela passa da largura do celular", () => {
     // a barra de baixo nunca é mais larga que a tela
     expect(topo).toMatch(/\.shell \.bottom-nav \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); max-width: 100vw; \}/);
     // em 320 a 400 px o círculo da marca sai e o nome inteiro fica
-    expect(bloco(celular, "@media (max-width: 400px)")).toMatch(/\.creche-mark \{ display: none; \}/);
+    const estreito = bloco(celular, "@media (max-width: 400px)");
+    expect(estreito).toMatch(/\.creche-mark \{ width: 28px; height: 28px; flex: none;/);
+    expect(estreito).not.toMatch(/\.creche-mark \{ display: none/);
+    // sair e o selo têm área de toque de 40 px ou mais e não encolhem
+    expect(topo).toMatch(/\.topbar-user \.icon-btn \{ flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px; \}/);
+    expect(topo).toMatch(/\.shell \.topbar \.demo \{ flex: none; white-space: nowrap; min-height: 40px; \}/);
   });
 
   it("a causa: o design.css fixa flex: none no .brand e só o celular.css, que vem depois, vence", () => {
