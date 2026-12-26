@@ -44,6 +44,7 @@ export function Folha({
     const el = ref.current;
     if (!el) return;
     if (open && !el.open) {
+      setRolada(false);
       el.showModal();
       // Empurra um estado para o Voltar do aparelho fechar a folha, não sair da página.
       if (!pushedRef.current) {
@@ -51,9 +52,6 @@ export function Folha({
         pushedRef.current = true;
       }
     } else if (!open && el.open) el.close();
-  }, [open]);
-  useEffect(() => {
-    if (open) setRolada(false);
   }, [open]);
   useEffect(() => {
     const onPop = () => {
