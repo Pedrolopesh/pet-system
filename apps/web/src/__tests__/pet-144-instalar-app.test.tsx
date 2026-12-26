@@ -90,13 +90,22 @@ describe("folha de instalação", () => {
   it("no Android o botão dispara a janela nativa e a folha some", async () => {
     setUa(ANDROID);
     render(<InstallSheet />);
-    expect(screen.queryByTestId("install-sheet")).toBeNull();
+    // Sem o gatilho do Chrome, a folha já aparece, com o caminho pelo menu.
+    expect(screen.getByTestId("install-sheet")).toBeTruthy();
     const e = promptEvent();
     act(() => void window.dispatchEvent(e));
     fireEvent.click(screen.getByRole("button", { name: /Instalar/ }));
     await act(async () => {});
     expect(e.prompt).toHaveBeenCalledOnce();
     expect(screen.queryByTestId("install-sheet")).toBeNull();
+  });
+
+  it("Android sem o gatilho do Chrome: Instalar mostra o passo a passo pelo menu", () => {
+    setUa(ANDROID);
+    render(<InstallSheet />);
+    fireEvent.click(screen.getByRole("button", { name: /Instalar/ }));
+    expect(screen.getByText(/menu do Chrome/)).toBeTruthy();
+    expect(screen.getByText(/Como instalar no Android/)).toBeTruthy();
   });
 
   it("fechar guarda a data e o aviso não volta", () => {

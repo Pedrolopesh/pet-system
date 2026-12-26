@@ -16,6 +16,13 @@ export const IOS_PASSOS: { icon: IconName; texto: string }[] = [
   { icon: "check", texto: "Toque em Adicionar. O ícone do Pet System aparece na tela." },
 ];
 
+/** Chrome sem a janela nativa (ou sem gatilho): o caminho pelo menu do navegador. */
+export const ANDROID_PASSOS: { icon: IconName; texto: string }[] = [
+  { icon: "menu", texto: "Toque no menu do Chrome (os três pontos, no canto)." },
+  { icon: "addHome", texto: "Escolha Instalar aplicativo ou Adicionar à tela inicial." },
+  { icon: "check", texto: "Confirme. O ícone do Pet System aparece na tela." },
+];
+
 /** Telas de uso: o painel da equipe (/app) e o portal do tutor (/portal, com ou sem a creche na frente). */
 export function telaDeUso(pathname: string): boolean {
   const [a = "", b = ""] = pathname.split("/").filter(Boolean);
@@ -68,15 +75,17 @@ export function InstallSheet() {
   const nav = window.navigator;
   const sistema = plataforma(nav.userAgent, nav.maxTouchPoints > 1);
   const ios = sistema === "ios";
-  // No Android só vale oferecer quando o Chrome liberou a instalação; no computador, nunca.
-  if (!ios && !(sistema === "android" && event)) return null;
+  // Só no celular (iPhone ou Android); no computador, nunca.
+  if (sistema === "outra") return null;
+  const nativo = !ios && Boolean(event);
+  const lista = ios ? IOS_PASSOS : ANDROID_PASSOS;
 
   const fechar = () => {
     gravarDispensa();
     setFechado(true);
   };
   const instalar = async () => {
-    if (ios) return setPassos(true);
+    if (!nativo) return setPassos(true);
     if (await abrirInstalacao()) setFechado(true);
     else fechar();
   };
@@ -84,7 +93,7 @@ export function InstallSheet() {
   return (
     <Modal
       open
-      title={passos ? "Como instalar no iPhone" : "Instale o aplicativo"}
+      title={passos ? (ios ? "Como instalar no iPhone" : "Como instalar no Android") : "Instale o aplicativo"}
       onClose={fechar}
       footer={
         passos ? (
@@ -101,7 +110,7 @@ export function InstallSheet() {
         <span className="install-icon" aria-hidden="true"><img src="/icons/icon-192.png" alt="" width={56} height={56} /></span>
         {passos ? (
           <ol className="install-steps">
-            {IOS_PASSOS.map((p, i) => (
+            {lista.map((p, i) => (
               <li key={p.icon}>
                 <span className="install-step-icon" aria-hidden="true"><Icon name={p.icon} size={22} /></span>
                 <span><b>{i + 1}.</b> {p.texto}</span>
