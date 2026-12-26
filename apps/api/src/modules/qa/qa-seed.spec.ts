@@ -49,6 +49,11 @@ describe('seed das lojas de teste do QA', () => {
     expect(qaEmails('a').tutor).toBe('tutor-a@qa.test');
   });
 
+  it('PET-141: o nome das creches de teste é comprido (34 letras ou mais), como o caso real do celular', () => {
+    expect(QA_SHOPS[0].name).toBe('CTD - Centro de Treinamento Canino');
+    for (const shop of QA_SHOPS) expect(shop.name.length).toBeGreaterThanOrEqual(34);
+  });
+
   it('cada creche nasce com serviço de agendamento online (creche e hotel) para o tutor testar até o fim', async () => {
     const { prisma, tx } = fakePrisma();
     await seedQaShops(prisma);
