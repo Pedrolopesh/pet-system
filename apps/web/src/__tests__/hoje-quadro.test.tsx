@@ -168,29 +168,31 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     render(<HojeCreche />);
     fireEvent.click(await screen.findByRole("button", { name: /^Pipoca/ }));
     const ficha = screen.getByRole("complementary", { name: "Ficha de Pipoca" });
-    expect(within(ficha).getByText("Vacinas em dia")).toBeTruthy();
-    expect(within(ficha).getByText("Termo assinado")).toBeTruthy();
+    expect(within(ficha).getAllByText("Vacinas em dia").length).toBeGreaterThan(0);
+    expect(within(ficha).getAllByText("Termo assinado").length).toBeGreaterThan(0);
     expect(within(ficha).getByText("em 02/12")).toBeTruthy();
     expect(within(ficha).getByText("2 guias e ração")).toBeTruthy();
     expect(within(ficha).getByText("Alergia: frango")).toBeTruthy();
   });
 
-  it("PET-131: a ficha tem uma faixa de serviço só (o CardServico), sem a faixa duplicada da gaveta", async () => {
+  it("PET-146: a ficha abre em folha, com a faixa do serviço no topo e o nome no corpo", async () => {
     const { container } = render(<HojeCreche />);
     fireEvent.click(await screen.findByRole("button", { name: /^Pipoca/ }));
-    const gaveta = document.querySelector("dialog.cr-drawer")!;
-    const ficha = within(gaveta as HTMLElement).getByRole("complementary", { name: "Ficha de Pipoca" });
-    expect(ficha.querySelectorAll('[data-testid="card-servico"]')).toHaveLength(1);
-    expect(within(ficha as HTMLElement).getByText("Creche")).toBeTruthy();
-    expect(gaveta.querySelector(".cs-topo")).toBeNull();
-    expect(gaveta.querySelector(".cs-gaveta")).toBeNull();
+    const folha = document.querySelector("dialog.folha")!;
+    expect(folha).toBeTruthy();
+    const cabeca = folha.querySelector(".folha-cabeca")!;
+    expect(cabeca.getAttribute("data-servico")).toBe("creche");
+    expect(cabeca.textContent).toContain("Creche");
+    const ficha = within(folha as HTMLElement).getByRole("complementary", { name: "Ficha de Pipoca" });
+    expect(ficha.querySelector(".ficha-pet")).toBeTruthy();
+    expect(ficha.querySelector(".pet-portrait")).toBeTruthy();
     expect(container).toBeTruthy();
   });
 
   it("na casa: marcar pronto chama a API e desfazer entrada fica à mão", async () => {
     render(<HojeCreche />);
     fireEvent.click(await screen.findByRole("button", { name: /^Pipoca/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Marcar pronto para sair" }));
+    fireEvent.click(screen.getByRole("button", { name: "Pronta para sair" }));
     await waitFor(() => expect(api.ready).toHaveBeenCalledWith("a3"));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Pipoca está pronto para sair.", "ok"));
     fireEvent.click(await screen.findByRole("button", { name: /^Pipoca/ }));
@@ -213,7 +215,9 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     render(<HojeCreche />);
     fireEvent.click(await screen.findByRole("button", { name: /^Kiko/ }));
     const ficha = screen.getByRole("complementary", { name: "Ficha de Kiko" });
-    expect(within(ficha).getByRole("button", { name: "Dar entrada" })).toBeTruthy();
+    const folha = screen.getByRole("dialog", { name: "Ficha do pet" });
+    expect(folha.querySelector(".folha-rodape")).toBeTruthy();
+    expect(within(folha as HTMLElement).getByRole("button", { name: "Dar entrada" })).toBeTruthy();
     expect(within(ficha).queryByRole("button", { name: "Registrar termo" })).toBeNull();
     // Um aviso só: "Termo sem assinatura" com o link; o campo da data só abre ao clicar.
     expect(within(ficha).getByText("Termo sem assinatura")).toBeTruthy();
@@ -225,13 +229,13 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     await waitFor(() => expect(api.setTerm).toHaveBeenCalledWith("p1", "2026-12-02"));
   });
 
-  it("Dar entrada vem antes da lista de termo e pertences na ficha; saída sem hora não fica pela metade", async () => {
+  it("o rodapé da folha tem Dar entrada e a ficha tem a lista de saúde e termo; saída sem hora não fica pela metade", async () => {
     render(<HojeCreche />);
     fireEvent.click(await screen.findByRole("button", { name: /^Kiko/ }));
     const ficha = screen.getByRole("complementary", { name: "Ficha de Kiko" });
-    const botao = within(ficha).getByRole("button", { name: "Dar entrada" });
-    const lista = ficha.querySelector(".quadro-ficha-lista")!;
-    expect(botao.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const folha = screen.getByRole("dialog", { name: "Ficha do pet" });
+    expect(within(folha as HTMLElement).getByRole("button", { name: "Dar entrada" })).toBeTruthy();
+    expect(ficha.querySelector(".ficha-lista")).toBeTruthy();
     expect(screen.queryByText(/saiu às$/)).toBeNull();
   });
 
@@ -295,7 +299,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
     const ficha = screen.getByRole("complementary", { name: "Ficha de Fred" });
-    expect(within(ficha).getByText("Antirrábica vencida")).toBeTruthy();
+    expect(within(ficha).getAllByText("Antirrábica vencida").length).toBeGreaterThan(0);
     expect(within(ficha).queryByText("Antirrábica")).toBeNull();
   });
 
@@ -350,7 +354,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     api.hoje.mockResolvedValue({ ...data, today: "2026-12-25", isToday: false });
     fireEvent.click(screen.getByRole("button", { name: "Próximo dia" }));
     await screen.findByRole("heading", { level: 1, name: "Sexta, 25 de dezembro" });
-    for (const nome of [/^Dar entrada/, /^Marcar pronto/, /^Dar saída/]) {
+    for (const nome of [/^Dar entrada/, /^Pronta para sair/, /^Dar saída/]) {
       expect(screen.queryAllByRole("button", { name: nome })).toHaveLength(0);
     }
     fireEvent.click(screen.getByRole("button", { name: /^Pipoca/ }));

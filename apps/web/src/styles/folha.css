@@ -1,0 +1,356 @@
+/* Folha (ESTILO-A4, seção 3): no celular sobe de baixo; a partir de 768 px vira gaveta lateral. */
+.folha {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font);
+}
+.folha[open] {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  top: auto;
+  width: 100%;
+  max-height: calc(100dvh - 72px);
+  height: auto;
+}
+.folha::backdrop {
+  background: rgba(23, 49, 59, 0.62);
+}
+.folha-caixa {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100%;
+  max-height: calc(100dvh - 72px);
+  background: var(--surface);
+  border-radius: 20px 20px 0 0;
+  overflow: hidden;
+  animation: folha-sobe 240ms ease-out;
+}
+@keyframes folha-sobe {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.folha-puxador {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.75);
+  z-index: 2;
+}
+.folha-cabeca {
+  height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 64px 0 18px;
+  background: var(--surface);
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+.folha-cabeca[data-servico] {
+  background: var(--cs-cor);
+  color: #fff;
+  border-bottom: 0;
+}
+.folha-cabeca-txt {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.folha-servico {
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.folha-sub {
+  font-size: 14px;
+  line-height: 1.3;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.folha-nome {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.folha-cabeca.rolada .folha-nome {
+  display: block;
+}
+.folha-cabeca.rolada .folha-cabeca-txt {
+  display: none;
+}
+.folha-fechar {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 44px;
+  min-height: 44px;
+  color: inherit;
+}
+.folha-corpo {
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  min-width: 0;
+}
+.folha-corpo > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.folha-rodape {
+  min-height: 84px;
+  padding: 16px;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.folha-rodape .btn {
+  flex: 1;
+  min-height: 52px;
+  white-space: normal;
+}
+@media (min-width: 768px) {
+  .folha[open] {
+    left: auto;
+    width: min(480px, 100vw);
+    max-height: 100dvh;
+  }
+  .folha-caixa {
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    animation: none;
+  }
+  .folha-puxador {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .folha-caixa {
+    animation: none;
+  }
+}
+
+/* Ficha do pet dentro da folha (ESTILO-A4, seção 4). */
+.ficha-pet {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-width: 0;
+}
+.ficha-pet .pet-portrait {
+  flex: none;
+}
+.ficha-pet-txt {
+  display: grid;
+  min-width: 0;
+}
+.ficha-pet-txt h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.ficha-pet-txt p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ficha-avisos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ficha-aviso {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 700;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.ficha-aviso svg {
+  flex: none;
+}
+.ficha-aviso.erro {
+  background: #f9e1de;
+  color: #b3261e;
+}
+.ficha-aviso.atencao {
+  background: #f8e8cf;
+  color: #8a4f00;
+}
+.ficha-aviso.sucesso {
+  background: #dcebdf;
+  color: #23633e;
+}
+.ficha-atalhos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ficha-atalho {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 56px;
+  padding: 8px 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+@media (max-width: 359px) {
+  .ficha-atalhos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.ficha-secao {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.ficha-secao > h4 {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 800;
+}
+.ficha-resumo {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.ficha-resumo .linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.ficha-resumo .linha:first-child {
+  border-top: 0;
+}
+.ficha-resumo dt {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ficha-resumo dd {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.ficha-lista {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ficha-lista li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 24px;
+}
+.ficha-lista li:first-child {
+  border-top: 0;
+}
+.ficha-lista small {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.ficha-lista .btn {
+  min-height: 44px;
+}
+.ficha-desfazer {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  color: var(--brand);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ficha-cadastro {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--brand);
+}

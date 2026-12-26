@@ -64,11 +64,12 @@ describe("gavetas e janelas cabem na tela (PET-131)", () => {
     expect(flow).toContain("shortDayMonth(d)");
     expect(flow).not.toContain('split(" ")[0]');
   });
-  it("a ficha do Hoje usa o CardServico com faixa de serviço", () => {
+  it("a ficha do Hoje abre em folha, com nome e retrato no corpo", () => {
     const src = readFileSync(join(process.cwd(), "src/components/creche/Quadro.tsx"), "utf8");
-    expect(src).toContain('tamanho="gaveta"');
+    expect(src).toContain('import { Folha } from "./Folha";');
     expect(src).toContain("quadro-ficha-corpo");
-    expect(src).not.toContain("quadro-ficha-serv");
+    expect(src).toContain('className="ficha-pet"');
+    expect(src).not.toContain('tamanho="gaveta"');
   });
   it("o termo não aceita data futura e pode ser corrigido", () => {
     const src = readFileSync(join(process.cwd(), "src/components/creche/Quadro.tsx"), "utf8");

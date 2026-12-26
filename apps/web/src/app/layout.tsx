@@ -9,6 +9,7 @@ import "@/styles/components.css";
 import "@/styles/marketing.css";
 import "@/styles/app.css";
 import "@/styles/creche.css";
+import "@/styles/folha.css";
 import "@/styles/design.css";
 import "@/styles/card-servico.css";
 import "@/styles/planta.css";

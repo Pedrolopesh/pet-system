@@ -1,8 +1,9 @@
 "use client";
 
 import { TURMAS as TURMAS_ID, TURMA_LABEL, type Hoje, type HojePet } from "@petsystem/contracts";
-import { useState } from "react";
-import { Drawer } from "./Drawer";
+import { useEffect, useState, type ReactNode } from "react";
+import { Folha } from "./Folha";
+import Link from "next/link";
 import { TurmaFix } from "./TurmaFix";
 import { CardServico, nomeAcessivel } from "@/components/CardServico";
 import { GuideRail, PetPortrait, ServiceIcon, TurmaPlate, type ServiceKind, type Turma } from "@/components/design";
@@ -183,7 +184,86 @@ function VanDesenho() {
   );
 }
 
-/** Ficha do pet ao lado do quadro: o que já existe no cadastro, pertences, termo e as ações do passo. */
+/** Avisos da ficha em etiqueta, na ordem erro, atenção, sucesso (ESTILO-A4, seção 4). */
+type AvisoFicha = { tom: "erro" | "atencao" | "sucesso"; texto: string; alvo: string };
+
+function avisosDoPet(pet: HojePet): AvisoFicha[] {
+  const erro: AvisoFicha[] = [];
+  const atencao: AvisoFicha[] = [];
+  const sucesso: AvisoFicha[] = [];
+  const vac = pet.vaccine;
+  if (vac.state === "vencida") {
+    erro.push({
+      tom: "erro",
+      texto: vac.vaccine && vac.label.toLowerCase().includes(vac.vaccine.toLowerCase()) ? vac.label : `Vacina ${vac.vaccine ?? ""} vencida`.trim(),
+      alvo: "ficha-saude",
+    });
+  } else if (vac.state === "vence_em_breve") {
+    atencao.push({ tom: "atencao", texto: vac.label, alvo: "ficha-saude" });
+  } else if (vac.state === "em_dia") {
+    sucesso.push({ tom: "sucesso", texto: "Vacinas em dia", alvo: "ficha-saude" });
+  }
+  if (!pet.termSignedOn) atencao.push({ tom: "atencao", texto: "Falta o termo", alvo: "ficha-saude" });
+  if (pet.allergies) atencao.push({ tom: "atencao", texto: `Alergia a ${allergyText(pet.allergies)}`, alvo: "ficha-obs" });
+  if (pet.termSignedOn) sucesso.push({ tom: "sucesso", texto: "Termo assinado", alvo: "ficha-saude" });
+  return [...erro, ...atencao, ...sucesso];
+}
+
+/** Linha de situação da faixa da folha, só com o que a API manda. */
+function subtituloDaEtapa(pet: HojePet, col: Column): string {
+  if (col === "caminho" || col === "porta") return pet.arrivedAt ? `Na porta, chegou ${pet.arrivedAt}` : `Na porta, chega ${pet.time}`;
+  if (col === "casa") return "Na casa";
+  if (col === "pronto") return "Pronto para sair";
+  return "Já foi";
+}
+
+/** Rodapé da folha conforme a etapa (ESTILO-A4, seção 4): até dois botões. */
+function rodapeDaEtapa(
+  pet: HojePet,
+  col: Column,
+  acoes: { onEntry: (petId: string, appointmentId?: string) => void; onExit: (appointmentId: string) => void; onPronta: () => void },
+): ReactNode {
+  if (col === "caminho" || col === "porta") {
+    return (
+      <>
+        {pet.vaccine.state === "vencida" && (
+          <Link className="btn" href={`/app/clientes/ficha/?id=${pet.petId}`}>
+            Atualizar vacina
+          </Link>
+        )}
+        <button
+          type="button"
+          className={pet.vaccine.state === "vencida" ? "btn ghost" : "btn"}
+          onClick={() => acoes.onEntry(pet.petId, pet.appointmentId)}
+        >
+          Dar entrada
+        </button>
+      </>
+    );
+  }
+  if (col === "casa") {
+    return (
+      <>
+        <button type="button" className="btn" onClick={acoes.onPronta}>
+          Pronta para sair
+        </button>
+        <button type="button" className="btn ghost" onClick={() => acoes.onExit(pet.appointmentId)}>
+          Dar saída
+        </button>
+      </>
+    );
+  }
+  if (col === "pronto") {
+    return (
+      <button type="button" className="btn" onClick={() => acoes.onExit(pet.appointmentId)}>
+        Dar saída
+      </button>
+    );
+  }
+  return null;
+}
+
+/** Ficha do pet na folha: nome e retrato, avisos, atalhos, hoje, tutor, saúde e termo, turma, observações. */
 function Ficha({
   pet,
   col,
@@ -191,6 +271,8 @@ function Ficha({
   onExit,
   onChanged,
   readOnly = false,
+  emFolha = false,
+  onDirtyChange,
 }: {
   pet: HojePet;
   col: Column;
@@ -198,6 +280,9 @@ function Ficha({
   onEntry: (petId: string, appointmentId?: string) => void;
   onExit: (appointmentId: string) => void;
   onChanged: (msg: string) => void;
+  /** Dentro da folha o rodapé fica fora do corpo; na coluna da porta, a ação fica no corpo. */
+  emFolha?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -219,165 +304,202 @@ function Ficha({
   const vacOk = vac.state === "em_dia";
   const today = toDay(new Date());
   const termFuture = !!termDay && termDay > today;
+  const sujo = termOpen && termDay !== "";
+  useEffect(() => {
+    onDirtyChange?.(sujo);
+  }, [sujo, onDirtyChange]);
+  const avisos = avisosDoPet(pet);
+  const atalhos: { rotulo: string; href: string; icone: "phone" | "chat" | "camera" | "syringe" }[] = [
+    ...(pet.tutorPhone ? [{ rotulo: "Ligar", href: `tel:${pet.tutorPhone}`, icone: "phone" as const }] : []),
+    { rotulo: "Mensagem", href: "/app/diario/", icone: "chat" },
+    { rotulo: "Diário", href: "/app/diario/", icone: "camera" },
+    { rotulo: "Vacinas", href: "/app/vacinas/", icone: "syringe" },
+  ];
+  const hoje: [string, string][] = [
+    ["Chegada", pet.arrivedAt ?? pet.time],
+    ["Pacote", pet.balance],
+    ["Pertences", pet.belongings || (col === "caminho" ? "anote na entrada" : "nenhum anotado")],
+    ...(pet.bath ? ([["Banho", `Banho ${pet.bath.replace(":", "h")}`]] as [string, string][]) : []),
+  ];
   return (
     <aside className="quadro-ficha" aria-label={`Ficha de ${pet.petName}`}>
-      <CardServico
-        servico={serviceOf(pet)}
-        tamanho="gaveta"
-        nome={pet.petName}
-        retrato={<PetPortrait name={pet.petName} id={pet.petId} breed={pet.breed} {...(pet.species ? { species: pet.species } : {})} size={84} />}
-      >
-        <div className="quadro-ficha-corpo">
-          <p>{[pet.breed || "Sem raça", pet.ageText].filter(Boolean).join(", ")}</p>
-          <p>
-            Tutor: {pet.tutorName}
-            {pet.tutorPhone ? `, ${pet.tutorPhone}` : ""}
-          </p>
-      {!readOnly && (col === "caminho" || col === "porta") && (
-        <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId, pet.appointmentId)}>
-          Dar entrada
-        </button>
-      )}
-      <ul className="quadro-ficha-lista">
-        <li>
-          <Icon name={vacOk ? "check" : "alert"} size={16} />
-          <span>{vacOk ? "Vacinas em dia" : vac.label}</span>
-          {vac.dueDay && vacOk && <small>{`até ${fmtDate(vac.dueDay)}`}</small>}
-          {/* A etiqueta já diz "Antirrábica vencida": o nome da vacina só aparece se ela não disser. */}
-          {!vacOk && vac.vaccine && !vac.label.toLowerCase().includes(vac.vaccine.toLowerCase()) && <small>{vac.vaccine}</small>}
-        </li>
-        <li>
-          <Icon name={pet.termSignedOn ? "check" : "alert"} size={16} />
-          <span className="quadro-termo-rotulo">{pet.termSignedOn ? "Termo assinado" : "Termo sem assinatura"}</span>
-          {pet.termSignedOn ? (
-            <>
-              <small>{`em ${fmtDate(pet.termSignedOn)}`}</small>
-              {!readOnly && !termOpen && (
-                <button type="button" className="btn ghost sm quadro-termo-abrir" onClick={() => { setTermDay(pet.termSignedOn!); setTermOpen(true); }}>
-                  Corrigir data
-                </button>
+      <div className="quadro-ficha-corpo">
+        <div className="ficha-pet">
+          <PetPortrait name={pet.petName} id={pet.petId} breed={pet.breed} {...(pet.species ? { species: pet.species } : {})} size={84} />
+          <div className="ficha-pet-txt">
+            <h3>{pet.petName}</h3>
+            <p>{[pet.breed || "Sem raça", pet.ageText].filter(Boolean).join(", ")}</p>
+          </div>
+        </div>
+        {avisos.length > 0 && (
+          <ul className="ficha-avisos">
+            {avisos.map((a, i) => (
+              <li key={i}>
+                <a className={`ficha-aviso ${a.tom}`} href={`#${a.alvo}`}>
+                  <Icon name={a.tom === "erro" ? "close" : a.tom === "atencao" ? "alert" : "check"} size={16} />
+                  {a.texto}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ul className="ficha-atalhos">
+          {atalhos.map((a) => (
+            <li key={a.rotulo}>
+              <a className="ficha-atalho" href={a.href}>
+                <Icon name={a.icone} size={22} />
+                {a.rotulo}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <section className="ficha-secao" id="ficha-hoje" aria-labelledby="ficha-hoje-t">
+          <h4 id="ficha-hoje-t">Hoje</h4>
+          <dl className="ficha-resumo">
+            {hoje.map(([rotulo, valor]) => (
+              <div className="linha" key={rotulo}>
+                <dt>{rotulo}</dt>
+                <dd>{valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="ficha-secao" id="ficha-tutor" aria-labelledby="ficha-tutor-t">
+          <h4 id="ficha-tutor-t">Tutor</h4>
+          <dl className="ficha-resumo">
+            <div className="linha">
+              <dt>Tutor</dt>
+              <dd>{pet.tutorName}</dd>
+            </div>
+            {pet.tutorPhone && (
+              <div className="linha">
+                <dt>Telefone</dt>
+                <dd>{pet.tutorPhone}</dd>
+              </div>
+            )}
+          </dl>
+        </section>
+        <section className="ficha-secao" id="ficha-saude" aria-labelledby="ficha-saude-t">
+          <h4 id="ficha-saude-t">Saúde e termo</h4>
+          <ul className="ficha-lista">
+            <li>
+              <Icon name={vacOk ? "check" : "alert"} size={16} />
+              <span>{vacOk ? "Vacinas em dia" : vac.label}</span>
+              {vac.dueDay && vacOk && <small>{`até ${fmtDate(vac.dueDay)}`}</small>}
+              {/* A etiqueta já diz "Antirrábica vencida": o nome da vacina só aparece se ela não disser. */}
+              {!vacOk && vac.vaccine && !vac.label.toLowerCase().includes(vac.vaccine.toLowerCase()) && <small>{vac.vaccine}</small>}
+            </li>
+            <li>
+              <Icon name={pet.termSignedOn ? "check" : "alert"} size={16} />
+              <span className="quadro-termo-rotulo">{pet.termSignedOn ? "Termo assinado" : "Termo sem assinatura"}</span>
+              {pet.termSignedOn ? (
+                <>
+                  <small>{`em ${fmtDate(pet.termSignedOn)}`}</small>
+                  {!readOnly && !termOpen && (
+                    <button type="button" className="btn ghost sm quadro-termo-abrir" onClick={() => { setTermDay(pet.termSignedOn!); setTermOpen(true); }}>
+                      Corrigir data
+                    </button>
+                  )}
+                </>
+              ) : (
+                !readOnly &&
+                !termOpen && (
+                  <button type="button" className="btn ghost sm quadro-termo-abrir" onClick={() => setTermOpen(true)}>
+                    Registrar data
+                  </button>
+                )
               )}
-            </>
-          ) : (
-            !readOnly &&
-            !termOpen && (
-              <button type="button" className="btn ghost sm quadro-termo-abrir" onClick={() => setTermOpen(true)}>
-                Registrar data
-              </button>
-            )
-          )}
-          {!readOnly && termOpen && (
-            <span className="quadro-termo-linha">
-              <input
-                className="input"
-                type="date"
-                aria-label="Termo assinado em"
-                max={today}
-                value={termDay}
-                onChange={(e) => setTermDay(e.target.value)}
-              />
-              <button
-                type="button"
-                className="btn ghost quadro-btn"
-                disabled={busy || !termDay || termFuture}
-                onClick={() => run(() => crecheApi.setTerm(pet.petId, termDay), "Termo registrado.")}
-              >
-                {pet.termSignedOn ? "Corrigir termo" : "Registrar termo"}
-              </button>
-            </span>
-          )}
-          {termFuture && (
-            <small className="cr-error" role="alert">
-              Essa data ainda não chegou. Escolha hoje ou um dia já passado.
-            </small>
-          )}
-        </li>
-        <li>
-          <Icon name={pet.belongings ? "check" : "clock"} size={16} />
-          <span>Pertences</span>
-          <small>{pet.belongings || (col === "caminho" ? "anote na entrada" : "nenhum anotado")}</small>
-        </li>
-      </ul>
-      {pet.line !== "banho" && (
-        <TurmaFix
-          key={`${pet.petId}-${pet.turma}-${pet.weightKg}-${pet.size}`}
-          petId={pet.petId}
-          petName={pet.petName}
-          turma={pet.turma}
-          weightKg={pet.weightKg}
-          currentSize={pet.size}
-          readOnly={readOnly}
-          onChanged={onChanged}
-        />
-      )}
-      {pet.allergies && (
-        <p className="quadro-aviso" role="note">
-          <Icon name="alert" size={16} /> Alergia: {allergyText(pet.allergies)}
-        </p>
-      )}
-      {pet.notes && <p className="quadro-obs">Observações: {pet.notes}</p>}
-      {pet.vaccineOverride && <p className="quadro-obs">Entrou com vacina vencida: {pet.vaccineOverride}</p>}
-      <p className="quadro-horas">
-        {[
-          pet.arrivedAt && `Entrada ${pet.arrivedAt}`,
-          pet.readyAt && `Pronto ${pet.readyAt}`,
-          pet.departedAt && `Saída ${pet.departedAt}`,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-      </p>
-      {!readOnly && col === "casa" && (
-        <>
+              {!readOnly && termOpen && (
+                <span className="quadro-termo-linha">
+                  <input
+                    className="input"
+                    type="date"
+                    aria-label="Termo assinado em"
+                    max={today}
+                    value={termDay}
+                    onChange={(e) => setTermDay(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="btn ghost quadro-btn"
+                    disabled={busy || !termDay || termFuture}
+                    onClick={() => run(() => crecheApi.setTerm(pet.petId, termDay), "Termo registrado.")}
+                  >
+                    {pet.termSignedOn ? "Corrigir termo" : "Registrar termo"}
+                  </button>
+                </span>
+              )}
+              {termFuture && (
+                <small className="cr-error" role="alert">
+                  Essa data ainda não chegou. Escolha hoje ou um dia já passado.
+                </small>
+              )}
+            </li>
+          </ul>
+          {pet.vaccineOverride && <p className="quadro-obs">Entrou com vacina vencida: {pet.vaccineOverride}</p>}
+        </section>
+        {pet.line !== "banho" && (
+          <TurmaFix
+            key={`${pet.petId}-${pet.turma}-${pet.weightKg}-${pet.size}`}
+            petId={pet.petId}
+            petName={pet.petName}
+            turma={pet.turma}
+            weightKg={pet.weightKg}
+            currentSize={pet.size}
+            readOnly={readOnly}
+            onChanged={onChanged}
+          />
+        )}
+        {(pet.allergies || pet.notes) && (
+          <section className="ficha-secao" id="ficha-obs" aria-labelledby="ficha-obs-t">
+            <h4 id="ficha-obs-t">Observações</h4>
+            {pet.allergies && (
+              <p className="quadro-obs">
+                <Icon name="alert" size={16} /> Alergia: {allergyText(pet.allergies)}
+              </p>
+            )}
+            {pet.notes && <p className="quadro-obs">Observações: {pet.notes}</p>}
+          </section>
+        )}
+        {!emFolha && !readOnly && (col === "caminho" || col === "porta") && (
+          <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId, pet.appointmentId)}>
+            Dar entrada
+          </button>
+        )}
+        {!readOnly && col === "casa" && !pet.carriedOver && (
           <button
             type="button"
-            className="btn quadro-btn"
+            className="ficha-desfazer"
             disabled={busy}
-            onClick={() => run(() => crecheApi.ready(pet.appointmentId), `${pet.petName} está pronto para sair.`)}
+            onClick={() => run(() => crecheApi.undo(pet.appointmentId, "entrada"), "Entrada desfeita.")}
           >
-            Marcar pronto para sair
+            Desfazer entrada
           </button>
-          <button type="button" className="btn ghost quadro-btn" onClick={() => onExit(pet.appointmentId)}>
-            Dar saída
-          </button>
-          {!pet.carriedOver && (
-            <button
-              type="button"
-              className="quadro-desfazer quadro-btn"
-              disabled={busy}
-              onClick={() => run(() => crecheApi.undo(pet.appointmentId, "entrada"), "Entrada desfeita.")}
-            >
-              Desfazer entrada
-            </button>
-          )}
-        </>
-      )}
-      {!readOnly && col === "pronto" && (
-        <>
-          <button type="button" className="btn quadro-btn" onClick={() => onExit(pet.appointmentId)}>
-            Dar saída
-          </button>
+        )}
+        {!readOnly && col === "pronto" && (
           <button
             type="button"
-            className="quadro-desfazer quadro-btn"
+            className="ficha-desfazer"
             disabled={busy}
             onClick={() => run(() => crecheApi.undo(pet.appointmentId, "pronto"), "Voltou para a casa.")}
           >
             Desfazer pronto
           </button>
-        </>
-      )}
-      {!readOnly && col === "foi" && (
-        <button
-          type="button"
-          className="quadro-desfazer quadro-btn"
-          disabled={busy}
-          onClick={() => run(() => crecheApi.undo(pet.appointmentId, "saida"), "Saída desfeita.")}
-        >
-          Desfazer saída
-        </button>
-      )}
-        </div>
-      </CardServico>
+        )}
+        {!readOnly && col === "foi" && (
+          <button
+            type="button"
+            className="ficha-desfazer"
+            disabled={busy}
+            onClick={() => run(() => crecheApi.undo(pet.appointmentId, "saida"), "Saída desfeita.")}
+          >
+            Desfazer saída
+          </button>
+        )}
+        <Link className="ficha-cadastro" href={`/app/clientes/ficha/?id=${pet.petId}`}>
+          Abrir cadastro completo
+        </Link>
+      </div>
     </aside>
   );
 }
@@ -395,6 +517,7 @@ export function Quadro({
 }) {
   const toast = useToast();
   const [picked, setSel] = useState<string | null>(null);
+  const [folhaSujo, setFolhaSujo] = useState(false);
   const { caminho, porta } = splitArrivals(data);
   // Celular: uma coluna por vez, começando pela primeira com pets: na porta, a caminho ou na casa.
   const [chosenTab, setTab] = useState<Column | null>(null);
@@ -508,20 +631,45 @@ export function Quadro({
           )}
         </div>
       </div>
-      {/* A ficha abre em painel ao tocar numa etiqueta; sem seleção não há nada na tela. */}
-      <Drawer open={!!current} title="Ficha do pet" onClose={() => setSel(null)}>
+      {/* A ficha abre em folha por cima do quadro; sem seleção não há nada na tela. */}
+      <Folha
+        open={!!current}
+        titulo="Ficha do pet"
+        onClose={() => setSel(null)}
+        servico={current ? serviceOf(current.pet) : undefined}
+        subtitulo={current ? subtituloDaEtapa(current.pet, current.col) : undefined}
+        nome={current?.pet.petName}
+        dirty={folhaSujo}
+        footer={
+          current && !readOnly
+            ? rodapeDaEtapa(current.pet, current.col, {
+                onEntry: closeAnd(onEntry),
+                onExit: closeAnd(onExit),
+                onPronta: () => {
+                  setSel(null);
+                  crecheApi.ready(current.pet.appointmentId).then(
+                    () => onChanged(`${current.pet.petName} está pronto para sair.`),
+                    (e) => toast(friendly(e), "error"),
+                  );
+                },
+              })
+            : undefined
+        }
+      >
         {current && (
           <Ficha
             key={current.pet.appointmentId + current.col}
             pet={current.pet}
             col={current.col}
             readOnly={readOnly}
+            emFolha
+            onDirtyChange={setFolhaSujo}
             onEntry={closeAnd(onEntry)}
             onExit={closeAnd(onExit)}
             onChanged={closeAnd(onChanged)}
           />
         )}
-      </Drawer>
+      </Folha>
       <div className="quadro-baixo">
         {data.nextDays.length > 0 && (
         <section aria-labelledby="q-prox">
