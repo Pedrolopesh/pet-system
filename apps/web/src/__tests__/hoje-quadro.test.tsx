@@ -239,14 +239,13 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(screen.queryByText(/saiu às$/)).toBeNull();
   });
 
-  it("quem está chegando ganha a coluna Na porta agora com a ficha e a ação principal", async () => {
+  it("quem está chegando ganha a coluna Na porta agora com o cartão e a ação principal", async () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
     api.entryPrep.mockReturnValue(new Promise(() => {}));
     const porta = coluna("Na porta agora");
-    const ficha = within(porta).getByRole("complementary", { name: "Ficha de Fred" });
     expect(within(porta).getByRole("heading", { level: 2 }).textContent).toContain("1");
-    fireEvent.click(within(ficha).getByRole("button", { name: "Dar entrada" }));
+    fireEvent.click(within(porta).getByRole("button", { name: "Dar entrada · Fred" }));
     await waitFor(() => expect(api.entryPrep).toHaveBeenCalledWith("p2", "a2"));
   });
 
@@ -298,6 +297,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
   it("a ficha não repete o nome da vacina", async () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
+    fireEvent.click(screen.getByRole("button", { name: /^Fred/ }));
     const ficha = screen.getByRole("complementary", { name: "Ficha de Fred" });
     expect(within(ficha).getAllByText("Antirrábica vencida").length).toBeGreaterThan(0);
     expect(within(ficha).queryByText("Antirrábica")).toBeNull();
@@ -333,7 +333,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     api.hoje.mockResolvedValue({ ...data, arrivals: [lia, data.arrivals[0]!], present: [] });
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
-    expect(within(coluna("Na porta agora")).getByRole("complementary", { name: "Ficha de Lia" })).toBeTruthy();
+    expect(within(coluna("Na porta agora")).getByRole("button", { name: /^Lia/ })).toBeTruthy();
     expect(screen.getByText(/^0 na casa/)).toBeTruthy();
   });
 

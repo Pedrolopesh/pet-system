@@ -211,7 +211,8 @@ function avisosDoPet(pet: HojePet): AvisoFicha[] {
 
 /** Linha de situação da faixa da folha, só com o que a API manda. */
 function subtituloDaEtapa(pet: HojePet, col: Column): string {
-  if (col === "caminho" || col === "porta") return pet.arrivedAt ? `Na porta, chegou ${pet.arrivedAt}` : `Na porta, chega ${pet.time}`;
+  if (col === "caminho") return `A caminho, chega ${pet.time}`;
+  if (col === "porta") return pet.arrivedAt ? `Na porta, chegou ${pet.arrivedAt}` : `Na porta, chega ${pet.time}`;
   if (col === "casa") return "Na casa";
   if (col === "pronto") return "Pronto para sair";
   return "Já foi";
@@ -267,11 +268,10 @@ function rodapeDaEtapa(
 function Ficha({
   pet,
   col,
+  readOnly = false,
   onEntry,
   onExit,
   onChanged,
-  readOnly = false,
-  emFolha = false,
   onDirtyChange,
 }: {
   pet: HojePet;
@@ -280,8 +280,6 @@ function Ficha({
   onEntry: (petId: string, appointmentId?: string) => void;
   onExit: (appointmentId: string) => void;
   onChanged: (msg: string) => void;
-  /** Dentro da folha o rodapé fica fora do corpo; na coluna da porta, a ação fica no corpo. */
-  emFolha?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
   const toast = useToast();
@@ -311,12 +309,14 @@ function Ficha({
   const avisos = avisosDoPet(pet);
   const atalhos: { rotulo: string; href: string; icone: "phone" | "chat" | "camera" | "syringe" }[] = [
     ...(pet.tutorPhone ? [{ rotulo: "Ligar", href: `tel:${pet.tutorPhone}`, icone: "phone" as const }] : []),
-    { rotulo: "Mensagem", href: "/app/diario/", icone: "chat" },
+    { rotulo: "Mensagem", href: "/app/atendimento/", icone: "chat" },
     { rotulo: "Diário", href: "/app/diario/", icone: "camera" },
     { rotulo: "Vacinas", href: "/app/vacinas/", icone: "syringe" },
   ];
   const hoje: [string, string][] = [
     ["Chegada", pet.arrivedAt ?? pet.time],
+    ...(pet.readyAt ? ([["Pronto", pet.readyAt]] as [string, string][]) : []),
+    ...(pet.departedAt ? ([["Saída", pet.departedAt]] as [string, string][]) : []),
     ["Pacote", pet.balance],
     ["Pertences", pet.belongings || (col === "caminho" ? "anote na entrada" : "nenhum anotado")],
     ...(pet.bath ? ([["Banho", `Banho ${pet.bath.replace(":", "h")}`]] as [string, string][]) : []),
@@ -461,11 +461,6 @@ function Ficha({
             {pet.notes && <p className="quadro-obs">Observações: {pet.notes}</p>}
           </section>
         )}
-        {!emFolha && !readOnly && (col === "caminho" || col === "porta") && (
-          <button type="button" className="btn quadro-btn" onClick={() => onEntry(pet.petId, pet.appointmentId)}>
-            Dar entrada
-          </button>
-        )}
         {!readOnly && col === "casa" && !pet.carriedOver && (
           <button
             type="button"
@@ -545,6 +540,10 @@ export function Quadro({
     const pet = c.pets.find((p) => p.appointmentId === sel);
     if (pet) current = { pet, col: c.id };
   }
+  if (!current) {
+    const pet = porta.find((p) => p.appointmentId === sel);
+    if (pet) current = { pet, col: "porta" };
+  }
   const van = data.van ?? null;
   const tabs: { id: Column; title: string; n: number }[] = [
     // Mesma ordem do caminho do pet nos dois tamanhos: a caminho, na porta, na casa, pronto, já foi.
@@ -611,9 +610,37 @@ export function Quadro({
             {porta.length === 0 ? (
               <p className="quadro-vazio">Ninguém chegando agora.</p>
             ) : (
-              porta.map((p) => (
-                <Ficha key={p.appointmentId} pet={p} col="porta" readOnly={readOnly} onEntry={onEntry} onExit={onExit} onChanged={onChanged} />
-              ))
+              <ul className="quadro-porta-lista">
+                {porta.map((p) => (
+                  <li key={p.appointmentId} className="quadro-card">
+                    <CardServico
+                      servico={serviceOf(p)}
+                      tamanho="coluna"
+                      nome={p.petName}
+                      {...(alertOf(p, "porta")
+                        ? { aviso: { texto: lineOf(p, "porta"), tom: p.vaccine.state === "vencida" ? ("erro" as const) : ("atencao" as const) } }
+                        : { situacao: lineOf(p, "porta") })}
+                      {...(bathNote(p) ? { nota: bathNote(p)!, ...(serviceOf(p) !== "banho" ? { outro: "banho" as ServiceKind } : {}) } : {})}
+                      selecionado={sel === p.appointmentId}
+                      abrirClasse="quadro-item"
+                      abrirRotulo={nomeAcessivel(p.petName, serviceOf(p), lineOf(p, "porta"))}
+                      onAbrir={() => setSel(p.appointmentId)}
+                      retrato={<PetPortrait name={p.petName} id={p.petId} breed={p.breed} {...(p.species ? { species: p.species } : {})} size={40} />}
+                    >
+                      {!readOnly && (
+                        <button
+                          type="button"
+                          className="btn ghost quadro-passo"
+                          aria-label={`Dar entrada · ${p.petName}`}
+                          onClick={() => onEntry(p.petId, p.appointmentId)}
+                        >
+                          Dar entrada
+                        </button>
+                      )}
+                    </CardServico>
+                  </li>
+                ))}
+              </ul>
             )}
           </section>
           {van && (
@@ -662,7 +689,6 @@ export function Quadro({
             pet={current.pet}
             col={current.col}
             readOnly={readOnly}
-            emFolha
             onDirtyChange={setFolhaSujo}
             onEntry={closeAnd(onEntry)}
             onExit={closeAnd(onExit)}

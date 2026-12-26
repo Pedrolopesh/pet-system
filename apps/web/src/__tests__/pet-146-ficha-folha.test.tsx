@@ -201,6 +201,57 @@ describe("PET-146: ficha do pet em folha", () => {
     confirm.mockRestore();
   });
 
+  it("o Voltar do aparelho fecha a folha", async () => {
+    await abrir("Kiko");
+    window.history.back();
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ficha do pet" })).toBeNull());
+  });
+
+  it("rolar mostra o nome na faixa e abrir de novo zera a rolada", async () => {
+    const folha = await abrir("Kiko");
+    const corpo = folha.querySelector(".folha-corpo") as HTMLElement;
+    corpo.scrollTop = 50;
+    fireEvent.scroll(corpo);
+    expect(folha.querySelector(".folha-cabeca")!.classList.contains("rolada")).toBe(true);
+    fireEvent.click(within(folha).getByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ficha do pet" })).toBeNull());
+    cleanup();
+    const folha2 = await abrir("Kiko");
+    expect(folha2.querySelector(".folha-cabeca")!.classList.contains("rolada")).toBe(false);
+  });
+
+  it("Hoje mostra Pronto e Saída quando a API manda as horas", async () => {
+    const folha = await abrir("Jade");
+    const ficha = within(folha).getByRole("complementary", { name: "Ficha de Jade" });
+    expect(within(ficha).getByText("Pronto")).toBeTruthy();
+    expect(within(ficha).getByText("12:30")).toBeTruthy();
+    fireEvent.click(within(folha).getByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Ficha do pet" })).toBeNull());
+    cleanup();
+    const folhaKiara = await abrir("Kiara");
+    const fichaKiara = within(folhaKiara).getByRole("complementary", { name: "Ficha de Kiara" });
+    expect(within(fichaKiara).getByText("Saída")).toBeTruthy();
+    expect(within(fichaKiara).getByText("11:50")).toBeTruthy();
+  });
+
+  it("a faixa diz A caminho para quem ainda não chegou e Mensagem aponta para o atendimento", async () => {
+    const folha = await abrir("Kiko");
+    expect(folha.querySelector(".folha-sub")!.textContent).toBe("A caminho, chega 23:55");
+    const ficha = within(folha).getByRole("complementary", { name: "Ficha de Kiko" });
+    expect(ficha.querySelector('.ficha-atalho[href="/app/atendimento/"]')?.textContent).toBe("Mensagem");
+  });
+
+  it("a porta mostra cartão compacto e a folha abre ao tocar, sem id duplicado", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const porta = screen.getByRole("region", { name: /^Na porta agora/ });
+    expect(within(porta).queryByRole("complementary", { name: "Ficha de Fred" })).toBeNull();
+    fireEvent.click(within(porta).getByRole("button", { name: /^Fred/ }));
+    const folha = screen.getByRole("dialog", { name: "Ficha do pet" });
+    expect(within(folha).getByRole("complementary", { name: "Ficha de Fred" })).toBeTruthy();
+    expect(document.querySelectorAll("#ficha-saude")).toHaveLength(1);
+  });
+
   it("Esc fecha a folha", async () => {
     const folha = await abrir("Kiko");
     fireEvent.keyDown(folha, { key: "Escape" });

@@ -38,17 +38,43 @@ export function Folha({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const pushedRef = useRef(false);
   const [rolada, setRolada] = useState(false);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (open && !el.open) el.showModal();
-    else if (!open && el.open) el.close();
+    if (open && !el.open) {
+      el.showModal();
+      // Empurra um estado para o Voltar do aparelho fechar a folha, não sair da página.
+      if (!pushedRef.current) {
+        window.history.pushState({ folha: true }, "");
+        pushedRef.current = true;
+      }
+    } else if (!open && el.open) el.close();
   }, [open]);
+  useEffect(() => {
+    if (open) setRolada(false);
+  }, [open]);
+  useEffect(() => {
+    const onPop = () => {
+      if (pushedRef.current) {
+        pushedRef.current = false;
+        onClose();
+      }
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [onClose]);
 
   const fechar = () => {
     if (dirty && !window.confirm("Há algo digitado. Fechar sem salvar?")) return;
-    onClose();
+    if (pushedRef.current) {
+      pushedRef.current = false;
+      onClose();
+      window.history.back();
+    } else {
+      onClose();
+    }
   };
 
   return (
