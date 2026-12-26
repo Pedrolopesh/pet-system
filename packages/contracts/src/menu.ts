@@ -66,6 +66,8 @@ export function menuDefaults(types: readonly string[]): Record<MenuArea, boolean
   if (types.includes('petshop')) {
     on.add('vendas');
     on.add('produtos');
+    // Pet shop sozinho já vê Marketing hoje: quem soma pet shop à creche não o perde.
+    on.add('marketing');
   }
   if (types.includes('clinica')) on.add('clinica');
   else on.delete('clinica');

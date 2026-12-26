@@ -239,9 +239,9 @@ export default function SettingsPage() {
 
       {manager && (
         <MenuSettingsCard
-          shop={account.shop}
+          shop={me.shop}
           canEdit={!me.shop.isDemo}
-          onSaved={async () => (await reload(), load())}
+          onSaved={reload}
           open={open === "menu"}
           onToggle={() => setOpen("menu")}
         />

@@ -36,7 +36,7 @@ export function MenuSettingsCard({
     setBusy(area);
     setError("");
     try {
-      await accountApi.updateShop({ menuOverrides: { ...shop.menuOverrides, [area]: value } });
+      await accountApi.updateShop({ menuOverrides: { [area]: value } });
       await onSaved();
       toast(value ? `${MENU_AREA_LABELS[area]} aparece no menu.` : `${MENU_AREA_LABELS[area]} saiu do menu. Nada foi apagado.`);
     } catch (err) {

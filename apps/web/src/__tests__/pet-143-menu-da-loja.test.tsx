@@ -35,7 +35,24 @@ describe("PET-143 seção 'O que aparece no menu'", () => {
     render(<MenuSettingsCard shop={shop({ menuOverrides: { marketing: true } })} canEdit onSaved={onSaved} />);
     fireEvent.click(screen.getByLabelText("Vender e Vendas"));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(updateShop).toHaveBeenCalledWith({ menuOverrides: { marketing: true, vendas: true } });
+    // só a área que mudou: o servidor junta com o que já existe
+    expect(updateShop).toHaveBeenCalledWith({ menuOverrides: { vendas: true } });
+  });
+
+  it("duas trocas seguidas mandam cada uma só a sua área, sem desfazer a anterior", async () => {
+    render(<MenuSettingsCard shop={shop()} canEdit onSaved={onSaved} />);
+    fireEvent.click(screen.getByLabelText("Vender e Vendas"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByLabelText("Produtos"));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(2));
+    expect(updateShop.mock.calls.map((c) => c[0])).toEqual([{ menuOverrides: { vendas: true } }, { menuOverrides: { produtos: true } }]);
+  });
+
+  it("mudar o tipo da loja atualiza as caixas", () => {
+    const { rerender } = render(<MenuSettingsCard shop={shop()} canEdit onSaved={onSaved} />);
+    expect((screen.getByLabelText("Vender e Vendas") as HTMLInputElement).checked).toBe(false);
+    rerender(<MenuSettingsCard shop={shop({ businessTypes: ["creche", "petshop"] })} canEdit onSaved={onSaved} />);
+    expect((screen.getByLabelText("Vender e Vendas") as HTMLInputElement).checked).toBe(true);
   });
 
   it("quem não pode editar vê as caixas travadas", () => {

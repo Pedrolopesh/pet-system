@@ -15,6 +15,10 @@ describe('menu por tipo de negócio (PET-143)', () => {
   it('o padrão é a soma do que cada tipo usa', () => {
     const d = menuDefaults(['creche', 'petshop']);
     expect(d.vendas && d.produtos && d.financeiro && d.reservas).toBe(true);
+    // quem já vê Marketing como pet shop não o perde ao somar a creche
+    expect(d.marketing).toBe(true);
+    expect(menuDefaults(['creche']).marketing).toBe(false);
+    expect(menuDefaults(['petshop', 'creche', 'clinica']).marketing).toBe(true);
     expect(d.clinica).toBe(false);
     const c = menuDefaults(['creche', 'clinica']);
     expect(c.clinica).toBe(true);

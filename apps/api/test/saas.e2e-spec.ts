@@ -84,6 +84,29 @@ describe('cadastro de SaaS', () => {
     expect(depois.body.shop.menuOverrides).toEqual({ vendas: true, marketing: false });
     expect(depois.body.shop.businessTypes).toEqual(['creche']);
 
+    // duas trocas separadas se somam: o servidor junta, não troca o JSON inteiro
+    await Promise.all(
+      [{ produtos: true }, { vacinas: false }].map((menuOverrides) =>
+        ctx
+          .http()
+          .patch('/v1/account/shop')
+          .set(...bearer(owner))
+          .send({ menuOverrides })
+          .expect(200),
+      ),
+    );
+    const somado = await ctx
+      .http()
+      .get('/v1/auth/me')
+      .set(...bearer(owner))
+      .expect(200);
+    expect(somado.body.shop.menuOverrides).toEqual({
+      vendas: true,
+      marketing: false,
+      produtos: true,
+      vacinas: false,
+    });
+
     // Hoje, Agenda, Pets e Configurações não desligam.
     await ctx
       .http()

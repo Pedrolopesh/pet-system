@@ -135,6 +135,27 @@ describe("menu no topo (Design A)", () => {
     expect(bottom.queryByRole("link", { name: "Pets" })).toBeNull();
   });
 
+  it("PET-143: creche com só Produtos ligado não mostra Vendas na barra de baixo; entra Pets", () => {
+    types = ["creche"];
+    overrides = { produtos: true };
+    const { container } = render(<AppShell>conteúdo</AppShell>);
+    const bottom = within(container.querySelector(".bottom-nav")!);
+    expect(bottom.queryByRole("link", { name: "Vendas" })).toBeNull();
+    expect(bottom.getByRole("link", { name: "Pets" })).toBeTruthy();
+    const nav = within(container.querySelector(".top-nav")!);
+    expect(nav.queryByRole("link", { name: "Vendas" })).toBeNull();
+    expect(nav.getByRole("link", { name: "Produtos" }).getAttribute("href")).toBe("/app/produtos");
+  });
+
+  it("PET-143: pet shop que desliga Vendas e mantém Produtos também troca Vendas por Pets", () => {
+    types = ["petshop"];
+    overrides = { vendas: false };
+    const { container } = render(<AppShell>conteúdo</AppShell>);
+    const bottom = within(container.querySelector(".bottom-nav")!);
+    expect(bottom.queryByRole("link", { name: "Vendas" })).toBeNull();
+    expect(bottom.getByRole("link", { name: "Pets" })).toBeTruthy();
+  });
+
   it("PET-143: loja com creche e pet shop vê as duas coisas", () => {
     types = ["creche", "petshop"];
     const { container } = render(<AppShell>conteúdo</AppShell>);

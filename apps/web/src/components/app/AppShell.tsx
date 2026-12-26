@@ -21,6 +21,9 @@ const TITLES: Record<string, string> = {
   "/app/relatorios/financeiro/": "Financeiro",
 };
 
+/** Nome do destino Vendas quando só sobram outras telas dele. */
+const SOBRA: Record<string, string> = { "/app/vender/": "Vender", "/app/produtos/": "Produtos", "/app/relatorios/": "Relatórios" };
+
 /** Logo da creche: o da loja, o do tema ou, se o arquivo não carregar, as iniciais do nome. */
 function CrecheMark({ name, src }: { name: string; src: string }) {
   const [failed, setFailed] = useState(false);
@@ -74,11 +77,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     .map((d) => {
       const padrao = hrefOf[d.key];
       const some = OPCIONAIS.includes(d.key) && !navItems.some((i) => i.href === padrao);
-      return { ...d, href: some ? firstOf(d.key) : padrao };
+      const href = some ? firstOf(d.key) : padrao;
+      // Sem a tela Vendas, o destino não leva esse nome: ele se chama pelo que sobrou.
+      const label = d.key === "vendas" && some && href ? (SOBRA[href] ?? d.label) : d.label;
+      return { ...d, href, label };
     })
     .filter((d): d is typeof d & { href: string } => !!d.href);
   const activeKey = destOf(path, menu.creche);
-  const vendasOn = destinations.some((d) => d.key === "vendas");
+  // A barra de baixo decide pela área: Vendas só com a tela Vendas ligada; senão entra Pets.
+  const vendasOn = navItems.some((i) => i.href === "/app/vendas/");
   const labelOf = (i: NavItem) => (menu.creche && i.href === "/app/clientes/" ? "Pets e tutores" : i.label);
   // Telas de cada destino (abas no computador). Em Hoje não há faixa: o Painel fica na marca e no Mais.
   const screens = navItems.filter((i) => destOf(i.href, menu.creche) === activeKey);
@@ -238,7 +245,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Link>
         {vendasOn ? (
           <Link
-            href={destinations.find((d) => d.key === "vendas")!.href}
+            href="/app/vendas/"
             className={activeKey === "vendas" ? "active" : ""}
             aria-current={activeKey === "vendas" ? "page" : undefined}
           >
