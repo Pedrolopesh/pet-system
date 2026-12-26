@@ -130,9 +130,11 @@ describe("menu no topo (Design A)", () => {
     overrides = { vendas: true };
     const { container } = render(<AppShell>conteúdo</AppShell>);
     expect(within(container.querySelector(".top-nav")!).getByRole("link", { name: "Vendas" }).getAttribute("href")).toBe("/app/vendas");
+    // creche: a barra fixa é Hoje, Reservas e Pets; Vendas fica no Mais
     const bottom = within(container.querySelector(".bottom-nav")!);
-    expect(bottom.getByRole("link", { name: "Vendas" })).toBeTruthy();
-    expect(bottom.queryByRole("link", { name: "Pets" })).toBeNull();
+    expect(bottom.queryByRole("link", { name: "Vendas" })).toBeNull();
+    fireEvent.click(bottom.getByRole("button", { name: "Mais" }));
+    expect(within(container.querySelector(".mais-panel")!).getByRole("button", { name: /^Vendas/ })).toBeTruthy();
   });
 
   it("PET-143: creche com só Produtos ligado não mostra Vendas na barra de baixo; entra Pets", () => {
@@ -162,18 +164,41 @@ describe("menu no topo (Design A)", () => {
     const nav = within(container.querySelector(".top-nav")!);
     expect(nav.getByRole("link", { name: "Vendas" })).toBeTruthy();
     expect(nav.getByRole("link", { name: "Reservas" })).toBeTruthy();
-    expect(within(container.querySelector(".bottom-nav")!).getByRole("link", { name: "Vendas" })).toBeTruthy();
   });
 
-  it("no celular a barra embaixo tem Hoje, Agenda, Vendas e Mais (Reservas fica dentro de Mais)", () => {
+  it("PET-143: na creche a barra de baixo tem Hoje, Reservas, Pets e Mais; Agenda e Vendas ficam no Mais", () => {
     types = ["creche", "petshop"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const bottom = within(container.querySelector(".bottom-nav")!);
-    expect(bottom.getByRole("link", { name: "Hoje" })).toBeTruthy();
-    expect(bottom.getByRole("link", { name: "Agenda" })).toBeTruthy();
-    expect(bottom.getByRole("link", { name: "Vendas" })).toBeTruthy();
-    expect(bottom.queryByRole("link", { name: "Reservas" })).toBeNull();
+    expect(bottom.getAllByRole("link").map((a) => a.textContent)).toEqual(["Hoje", "Reservas", "Pets"]);
+    expect(bottom.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/app/vagas");
     expect(bottom.getByRole("button", { name: "Mais" })).toBeTruthy();
+    fireEvent.click(bottom.getByRole("button", { name: "Mais" }));
+    const mais = within(container.querySelector(".mais-panel")!);
+    expect(mais.getByRole("button", { name: /^Agenda/ })).toBeTruthy();
+    expect(mais.getByRole("button", { name: /^Vendas/ })).toBeTruthy();
+  });
+
+  it("PET-143: fora da creche a barra de baixo segue Hoje, Agenda e Vendas", () => {
+    types = ["petshop"];
+    const { container } = render(<AppShell>conteúdo</AppShell>);
+    expect(within(container.querySelector(".bottom-nav")!).getAllByRole("link").map((a) => a.textContent)).toEqual(["Hoje", "Agenda", "Vendas"]);
+  });
+
+  it("PET-143: com mais de um tipo o painel e o menu dizem 'loja'; só creche diz 'creche'", () => {
+    types = ["creche", "petshop", "clinica"];
+    path = "/app/configuracoes/";
+    const a = render(<AppShell>conteúdo</AppShell>);
+    expect(a.container.querySelector(".brand-text small")!.textContent).toBe("Painel da loja");
+    expect(screen.getByText("Sua loja")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Marca da loja" })).toBeTruthy();
+    expect(screen.queryByText("A creche")).toBeNull();
+    a.unmount();
+    types = ["creche"];
+    const b = render(<AppShell>conteúdo</AppShell>);
+    expect(b.container.querySelector(".brand-text small")!.textContent).toBe("Painel da creche");
+    expect(screen.getByText("A creche")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Marca da creche" })).toBeTruthy();
   });
 
   it("a barra embaixo e o menu do topo medem 44 px e o item ativo tem canto cortado", () => {

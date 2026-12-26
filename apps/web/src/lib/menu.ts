@@ -215,10 +215,11 @@ const GESTAO_ASSUNTOS: { title: string; hrefs: string[] }[] = [
  * Em Gestão, separa as telas por assunto (Dinheiro, Equipe, A creche). Nos outros destinos, ou quando
  * só um assunto tem tela, devolve um grupo sem título: cabeçalho que não organiza nada não aparece.
  */
-export function porAssunto(destino: DestKey, items: NavItem[]): { title: string | null; items: NavItem[] }[] {
+export function porAssunto(destino: DestKey, items: NavItem[], soCreche = true): { title: string | null; items: NavItem[] }[] {
   if (destino !== "gestao") return [{ title: null, items }];
   const grupos: { title: string | null; items: NavItem[] }[] = GESTAO_ASSUNTOS.map((g) => ({
-    title: g.title,
+    // PET-143: "A creche" só quando a creche é o único tipo da loja.
+    title: g.title === "A creche" && !soCreche ? "Sua loja" : g.title,
     items: items.filter((i) => g.hrefs.includes(i.href)),
   }));
   const resto = items.filter((i) => !GESTAO_ASSUNTOS.some((g) => g.hrefs.includes(i.href)));

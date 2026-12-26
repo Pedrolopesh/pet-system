@@ -4664,3 +4664,52 @@ button.nav-title[aria-expanded="true"] svg {
   margin: 0;
   font-weight: 700;
 }
+
+/* PET-143: tipos de negócio ligados ficam com a cor da marca e o check; desligados, contorno neutro. */
+.settings .tipo-chip {
+  gap: 8px;
+  font-size: 15px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+}
+.settings .tipo-chip[aria-pressed="true"] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand, #fff);
+}
+.settings .tipo-chip[aria-pressed="true"]:hover {
+  color: var(--on-brand, #fff);
+}
+/* PET-143: cada área do menu é uma linha inteira clicável, com o interruptor à direita. */
+.menu-linhas {
+  display: grid;
+  gap: 8px;
+}
+.menu-linha {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+.menu-linha .menu-nome {
+  flex: 1;
+  min-width: 0;
+}
+.menu-linha input {
+  order: 3;
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.menu-linha .badge {
+  order: 2;
+  flex: none;
+}

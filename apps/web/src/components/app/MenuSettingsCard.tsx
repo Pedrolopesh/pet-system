@@ -1,6 +1,6 @@
 "use client";
 
-import { MENU_AREA_LABELS, menuAreasOn, type MenuArea, type Shop } from "@petsystem/contracts";
+import { MENU_AREA_LABELS, menuAreasOn, menuDefaults, type MenuArea, type Shop } from "@petsystem/contracts";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { accountApi } from "@/lib/api";
@@ -31,6 +31,8 @@ export function MenuSettingsCard({
   const [error, setError] = useState("");
   const areas = menuAreasOf(shop.businessTypes);
   const on = menuAreasOn(shop.businessTypes, shop.menuOverrides);
+  // "Recomendado" é o que o tipo de negócio da loja liga por padrão.
+  const recomendadas = menuDefaults(shop.businessTypes);
 
   async function change(area: MenuArea, value: boolean) {
     setBusy(area);
@@ -68,17 +70,20 @@ export function MenuSettingsCard({
       {open && (
         <div className="form-grid">
           {shop.isDemo && <p className="muted small full">Na demonstração o menu fica como está.</p>}
-          {areas.map((a) => (
-            <label key={a} className="check-row">
-              <input
-                type="checkbox"
-                disabled={!canEdit || busy !== null}
-                checked={on[a]}
-                onChange={(e) => void change(a, e.target.checked)}
-              />
-              {MENU_AREA_LABELS[a]}
-            </label>
-          ))}
+          <div className="menu-linhas full">
+            {areas.map((a) => (
+              <label key={a} className="menu-linha">
+                <span className="menu-nome">{MENU_AREA_LABELS[a]}</span>
+                {recomendadas[a] && <span className="badge ok">recomendado</span>}
+                <input
+                  type="checkbox"
+                  disabled={!canEdit || busy !== null}
+                  checked={on[a]}
+                  onChange={(e) => void change(a, e.target.checked)}
+                />
+              </label>
+            ))}
+          </div>
           {error && (
             <p className="error full" role="alert">
               {error}
