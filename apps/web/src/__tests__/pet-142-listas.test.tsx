@@ -1,5 +1,8 @@
 import type { Appointment, AppointmentStatus, ServiceLine } from "@petsystem/contracts";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -50,6 +53,7 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import { AgendaBoard } from "@/components/app/AgendaBoard";
+import { PetPortrait } from "@/components/design";
 
 afterEach(cleanup);
 
@@ -68,11 +72,38 @@ describe("PET-142: agenda com a ilustração do pet", () => {
     }
   });
 
-  it("o retrato é o mesmo do quadro: o mesmo id gera o mesmo desenho", async () => {
+  const esperado = (nome: string, id: string, species: string) => renderToStaticMarkup(<PetPortrait name={nome} id={id} species={species} size={1} />);
+  const miolo = (html: string) => html.slice(html.indexOf(">") + 1, html.lastIndexOf("</svg>"));
+
+  it("o retrato é o do quadro: espécie e id certos (a gata Mimi não vira cachorro)", async () => {
     const { container } = render(<AgendaBoard />);
     await waitFor(() => expect(container.querySelectorAll(".col .appt").length).toBe(3));
-    const a = container.querySelectorAll('.col svg.pet-portrait[aria-label="Retrato de Thor"]')[0]!.innerHTML;
-    const b = container.querySelectorAll('.day-list svg.pet-portrait[aria-label="Retrato de Thor"]')[0]!.innerHTML;
-    expect(a).toBe(b);
+    for (const [nome, id, esp] of [["Thor", "p1", "cao"], ["Mimi", "p2", "gato"], ["Bidu", "p3", "cao"]] as const) {
+      for (const area of [".col", ".day-list"]) {
+        const svg = container.querySelector(`${area} svg.pet-portrait[aria-label="Retrato de ${nome}"]`)!;
+        expect(svg.innerHTML).toBe(miolo(esperado(nome, id, esp)));
+      }
+    }
+    expect(miolo(esperado("Mimi", "p2", "gato"))).not.toBe(miolo(esperado("Mimi", "p2", "cao")));
+  });
+
+  it("na visão Semana, cada cartão (creche e van) tem o retrato do pet", async () => {
+    const { container, getByRole } = render(<AgendaBoard />);
+    fireEvent.click(getByRole("button", { name: "Semana" }));
+    await waitFor(() => expect(container.querySelectorAll(".week-day .appt").length).toBe(3));
+    for (const [nome, id, esp] of [["Thor", "p1", "cao"], ["Mimi", "p2", "gato"], ["Bidu", "p3", "cao"]] as const) {
+      const cartao = Array.from(container.querySelectorAll(".week-day .appt")).find((c) => c.textContent?.includes(nome))!;
+      expect(cartao.querySelector("svg.pet-portrait")!.innerHTML).toBe(miolo(esperado(nome, id, esp)));
+    }
+  });
+
+  it("CSS (320 px e semana): etiqueta e retrato empilhados, retrato fora do texto, cartão da semana ancora o retrato", () => {
+    const cs = readFileSync(join(__dirname, "../styles/card-servico.css"), "utf8");
+    const app = readFileSync(join(__dirname, "../styles/app.css"), "utf8");
+    expect(cs).toMatch(/\.list-appt \.list-appt-fim \{[^}]*flex-direction: column;[^}]*max-width: 108px;/);
+    expect(cs).toMatch(/\.list-appt-fim \.badge \{\s*white-space: normal;/);
+    expect(cs).toMatch(/\.appt:not\(\.cs\) \{\s*padding-right: 44px;/);
+    expect(cs).toMatch(/\.week-day \.cs\[data-tamanho="semana"\] \.cs-retrato \{[^}]*grid-column: 1 \/ -1;[^}]*grid-row: 2;/);
+    expect(app).toMatch(/\.week-day \.appt \{\s*position: relative;/);
   });
 });

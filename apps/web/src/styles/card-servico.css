@@ -300,17 +300,34 @@
 }
 
 /* PET-142: a ilustração do próprio pet à direita dos cartões da agenda (semana e dia). */
+.appt:not(.cs) {
+  padding-right: 44px; /* reserva o lugar do retrato, para ele nunca cobrir o texto */
+}
 .appt .appt-retrato {
   position: absolute;
   right: 6px;
   bottom: 4px;
   line-height: 0;
 }
+/* Lista do dia (van e consulta): etiqueta em cima, retrato embaixo, os dois à direita; a etiqueta pode quebrar. */
 .list-appt .list-appt-fim {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
   min-width: 0;
+  max-width: 108px;
+}
+.list-appt .list-appt-fim .badge {
+  white-space: normal;
+  text-align: right;
+}
+/* Semana: a coluna é estreita; o retrato desce para a linha de baixo e o nome fica com a largura toda. */
+.week-day .cs[data-tamanho="semana"] .cs-retrato {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: end;
+  align-self: end;
 }
 .cs .cs-retrato .pet-portrait {
   display: block;

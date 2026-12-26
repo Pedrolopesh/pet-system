@@ -39,6 +39,8 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
   this.removeAttribute("open");
 };
 
+import { renderToStaticMarkup } from "react-dom/server";
+import { PetPortrait } from "@/components/design";
 import { PacotesCreche } from "@/components/creche/Pacotes";
 import { PetsTutores } from "@/components/creche/PetsTutores";
 
@@ -113,6 +115,17 @@ describe("Pets e tutores (FigCraft PET-23, tela 05)", () => {
     expect(push).toHaveBeenLastCalledWith("/app/clientes/ficha/?id=p1");
     fireEvent.click(screen.getByText("Border collie, 5 anos"));
     expect(push).toHaveBeenLastCalledWith("/app/clientes/ficha/?id=p2");
+  });
+
+  it("PET-142: o retrato usa a espécie do pet (a gata Nina não vira cachorro)", async () => {
+    render(<PetsTutores />);
+    await screen.findByText("Nina");
+    const cartao = (nome: string) => Array.from(document.querySelectorAll(".cr-row.pt.pet-card")).find((c) => c.textContent?.includes(nome))!;
+    const feito = (nome: string) => cartao(nome).querySelector("svg.pet-portrait")!.innerHTML;
+    const esperado = (nome: string, id: string, species: string) => renderToStaticMarkup(<PetPortrait name={nome} id={id} species={species} />);
+    expect(esperado("Nina", "p2", "gato")).toContain(feito("Nina"));
+    expect(esperado("Thor", "p1", "cao")).toContain(feito("Thor"));
+    expect(esperado("Nina", "p2", "gato")).not.toBe(esperado("Nina", "p2", "cao"));
   });
 
   it("PET-142: o aviso de vacina vencida é etiqueta com ícone", async () => {

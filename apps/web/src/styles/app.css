@@ -1894,7 +1894,7 @@ tr.off td {
   align-items: center;
 }
 .week-day .appt {
-  position: static;
+  position: relative;
 }
 .link-btn {
   display: inline-flex;
