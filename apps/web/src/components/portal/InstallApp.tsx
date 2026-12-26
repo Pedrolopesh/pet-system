@@ -45,7 +45,11 @@ export function InstallApp() {
 
   async function install() {
     if (!promptEvent) return;
-    await promptEvent.prompt();
+    try {
+      await promptEvent.prompt();
+    } catch {
+      /* evento já usado pela folha de instalação */
+    }
     setPromptEvent(null);
   }
 

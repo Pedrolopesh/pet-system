@@ -78,3 +78,19 @@
   .cr-row.pk .cr-bal .cr-bar { flex: 1 1 120px; }
   .cr-row.pk .cr-link { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-decoration: none; }
 }
+
+/* PET-144: aviso de instalação como aplicativo e área segura do iPhone (app aberto pelo ícone) */
+.install-sheet { display: grid; gap: 14px; justify-items: start; font-size: 16px; line-height: 1.5; }
+.install-sheet p { margin: 0; overflow-wrap: anywhere; }
+.install-icon img { display: block; border-radius: 14px; }
+.install-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; width: 100%; }
+.install-steps li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 0; }
+.install-steps li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.install-step-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-mist); color: var(--brand); }
+.modal-box > footer .btn { min-height: 44px; }
+.modal-box > footer { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+.shell .topbar { padding-top: env(safe-area-inset-top, 0px); height: calc(68px + env(safe-area-inset-top, 0px)); }
+.portal-top { padding-top: env(safe-area-inset-top, 0px); }
+.portal { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.install-escolha { display: grid; gap: 12px; max-width: 420px; margin: 0 auto; padding: 48px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
+.install-escolha .btn { min-height: 44px; justify-content: center; }
