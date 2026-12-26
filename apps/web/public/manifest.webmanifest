@@ -1,8 +1,9 @@
 {
   "name": "Pet System",
   "short_name": "Pet System",
-  "description": "Área do tutor: agendamentos, pets e vacinas.",
-  "start_url": "/portal/",
+  "description": "Pet System: a equipe abre o painel e o tutor abre o portal.",
+  "id": "/inicio/",
+  "start_url": "/inicio/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0b6570",

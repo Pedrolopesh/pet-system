@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Montserrat, Open_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { InstallSheet } from "@/components/InstallSheet";
 import { SessionProvider } from "@/lib/session";
 import { ToastProvider } from "@/lib/toast";
 import "@/styles/base.css";
@@ -30,10 +31,11 @@ export const metadata: Metadata = {
     "Agenda, caixa, estoque, clientes e pets num lugar só. Feito para pet shops, creches e clínicas veterinárias. Teste grátis por 14 dias.",
   icons: { icon: "/favicon.svg", apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] },
   manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "Pet System", statusBarStyle: "default" },
   openGraph: { images: ["/img/hero-poster.webp"], locale: "pt_BR", siteName: "Pet System" },
 };
 
-export const viewport: Viewport = { themeColor: "#17313b" };
+export const viewport: Viewport = { themeColor: "#17313b", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -41,6 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <SessionProvider>
           <ToastProvider>{children}</ToastProvider>
+          <InstallSheet />
         </SessionProvider>
         {/* Service worker do PWA (PET-9): shell mínimo, só tela de sem conexão. */}
         <script

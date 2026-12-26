@@ -67,7 +67,7 @@ describe("arquivos do PWA", () => {
 
   it("manifest com nome, start_url, standalone, cor da marca e ícones 192 e 512", () => {
     expect(manifest.name).toBe("Pet System");
-    expect(manifest.start_url).toBe("/portal/");
+    expect(manifest.start_url).toBe("/inicio/");
     expect(manifest.display).toBe("standalone");
     const brand = /--brand:\s*(#[0-9a-f]{6})/i.exec(readFileSync(resolve(__dirname, "../styles/base.css"), "utf8"))?.[1];
     expect(manifest.theme_color.toLowerCase()).toBe(brand?.toLowerCase());
