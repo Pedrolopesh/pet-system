@@ -54,16 +54,16 @@ beforeAll(async () => {
     .set(...bearer(owner))
     .send({ name: 'Carla', role: 'atendente' })
     .expect(201);
-  const mk = async (tutor: string, name: string, phone: string) =>
+  const mk = async (tutor: string, name: string, phone: string, species = 'cao') =>
     (
       await http()
         .post('/v1/clients')
         .set(...bearer(owner))
-        .send({ name: tutor, phone, pets: [{ name, species: 'cao', breed: 'Golden' }] })
+        .send({ name: tutor, phone, pets: [{ name, species, breed: 'Golden' }] })
         .expect(201)
     ).body.pets[0].id as string;
   thor = await mk('Lucas Andrade', 'Thor', '11991204410');
-  mel = await mk('Marina Costa', 'Mel', '11984321170');
+  mel = await mk('Marina Costa', 'Mel', '11984321170', 'gato');
   await http()
     .post(`/v1/pets/${thor}/vaccinations`)
     .set(...bearer(owner))
@@ -83,6 +83,8 @@ describe('Pets e tutores, ficha e pacotes (PET-23)', () => {
       tutorPhone: '(11) 99120-4410',
       packageLabel: null,
     });
+    expect(thorRow.species).toBe('cao');
+    expect(all.items.find((i) => i.name === 'Mel')!.species).toBe('gato');
     expect(thorRow.vaccine.state).toBe('vencida');
     expect(
       (await get<PetList>('/creche/pets?filter=vacina_vencida')).items.map((i) => i.name),

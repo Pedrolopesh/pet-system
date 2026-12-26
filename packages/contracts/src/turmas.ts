@@ -69,12 +69,15 @@ export const petSizeSchema = z
   });
 export type PetSizeInput = z.input<typeof petSizeSchema>;
 
+/** Pet de um lugar do dia; espécie e raça escolhem a ilustração. */
+export type TurmaPet = { petId: string; petName: string; species?: 'cao' | 'gato' | 'outro'; breed?: string };
+
 /** Uma turma na tela: quantos pets hoje, o limite (null = sem número definido) e quem são. */
 export type TurmaUsage = {
   turma: TurmaId;
   used: number;
   limit: number | null;
-  pets: { petId: string; petName: string }[];
+  pets: TurmaPet[];
 };
 
 /** Lugares do dia: creche por turma, pets sem turma e hotel. */
@@ -83,8 +86,8 @@ export type TurmasDay = {
   daycare: { used: number; limit: number | null };
   turmas: TurmaUsage[];
   /** Pets de creche do dia sem porte nem idade que decidam a turma. */
-  semTurma: { petId: string; petName: string }[];
-  hotel: { used: number; limit: number | null; pets: { petId: string; petName: string }[] };
+  semTurma: TurmaPet[];
+  hotel: { used: number; limit: number | null; pets: TurmaPet[] };
 };
 
 export const turmasQuerySchema = z.object({

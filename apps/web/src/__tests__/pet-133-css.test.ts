@@ -59,9 +59,10 @@ describe("PET-140 · cartões de Pets e tutores no celular", () => {
     expect(bloco).not.toMatch(/\.cr-open \{[^}]*position:/);
     expect(bloco).not.toMatch(/color: transparent/);
     expect(bloco).toMatch(/span:nth-child\(5\)::before \{\s*content: "Última visita ";/);
-    // pet, tutor, selo da vacina e última visita em 3 linhas só
-    expect(bloco).toMatch(/span:nth-child\(4\) \{\s*grid-area: 3 \/ 1;/);
-    expect(bloco).toMatch(/span:nth-child\(5\) \{\s*grid-area: 3 \/ 2;/);
+    // PET-142: pet, tutor, selo da vacina, e na última linha o pacote e a última visita
+    expect(bloco).toMatch(/span:nth-child\(4\) \{\s*grid-area: 3 \/ 1 \/ 4 \/ 3;/);
+    expect(bloco).toMatch(/span:nth-child\(3\) \{\s*grid-area: 4 \/ 1;/);
+    expect(bloco).toMatch(/span:nth-child\(5\) \{\s*grid-area: 4 \/ 2;/);
   });
 
   it("o nome do pet continua no cartão da lista", () => {

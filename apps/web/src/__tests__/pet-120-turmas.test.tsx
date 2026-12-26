@@ -186,7 +186,11 @@ describe("PET-120 · lugares por turma e hotel (desenho 02 · Agenda do dia)", (
     expect(screen.getByText("3 de 8")).toBeTruthy();
     expect(screen.getByText("5 de 7")).toBeTruthy();
     expect(screen.getByText("2 de 6 casinhas")).toBeTruthy();
-    expect(screen.getByText("Mimi e Frida")).toBeTruthy();
+    // PET-142: cada pet do hotel é um chip clicável com o retrato dele
+    const mimi = screen.getByRole("link", { name: /Mimi/ });
+    expect(mimi.getAttribute("href")).toMatch(/^\/app\/clientes\/ficha\/?\?id=/);
+    expect(mimi.querySelector("svg.pet-portrait")?.getAttribute("width")).toBe("34");
+    expect(screen.getByRole("link", { name: /Frida/ })).toBeTruthy();
   });
 
   it("turma sem lotação definida só conta os pets e não inventa limite", () => {

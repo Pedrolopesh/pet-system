@@ -446,6 +446,7 @@ export type PetListItem = {
   petId: string;
   name: string;
   breed: string;
+  species: 'cao' | 'gato' | 'outro';
   ageText: string;
   tutorName: string;
   tutorPhone: string;

@@ -1,19 +1,38 @@
 "use client";
 
 import { TURMA_LABEL, type TurmasDay } from "@petsystem/contracts";
+import Link from "next/link";
 import { useState } from "react";
-import { DogBySize, ServiceIcon, TURMA_SCALE, type Turma } from "@/components/design";
+import { DogBySize, PetPortrait, ServiceIcon, TURMA_SCALE, type Turma } from "@/components/design";
 import { TurmaFix } from "./TurmaFix";
 import { toDay } from "@/lib/dates";
 
 /** No máximo tantos bichos desenhados por turma; o número escrito sempre vem inteiro. */
 const MAX_ICONS = 12;
 
-const names = (list: { petName: string }[]): string => {
-  const all = list.map((p) => p.petName);
-  if (all.length <= 4) return all.join(", ").replace(/, ([^,]*)$/, " e $1");
-  return `${all.slice(0, 3).join(", ")} e mais ${all.length - 3}`;
-};
+type Quem = TurmasDay["semTurma"][number];
+
+/** Cada pet do quadro é um chip: retrato de 34 px e nome lado a lado; o chip inteiro abre a ficha. */
+function Chips({ pets }: { pets: Quem[] }) {
+  return (
+    <ul className="lugares-chips">
+      {pets.map((p) => (
+        <li key={p.petId}>
+          <Link className="lugares-chip" href={`/app/clientes/ficha/?id=${p.petId}`}>
+            <PetPortrait
+              name={p.petName}
+              id={p.petId}
+              size={34}
+              {...(p.species ? { species: p.species } : {})}
+              {...(p.breed ? { breed: p.breed } : {})}
+            />
+            <span>{p.petName}</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** "4 de 5" com limite; "4 pets" quando a turma não tem número definido (não bloqueia nada). */
 export const lotText = (used: number, limit: number | null): string =>
@@ -50,23 +69,25 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
           {data.turmas.map((t) => {
             const label = TURMA_LABEL[t.turma] as Turma;
             const free = t.limit === null ? 0 : Math.max(0, t.limit - t.used);
-            const filled = Math.min(t.used, MAX_ICONS);
-            const empty = Math.min(free, Math.max(0, MAX_ICONS - filled));
+            const empty = Math.min(free, Math.max(0, MAX_ICONS - Math.min(t.used, MAX_ICONS)));
             return (
               <li key={t.turma} className="lugares-turma">
                 <p className="lugares-turma-cab">
-                  <strong>{label}</strong>
+                  <strong className="lugares-turma-nome">
+                    <DogBySize turma={label} height={Math.round(26 * TURMA_SCALE[label])} />
+                    {label}
+                  </strong>
                   <span>{lotText(t.used, t.limit)}</span>
                 </p>
-                <div className="lugares-bichos" aria-hidden="true">
-                  {Array.from({ length: filled }, (_, i) => (
-                    <DogBySize key={`f${i}`} turma={label} height={Math.round(46 * TURMA_SCALE[label])} />
-                  ))}
-                  {Array.from({ length: empty }, (_, i) => (
-                    <DogBySize key={`e${i}`} turma={label} silhouette height={Math.round(46 * TURMA_SCALE[label])} />
-                  ))}
+                <div className="lugares-bichos">
+                  {t.pets.length > 0 && <Chips pets={t.pets} />}
+                  <div className="lugares-vagas" aria-hidden="true">
+                    {Array.from({ length: empty }, (_, i) => (
+                      <DogBySize key={`e${i}`} turma={label} silhouette height={Math.round(46 * TURMA_SCALE[label])} />
+                    ))}
+                  </div>
                 </div>
-                <p className="lugares-nomes">{t.pets.length ? names(t.pets) : emptyDay}</p>
+                {t.pets.length === 0 && <p className="lugares-nomes">{emptyDay}</p>}
               </li>
             );
           })}
@@ -81,7 +102,15 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
                 <li key={p.petId}>
                   <details>
                     <summary>{p.petName}</summary>
-                    <TurmaFix petId={p.petId} petName={p.petName} turma={null} weightKg={null} currentSize={null} startOpen onChanged={onChanged} />
+                    <TurmaFix
+                      petId={p.petId}
+                      petName={p.petName}
+                      turma={null}
+                      weightKg={null}
+                      currentSize={null}
+                      startOpen
+                      onChanged={onChanged}
+                    />
                   </details>
                 </li>
               ))}
@@ -99,18 +128,18 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
               : `${hotel.used} de ${hotel.limit} ${hotel.limit === 1 ? "casinha" : "casinhas"}`}
           </small>
         </h2>
-        <div className="lugares-casinhas" aria-hidden="true">
-          {Array.from({ length: Math.min(hotel.used, MAX_ICONS) }, (_, i) => (
-            <ServiceIcon key={`h${i}`} service="hotel" size={28} />
-          ))}
-          {Array.from(
-            { length: hotel.limit === null ? 0 : Math.min(Math.max(0, hotel.limit - hotel.used), MAX_ICONS - Math.min(hotel.used, MAX_ICONS)) },
-            (_, i) => (
-              <ServiceIcon key={`l${i}`} service="hotel" size={28} color="var(--line)" accent="var(--surface)" />
-            ),
-          )}
+        <div className="lugares-casinhas">
+          {hotel.pets.length > 0 && <Chips pets={hotel.pets} />}
+          <div className="lugares-vagas" aria-hidden="true">
+            {Array.from(
+              { length: hotel.limit === null ? 0 : Math.min(Math.max(0, hotel.limit - hotel.used), MAX_ICONS) },
+              (_, i) => (
+                <ServiceIcon key={`l${i}`} service="hotel" size={28} color="var(--line)" accent="var(--surface)" />
+              ),
+            )}
+          </div>
         </div>
-        <p className="lugares-nomes">{hotel.pets.length ? names(hotel.pets) : emptyDay}</p>
+        {hotel.pets.length === 0 && <p className="lugares-nomes">{emptyDay}</p>}
       </div>
     </section>
   );

@@ -273,7 +273,7 @@ div.tq-svc { grid-template-columns: 1fr auto; }
 .cr { grid-template-columns: minmax(0, 1fr); }
 .cr-set { display: inline-flex; align-items: center; min-height: 40px; font-size: 13px; font-weight: 700; color: var(--brand-ink, var(--ink)); text-decoration: underline; }
 .cr-find { width: 100%; max-width: 420px; min-width: min(320px, 100%); flex: none; }
-.cr-row.pt { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1.1fr) 150px 90px 72px; }
+.cr-row.pt { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1.1fr) 200px 90px 72px; }
 .cr-open { min-height: 40px; justify-self: start; }
 @media (max-width: 900px) { .cr-row.pt { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 720px) {

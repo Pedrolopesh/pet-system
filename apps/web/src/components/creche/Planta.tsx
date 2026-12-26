@@ -49,7 +49,7 @@ function PetSpot({
       tamanho="casa"
       nome={pet.petName}
       {...(alert ? { aviso: { texto: "Vacina vencida", tom: "erro" as const } } : { situacao: petLine(pet) })}
-      retrato={<PetPortrait name={pet.petName} id={pet.petId} {...(pet.species ? { species: pet.species } : {})} size={30} />}
+      retrato={<PetPortrait name={pet.petName} id={pet.petId} breed={pet.breed} {...(pet.species ? { species: pet.species } : {})} size={30} />}
     />
   );
   if (!onPick || readOnly) return <li className="planta-pet">{body}</li>;
@@ -424,7 +424,7 @@ export function Planta({
                 <ul className="planta-ficha-lista">
                   {openView.pets.map((p) => (
                     <li key={p.appointmentId}>
-                      <PetPortrait name={p.petName} id={p.petId} {...(p.species ? { species: p.species } : {})} size={40} />
+                      <PetPortrait name={p.petName} id={p.petId} breed={p.breed} {...(p.species ? { species: p.species } : {})} size={40} />
                       <span>
                         <strong>{p.petName}</strong>
                         <small>{petLine(p)}</small>

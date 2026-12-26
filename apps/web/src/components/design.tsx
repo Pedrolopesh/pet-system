@@ -188,7 +188,47 @@ export function portraitFor(key: string, species?: string): { head: Head; coat: 
   return { head: species === "gato" ? "gato" : heads[(h >>> 3) % heads.length]!, coat, coat2 };
 }
 
-export function PetPortrait({ name, id, species, size = 48 }: { name: string; id?: string; species?: string; size?: number }) {
+const fill2 = (k: string) => DESENHO[k] ?? k;
+
+/** Espécie manda sobre a raça: cão e gato têm o desenho deles; nas outras, coelho pela raça; sem desenho, a pata. */
+export function portraitKind(species?: string, breed?: string): "coelho" | "pata" | null {
+  if (species === "cao" || species === "gato") return null;
+  if (/coelho|lebre|rabbit/i.test(breed ?? "")) return "coelho";
+  return species === "outro" ? "pata" : null;
+}
+
+export function PetPortrait({ name, id, species, breed, size = 48 }: { name: string; id?: string; species?: string; breed?: string; size?: number }) {
+  const kind = portraitKind(species, breed);
+  if (kind) {
+    const fur = fill2(kind === "coelho" ? "branco" : "creme");
+    const ink = DESENHO["traco"] ?? "traco";
+    return (
+      <svg className="pet-portrait" data-kind={kind} width={size} height={Math.round((size * 56) / 60)} viewBox="0 0 60 56" role="img" aria-label={`Retrato de ${name}`}>
+        {kind === "coelho" ? (
+          <>
+            <path d="M12 56 C12 44 20 38 30 38 C40 38 48 44 48 56 Z" fill={fur} stroke={ink} strokeWidth="1.2" />
+            <ellipse cx="22" cy="12" rx="5" ry="13" fill={fur} stroke={ink} strokeWidth="1.2" />
+            <ellipse cx="38" cy="12" rx="5" ry="13" fill={fur} stroke={ink} strokeWidth="1.2" />
+            <ellipse cx="22" cy="13" rx="2.2" ry="9" fill={DESENHO["rosa"] ?? "rosa"} />
+            <ellipse cx="38" cy="13" rx="2.2" ry="9" fill={DESENHO["rosa"] ?? "rosa"} />
+            <ellipse cx="30" cy="31" rx="15" ry="13" fill={fur} stroke={ink} strokeWidth="1.2" />
+            <circle cx="24" cy="29" r="2" fill={ink} />
+            <circle cx="36" cy="29" r="2" fill={ink} />
+            <path d="M28 33 H32 L30 35.5 Z" fill={DESENHO["rosa"] ?? "rosa"} />
+            <path d="M30 35.5 V37.5 M30 37.5 C28.5 39.5 26.5 39 26 38 M30 37.5 C31.5 39.5 33.5 39 34 38" fill="none" stroke={ink} strokeWidth="1.2" strokeLinecap="round" />
+          </>
+        ) : (
+          <g fill={DESENHO["tinta"] ?? "tinta"}>
+            <ellipse cx="30" cy="38" rx="12" ry="9" />
+            <ellipse cx="14" cy="26" rx="5" ry="6.5" />
+            <ellipse cx="25" cy="15" rx="5" ry="7" />
+            <ellipse cx="37" cy="15" rx="5" ry="7" />
+            <ellipse cx="47" cy="26" rx="5" ry="6.5" />
+          </g>
+        )}
+      </svg>
+    );
+  }
   const { head, coat, coat2 } = portraitFor(id ?? name, species);
   const fill = (k: string) => DESENHO[k] ?? k;
   const dark = coat === "preto" || coat === "chocolate";

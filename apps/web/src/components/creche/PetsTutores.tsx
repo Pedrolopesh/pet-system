@@ -2,10 +2,12 @@
 
 import type { PetFilter, PetList, PetListItem } from "@petsystem/contracts";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Icon } from "@/components/Icon";
-import { Avatar, Skeletons } from "@/components/ui";
+import { PetPortrait } from "@/components/design";
+import { Skeletons } from "@/components/ui";
 import { clientsApi, clinicApi, crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
@@ -41,6 +43,7 @@ export function PetsTutores({
   extra?: ReactNode;
 }) {
   const toast = useToast();
+  const router = useRouter();
   const [q, setQ] = useState("");
   const [term, setTerm] = useState("");
   const [filter, setFilter] = useState<PetFilter>(initialFilter);
@@ -138,9 +141,16 @@ export function PetsTutores({
               <span />
             </div>
             {data.items.map((p) => (
-              <div key={p.petId} className="cr-row pt" role="row">
+              <div
+                key={p.petId}
+                className="cr-row pt pet-card"
+                role="row"
+                onClick={() => router.push(`/app/clientes/ficha/?id=${p.petId}`)}
+              >
                 <span className="cr-who">
-                  <Avatar name={p.name} size={40} />
+                  <span className="pet-card-retrato">
+                    <PetPortrait name={p.name} id={p.petId} species={p.species} breed={p.breed} size={52} />
+                  </span>
                   <span>
                     <strong>{p.name}</strong>
                     <small>{[p.breed || "Sem raça", p.ageText].filter(Boolean).join(", ")}</small>
@@ -152,14 +162,19 @@ export function PetsTutores({
                     <small>{p.tutorPhone}</small>
                   </span>
                 </span>
-                <span className={p.packageLabel ? "" : "cr-muted"}>{p.packageLabel ?? "Sem pacote"}</span>
+                <span>
+                  <i className={`cr-pill ${p.packageLabel ? "info" : ""}`}>{p.packageLabel ?? "Sem pacote"}</i>
+                </span>
                 <span>
                   {/* o nome longo da vacina fica na ficha do pet; aqui o selo é curto */}
-                  <i className={`cr-pill ${vaccineTone(p.vaccine)}`}>{p.vaccine.label.replace(/\s*\([^)]*\)/g, "")}</i>
+                  <i className={`cr-pill ${vaccineTone(p.vaccine)}`}>
+                    {p.vaccine.state === "vencida" || p.vaccine.state === "vence_em_breve" ? <Icon name="alert" size={13} /> : null}
+                    {p.vaccine.label.replace(/\s*\([^)]*\)/g, "")}
+                  </i>
                 </span>
                 <span>{p.lastVisit ? (p.lastVisit === data.today ? "Hoje" : dm(p.lastVisit)) : "—"}</span>
                 <span>
-                  <Link className="btn ghost cr-open" href={`/app/clientes/ficha/?id=${p.petId}`}>
+                  <Link className="btn ghost cr-open" href={`/app/clientes/ficha/?id=${p.petId}`} onClick={(e) => e.stopPropagation()}>
                     Abrir
                   </Link>
                 </span>

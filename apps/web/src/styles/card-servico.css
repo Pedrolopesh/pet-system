@@ -299,6 +299,112 @@
   align-self: center;
 }
 
+/* PET-142: selos da lista de pets: ícone e texto na mesma linha, e o neutro ("Sem pacote", "Sem carteira") com contorno. */
+.cr-row.pt .cr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.cr-row.pt .cr-pill:not(.ok):not(.danger):not(.warn):not(.info) {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+/* Agenda: texto secundário do cartão com 13 px ou mais, e o status em etiqueta. */
+.cs[data-tamanho="semana"] .cs-situacao,
+.cs[data-tamanho="semana"] .cs-tutor {
+  font-size: 13px;
+}
+.day-grid .cs[data-tamanho="semana"] .cs-situacao {
+  white-space: normal;
+}
+.cs .cs-tutor {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.cs[data-tamanho="semana"] .cs-nota {
+  justify-self: start;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Quadro de lugares: cada pet é um chip clicável com retrato de 34 px, acima do divisor. */
+.lugares-bichos,
+.lugares-casinhas {
+  flex-direction: column;
+  align-items: stretch;
+}
+.lugares-chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lugares-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 3px 12px 3px 6px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.lugares-vagas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+/* PET-142: a ilustração do próprio pet à direita dos cartões da agenda (semana e dia). */
+.appt:not(.cs) {
+  padding-right: 44px; /* reserva o lugar do retrato, para ele nunca cobrir o texto */
+}
+.appt .appt-retrato {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  line-height: 0;
+}
+/* Lista do dia (van e consulta): etiqueta em cima, retrato embaixo, os dois à direita; a etiqueta pode quebrar. */
+.list-appt .list-appt-fim {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+  max-width: 108px;
+}
+.list-appt .list-appt-fim .badge {
+  white-space: normal;
+  text-align: right;
+}
+/* Semana: a coluna é estreita; o retrato desce para a linha de baixo e o nome fica com a largura toda. */
+.week-day .cs[data-tamanho="semana"] .cs-retrato {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: end;
+  align-self: end;
+}
+.cs .cs-retrato .pet-portrait {
+  display: block;
+  max-width: 100%;
+}
+
 /* Celular: o card do Hoje vira o card de 358 x 160, com a faixa maior e o botão de 44 px. */
 @media (max-width: 720px) {
   .quadro .cs[data-tamanho="coluna"] {
