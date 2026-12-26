@@ -4,7 +4,7 @@
   align-items: center;
   gap: 10px;
   font-family: var(--display);
-  font-size: 21px;
+  font-size: 20px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -107,7 +107,7 @@
   padding: 20px 22px 8px;
 }
 .modal-box > header h2 {
-  font-size: 22px;
+  font-size: 20px;
 }
 .modal-body {
   padding: 12px 22px 22px;
@@ -166,12 +166,12 @@
 }
 .chart .tip strong {
   font-family: var(--display);
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 600;
 }
 .chart .tip span {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .chart .bars {
   display: flex;
@@ -208,7 +208,7 @@
   display: flex;
   gap: clamp(2px, 0.6vw, 6px);
   margin-top: 8px;
-  font-size: 11px;
+  font-size: 14px;
   color: var(--soft);
 }
 .chart .axis span {
@@ -273,7 +273,7 @@
   color: var(--info);
 }
 .stat-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--muted);
 }
@@ -286,7 +286,7 @@
   white-space: nowrap;
 }
 .stat-hint {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--soft);
   margin-top: 2px;
 }
@@ -386,7 +386,7 @@
   border-radius: 9px;
   background: none;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
   cursor: pointer;
   transition:
@@ -474,7 +474,7 @@ textarea.input {
   padding: 18px 22px 6px;
 }
 .overlay-box > header h2 {
-  font-size: 22px;
+  font-size: 20px;
 }
 .overlay-body {
   padding: 8px 16px 24px;
@@ -528,7 +528,7 @@ textarea.input {
   background: none;
   color: var(--panel-muted);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;

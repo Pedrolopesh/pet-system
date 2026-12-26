@@ -15,7 +15,9 @@ import { Planta } from "./Planta";
 import { Quadro } from "./Quadro";
 
 const LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const SHORT_MONTH = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const shortTitle = (day: string) => cap(SHORT_MONTH.format(new Date(`${day}T12:00:00Z`)).replace(/\./g, ""));
 
 const addDays = (day: string, n: number) => {
   const d = new Date(`${day}T12:00:00Z`);
@@ -264,7 +266,16 @@ export function HojeCreche() {
           </button>
         </div>
         <div className="quadro-titulo">
-          <h1>{data ? cap(LONG.format(new Date(`${data.today}T12:00:00Z`)).replace("-feira", "")) : "Hoje"}</h1>
+          <h1>
+            {data ? (
+              <>
+                <span className="quadro-data-long">{cap(LONG.format(new Date(`${data.today}T12:00:00Z`)).replace("-feira", ""))}</span>
+                <span className="quadro-data-short" aria-hidden="true">{shortTitle(data.today)}</span>
+              </>
+            ) : (
+              "Hoje"
+            )}
+          </h1>
           {data && <p>{resumo(data)}</p>}
           {data && data.isToday === false && (
             <button type="button" className="quadro-voltar" onClick={() => setDay(null)}>

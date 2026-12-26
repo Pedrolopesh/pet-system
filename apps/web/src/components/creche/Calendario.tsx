@@ -259,8 +259,10 @@ export function CalendarioCreche() {
                 )}
                 {inMonth && o && !closed && show("creche") && (
                   <span className={`cal-use ${tone(o.daycare.used, o.daycare.limit)}`}>
+                    <span className="cal-txt">
                     Creche {o.daycare.used}
                     {o.daycare.limit !== null ? `/${o.daycare.limit}` : ""}
+                    </span>
                     <i>
                       <u style={{ width: `${bar(o.daycare.used, o.daycare.limit)}%` }} />
                     </i>
@@ -268,8 +270,10 @@ export function CalendarioCreche() {
                 )}
                 {inMonth && o && show("hotel") && (
                   <span className={`cal-use ${tone(o.boarding.used, o.boarding.limit)}`}>
+                    <span className="cal-txt">
                     Hotel {o.boarding.used}
                     {o.boarding.limit !== null ? `/${o.boarding.limit}` : ""}
+                    </span>
                     <i>
                       <u style={{ width: `${bar(o.boarding.used, o.boarding.limit)}%` }} />
                     </i>
@@ -277,8 +281,10 @@ export function CalendarioCreche() {
                 )}
                 {inMonth && o && !noVan && show("transporte") && layer === "transporte" && (
                   <span className={`cal-use ${tone(o.transport.used, o.transport.limit)}`}>
+                    <span className="cal-txt">
                     Van {o.transport.used}
                     {o.transport.limit !== null ? `/${o.transport.limit}` : ""}
+                    </span>
                     <i>
                       <u style={{ width: `${bar(o.transport.used, o.transport.limit)}%` }} />
                     </i>

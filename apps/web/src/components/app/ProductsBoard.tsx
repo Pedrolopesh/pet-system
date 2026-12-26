@@ -170,9 +170,9 @@ export function ProductsBoard() {
       <li key={p.id} className={`prod-row${p.active ? "" : " off"}`}>
         <div className="prod-info">
           {manage ? (
-            <button type="button" className="prod-nome" aria-label={`Editar ${p.name}`} onClick={() => openForm(p)}>{p.name}</button>
+            <button type="button" className="prod-nome" title={p.name} aria-label={`Editar ${p.name}`} onClick={() => openForm(p)}>{p.name}</button>
           ) : (
-            <strong className="prod-nome">{p.name}</strong>
+            <strong className="prod-nome" title={p.name}>{p.name}</strong>
           )}
           <span className={`prod-sub${baixo ? " warn" : ""}`}>
             {baixo && <Icon name="alert" size={14} />}

@@ -57,7 +57,7 @@ describe("valores em R$, marca, vender e produtos (PET-130)", () => {
 
   it("o texto de ajuda do logo não herda o tamanho de título da classe .logo", () => {
     expect(bloco).toMatch(/\.brand-image\.logo \{[^}]*font-size: inherit;/);
-    expect(bloco).toMatch(/\.brand-image > small \{ font-size: 13px;/);
+    expect(bloco).toMatch(/\.brand-image > small \{ font-size: 14px;/);
   });
 
   it("a faixa para cobrar quebra em linhas e os cartões do caixa não passam da tela", () => {
@@ -103,7 +103,7 @@ describe("Hoje e Pets e tutores no celular (PET-130, revisão de experiência)",
   const rev = planta.slice(planta.indexOf("PET-130 (revisão de experiência)"));
   it("as colunas do quadro quebram em linhas e o título do dia fica em uma linha", () => {
     expect(rev).toMatch(/\.quadro-pagina \.quadro-abas \{\s*flex-wrap: wrap;\s*overflow: visible;/);
-    expect(rev).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{[^}]*white-space: nowrap;/);
+    expect(rev).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{[^}]*white-space: normal;/);
   });
   it("a ficha do pet põe o retrato pequeno ao lado do nome", () => {
     expect(rev).toMatch(/\.quadro-ficha \{\s*grid-template-columns: 56px minmax\(0, 1fr\);/);
