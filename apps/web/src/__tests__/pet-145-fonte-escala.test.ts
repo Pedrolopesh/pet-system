@@ -77,12 +77,28 @@ describe("PET-145: Nunito Sans, escala de texto e topo", () => {
     expect(pl).not.toMatch(/\.quadro-titulo h1 \{\s*font-size: 1[0-9]px/);
   });
 
-  it("calendário no celular: só número e ponto de cor, texto só para leitor de tela", () => {
-    const cr = css("creche.css");
-    expect(cr).toMatch(/\.cal-tag, \.cal-ev, \.cal-txt \{ position: absolute; width: 1px;/);
-    expect(cr).toMatch(/\.cal-use \{ display: block; width: 12px; height: 12px; border-radius: 50%;/);
-    expect(cr).toMatch(/\.cal-cell \{ position: relative;/);
-    const tsx = readFileSync(join(__dirname, "../components/creche/Calendario.tsx"), "utf8");
-    expect(tsx.match(/className="cal-txt"/g)).toHaveLength(3);
+  it("Hoje no celular: data curta e fileira de chips com indicador de mais conteúdo", () => {
+    const hoje = readFileSync(join(__dirname, "../components/creche/Hoje.tsx"), "utf8");
+    expect(hoje).toContain('className="quadro-data-long"');
+    expect(hoje).toContain('className="quadro-data-short"');
+    expect(hoje).toMatch(/SHORT_MONTH = new Intl\.DateTimeFormat\("pt-BR", \{ weekday: "short", day: "numeric", month: "long"/);
+    const pl = css("planta.css");
+    expect(pl).toMatch(/\.quadro-pagina \.quadro-data-long \{ display: none; \}/);
+    expect(pl).toMatch(/\.quadro-pagina \.quadro-data-short \{ display: inline; \}/);
+    expect(pl).toMatch(/\.quadro-pagina \.quadro-abas \{[^}]*mask-image: linear-gradient\(to right, #000 calc\(100% - 32px\), transparent\);/);
+    expect(css("design.css")).toMatch(/\.quadro-data-short \{ display: none; \}/);
+  });
+
+  it("filtro de clientes: rótulo curto e chip sem quebra", () => {
+    const pets = readFileSync(join(__dirname, "../components/creche/PetsTutores.tsx"), "utf8");
+    expect(pets).toContain('["vacina_30", "Vencem em 30 d."]');
+    expect(css("creche.css")).toMatch(/\.cr-chip \{[^}]*white-space: nowrap;/);
+  });
+
+  it("nome do produto quebra em linhas e mostra o nome completo no title", () => {
+    const d = css("design.css");
+    expect(d).toMatch(/\.products \.prod-nome \{[^}]*display: block;[^}]*white-space: normal;[^}]*overflow-wrap: anywhere;/);
+    const board = readFileSync(join(__dirname, "../components/app/ProductsBoard.tsx"), "utf8");
+    expect(board).toMatch(/className="prod-nome" title=\{p\.name\}/);
   });
 });

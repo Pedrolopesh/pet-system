@@ -772,16 +772,22 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* Faixa única que rola para o lado, sem seta nem esmaecido por cima: a próxima aba aparece cortada na borda. */
+  /* Faixa única que rola para o lado, com o esmaecido na borda indicando que há mais. */
   .quadro-pagina .quadro-abas {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
+    padding-right: 32px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   }
   .quadro-pagina .quadro-aba {
     flex: 0 0 auto;
     white-space: nowrap;
   }
+  /* No celular a data vai no formato curto ("Sáb, 26 de dezembro"), que cabe em uma linha. */
+  .quadro-pagina .quadro-data-long { display: none; }
+  .quadro-pagina .quadro-data-short { display: inline; }
   .cs .cs-nome small { margin-left: 6px; }
   .cs[data-tamanho="coluna"] .cs-texto { gap: 0; }
 }

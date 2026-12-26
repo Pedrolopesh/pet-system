@@ -99,7 +99,7 @@ describe("PET-132 · revisão: demais itens", () => {
   it("revisão de experiência: filtros curtos, busca curta, Equipe, Mensagens e Produtos", () => {
     const pets = lerSrc("components/creche/PetsTutores.tsx");
     expect(pets).toContain('["vacina_vencida", "Vencidas"]');
-    expect(pets).toContain('["vacina_30", "Vencem em 30 dias"]');
+    expect(pets).toContain('["vacina_30", "Vencem em 30 d."]');
     expect(lerSrc("components/creche/Hoje.tsx")).toContain('placeholder="Buscar pet"');
     const equipe = lerSrc("app/app/equipe/page.tsx");
     expect(equipe.match(/ranking de/g)?.length).toBe(1);
