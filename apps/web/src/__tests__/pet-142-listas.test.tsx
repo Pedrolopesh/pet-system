@@ -29,7 +29,7 @@ const appt = (id: string, hour: number, petId: string, name: string, species: "c
     notes: "",
     client: { id: "c1", name: "Ana Souza", phone: "" },
     pet: { id: petId, name, species, breed: "" },
-    service: { id: `s${id}`, name: "Diária", serviceLine: line, occupiesSlot: false },
+    service: { id: `s${id}`, name: "Diária", serviceLine: line, occupiesSlot: false, serviceKind: line === "creche" ? "banho" : null },
     employee: null,
     saleId: null,
     source: "balcao",
