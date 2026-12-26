@@ -30,7 +30,7 @@ describe("PET-133 · regras de celular que valem de verdade", () => {
 
   it("o link Abrir de Pets e tutores cobre o cartão inteiro", () => {
     const planta = css("planta.css");
-    expect(planta).toMatch(/\.cr-row\.pt \.cr-open \{[^}]*justify-self: stretch;[^}]*width: 100%;[^}]*height: 100%;/);
+    expect(planta).toMatch(/\.cr-row\.pt \.cr-open::after \{[^}]*position: absolute;\s*inset: 0;/);
   });
 
   it("abas e tipo da área de reservas do tutor têm alvo de 44px", () => {
@@ -48,11 +48,17 @@ describe("PET-133 · regras de celular que valem de verdade", () => {
 });
 
 describe("PET-140 · cartões de Pets e tutores no celular", () => {
-  it("o link Abrir sobreposto fica transparente mesmo com a regra de botão da creche, para não cobrir o nome do pet", () => {
-    expect(css("planta.css")).toMatch(
-      /\.shell\.creche \.cr-row\.pt \.cr-open,[^{]*\.cr-open:hover[^{]*\{[^}]*background: transparent;[^}]*border: 0;/,
-    );
-    expect(css("app.css")).toMatch(/\.shell\.creche \.btn\.ghost \{\s*background: var\(--surface\)/);
+  it("o Abrir fica visível (texto, cor e borda normais, 44 px) e a área de toque é o ::after", () => {
+    const planta = css("planta.css");
+    const ini = planta.indexOf('PET-140: o "Abrir" fica visível');
+    expect(ini).toBeGreaterThan(0);
+    const bloco = planta.slice(ini, planta.indexOf(".cr-row.pt:focus-within", ini));
+    expect(bloco).toMatch(/\.cr-row\.pt \.cr-open \{[^}]*min-height: 44px;/);
+    expect(bloco).not.toMatch(/\.cr-open \{[^}]*position:/);
+    expect(bloco).not.toMatch(/font-size: 0/);
+    expect(bloco).not.toMatch(/color: transparent/);
+    expect(bloco).not.toMatch(/\.cr-open \{[^}]*border: 0/);
+    expect(planta).not.toMatch(/\.cr-row\.pt \.cr-open[^{]*\{[^}]*font-size: 0/);
   });
 
   it("o nome do pet continua no cartão da lista", () => {

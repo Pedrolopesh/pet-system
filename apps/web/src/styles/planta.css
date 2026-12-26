@@ -606,31 +606,24 @@
   }
   .cr-row.pt > span:nth-child(6) {
     position: static;
-    grid-area: 4 / 1;
+    grid-area: 5 / 1 / 6 / 3;
+    margin-top: 6px;
   }
-  /* O link "Abrir" continua para quem usa leitor de tela ou teclado; a área clicável é o cartão todo. */
+  /* PET-140: o "Abrir" fica visível, numa linha própria e com 44 px; o cartão todo continua clicável
+     porque o ::after do link cobre o cartão (o link não é posicionado, então o alvo é o .cr-row.pt). */
   .cr-row.pt .cr-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+  }
+  .cr-row.pt .cr-open::after {
+    content: "";
     position: absolute;
     inset: 0;
-    justify-self: stretch;
-    width: 100%;
-    height: 100%;
-    min-height: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    font-size: 0;
     border-radius: 12px;
-  }
-  /* PET-140: `.shell.creche .btn.ghost` (fundo branco) pintava o link por cima do texto do cartão: mesma força aqui, em todos os estados. */
-  .shell.creche .cr-row.pt .cr-open,
-  .shell.creche .cr-row.pt .cr-open:hover,
-  .shell.creche .cr-row.pt .cr-open:focus-visible {
     background: transparent;
-    border: 0;
-    box-shadow: none;
-    color: transparent;
   }
   .cr-row.pt:focus-within {
     outline: 2px solid var(--brand);

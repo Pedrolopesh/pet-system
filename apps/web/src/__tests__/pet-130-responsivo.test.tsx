@@ -112,7 +112,7 @@ describe("Hoje e Pets e tutores no celular (PET-130, revisão de experiência)",
   it("cada pet vira um cartão de uma coluna, todo clicável, com os filtros numa faixa só", () => {
     expect(rev).toMatch(/\.cr-chips \{\s*flex-wrap: nowrap;\s*overflow-x: auto;/);
     expect(rev).toMatch(/mask-image: linear-gradient/);
-    expect(rev).toMatch(/\.cr-row\.pt \.cr-open \{\s*position: absolute;\s*inset: 0;/);
+    expect(rev).toMatch(/\.cr-row\.pt \.cr-open::after \{\s*content: "";\s*position: absolute;\s*inset: 0;/);
     expect(rev).toMatch(/\.cr-row\.pt \{\s*position: relative;/);
   });
   it("o contador do filtro ativo usa a cor clara do rótulo", () => {
