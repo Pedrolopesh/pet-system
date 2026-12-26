@@ -3937,7 +3937,8 @@ button.nav-title[aria-expanded="true"] svg {
 }
 @media (max-width: 960px) {
   .page-head h2 {
-    font-size: 20px;
+    font-size: 24px;
+    line-height: 1.25;
   }
 }
 
@@ -4431,6 +4432,13 @@ button.nav-title[aria-expanded="true"] svg {
 .dash .page-head h2,
 .dash .hello h2 {
   white-space: nowrap;
+}
+@media (max-width: 960px) {
+  .dash .page-head h2,
+  .dash .hello h2 {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
 }
 /* Em /app/configuracoes/ todo alvo de clique mede 40 px ou mais em 1440 e 1024 px (320 px é o
    PET-63): chips, botões pequenos, seletor pequeno, botões do segmento e as linhas de opção.

@@ -52,4 +52,37 @@ describe("PET-145: Nunito Sans, escala de texto e topo", () => {
     expect(c).toMatch(/\.topbar-user \{ display: contents; \}/);
     expect(c).toMatch(/\.topbar-user \.demo \{ order: 3;/);
   });
+
+  it("todo <small> sem tamanho próprio fica em 14 px e as variáveis --f-* nunca passam abaixo disso", () => {
+    expect(css("base.css")).toMatch(/\nsmall \{\s*font-size: 14px;/);
+    for (const f of todos) {
+      for (const m of css(f).matchAll(/--f-[\w-]+:\s*([\d.]+)px/g)) {
+        expect(Number(m[1]), `${f}: ${m[0]}`).toBeGreaterThanOrEqual(14);
+      }
+    }
+  });
+
+  it("frases e mensagens ficam em 16/24 e só rótulo, hora e contagem em 14", () => {
+    const cr = css("creche.css");
+    for (const sel of [".cr-alert p", ".cr-note", ".cr-empty", ".cr-todo p", ".tq-steps", ".cr-empty-box p", ".cr-confirm"]) {
+      const re = new RegExp(sel.replace(/[.]/g, "\\.") + " \\{[^}]*font-size: 16px; line-height: 24px;");
+      expect(cr, sel).toMatch(re);
+    }
+  });
+
+  it("título de tela em 24 (linha de 30 px) no celular, sem nowrap que estoure a largura", () => {
+    expect(css("app.css")).toMatch(/\.page-head h2 \{\s*font-size: 24px;\s*line-height: 1\.25;/);
+    const pl = css("planta.css");
+    expect(pl).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{\s*font-size: 24px;\s*line-height: 1\.25;\s*white-space: normal;/);
+    expect(pl).not.toMatch(/\.quadro-titulo h1 \{\s*font-size: 1[0-9]px/);
+  });
+
+  it("calendário no celular: só número e ponto de cor, texto só para leitor de tela", () => {
+    const cr = css("creche.css");
+    expect(cr).toMatch(/\.cal-tag, \.cal-ev, \.cal-txt \{ position: absolute; width: 1px;/);
+    expect(cr).toMatch(/\.cal-use \{ display: block; width: 12px; height: 12px; border-radius: 50%;/);
+    expect(cr).toMatch(/\.cal-cell \{ position: relative;/);
+    const tsx = readFileSync(join(__dirname, "../components/creche/Calendario.tsx"), "utf8");
+    expect(tsx.match(/className="cal-txt"/g)).toHaveLength(3);
+  });
 });

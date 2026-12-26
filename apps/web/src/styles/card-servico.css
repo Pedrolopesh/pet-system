@@ -33,10 +33,10 @@
 .cs[data-tamanho="balcao"] { --topo: 64px; --ic: 44px; --f-serv: 28px; --f-nome: 32px; --pad: 22px; }
 .cs[data-tamanho="celular"] { --topo: 36px; --ic: 24px; --f-serv: 17px; --f-nome: 20px; --pad: 12px; }
 .cs[data-tamanho="coluna"] { --topo: 30px; --ic: 20px; --f-serv: 15px; --f-nome: 18px; --pad: 10px; }
-.cs[data-tamanho="casa"] { --topo: 25px; --ic: 16px; --f-serv: 13px; --f-nome: 16px; --pad: 8px; }
+.cs[data-tamanho="casa"] { --topo: 25px; --ic: 16px; --f-serv: 14px; --f-nome: 16px; --pad: 8px; }
 .cs[data-tamanho="gaveta"] { --topo: 60px; --ic: 36px; --f-serv: 24px; --f-nome: 30px; --pad: 14px; }
-.cs[data-tamanho="linha"] { --topo: 12px; --ic: 28px; --f-serv: 13px; --f-nome: 17px; --pad: 12px; }
-.cs[data-tamanho="semana"] { --topo: 9px; --ic: 23px; --f-serv: 13px; --f-nome: 14px; --pad: 8px; }
+.cs[data-tamanho="linha"] { --topo: 12px; --ic: 28px; --f-serv: 14px; --f-nome: 17px; --pad: 12px; }
+.cs[data-tamanho="semana"] { --topo: 9px; --ic: 23px; --f-serv: 14px; --f-nome: 14px; --pad: 8px; }
 
 /* Forma: moldura de 2 px é a própria faixa; o corpo tingido fica por cima. */
 .cs-forma {

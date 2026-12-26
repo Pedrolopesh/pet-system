@@ -103,7 +103,7 @@ describe("Hoje e Pets e tutores no celular (PET-130, revisão de experiência)",
   const rev = planta.slice(planta.indexOf("PET-130 (revisão de experiência)"));
   it("as colunas do quadro quebram em linhas e o título do dia fica em uma linha", () => {
     expect(rev).toMatch(/\.quadro-pagina \.quadro-abas \{\s*flex-wrap: wrap;\s*overflow: visible;/);
-    expect(rev).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{[^}]*white-space: nowrap;/);
+    expect(rev).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{[^}]*white-space: normal;/);
   });
   it("a ficha do pet põe o retrato pequeno ao lado do nome", () => {
     expect(rev).toMatch(/\.quadro-ficha \{\s*grid-template-columns: 56px minmax\(0, 1fr\);/);

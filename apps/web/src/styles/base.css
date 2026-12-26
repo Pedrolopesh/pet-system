@@ -96,6 +96,10 @@ h3 {
 p {
   margin: 0;
 }
+/* PET-145: sem isto o navegador usa `smaller` (cerca de 13 px) em todo <small> que não tem tamanho próprio. */
+small {
+  font-size: 14px;
+}
 :focus-visible {
   outline: 3px solid var(--acao);
   outline-offset: 2px;

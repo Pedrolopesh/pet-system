@@ -533,9 +533,10 @@
   }
   /* Título do dia em uma linha. */
   .quadro-pagina .quadro-titulo h1 {
-    font-size: 18px;
-    line-height: 1.2;
-    white-space: nowrap;
+    font-size: 24px;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
   /* Ficha do pet: retrato pequeno ao lado do nome, para o botão do dia aparecer sem rolar. */
   .quadro-ficha {
@@ -706,7 +707,7 @@
 }
 @media (max-width: 360px) {
   .quadro-pagina .quadro-titulo h1 {
-    font-size: 15px;
+    font-size: 24px;
   }
 }
 
