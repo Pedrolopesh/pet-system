@@ -3,6 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["out/**", ".next/**", "!.next/cache/**"] },
-    "typecheck": { "dependsOn": ["^build", "build"] }
+    "typecheck": { "dependsOn": ["^build", "build"] },
+    "test": { "dependsOn": ["build"] }
   }
 }

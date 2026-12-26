@@ -1,0 +1,29 @@
+import { defineConfig } from "@playwright/test";
+
+/**
+ * PET-152: medição automática de layout. Serve o `out/` já construído (o `test` do turbo
+ * depende de `build`) e roda o navegador nas larguras do card. Sem API de verdade: a
+ * resposta vem dos dados de teste em `e2e/fixtures.ts`, com o nome comprido da creche.
+ */
+export default defineConfig({
+  testDir: "./e2e",
+  testMatch: "**/*.spec.ts",
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: true,
+  workers: 2,
+  retries: 0,
+  reporter: [["list"]],
+  use: {
+    baseURL: "http://127.0.0.1:8099",
+    trace: "retain-on-failure",
+    // No CI (ubuntu-latest) usa o Chrome que já vem no runner, sem baixar navegador nem mexer no workflow.
+    ...(process.env.CI ? { channel: "chrome" } : {}),
+  },
+  webServer: {
+    command: "node e2e/serve.mjs",
+    url: "http://127.0.0.1:8099/",
+    reuseExistingServer: false,
+    timeout: 30_000,
+  },
+});
