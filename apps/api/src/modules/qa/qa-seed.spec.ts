@@ -21,6 +21,7 @@ function fakePrisma(existing: unknown[] = [], taken: unknown[] = []) {
       deleteMany: vi.fn<(args: unknown) => Promise<unknown>>(() => Promise.resolve()),
       create: vi.fn<(args: unknown) => Promise<unknown>>(() => Promise.resolve({ id: 'id' })),
     },
+    product: { createMany: vi.fn<(args: unknown) => Promise<unknown>>(() => Promise.resolve()) },
     client: { create: vi.fn<(args: unknown) => Promise<unknown>>(() => Promise.resolve()) },
   };
   const prisma = {
@@ -46,6 +47,19 @@ describe('seed das lojas de teste do QA', () => {
     expect(tx.client.create).toHaveBeenCalledTimes(2);
     expect(QA_SHOPS[0].rules).not.toEqual(QA_SHOPS[1].rules);
     expect(qaEmails('a').tutor).toBe('tutor-a@qa.test');
+  });
+
+  it('cada creche nasce com serviço de agendamento online (creche e hotel) para o tutor testar até o fim', async () => {
+    const { prisma, tx } = fakePrisma();
+    await seedQaShops(prisma);
+    expect(tx.product.createMany).toHaveBeenCalledTimes(2);
+    for (const call of tx.product.createMany.mock.calls) {
+      const { data } = call[0] as {
+        data: { onlineBooking: boolean; category: string; serviceLine: string }[];
+      };
+      expect(data.every((s) => s.onlineBooking && s.category === 'servico')).toBe(true);
+      expect(data.map((s) => s.serviceLine)).toEqual(['creche', 'hospedagem']);
+    }
   });
 
   it('rodar de novo apaga só as lojas de teste e recria (sem duplicar)', async () => {

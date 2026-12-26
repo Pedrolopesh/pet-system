@@ -93,6 +93,9 @@ export function resolveBrand(
 
 export const hasCreche =(types: readonly string[] | undefined): boolean => !!types?.includes("creche");
 
+/** Como a interface chama o negócio: quem tem creche nunca vê "loja". */
+export const nomeLugar = (types: readonly string[] | undefined): string => (hasCreche(types) ? "creche" : "loja");
+
 /** Layout das telas do painel: o novo só para loja com creche; pet shop e clínica ficam como sempre. */
 export type Layout = "creche" | "padrao";
 export const layoutFor = (types: readonly string[] | undefined): Layout => (hasCreche(types) ? "creche" : "padrao");
