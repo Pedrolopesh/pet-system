@@ -15,6 +15,8 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
 
 import { InstallSheet, IOS_PASSOS, telaDeUso } from "@/components/InstallSheet";
 import { destinoDoIcone } from "@/app/inicio/Abrir";
+import { manifestoDaArea, portalPath } from "@/lib/manifesto";
+import { Abrir } from "@/app/inicio/Abrir";
 import { dispensado, DISMISS_DAYS, plataforma } from "@/lib/install";
 
 const UA = window.navigator.userAgent;
@@ -59,11 +61,18 @@ describe("regras puras", () => {
     for (const p of ["/app/", "/app/agenda/", "/portal/", "/ctd/portal/"]) expect(telaDeUso(p)).toBe(true);
     for (const p of ["/", "/entrar/", "/precos/", "/ctd/entrar/"]) expect(telaDeUso(p)).toBe(false);
   });
-  it("o ícone abre a área certa de cada pessoa", () => {
+  it("a entrada genérica: login de equipe vence a última área; sem nada, a pessoa escolhe", () => {
     expect(destinoDoIcone("app", false)).toBe("/app/");
-    expect(destinoDoIcone("portal", true)).toBe("/portal/");
+    expect(destinoDoIcone("portal", true)).toBe("/app/");
     expect(destinoDoIcone(null, true)).toBe("/app/");
-    expect(destinoDoIcone(null, false)).toBe("/portal/");
+    expect(destinoDoIcone("portal", false)).toBe("/portal/");
+    expect(destinoDoIcone(null, false)).toBeNull();
+  });
+  it("manifest por área leva a área e a creche no endereço de abertura", () => {
+    expect(manifestoDaArea("https://x.app", "app").start_url).toBe("https://x.app/app/");
+    expect(manifestoDaArea("https://x.app", "portal", portalPath("ctd", "")).start_url).toBe("https://x.app/ctd/portal/");
+    expect(manifestoDaArea("https://x.app", "portal", portalPath("", "ctd")).start_url).toBe("https://x.app/portal/?loja=ctd");
+    expect(manifestoDaArea("https://x.app", "portal").display).toBe("standalone");
   });
 });
 
@@ -116,6 +125,36 @@ describe("folha de instalação", () => {
     expect(screen.queryByTestId("install-sheet")).toBeNull();
   });
 
+  it("com armazenamento vazio (iPhone), o manifest da página já leva a área: equipe e tutor", async () => {
+    const blobs: Blob[] = [];
+    URL.createObjectURL = (b: Blob | MediaSource) => (blobs.push(b as Blob), `blob:${blobs.length}`);
+    URL.revokeObjectURL = () => {};
+    const leitura = async () => JSON.parse(await blobs[blobs.length - 1]!.text()) as { start_url: string };
+    pathname = "/app/agenda/";
+    const a = render(<InstallSheet />);
+    expect(document.querySelector('link[rel="manifest"]')!.getAttribute("href")).toMatch(/^blob:/);
+    expect((await leitura()).start_url).toBe(`${window.location.origin}/app/`);
+    a.unmount();
+    pathname = "/ctd/portal/";
+    render(<InstallSheet />);
+    expect((await leitura()).start_url).toBe(`${window.location.origin}/ctd/portal/`);
+  });
+
+  it("entrada genérica sem nada guardado mostra a escolha, sem assumir o portal nem gravar a área", () => {
+    render(<Abrir />);
+    expect(screen.getByTestId("escolha-area")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sou da equipe" }).getAttribute("href")).toMatch(/^\/entrar/);
+    expect(screen.getByRole("link", { name: "Sou tutor" })).toBeTruthy();
+    expect(localStorage.getItem("ps.area")).toBeNull();
+  });
+
+  it("login de equipe guardado: ver o portal não troca a área do ícone", () => {
+    localStorage.setItem("petsystem.refresh", "tok");
+    pathname = "/portal/";
+    render(<InstallSheet />);
+    expect(localStorage.getItem("ps.area")).toBeNull();
+  });
+
   it("lembra a área aberta para o ícone cair nela", () => {
     pathname = "/ctd/portal/";
     render(<InstallSheet />);
@@ -131,7 +170,7 @@ describe("arquivos", () => {
   const rd = (f: string) => readFileSync(resolve(__dirname, f), "utf8");
   it("manifest abre na entrada que escolhe a área", () => {
     const m = JSON.parse(rd("../../public/manifest.webmanifest")) as { start_url: string; display: string; short_name: string };
-    expect(m.start_url).toBe("/inicio/");
+    expect(m.start_url).toBe("/app/");
     expect(m.display).toBe("standalone");
     expect(m.short_name).toBe("Pet System");
   });

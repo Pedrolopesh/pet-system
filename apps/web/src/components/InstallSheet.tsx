@@ -4,6 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
+import { tokens } from "@/lib/http";
+import { enderecoDoCaminho } from "@/lib/loja";
+import { manifestoDaArea, portalPath } from "@/lib/manifesto";
 import { abrirInstalacao, gravarDispensa, instalado, lembrarArea, lerDispensa, plataforma, useInstallState } from "@/lib/install";
 
 /** Passo a passo do iPhone: o sistema não deixa abrir a janela de instalação por código. */
@@ -18,6 +21,8 @@ export function telaDeUso(pathname: string): boolean {
   const [a = "", b = ""] = pathname.split("/").filter(Boolean);
   return a === "app" || a === "portal" || b === "portal";
 }
+
+const temLoginDaEquipe = () => Boolean(tokens.refresh());
 
 const noop = () => () => {};
 /** Verdadeiro só no navegador, depois de hidratar: o aviso depende do aparelho. */
@@ -35,9 +40,28 @@ export function InstallSheet() {
   const [fechado, setFechado] = useState(false);
   const [passos, setPassos] = useState(false);
 
-  // O ícone do app abre na área em que a pessoa esteve por último (equipe: painel; tutor: portal).
+  // O aplicativo instalado abre na área de quem o instalou: o manifest da página já leva a área e,
+  // no portal, a creche no endereço de abertura (no iPhone o app não vê o armazenamento do Safari).
   useEffect(() => {
-    if (telaDeUso(pathname)) lembrarArea(pathname.startsWith("/app") ? "app" : "portal");
+    if (!telaDeUso(pathname)) return;
+    const area = pathname.startsWith("/app") ? "app" : "portal";
+    // Quem tem login de equipe não vira "portal" só por olhar a área do tutor.
+    if (area === "app" || !temLoginDaEquipe()) lembrarArea(area);
+    const path = portalPath(enderecoDoCaminho(pathname).prefixo, new URLSearchParams(window.location.search).get("loja") ?? "");
+    const manifesto = manifestoDaArea(window.location.origin, area, path);
+    const url = URL.createObjectURL(new Blob([JSON.stringify(manifesto)], { type: "application/manifest+json" }));
+    let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    const original = link?.getAttribute("href") ?? "/manifest.webmanifest";
+    if (!link) {
+      link = document.createElement("link");
+      link.rel = "manifest";
+      document.head.appendChild(link);
+    }
+    link.setAttribute("href", url);
+    return () => {
+      link.setAttribute("href", original);
+      URL.revokeObjectURL(url);
+    };
   }, [pathname]);
 
   if (!noAparelho || fechado || installed || !telaDeUso(pathname) || instalado() || lerDispensa()) return null;
