@@ -1,14 +1,19 @@
 /* ---------- PET-141: nenhuma tela passa da largura do celular ----------
    Este arquivo é o último a carregar. O design.css (que vem depois do creche.css) punha `flex: none` no
    `.brand` e travava o nome da creche na largura do texto: o topo chegava a 510 px em 402 px de tela. */
+/* Só min-width fora do @media: o max-width de 1280 px do .content (design.css) continua valendo no computador. */
 .shell,
 .shell .main,
-.shell .content { min-width: 0; max-width: 100%; }
-.shell .content > * { min-width: 0; max-width: 100%; }
+.shell .content { min-width: 0; }
+.shell .content > * { min-width: 0; }
 .shell .content img,
 .shell .content svg,
 .shell .content video { max-width: 100%; }
 @media (max-width: 960px) {
+  .shell,
+  .shell .main,
+  .shell .content,
+  .shell .content > * { max-width: 100%; }
   .shell .topbar > * { min-width: 0; }
   .shell .topbar .brand { flex: 1 1 0; min-width: 0; }
   .shell .topbar .brand-text { min-width: 0; flex: 1 1 auto; }

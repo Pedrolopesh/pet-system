@@ -94,9 +94,19 @@ describe("PET-141 · nenhuma tela passa da largura do celular", () => {
 
   it("a casca e o conteúdo podem encolher, e imagens nunca passam da coluna", () => {
     const celular = css("celular.css");
-    expect(celular).toMatch(/\.shell \.content \{ min-width: 0; max-width: 100%; \}/);
-    expect(celular).toMatch(/\.shell \.content > \* \{ min-width: 0; max-width: 100%; \}/);
+    expect(celular).toMatch(/\.shell \.content \{ min-width: 0; \}/);
+    expect(celular).toMatch(/\.shell \.content > \* \{ min-width: 0; \}/);
     expect(celular).toMatch(/\.shell \.content video \{ max-width: 100%; \}/);
+  });
+
+  it("no computador o conteúdo segue limitado a 1280 px e centralizado: o celular.css só limita a largura até 960 px", () => {
+    expect(css("design.css")).toMatch(/\.shell \.content \{[^}]*max-width: 1280px;[^}]*margin-inline: auto;/);
+    const celular = css("celular.css");
+    const fora = celular.slice(0, celular.indexOf("@media"));
+    expect(fora).not.toMatch(/\.shell \.content[^{]*\{[^}]*max-width: 100%/);
+    expect(fora).not.toMatch(/\.shell \.content > \*[^{]*\{[^}]*max-width: 100%/);
+    const dentro = bloco(celular, "@media (max-width: 960px)");
+    expect(dentro.slice(0, 250)).toMatch(/\.shell \.content > \* \{ max-width: 100%; \}/);
   });
 
   it("Pacotes e Pedidos: colunas com minmax(0, 1fr), nunca 1fr puro", () => {
