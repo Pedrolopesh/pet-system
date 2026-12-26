@@ -90,7 +90,7 @@ describe("Pets e tutores (FigCraft PET-23, tela 05)", () => {
     render(<PetsTutores />);
     expect(await screen.findByText("48 pets de 41 tutores", { exact: false })).toBeTruthy();
     const filtros = screen.getByRole("group", { name: "Filtros" });
-    expect(within(filtros).getByRole("button", { name: /Vacina vencida/ }).textContent).toContain("1");
+    expect(within(filtros).getByRole("button", { name: /Vencidas/ }).textContent).toContain("1");
     expect(within(filtros).getByRole("button", { name: /Sem pacote/ }).textContent).toContain("3");
     expect(screen.getByText("8 diárias · saldo 3")).toBeTruthy();
     expect(screen.getByText("Sem pacote", { selector: "span" })).toBeTruthy();

@@ -13,8 +13,8 @@ import { ActionButton, Drawer } from "./Drawer";
 
 const FILTERS: [PetFilter, string][] = [
   ["todos", "Todos"],
-  ["vacina_vencida", "Vacina vencida"],
-  ["vacina_30", "Vacina vence em 30 dias"],
+  ["vacina_vencida", "Vencidas"],
+  ["vacina_30", "Vencem em 30 dias"],
   ["saldo_acabando", "Saldo acabando"],
   ["sem_pacote", "Sem pacote"],
 ];

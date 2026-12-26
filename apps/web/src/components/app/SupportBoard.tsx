@@ -90,12 +90,14 @@ export function SupportBoard() {
             {list.map((c) => (
               <li key={c.id}>
                 <button className={`support-item ${c.id === openId ? "open" : ""}`} onClick={() => void open(c)}>
-                  <span className="who">
+                  <span className="support-item-head">
                     <strong>{c.clientName ?? c.tutorEmail}</strong>
-                    <small className="muted">{c.lastMessage ? `${senderLabel(c.lastMessage.sender, c)}: ${c.lastMessage.body}` : "sem mensagens"}</small>
+                    {c.pending > 0 && <span className="badge danger">{c.pending} pendente{c.pending > 1 ? "s" : ""}</span>}
+                    <small className="support-item-when">{when(c.lastMessageAt)}</small>
                   </span>
-                  {c.pending > 0 && <span className="badge danger">{c.pending} pendente{c.pending > 1 ? "s" : ""}</span>}
-                  <small className="muted">{when(c.lastMessageAt)}</small>
+                  <span className="who">
+                    <small className="support-item-preview">{c.lastMessage ? `${senderLabel(c.lastMessage.sender, c)}: ${c.lastMessage.body}` : "sem mensagens"}</small>
+                  </span>
                 </button>
               </li>
             ))}

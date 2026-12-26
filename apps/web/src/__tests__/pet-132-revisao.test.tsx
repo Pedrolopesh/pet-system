@@ -96,6 +96,34 @@ describe("PET-132 · revisão: demais itens", () => {
     expect(lerSrc("styles/planta.css")).toContain("grid-template-columns: 44px minmax(0, 1fr) auto 44px;");
   });
 
+  it("revisão de experiência: filtros curtos, busca curta, Equipe, Mensagens e Produtos", () => {
+    const pets = lerSrc("components/creche/PetsTutores.tsx");
+    expect(pets).toContain('["vacina_vencida", "Vencidas"]');
+    expect(pets).toContain('["vacina_30", "Vencem em 30 dias"]');
+    expect(lerSrc("components/creche/Hoje.tsx")).toContain('placeholder="Buscar pet"');
+    const equipe = lerSrc("app/app/equipe/page.tsx");
+    expect(equipe.match(/ranking de/g)?.length).toBe(1);
+    expect(equipe).toContain("Convidar para o sistema");
+    expect(equipe).toContain("title={e.name}");
+    const sup = lerSrc("components/app/SupportBoard.tsx");
+    expect(sup.indexOf("support-item-head")).toBeLessThan(sup.indexOf("support-item-preview"));
+    expect(sup.slice(sup.indexOf("support-item-head"), sup.indexOf("support-item-preview"))).toContain("badge danger");
+    const prod = lerSrc("components/app/ProductsBoard.tsx");
+    expect(prod).toContain('baixo ? "btn ghost sm prod-repor" : "icon-btn prod-repor discreto"');
+    expect(prod).toContain('{baixo && " Repor estoque"}');
+  });
+
+  it("Produtos: Repor estoque com texto só nos itens acabando", async () => {
+    api.list.mockResolvedValue([
+      { ...base, id: "1", name: "Escova", category: "acessorios", price: 3990, stock: 1, minStock: 5 },
+      { ...base, id: "2", name: "Antipulgas", category: "farmacia", price: 8990, stock: 22, minStock: 5 },
+    ]);
+    render(<ProductsBoard />);
+    await screen.findByText("Antipulgas");
+    expect(screen.getAllByText(/Repor estoque/).length).toBe(1);
+    expect(screen.getByRole("button", { name: "Ajustar estoque de Antipulgas" }).textContent?.trim()).toBe("");
+  });
+
   it("Vacinas: as regras vêm depois da lista", () => {
     const src = lerSrc("components/creche/PetsTutores.tsx");
     expect(src.indexOf("{extra}")).toBeGreaterThan(src.indexOf("cr-pager"));

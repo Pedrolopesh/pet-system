@@ -4322,6 +4322,36 @@ button.nav-title[aria-expanded="true"] svg {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* PET-132: cartão claro; nome, selo de pendentes e horário na mesma linha, prévia em cinza médio. */
+.support-item {
+  background: var(--surface);
+  color: var(--ink);
+  min-height: 44px;
+}
+.support-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.support-item-head strong {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.support-item-head .badge {
+  flex: none;
+}
+.support-item-when,
+.support-item-preview {
+  color: var(--muted);
+}
+.support-item-when {
+  flex: none;
+  white-space: nowrap;
+}
 
 /* ---------- PET-65: desktop e notebook sem quebra de rótulo nem alvo de clique miúdo ---------- */
 /* O bloco da loja no menu e os rótulos do menu e do cabeçalho ficam em uma linha na largura

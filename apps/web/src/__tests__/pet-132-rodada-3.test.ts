@@ -60,7 +60,7 @@ describe("PET-132: responsivo, rodada 3", () => {
     const bloco = css.slice(css.indexOf("PET-132 (quadro 03 do ESTILO-A3)"));
     expect(bloco).toContain('"busca busca visao diario"');
     expect(bloco).toMatch(/\.quadro-pagina \.quadro-abas \{\s*flex-wrap: nowrap;\s*overflow-x: auto;/);
-    expect(bloco).toContain("mask-image");
+    expect(bloco).toContain('.quadro-pagina .quadro-abas::after');
     expect(lerSrc("components/creche/Hoje.tsx")).toContain('aria-label="Escrever no diário"');
   });
 

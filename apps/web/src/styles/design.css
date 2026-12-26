@@ -1572,6 +1572,43 @@
 .cr-row.pt > span { min-width: 0; }
 .cr-row.pt .cr-pill { white-space: normal; max-width: 100%; text-align: center; }
 
+/* PET-132: Produtos: nome, preço e ação na mesma linha; a descrição fica embaixo só do nome. */
+.products .prod-row {
+  align-items: flex-start;
+}
+.products .prod-row > .prod-margem,
+.products .prod-row > .price-tag,
+.products .prod-row > .prod-repor {
+  min-height: 40px;
+  align-items: center;
+  align-self: flex-start;
+}
+.products .prod-row > .prod-margem,
+.products .prod-row > .price-tag {
+  display: inline-flex;
+}
+.products .prod-repor.discreto {
+  min-width: 40px;
+  color: var(--muted);
+}
+@media (max-width: 960px) {
+  .products .prod-row > .prod-margem {
+    display: none;
+  }
+}
+
+/* PET-132: Equipe: nome em até 2 linhas (inteiro no title) e convite com alvo de 40 px. */
+.equipe .member-nome {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.equipe .equipe-convite {
+  min-height: 40px;
+}
+
 /* PET-132: setas do mês e botões pequenos do calendário com alvo de 44 px. */
 .cal-bar .btn.sm {
   min-width: 44px;

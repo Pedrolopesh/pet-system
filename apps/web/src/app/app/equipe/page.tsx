@@ -64,20 +64,19 @@ export default function TeamPage() {
 
   return (
     <div className="stack-page equipe">
-      <PageHeader title="Equipe" subtitle="Quem atende e o ranking do mês." />
-      <div className="toolbar">
-        <p className="muted">
-          Profissionais que atendem e vendem. Ranking de {month}. Quem está inativo não aparece no caixa nem na agenda.
-        </p>
+      <PageHeader
+        title="Equipe"
+        subtitle={`Quem atende e vende, com o ranking de ${month}. Quem está inativo não aparece no caixa nem na agenda.`}
+      >
         {manage && (
           <button className="btn" onClick={() => openForm()}>
             <Icon name="plus" size={18} /> Adicionar profissional
           </button>
         )}
-      </div>
-      <p className="muted small">
-        Para dar acesso ao sistema a alguém, envie um convite em <Link href="/app/configuracoes/">Configurações</Link>.
-      </p>
+        <Link className="btn ghost equipe-convite" href="/app/configuracoes/">
+          Convidar para o sistema
+        </Link>
+      </PageHeader>
       {!list ? (
         <div className="team-grid">
           <Skeletons count={4} height={150} />
@@ -93,7 +92,7 @@ export default function TeamPage() {
               <div className="head">
                 <Avatar name={e.name} size={46} />
                 <div>
-                  <strong>
+                  <strong className="member-nome" title={e.name}>
                     {e.name}
                     {i === 0 && e.active && e.revenueThisMonth > 0 && (
                       <span className="crown" title="Mais vendas no mês">
