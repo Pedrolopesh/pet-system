@@ -48,17 +48,20 @@ describe("PET-133 · regras de celular que valem de verdade", () => {
 });
 
 describe("PET-140 · cartões de Pets e tutores no celular", () => {
-  it("o Abrir fica visível (texto, cor e borda normais, 44 px) e a área de toque é o ::after", () => {
+  it("cartão compacto: seta › visível de 44 px, cartão todo clicável pelo ::after, rótulo na última visita", () => {
     const planta = css("planta.css");
-    const ini = planta.indexOf('PET-140: o "Abrir" fica visível');
+    const ini = planta.indexOf("PET-140: cartão compacto");
     expect(ini).toBeGreaterThan(0);
     const bloco = planta.slice(ini, planta.indexOf(".cr-row.pt:focus-within", ini));
-    expect(bloco).toMatch(/\.cr-row\.pt \.cr-open \{[^}]*min-height: 44px;/);
+    expect(bloco).toMatch(/\.cr-open \{[^}]*min-height: 44px;/);
+    expect(bloco).toMatch(/\.cr-open::before \{\s*content: "›";/);
+    expect(bloco).toMatch(/\.cr-open::after \{\s*content: "";\s*position: absolute;\s*inset: 0;/);
     expect(bloco).not.toMatch(/\.cr-open \{[^}]*position:/);
-    expect(bloco).not.toMatch(/font-size: 0/);
     expect(bloco).not.toMatch(/color: transparent/);
-    expect(bloco).not.toMatch(/\.cr-open \{[^}]*border: 0/);
-    expect(planta).not.toMatch(/\.cr-row\.pt \.cr-open[^{]*\{[^}]*font-size: 0/);
+    expect(bloco).toMatch(/span:nth-child\(5\)::before \{\s*content: "Última visita ";/);
+    // pet, tutor, selo da vacina e última visita em 3 linhas só
+    expect(bloco).toMatch(/span:nth-child\(4\) \{\s*grid-area: 3 \/ 1;/);
+    expect(bloco).toMatch(/span:nth-child\(5\) \{\s*grid-area: 3 \/ 2;/);
   });
 
   it("o nome do pet continua no cartão da lista", () => {
