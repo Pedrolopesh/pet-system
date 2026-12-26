@@ -447,7 +447,7 @@ export class SampleDataService {
         sender: 'tutor',
         kind: 'mensagem',
         body: 'Quanto custa a diária de creche?',
-        needsReply: true,
+        needsReply: false,
         createdAt: atende(126),
       },
       {

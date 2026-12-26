@@ -4352,6 +4352,17 @@ button.nav-title[aria-expanded="true"] svg {
   flex: none;
   white-space: nowrap;
 }
+/* Celular: o nome do contato quebra linha e o selo e o horário descem, em vez de cortar o nome. */
+@media (max-width: 720px) {
+  .support-item-head { flex-wrap: wrap; }
+  .support-item-head strong {
+    flex: 1 1 100%;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 
 /* ---------- PET-65: desktop e notebook sem quebra de rótulo nem alvo de clique miúdo ---------- */
 /* O bloco da loja no menu e os rótulos do menu e do cabeçalho ficam em uma linha na largura
