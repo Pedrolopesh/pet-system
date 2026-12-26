@@ -275,7 +275,9 @@ function VaccineDrawer({
   const [applied, setApplied] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
-  const bad = !vaccine.trim() || !applied || (next !== "" && next <= applied);
+  const today = new Date().toLocaleDateString("en-CA");
+  const future = applied !== "" && applied > today;
+  const bad = !vaccine.trim() || !applied || future || (next !== "" && next <= applied);
 
   async function submit() {
     if (bad || busy) return;
@@ -321,7 +323,8 @@ function VaccineDrawer({
       <div className="cr-two">
         <label className="field">
           <span>Aplicada em *</span>
-          <input className="input" type="date" value={applied} onChange={(e) => setApplied(e.target.value)} />
+          <input className="input" type="date" value={applied} max={today} onChange={(e) => setApplied(e.target.value)} />
+          {future && <small className="err" role="alert">A data de aplicação não pode ser no futuro. Use a data em que a vacina foi dada, ou a de hoje.</small>}
         </label>
         <label className="field">
           <span>Vence em</span>

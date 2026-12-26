@@ -35,6 +35,35 @@ describe("PET-132: responsivo, rodada 3", () => {
     expect(src).toContain("Código de cor inválido");
   });
 
+  it("Ficha: o cabeçalho quebra linha e o Registrar entrada ocupa a largura no celular", () => {
+    const css = lerSrc("styles/design.css");
+    expect(css).toMatch(/\.cr-ficha-head \{ flex-wrap: wrap; min-width: 0; \}/);
+    expect(css).toMatch(/\.cr-ficha-actions \.btn \{ width: 100%; min-height: 44px;/);
+  });
+
+  it("Vacina: data de aplicação no futuro é recusada com a instrução, e o campo limita em hoje", () => {
+    const src = lerSrc("components/creche/FichaPet.tsx");
+    expect(src).toContain('applied > today');
+    expect(src).toContain("max={today}");
+    expect(src).toContain("A data de aplicação não pode ser no futuro");
+  });
+
+  it("Pets e tutores: filtro sem resultado diz o que está certo, e o selo de vacina cabe na coluna", () => {
+    const src = lerSrc("components/creche/PetsTutores.tsx");
+    expect(src).toContain("Nenhuma vacina vencida");
+    expect(src).toContain("Nenhuma vacina vence nos próximos 30 dias");
+    expect(lerSrc("styles/design.css")).toContain(".cr-row.pt .cr-pill { white-space: normal; max-width: 100%;");
+  });
+
+  it("Hoje no celular: colunas numa fileira que rola, diário e Quadro/Planta na linha da busca", () => {
+    const css = lerSrc("styles/planta.css");
+    const bloco = css.slice(css.indexOf("PET-132 (quadro 03 do ESTILO-A3)"));
+    expect(bloco).toContain('"busca busca visao diario"');
+    expect(bloco).toMatch(/\.quadro-pagina \.quadro-abas \{\s*flex-wrap: nowrap;\s*overflow-x: auto;/);
+    expect(bloco).toContain("mask-image");
+    expect(lerSrc("components/creche/Hoje.tsx")).toContain('aria-label="Escrever no diário"');
+  });
+
   it("Entrar por código: antes do envio o texto não diz que o código já foi enviado", () => {
     const login = lerSrc("components/auth/LoginForm.tsx");
     expect(login).toContain("toque em Enviar código");

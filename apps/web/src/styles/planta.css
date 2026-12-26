@@ -656,5 +656,54 @@
   .lugares:not(.aberto) > :not(.lugares-resumo) { display: none; }
 }
 
+/* PET-132 (quadro 03 do ESTILO-A3): Hoje no celular compacto, para o botão do primeiro pet aparecer sem rolar.
+   Data e resumo em duas linhas, busca + Quadro/Planta + diário numa linha só, colunas em uma fileira que rola. */
+@media (max-width: 720px) {
+  .quadro-topo {
+    grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+    grid-template-areas:
+      "ant titulo titulo prox"
+      "busca busca visao diario";
+    row-gap: 6px;
+  }
+  .quadro-pagina .quadro-titulo p {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .quadro-visao { display: inline-flex; }
+  .quadro-visao-btn { padding: 0 12px; min-width: 44px; justify-content: center; }
+  .quadro-visao-txt { display: none; }
+  .quadro-topo .quadro-diario {
+    margin-left: 0;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .quadro-diario-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .quadro-pagina .quadro-abas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-right: 32px;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+  .quadro-pagina .quadro-aba {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .cs .cs-nome small { margin-left: 6px; }
+  .cs[data-tamanho="coluna"] .cs-texto { gap: 0; }
+}
+
 /* PET-131: na semana da Agenda o nome do serviço quebra em duas linhas em vez de ser cortado. */
 .cs[data-tamanho="semana"] .cs-situacao { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }

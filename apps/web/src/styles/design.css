@@ -1559,6 +1559,19 @@
 .quadro-ficha-lista .quadro-termo-rotulo {
   white-space: nowrap;
 }
+/* PET-132: ficha do pet no celular: o cabeçalho quebra linha e o botão Registrar entrada fica na tela. */
+.cr-ficha-head { flex-wrap: wrap; min-width: 0; }
+.cr-ficha-head > div:not(.cr-ficha-actions) { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.cr-ficha-grid > * { min-width: 0; }
+@media (max-width: 600px) {
+  .cr-ficha-actions { margin-left: 0; width: 100%; }
+  .cr-ficha-actions .btn { width: 100%; min-height: 44px; justify-content: center; }
+}
+
+/* PET-132: selo de vacina da lista cabe na coluna e quebra linha em vez de cobrir a Última visita. */
+.cr-row.pt > span { min-width: 0; }
+.cr-row.pt .cr-pill { white-space: normal; max-width: 100%; text-align: center; }
+
 /* PET-132: setas do mês e botões pequenos do calendário com alvo de 44 px. */
 .cal-bar .btn.sm {
   min-width: 44px;
