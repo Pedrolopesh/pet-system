@@ -30,7 +30,7 @@ describe("PET-133 · regras de celular que valem de verdade", () => {
 
   it("o link Abrir de Pets e tutores cobre o cartão inteiro", () => {
     const planta = css("planta.css");
-    expect(planta).toMatch(/\.cr-row\.pt \.cr-open \{[^}]*justify-self: stretch;[^}]*width: 100%;[^}]*height: 100%;/);
+    expect(planta).toMatch(/\.cr-row\.pt \.cr-open::after \{[^}]*position: absolute;\s*inset: 0;/);
   });
 
   it("abas e tipo da área de reservas do tutor têm alvo de 44px", () => {
@@ -44,5 +44,28 @@ describe("PET-133 · regras de celular que valem de verdade", () => {
     const bloco = app.slice(app.indexOf("Celular: o nome do contato quebra linha"));
     expect(bloco).toMatch(/\.support-item-head \{ flex-wrap: wrap; \}/);
     expect(bloco).toMatch(/white-space: normal;\s*overflow-wrap: anywhere;/);
+  });
+});
+
+describe("PET-140 · cartões de Pets e tutores no celular", () => {
+  it("cartão compacto: seta › visível de 44 px, cartão todo clicável pelo ::after, rótulo na última visita", () => {
+    const planta = css("planta.css");
+    const ini = planta.indexOf("PET-140: cartão compacto");
+    expect(ini).toBeGreaterThan(0);
+    const bloco = planta.slice(ini, planta.indexOf(".cr-row.pt:focus-within", ini));
+    expect(bloco).toMatch(/\.cr-open \{[^}]*min-height: 44px;/);
+    expect(bloco).toMatch(/\.cr-open::before \{\s*content: "›";/);
+    expect(bloco).toMatch(/\.cr-open::after \{\s*content: "";\s*position: absolute;\s*inset: 0;/);
+    expect(bloco).not.toMatch(/\.cr-open \{[^}]*position:/);
+    expect(bloco).not.toMatch(/color: transparent/);
+    expect(bloco).toMatch(/span:nth-child\(5\)::before \{\s*content: "Última visita ";/);
+    // pet, tutor, selo da vacina e última visita em 3 linhas só
+    expect(bloco).toMatch(/span:nth-child\(4\) \{\s*grid-area: 3 \/ 1;/);
+    expect(bloco).toMatch(/span:nth-child\(5\) \{\s*grid-area: 3 \/ 2;/);
+  });
+
+  it("o nome do pet continua no cartão da lista", () => {
+    const tsx = readFileSync(join(process.cwd(), "src/components/creche/PetsTutores.tsx"), "utf8");
+    expect(tsx).toContain("<strong>{p.name}</strong>");
   });
 });
