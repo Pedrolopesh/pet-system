@@ -42,12 +42,17 @@ export default function TeamPage() {
   }
   async function save(ev: FormEvent) {
     ev.preventDefault();
+    const name = form.name.trim();
+    if (!name) {
+      setError("Preencha o nome do profissional.");
+      return;
+    }
     try {
       if (editing) {
-        const updated = await employeesApi.update(editing.id, form);
+        const updated = await employeesApi.update(editing.id, { ...form, name });
         setList((all) => all?.map((x) => (x.id === updated.id ? updated : x)) ?? null);
       } else {
-        const created = await employeesApi.create(form);
+        const created = await employeesApi.create({ ...form, name });
         setList((all) => [...(all ?? []), created]);
       }
       toast("Equipe atualizada.");

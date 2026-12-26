@@ -64,7 +64,7 @@ export function TutorLogin({ slug, isDemo, onDone }: { slug: string; isDemo: boo
       {step === "email" && (
         <form onSubmit={sendCode} className="form">
           <h3>Entre com seu e-mail</h3>
-          <p className="muted small">Enviamos um código de 6 dígitos. Sem senha para lembrar.</p>
+          <p className="muted small">Ao tocar em Receber código, enviamos 6 dígitos para o seu e-mail. Sem senha para lembrar.</p>
           <label className="field"><span>E-mail</span><input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn lg" disabled={busy}>{busy ? "Enviando..." : "Receber código"}</button>

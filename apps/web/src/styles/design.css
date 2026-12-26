@@ -1559,6 +1559,30 @@
 .quadro-ficha-lista .quadro-termo-rotulo {
   white-space: nowrap;
 }
+/* PET-132: setas do mês e botões pequenos do calendário com alvo de 44 px. */
+.cal-bar .btn.sm {
+  min-width: 44px;
+  min-height: 44px;
+}
+.brand-color small.error {
+  display: block;
+  margin-top: 4px;
+}
+
+/* PET-132: cartão de produto no caixa: o conteúdo nunca passa da largura do botão, em 320 e 390 px. */
+.tile {
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+.tile .cat,
+.tile .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tile .row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
 .quadro-porte {
   display: block;
   padding: 2px 4px 0 12px;
