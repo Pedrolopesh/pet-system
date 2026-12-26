@@ -5,13 +5,27 @@ import { describe, expect, it } from "vitest";
 const css = (f: string) => readFileSync(join(process.cwd(), "src/styles", f), "utf8");
 
 describe("PET-133 · regras de celular que valem de verdade", () => {
-  it("abas do Hoje quebram linha e nenhuma regra põe esmaecido ou seta por cima delas", () => {
+  it("abas do Hoje numa faixa só que rola, e nenhuma regra põe esmaecido ou seta por cima delas", () => {
     const planta = css("planta.css");
-    expect(planta).toMatch(/\.quadro-pagina \.quadro-abas \{\s*flex-wrap: wrap;\s*overflow: visible;/);
+    const ultima = planta.lastIndexOf(".quadro-pagina .quadro-abas {");
+    expect(planta.slice(ultima, ultima + 120)).toMatch(/flex-wrap: nowrap;\s*overflow-x: auto;/);
     expect(planta).not.toMatch(/\.quadro-abas::after/);
     const creche = css("creche.css");
     const bloco = creche.slice(creche.indexOf("Hoje no celular: Quadro e Planta"));
     expect(bloco.slice(0, bloco.indexOf(".quadro-aba {"))).not.toMatch(/mask-image/);
+  });
+
+  it("Entrar: os três botões têm o mesmo tamanho e o logo usa a mesma cor do tema nas duas larguras", () => {
+    const login = readFileSync(join(process.cwd(), "src/components/auth/LoginForm.tsx"), "utf8");
+    expect(login).toContain('className="btn lg ghost"');
+    expect(css("creche.css")).toMatch(/\.auth \.logo b, \.auth \.logo\.light b \{ color: var\(--brand\); \}/);
+  });
+
+  it("Hoje: desktop e celular seguem a ordem A caminho, Na porta, Na casa, Pronto, Já foi", () => {
+    const design = css("design.css");
+    expect(design).toMatch(/\.quadro > \.quadro-lado \{ order: 2; \}/);
+    const quadro = readFileSync(join(process.cwd(), "src/components/creche/Quadro.tsx"), "utf8");
+    expect(quadro).toContain('c === null ? "minmax(280px, 1.3fr)"');
   });
 
   it("o link Abrir de Pets e tutores cobre o cartão inteiro", () => {

@@ -325,6 +325,8 @@ div.tq-svc { grid-template-columns: 1fr auto; }
 /* Entrada: a marca segue o tema, não o roxo da plataforma. */
 .auth.creche .logo svg rect { fill: var(--brand); }
 .auth.creche .logo svg g { fill: var(--on-brand); }
+/* Mesmo par de cores do tema no logo do painel escuro e no do celular: só o fundo muda. */
+.auth .logo b, .auth .logo.light b { color: var(--brand); }
 /* PET-76: dias da van e pedido fora do prazo */
 .rules-days.chips { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding: 0; }
 .rules-days .chip { min-width: 52px; }

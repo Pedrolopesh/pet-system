@@ -12,7 +12,7 @@ import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
 import { Planta } from "./Planta";
-import { hhmmShop, Quadro, splitArrivals } from "./Quadro";
+import { Quadro } from "./Quadro";
 
 const LONG = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -29,16 +29,15 @@ const addDays = (day: string, n: number) => {
  */
 export function resumo(data: Hoje): string {
   const free = (u: { used: number; limit: number | null }) => (u.limit === null ? null : Math.max(0, u.limit - u.used));
-  const { caminho, porta } = splitArrivals(data);
-  const parts =
-    data.isToday === false
-      ? [`${data.arrivals.length} esperados, ${data.present.length} na casa, ${data.departed.length} já foram.`]
-      : [`Às ${hhmmShop(data.now)}: ${caminho.length} a caminho, ${porta.length} na porta, ${data.present.length} na casa.`];
+  if (data.isToday === false)
+    return `${data.arrivals.length} esperados, ${data.present.length} na casa, ${data.departed.length} já foram.`;
+  // Uma linha só: os números por etapa já estão nos títulos das colunas e nas abas.
   const c = free(data.slots);
   const b = free(data.boardingSlots);
-  if (c !== null && b !== null) parts.push(`Ainda cabem ${c} na creche e ${b} no hotel.`);
-  else if (c !== null) parts.push(`Ainda cabem ${c} na creche.`);
-  return parts.join(" ");
+  const casa = `${data.present.length} na casa`;
+  if (c !== null && b !== null) return `${casa}, cabem mais ${c} na creche e ${b} no hotel`;
+  if (c !== null) return `${casa}, cabem mais ${c} na creche`;
+  return casa;
 }
 
 const NO_VACCINE = { state: "sem_registro", label: "Sem carteira", vaccine: null, dueDay: null, days: null } as const;

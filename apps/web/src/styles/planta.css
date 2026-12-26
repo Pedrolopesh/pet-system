@@ -695,9 +695,11 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* Faixa única que rola para o lado, sem seta nem esmaecido por cima: a próxima aba aparece cortada na borda. */
   .quadro-pagina .quadro-abas {
-    flex-wrap: wrap;
-    overflow: visible;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
   .quadro-pagina .quadro-aba {
     flex: 0 0 auto;

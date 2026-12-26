@@ -455,9 +455,14 @@ export function Quadro({
         className="quadro"
         data-testid="quadro"
         style={{
-          ["--colunas" as string]: `${cols
-            .map((c) => (c.pets.length ? "minmax(232px, 1fr)" : "minmax(200px, 0.6fr)"))
-            .join(" ")} minmax(280px, 1.3fr)`,
+          // A coluna "Na porta agora" (com a van) é a segunda na tela, depois de "A caminho".
+          ["--colunas" as string]: [
+            ...cols.slice(0, 1),
+            null,
+            ...cols.slice(1),
+          ]
+            .map((c) => (c === null ? "minmax(280px, 1.3fr)" : c.pets.length ? "minmax(232px, 1fr)" : "minmax(200px, 0.6fr)"))
+            .join(" "),
         }}
       >
         {cols.map((c) => (

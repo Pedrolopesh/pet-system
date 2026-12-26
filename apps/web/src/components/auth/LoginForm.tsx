@@ -337,7 +337,7 @@ export function LoginForm() {
           {mode === "login" && (
             <button
               type="button"
-              className="btn ghost"
+              className="btn lg ghost"
               disabled={busy !== null}
               onClick={() => (setMode("code"), setError(""))}
             >
