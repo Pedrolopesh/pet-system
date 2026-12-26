@@ -88,7 +88,7 @@ export function StatusBadge({ kind, children }: { kind: "sucesso" | "atencao" | 
   );
 }
 
-/** Etiqueta de guia: papel branco, canto cortado, furo e nome em Montserrat. */
+/** Etiqueta de guia: papel branco, canto cortado, furo e nome em Nunito Sans. */
 export function GuideTag({
   name,
   line,

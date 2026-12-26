@@ -57,7 +57,7 @@ describe("valores em R$, marca, vender e produtos (PET-130)", () => {
 
   it("o texto de ajuda do logo não herda o tamanho de título da classe .logo", () => {
     expect(bloco).toMatch(/\.brand-image\.logo \{[^}]*font-size: inherit;/);
-    expect(bloco).toMatch(/\.brand-image > small \{ font-size: 13px;/);
+    expect(bloco).toMatch(/\.brand-image > small \{ font-size: 14px;/);
   });
 
   it("a faixa para cobrar quebra em linhas e os cartões do caixa não passam da tela", () => {

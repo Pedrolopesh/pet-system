@@ -1,4 +1,4 @@
-/* Pet System · Design A (Porta de Entrada): Montserrat nos títulos, Open Sans no resto.
+/* Pet System · Design A (Porta de Entrada): Nunito Sans em tudo.
    Marca (barra, ação, destaque) é trocável pela creche; leitura, estado e serviço são fixos. */
 :root {
   --barra: #17313b;
@@ -33,8 +33,8 @@
   --ink: #17313b;
   --muted: #4a626b;
   --soft: #4a626b;
-  --display: var(--font-display), system-ui, sans-serif;
-  --font: var(--font-body), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: var(--font-nunito), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: var(--font);
   --radius: 6px;
   --radius-sm: 6px;
   --shadow-sm: 0 1px 2px rgba(23, 49, 59, 0.08);
@@ -62,8 +62,8 @@ html {
 body {
   margin: 0;
   font-family: var(--font);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 16px;
+  line-height: 1.5;
   background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
@@ -88,7 +88,7 @@ h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.01em;
   line-height: 1.25;
   margin: 0;
@@ -136,8 +136,8 @@ p {
   border-radius: 6px;
   background: var(--acao);
   color: var(--on-acao, #fff);
-  font-weight: 600;
-  font-size: 14px;
+  font-weight: 700;
+  font-size: 16px;
   text-decoration: none;
   cursor: pointer;
   white-space: nowrap;
@@ -168,7 +168,7 @@ p {
 .btn.sm {
   min-height: 44px;
   padding: 0 12px;
-  font-size: 13px;
+  font-size: 14px;
   border-radius: 6px;
 }
 .btn.ghost {
@@ -226,7 +226,7 @@ p {
 .field > span,
 .field > label {
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 .input,
@@ -277,7 +277,7 @@ p {
   gap: 6px;
   padding: 4px 10px;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   background: var(--brand-soft);
   color: var(--brand-ink);
@@ -311,7 +311,7 @@ p {
   border: 1px solid var(--line-strong);
   background: var(--surface);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   cursor: pointer;
   transition:
@@ -340,7 +340,7 @@ p {
 }
 .table th {
   text-align: left;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;

@@ -117,13 +117,13 @@ describe("PET-142: agenda com a ilustração do pet", () => {
     expect(thor.querySelector(".cs-nota")?.textContent).toBe("Confirmado");
   });
 
-  it("CSS: selo numa linha só, neutro com contorno, texto da agenda de 13 px, tutor do cartão do celular abaixo do pet", () => {
+  it("CSS: selo numa linha só, neutro com contorno, texto da agenda de 14 px, tutor do cartão do celular abaixo do pet", () => {
     const cs = readFileSync(join(__dirname, "../styles/card-servico.css"), "utf8");
     const planta = readFileSync(join(__dirname, "../styles/planta.css"), "utf8");
     const creche = readFileSync(join(__dirname, "../styles/creche.css"), "utf8");
     expect(cs).toMatch(/\.cr-row\.pt \.cr-pill \{[^}]*display: inline-flex;[^}]*white-space: nowrap;/);
     expect(cs).toMatch(/\.cr-pill:not\(\.ok\):not\(\.danger\):not\(\.warn\):not\(\.info\) \{[^}]*border: 1px solid var\(--line\);/);
-    expect(cs).toMatch(/\.cs\[data-tamanho="semana"\] \.cs-situacao,\s*\.cs\[data-tamanho="semana"\] \.cs-tutor \{\s*font-size: 13px;/);
+    expect(cs).toMatch(/\.cs\[data-tamanho="semana"\] \.cs-situacao,\s*\.cs\[data-tamanho="semana"\] \.cs-tutor \{\s*font-size: 14px;/);
     expect(creche).toContain("minmax(0, 1.1fr) 200px 90px 72px");
     expect(planta).toMatch(/span:nth-child\(2\) strong::before \{\s*content: "Tutor: ";/);
     expect(planta).toMatch(/span:nth-child\(2\) small \{\s*display: inline;/);

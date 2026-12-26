@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Montserrat, Open_Sans } from "next/font/google";
+import { Nunito_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { InstallSheet } from "@/components/InstallSheet";
 import { SessionProvider } from "@/lib/session";
@@ -15,12 +15,11 @@ import "@/styles/planta.css";
 import "@/styles/celular.css";
 
 // Baixadas no build e servidas pelo próprio site (sem Google Fonts em produção).
-// Design A: Montserrat 700 nos títulos e nomes de pets; Open Sans no resto.
-const display = Montserrat({ subsets: ["latin"], weight: ["700"], variable: "--font-display", display: "swap" });
-const body = Open_Sans({
+// PET-145: uma família só, Nunito Sans, em todo o site (títulos em 800, texto em 400 ou 700).
+const nunito = Nunito_Sans({
   subsets: ["latin"],
-  weight: ["400", "600", "700"],
-  variable: "--font-body",
+  weight: ["400", "600", "700", "800"],
+  variable: "--font-nunito",
   display: "swap",
 });
 
@@ -39,7 +38,7 @@ export const viewport: Viewport = { themeColor: "#17313b", viewportFit: "cover" 
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${display.variable} ${body.variable}`}>
+    <html lang="pt-BR" className={`${nunito.variable}`}>
       <body>
         <SessionProvider>
           <ToastProvider>{children}</ToastProvider>

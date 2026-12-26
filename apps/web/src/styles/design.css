@@ -44,7 +44,7 @@
 }
 .shell .topbar .brand small {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   color: color-mix(in srgb, var(--on-barra) 70%, transparent);
 }
 .shell .topbar .creche-mark {
@@ -111,7 +111,7 @@
   white-space: nowrap;
 }
 .topbar-user .who-name small {
-  font-size: 12px;
+  font-size: 14px;
   color: color-mix(in srgb, var(--on-barra) 70%, transparent);
 }
 .topbar-user .icon-btn {
@@ -186,7 +186,7 @@
   }
   .shell .topbar .brand-text strong {
     max-width: 150px;
-    font-size: 15px;
+    font-size: 16px;
     line-height: 1.2;
   }
   .shell .topbar {
@@ -266,7 +266,7 @@
     background: none;
     color: var(--on-barra);
     font: inherit;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     text-decoration: none;
     cursor: pointer;
@@ -328,7 +328,7 @@
     border: 0;
     background: none;
     font: inherit;
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 700;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -404,7 +404,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 .guide-tag-hole {
@@ -530,7 +530,7 @@
 }
 .lugares-nomes {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   overflow-wrap: anywhere;
 }
@@ -617,7 +617,7 @@
   gap: 6px;
   padding: 4px 10px 4px 8px;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 .design-status {
@@ -626,7 +626,7 @@
   gap: 6px;
   padding: 4px 10px;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 .design-status-sucesso {
@@ -896,7 +896,7 @@
 }
 .quadro-ficha-lista small {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .quadro-ficha p.quadro-aviso,
 .quadro p.quadro-aviso {
@@ -946,7 +946,7 @@
 .quadro-dias li {
   display: grid;
   gap: 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink);
 }
 .quadro-dia-linha {
@@ -1079,7 +1079,7 @@
   border: 1px solid var(--line-strong);
   background: var(--surface);
   color: var(--ink);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1094,7 +1094,7 @@
   width: fit-content;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 700;
   background: var(--sun-soft);
   color: var(--sun);
@@ -1339,7 +1339,7 @@
 .products .prod-margem {
   display: none;
   flex: none;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -1460,7 +1460,7 @@
 }
 .shell .sub-nav-assunto-titulo {
   padding: 0 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1469,7 +1469,7 @@
 }
 .mais-panel .assunto-titulo {
   margin: 8px 12px 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -1527,7 +1527,7 @@
 .auth.creche .auth-pet-foot {
   margin-top: 24px;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
   text-decoration: none;
 }
 
@@ -1646,6 +1646,6 @@
   display: block;
   padding: 2px 4px 0 12px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }

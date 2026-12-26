@@ -49,7 +49,7 @@ const TONES = ["#0b6570", "#2563eb", "#0d9488", "#d97706", "#db2777", "#43378c",
 export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
   const tone = TONES[[...name].reduce((h, c) => h + c.charCodeAt(0), 0) % TONES.length];
   return (
-    <span className="avatar" style={{ background: tone, width: size, height: size, fontSize: size * 0.38 }} aria-hidden="true">
+    <span className="avatar" style={{ background: tone, width: size, height: size, fontSize: Math.max(14, size * 0.38) }} aria-hidden="true">
       {initials(name)}
     </span>
   );

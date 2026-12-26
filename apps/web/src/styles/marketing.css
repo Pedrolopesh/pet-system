@@ -53,7 +53,7 @@
   border-radius: 999px;
   background: var(--brand-soft);
   color: var(--brand-ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 800;
 }
 
@@ -138,7 +138,7 @@ h1 em::after {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 .note svg {
@@ -465,7 +465,7 @@ h1 em::after {
 }
 .mock-row small {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .mock-row .time {
   font-weight: 800;
@@ -511,7 +511,7 @@ h1 em::after {
   transform: rotate(-8deg) scale(1.06);
 }
 .segment h3 {
-  font-size: 22px;
+  font-size: 20px;
 }
 .segment p {
   color: var(--muted);
@@ -561,7 +561,7 @@ h1 em::after {
   right: 22px;
 }
 .plan h2 {
-  font-size: 26px;
+  font-size: 24px;
 }
 .plan .price {
   font-family: var(--display);
@@ -591,7 +591,7 @@ h1 em::after {
 .small-note {
   margin: 22px auto 0;
   max-width: 560px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .center {
   text-align: center;

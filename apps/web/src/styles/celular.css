@@ -22,8 +22,9 @@
     -webkit-line-clamp: unset;
     overflow: visible;
     max-width: 100%;
-    font-size: 14px;
-    line-height: 1.15;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.2;
     white-space: normal;
     overflow-wrap: anywhere;
   }
@@ -38,9 +39,21 @@
 }
 @media (max-width: 400px) {
   /* 320 a 400 px: a marca fica, menor (28 px), e o nome quebra em até 3 linhas */
-  .shell .topbar .creche-mark { width: 28px; height: 28px; flex: none; font-size: 12px; }
+  .shell .topbar .creche-mark { width: 28px; height: 28px; flex: none; font-size: 14px; }
   .shell .topbar { padding-inline: 12px; gap: 8px; }
 }
+/* PET-145: abaixo de 360 px o selo desce para uma linha própria e o topo cresce em vez de espremer o nome. */
+@media (max-width: 359px) {
+  .shell .topbar { flex-wrap: wrap; padding-block: 6px; }
+  .shell .topbar .brand { flex: 1 1 calc(100% - 56px); }
+  .shell .topbar .topbar-user { display: contents; }
+  .shell .topbar .topbar-user .demo { order: 3; flex: 0 0 auto; margin-right: auto; }
+  .shell .topbar .topbar-user .icon-btn { order: 2; }
+}
+/* PET-145: campo de formulário nunca abaixo de 16 px (abaixo disso o Safari dá zoom ao tocar). */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea { font-size: 16px; }
 
 /* Saldos e pacotes e Pedidos de reserva. Colunas com minmax(0, 1fr) para texto comprido não alargar a página. */
 @media (max-width: 900px) {
@@ -71,7 +84,7 @@
   .cr-row.pk { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px 16px; align-items: stretch; }
   .cr-row.pk > span { min-width: 0; overflow-wrap: anywhere; }
   .cr-row.pk > span:nth-child(2)::before,
-  .cr-row.pk > span:nth-child(3)::before { display: block; margin-bottom: 2px; color: var(--muted); font-size: 12px; font-weight: 700; }
+  .cr-row.pk > span:nth-child(3)::before { display: block; margin-bottom: 2px; color: var(--muted); font-size: 14px; font-weight: 700; }
   .cr-row.pk > span:nth-child(2)::before { content: "Pacote"; }
   .cr-row.pk > span:nth-child(3)::before { content: "Saldo agora"; }
   .cr-row.pk .cr-bal { flex-wrap: wrap; }
@@ -89,7 +102,7 @@
 .install-step-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-mist); color: var(--brand); }
 .modal-box > footer .btn { min-height: 44px; }
 .modal-box > footer { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
-.shell .topbar { padding-top: env(safe-area-inset-top, 0px); height: calc(68px + env(safe-area-inset-top, 0px)); }
+.shell .topbar { padding-top: env(safe-area-inset-top, 0px); height: auto; min-height: calc(68px + env(safe-area-inset-top, 0px)); }
 .portal-top { padding-top: env(safe-area-inset-top, 0px); }
 .portal { padding-bottom: env(safe-area-inset-bottom, 0px); }
 .install-escolha { display: grid; gap: 12px; max-width: 420px; margin: 0 auto; padding: 48px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
