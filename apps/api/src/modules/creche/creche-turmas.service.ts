@@ -21,7 +21,7 @@ import { CapacityService, OCCUPYING_SELECT, occupyingUsage } from '../capacity/c
 import { turmaFor, turmaLimit } from '../capacity/turma.rules.js';
 import { RulesService } from '../rules/rules.service.js';
 
-export { turmaFor, turmaLimit,type TurmaPet } from '../capacity/turma.rules.js';
+export { turmaFor, turmaLimit, type TurmaPet } from '../capacity/turma.rules.js';
 
 /**
  * Lugares do dia por turma e hotel (PET-120). Sai das mesmas reservas que a ocupação da creche
@@ -57,7 +57,17 @@ export class CrecheTurmasService {
         select: {
           ...OCCUPYING_SELECT,
           status: true,
-          pet: { select: { id: true, name: true, birthDate: true, weightKg: true, size: true } },
+          pet: {
+            select: {
+              id: true,
+              name: true,
+              species: true,
+              breed: true,
+              birthDate: true,
+              weightKg: true,
+              size: true,
+            },
+          },
         },
         orderBy: { startsAt: 'asc' },
       }),
@@ -75,7 +85,12 @@ export class CrecheTurmasService {
         if (usage.daycare.includes(day)) extraDaycare += 1;
         if (usage.boarding.includes(day)) extraBoarding += 1;
       }
-      const who = { petId: a.pet.id, petName: a.pet.name };
+      const who = {
+        petId: a.pet.id,
+        petName: a.pet.name,
+        species: a.pet.species,
+        breed: a.pet.breed,
+      };
       if (usage.boarding.includes(day)) hotel.push(who);
       if (!usage.daycare.includes(day)) continue;
       const turma = turmaFor(a.pet, today, rules);
@@ -97,11 +112,7 @@ export class CrecheTurmasService {
   }
 
   /** Corrige peso e/ou turma (porte) do pet, na própria tela. Devolve a turma que ficou. */
-  async setSize(
-    shopId: string,
-    petId: string,
-    input: PetSizeInput,
-  ): Promise<PetSizeResult> {
+  async setSize(shopId: string, petId: string, input: PetSizeInput): Promise<PetSizeResult> {
     const pet = await this.prisma.pet.findFirst({
       where: { id: petId, client: { shopId } },
       select: { id: true },

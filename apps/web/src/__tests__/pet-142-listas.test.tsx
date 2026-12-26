@@ -53,7 +53,7 @@ vi.mock("@/lib/api", () => ({
 }));
 
 import { AgendaBoard } from "@/components/app/AgendaBoard";
-import { PetPortrait } from "@/components/design";
+import { PetPortrait, portraitKind } from "@/components/design";
 
 afterEach(cleanup);
 
@@ -95,6 +95,39 @@ describe("PET-142: agenda com a ilustração do pet", () => {
       const cartao = Array.from(container.querySelectorAll(".week-day .appt")).find((c) => c.textContent?.includes(nome))!;
       expect(cartao.querySelector("svg.pet-portrait")!.innerHTML).toBe(miolo(esperado(nome, id, esp)));
     }
+  });
+
+  it("a ilustração segue a espécie antes da raça: coelho tem desenho de coelho e espécie sem desenho ganha a pata, nunca um cão", () => {
+    const html = (props: { species?: string; breed?: string }) => renderToStaticMarkup(<PetPortrait name="Chico" id="x" {...props} />);
+    expect(portraitKind("outro", "Coelho")).toBe("coelho");
+    expect(portraitKind(undefined, "Coelho anão")).toBe("coelho");
+    expect(portraitKind("outro", "")).toBe("pata");
+    expect(portraitKind("cao", "Coelho")).toBeNull();
+    expect(portraitKind("gato", "")).toBeNull();
+    expect(html({ species: "outro", breed: "Coelho" })).toContain('data-kind="coelho"');
+    expect(html({ species: "outro", breed: "Papagaio" })).toContain('data-kind="pata"');
+    expect(html({ species: "cao", breed: "Golden" })).not.toContain("data-kind");
+  });
+
+  it("o cartão do atendimento mostra o tutor e o status em etiqueta (Concluído)", async () => {
+    const { container } = render(<AgendaBoard />);
+    await waitFor(() => expect(container.querySelectorAll(".col .appt").length).toBe(3));
+    const thor = Array.from(container.querySelectorAll(".col .appt")).find((c) => c.textContent?.includes("Thor"))!;
+    expect(thor.querySelector(".cs-tutor")?.textContent).toBe("Tutor: Ana Souza");
+    expect(thor.querySelector(".cs-nota")?.textContent).toBe("Confirmado");
+  });
+
+  it("CSS: selo numa linha só, neutro com contorno, texto da agenda de 13 px, tutor do cartão do celular abaixo do pet", () => {
+    const cs = readFileSync(join(__dirname, "../styles/card-servico.css"), "utf8");
+    const planta = readFileSync(join(__dirname, "../styles/planta.css"), "utf8");
+    const creche = readFileSync(join(__dirname, "../styles/creche.css"), "utf8");
+    expect(cs).toMatch(/\.cr-row\.pt \.cr-pill \{[^}]*display: inline-flex;[^}]*white-space: nowrap;/);
+    expect(cs).toMatch(/\.cr-pill:not\(\.ok\):not\(\.danger\):not\(\.warn\):not\(\.info\) \{[^}]*border: 1px solid var\(--line\);/);
+    expect(cs).toMatch(/\.cs\[data-tamanho="semana"\] \.cs-situacao,\s*\.cs\[data-tamanho="semana"\] \.cs-tutor \{\s*font-size: 13px;/);
+    expect(creche).toContain("minmax(0, 1.1fr) 200px 90px 72px");
+    expect(planta).toMatch(/span:nth-child\(2\) strong::before \{\s*content: "Tutor: ";/);
+    expect(planta).toMatch(/span:nth-child\(2\) small \{\s*display: inline;/);
+    expect(cs).toMatch(/\.lugares-chip \{[^}]*min-height: 40px;/);
   });
 
   it("CSS (320 px e semana): etiqueta e retrato empilhados, retrato fora do texto, cartão da semana ancora o retrato", () => {

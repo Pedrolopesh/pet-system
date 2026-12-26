@@ -163,7 +163,7 @@ export function AgendaBoard() {
   const rotuloDe = (a: Appointment, sv: ServiceKind) =>
     nomeAcessivel(a.pet.name, sv, `${a.service.name} às ${hhmm(minuteOfDay(a.startsAt))}, ${LABELS.status[a.status].toLowerCase()}`);
   /** A ilustração do próprio pet (a mesma do quadro do Hoje), à direita do cartão. */
-  const retratoDe = (a: Appointment, size: number) => <PetPortrait name={a.pet.name} id={a.pet.id} species={a.pet.species} size={size} />;
+  const retratoDe = (a: Appointment, size: number) => <PetPortrait name={a.pet.name} id={a.pet.id} species={a.pet.species} breed={a.pet.breed} size={size} />;
   const card = (a: Appointment, style?: CSSProperties) => {
     const sv = servicoDoAtendimento(a.service);
     // Creche, hotel e banho levam o card inteiro do serviço; consulta e van seguem na etiqueta de sempre.
@@ -176,7 +176,9 @@ export function AgendaBoard() {
           className={`appt st-${a.status}`}
           nome={a.pet.name}
           {...(a.source === "online" ? { nomeExtra: <span className="online-dot" title="Agendado pelo tutor">online</span> } : {})}
-          situacao={`${a.service.name} · ${LABELS.status[a.status]}`}
+          situacao={a.service.name}
+          extra={<small className="cs-tutor">Tutor: {a.client.name}</small>}
+          nota={LABELS.status[a.status]}
           faixa={hhmm(minuteOfDay(a.startsAt))}
           retrato={retratoDe(a, 32)}
           raiz={{ onClick: () => setOpen(a), rotulo: rotuloDe(a, sv), ...(style ? { style } : {}) }}

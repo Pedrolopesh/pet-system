@@ -630,8 +630,24 @@
   .cr-row.pt > span:nth-child(2) {
     grid-area: 2 / 1 / 3 / 3;
   }
-  .cr-row.pt > span:nth-child(2) small {
-    display: none;
+  /* PET-142: o pet é o título; o tutor é a linha de baixo, menor, com "Tutor:" e o telefone ao lado. */
+  .cr-row.pt > span:nth-child(2) > span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+  }
+  .cr-row.pt.pet-card > span:nth-child(2) strong {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .cr-row.pt.pet-card > span:nth-child(2) strong::before {
+    content: "Tutor: ";
+    color: var(--muted);
+  }
+  .cr-row.pt.pet-card > span:nth-child(2) small {
+    display: inline;
+    font-size: 13px;
   }
   .cr-row.pt > span:nth-child(3) {
     grid-area: 4 / 1;

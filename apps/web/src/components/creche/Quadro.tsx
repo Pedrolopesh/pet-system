@@ -144,7 +144,7 @@ function Coluna({
                       abrirClasse="quadro-item"
                       abrirRotulo={nomeAcessivel(p.petName, g.service, lineOf(p, id))}
                       onAbrir={() => onSelect(p)}
-                      retrato={<PetPortrait name={p.petName} id={p.petId} {...(p.species ? { species: p.species } : {})} size={40} />}
+                      retrato={<PetPortrait name={p.petName} id={p.petId} breed={p.breed} {...(p.species ? { species: p.species } : {})} size={40} />}
                     >
                       {STEP[id] && !readOnly && (
                         <button
@@ -225,7 +225,7 @@ function Ficha({
         servico={serviceOf(pet)}
         tamanho="gaveta"
         nome={pet.petName}
-        retrato={<PetPortrait name={pet.petName} id={pet.petId} {...(pet.species ? { species: pet.species } : {})} size={84} />}
+        retrato={<PetPortrait name={pet.petName} id={pet.petId} breed={pet.breed} {...(pet.species ? { species: pet.species } : {})} size={84} />}
       >
         <div className="quadro-ficha-corpo">
           <p>{[pet.breed || "Sem raça", pet.ageText].filter(Boolean).join(", ")}</p>

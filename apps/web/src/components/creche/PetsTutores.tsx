@@ -149,7 +149,7 @@ export function PetsTutores({
               >
                 <span className="cr-who">
                   <span className="pet-card-retrato">
-                    <PetPortrait name={p.name} id={p.petId} species={p.species} size={52} />
+                    <PetPortrait name={p.name} id={p.petId} species={p.species} breed={p.breed} size={52} />
                   </span>
                   <span>
                     <strong>{p.name}</strong>
