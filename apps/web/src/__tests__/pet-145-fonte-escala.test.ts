@@ -85,7 +85,7 @@ describe("PET-145: Nunito Sans, escala de texto e topo", () => {
     const pl = css("planta.css");
     expect(pl).toMatch(/\.quadro-pagina \.quadro-data-long \{ display: none; \}/);
     expect(pl).toMatch(/\.quadro-pagina \.quadro-data-short \{ display: inline; \}/);
-    expect(pl).toMatch(/\.quadro-pagina \.quadro-abas \{[^}]*mask-image: linear-gradient\(to right, #000 calc\(100% - 32px\), transparent\);/);
+    expect(pl).toMatch(/\.quadro-pagina \.quadro-abas \{\s*flex-wrap: nowrap;\s*overflow-x: auto;\s*scrollbar-width: thin;/);
     expect(css("design.css")).toMatch(/\.quadro-data-short \{ display: none; \}/);
   });
 

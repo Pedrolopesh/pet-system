@@ -772,14 +772,12 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  /* Faixa única que rola para o lado, com o esmaecido na borda indicando que há mais. */
+  /* Faixa única que rola para o lado, com a barra de rolagem visível indicando que há mais. */
   .quadro-pagina .quadro-abas {
     flex-wrap: nowrap;
     overflow-x: auto;
-    scrollbar-width: none;
-    padding-right: 32px;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    scrollbar-width: thin;
+    padding-right: 16px;
   }
   .quadro-pagina .quadro-aba {
     flex: 0 0 auto;
