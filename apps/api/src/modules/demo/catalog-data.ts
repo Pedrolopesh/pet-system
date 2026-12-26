@@ -329,7 +329,7 @@ export const SAMPLE_PRODUCTS: {
     occupiesSlot: true,
   },
   {
-    name: 'Transporte Ida e Volta (por dia)',
+    name: 'Transporte (por trecho)',
     category: 'servico',
     price: 2500,
     cost: 1000,

@@ -46,10 +46,10 @@ describe("portal do tutor (PWA)", () => {
     expect(shop).toHaveBeenCalledWith("dog-feliz");
   });
 
-  it("sem ?loja e sem loja guardada mostra 'Loja não informada'", async () => {
+  it("sem ?loja e sem loja guardada mostra 'Endereço sem creche'", async () => {
     params = new URLSearchParams();
     mount();
-    await screen.findByText("Loja não informada");
+    await screen.findByText("Endereço sem creche");
   });
 
   it("na tela de login não há convite de instalação", async () => {

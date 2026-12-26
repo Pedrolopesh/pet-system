@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Hoje, HojePet } from "@petsystem/contracts";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -139,7 +141,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(screen.queryByText("Ficha do pet")).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Ficha de Pipoca" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Quinta, 24 de dezembro" })).toBeTruthy();
-    expect(screen.getByText(`Às ${hora}: 1 a caminho, 1 na porta, 1 na casa. Ainda cabem 6 na creche e 4 no hotel.`)).toBeTruthy();
+    expect(screen.getByText("1 na casa, cabem mais 6 na creche e 4 no hotel")).toBeTruthy();
     expect(screen.getByText("Próximos dias")).toBeTruthy();
     expect(screen.getByText("Creche fechada")).toBeTruthy();
     expect(screen.getByText("Vacinas para renovar")).toBeTruthy();
@@ -256,7 +258,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     api.hoje.mockResolvedValue({ ...data, inside: 4, expected: 2 });
     cleanup();
     render(<HojeCreche />);
-    expect(await screen.findByText(new RegExp(`^Às ${hora}: 1 a caminho, 1 na porta, 1 na casa\\.`))).toBeTruthy();
+    expect(await screen.findByText(/^1 na casa, cabem mais/)).toBeTruthy();
   });
 
   it("PET-134: o card tem o retrato do pet, a faixa do serviço e o trilho da coluna", async () => {
@@ -328,7 +330,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
     expect(within(coluna("Na porta agora")).getByRole("complementary", { name: "Ficha de Lia" })).toBeTruthy();
-    expect(screen.getByText(new RegExp(`^Às 12:40: 1 a caminho, 1 na porta, 0 na casa`))).toBeTruthy();
+    expect(screen.getByText(/^0 na casa/)).toBeTruthy();
   });
 
   it("sem termo o card diz 'falta termo' em atenção; com termo e vacina em dia, não", async () => {
@@ -426,6 +428,16 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(screen.getByRole("tab", { name: "A caminho · 1" }).getAttribute("aria-selected")).toBe("true");
   });
 
+  it("sem ninguém na porta nem a caminho a aba inicial é Na casa, e as abas não têm esmaecido por cima", async () => {
+    api.hoje.mockResolvedValue({ ...data, arrivals: [] });
+    render(<HojeCreche />);
+    await screen.findAllByText("Pipoca");
+    expect(screen.getByRole("tab", { name: "Na casa · 1" }).getAttribute("aria-selected")).toBe("true");
+    const css = readFileSync(join(process.cwd(), "src/styles/creche.css"), "utf8");
+    const bloco = css.slice(css.indexOf("Hoje no celular: Quadro e Planta"));
+    expect(bloco.slice(0, bloco.indexOf(".quadro-aba {"))).not.toMatch(/mask-image/);
+  });
+
   it("as setas de dia ficam no cabeçalho junto da data, com a busca e o diário no mesmo bloco", async () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
@@ -440,6 +452,6 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
   it("sem dado não inventa: sem limite de hotel o resumo só fala da creche", async () => {
     api.hoje.mockResolvedValue({ ...data, boardingSlots: { used: 0, limit: null } });
     render(<HojeCreche />);
-    expect(await screen.findByText(`Às ${hora}: 1 a caminho, 1 na porta, 1 na casa. Ainda cabem 6 na creche.`)).toBeTruthy();
+    expect(await screen.findByText("1 na casa, cabem mais 6 na creche")).toBeTruthy();
   });
 });

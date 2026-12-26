@@ -41,6 +41,16 @@ describe("login por código do e-mail", () => {
     expect(start).toHaveBeenCalled();
   });
 
+  it("avisa o tutor, antes e depois do envio, que o código é da equipe e onde entrar", async () => {
+    render(<EntrarPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Entrar com código por e-mail" }));
+    expect(screen.getByTestId("aviso-tutor").textContent).toMatch(/É tutor\?.*link que a sua creche enviou/);
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "dona@exemplo.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar código" }));
+    await screen.findByLabelText(/Código recebido/);
+    expect(screen.getByTestId("aviso-tutor")).toBeTruthy();
+  });
+
   it("dá para voltar para a senha", async () => {
     render(<EntrarPage />);
     fireEvent.click(await screen.findByRole("button", { name: "Entrar com código por e-mail" }));

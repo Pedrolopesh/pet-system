@@ -197,7 +197,7 @@
 .tq h1 { font-size: 28px; margin: 4px 0; }
 .tq-h2 { font-size: 15px; margin: 18px 0 8px; }
 .tq-tabs { display: flex; gap: 8px; margin-bottom: 8px; }
-.tq-tabs button { min-height: 40px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-weight: 700; cursor: pointer; }
+.tq-tabs button { min-height: 44px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); font: inherit; font-weight: 700; cursor: pointer; }
 .tq-tabs button.on { background: var(--brand); color: var(--on-brand, #fff); border-color: var(--brand); }
 .tq-pets { display: flex; gap: 10px; flex-wrap: wrap; }
 .tq-pets button { display: flex; gap: 10px; align-items: center; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; font: inherit; text-align: left; color: var(--ink); }
@@ -208,7 +208,7 @@
 .tq-grid { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); gap: 20px; align-items: start; margin-top: 16px; }
 .tq-stack { display: grid; gap: 16px; align-content: start; }
 .tq-kind { display: inline-flex; border: 1px solid var(--line); border-radius: 99px; overflow: hidden; width: fit-content; }
-.tq-kind button { min-height: 40px; padding: 0 22px; border: 0; background: var(--surface); font: inherit; font-weight: 700; cursor: pointer; }
+.tq-kind button { min-height: 44px; padding: 0 22px; border: 0; background: var(--surface); font: inherit; font-weight: 700; cursor: pointer; }
 .tq-kind button.on { background: var(--brand); color: var(--on-brand, #fff); }
 .tq-add { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .tq-x { border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
@@ -325,6 +325,8 @@ div.tq-svc { grid-template-columns: 1fr auto; }
 /* Entrada: a marca segue o tema, não o roxo da plataforma. */
 .auth.creche .logo svg rect { fill: var(--brand); }
 .auth.creche .logo svg g { fill: var(--on-brand); }
+/* Mesmo par de cores do tema no logo do painel escuro e no do celular: só o fundo muda. */
+.auth .logo b, .auth .logo.light b { color: var(--brand); }
 /* PET-76: dias da van e pedido fora do prazo */
 .rules-days.chips { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding: 0; }
 .rules-days .chip { min-width: 52px; }
@@ -560,11 +562,8 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 /* Hoje no celular: Quadro e Planta com nome escrito, e as abas mostram que há mais para o lado. */
 @media (max-width: 720px) {
   .quadro-topo .quadro-diario { margin-left: 0; min-height: 44px; }
-  .quadro-abas {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    padding-right: 28px;
-  }
+  /* As abas quebram de linha (nada fica escondido), então não há esmaecido cobrindo o número. */
+  .quadro-abas { flex-wrap: wrap; }
   .quadro-aba { min-height: 44px; }
 }
 

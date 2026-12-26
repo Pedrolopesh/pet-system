@@ -104,6 +104,34 @@ export async function seedQaShops(prisma: PrismaClient): Promise<string[]> {
           },
         },
       });
+      // Sem serviço com agendamento online o QA não consegue testar o fluxo do tutor até o fim.
+      await tx.product.createMany({
+        data: [
+          {
+            shopId: shop.id,
+            name: 'Creche (diária)',
+            category: 'servico',
+            price: 8000,
+            cost: 0,
+            durationMinutes: 540,
+            onlineBooking: true,
+            billingType: 'diaria',
+            serviceLine: 'creche',
+            occupiesSlot: true,
+          },
+          {
+            shopId: shop.id,
+            name: 'Hotel (pernoite)',
+            category: 'servico',
+            price: 12000,
+            cost: 0,
+            onlineBooking: true,
+            billingType: 'pernoite',
+            serviceLine: 'hospedagem',
+            occupiesSlot: true,
+          },
+        ],
+      });
       await tx.client.create({
         data: {
           shopId: shop.id,

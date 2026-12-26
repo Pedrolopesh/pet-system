@@ -109,11 +109,11 @@ describe("PET-132 · revisão: demais itens", () => {
     expect(sup.indexOf("support-item-head")).toBeLessThan(sup.indexOf("support-item-preview"));
     expect(sup.slice(sup.indexOf("support-item-head"), sup.indexOf("support-item-preview"))).toContain("badge danger");
     const prod = lerSrc("components/app/ProductsBoard.tsx");
-    expect(prod).toContain('baixo ? "btn ghost sm prod-repor" : "icon-btn prod-repor discreto"');
-    expect(prod).toContain('{baixo && " Repor estoque"}');
+    expect(prod).toContain('btn ghost sm prod-repor${baixo ? "" : " discreto"}');
+    expect(prod).toContain('{baixo ? "Repor estoque" : "Repor"}');
   });
 
-  it("Produtos: Repor estoque com texto só nos itens acabando", async () => {
+  it("Produtos: toda ação de repor tem rótulo e a mesma largura mínima nas duas seções", async () => {
     api.list.mockResolvedValue([
       { ...base, id: "1", name: "Escova", category: "acessorios", price: 3990, stock: 1, minStock: 5 },
       { ...base, id: "2", name: "Antipulgas", category: "farmacia", price: 8990, stock: 22, minStock: 5 },
@@ -121,7 +121,8 @@ describe("PET-132 · revisão: demais itens", () => {
     render(<ProductsBoard />);
     await screen.findByText("Antipulgas");
     expect(screen.getAllByText(/Repor estoque/).length).toBe(1);
-    expect(screen.getByRole("button", { name: "Ajustar estoque de Antipulgas" }).textContent?.trim()).toBe("");
+    expect(screen.getByRole("button", { name: "Ajustar estoque de Antipulgas" }).textContent?.trim()).toBe("Repor");
+    expect(lerSrc("styles/design.css")).toMatch(/\.products \.prod-row > \.prod-repor \{\s*min-width: 140px;/);
   });
 
   it("Vacinas: as regras vêm depois da lista", () => {

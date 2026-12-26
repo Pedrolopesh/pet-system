@@ -612,7 +612,9 @@
   .cr-row.pt .cr-open {
     position: absolute;
     inset: 0;
-    width: auto;
+    justify-self: stretch;
+    width: 100%;
+    height: 100%;
     min-height: 0;
     padding: 0;
     border: 0;
@@ -693,6 +695,7 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* Faixa única que rola para o lado, sem seta nem esmaecido por cima: a próxima aba aparece cortada na borda. */
   .quadro-pagina .quadro-abas {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -701,20 +704,6 @@
   .quadro-pagina .quadro-aba {
     flex: 0 0 auto;
     white-space: nowrap;
-  }
-  /* seta no fim da faixa: avisa que há mais abas ao lado */
-  .quadro-pagina .quadro-abas::after {
-    content: "›";
-    position: sticky;
-    right: 0;
-    flex: 0 0 28px;
-    display: grid;
-    place-items: center;
-    margin-left: -8px;
-    font-size: 22px;
-    font-weight: 700;
-    color: var(--ink);
-    background: linear-gradient(to right, transparent, var(--bg, #fff) 40%);
   }
   .cs .cs-nome small { margin-left: 6px; }
   .cs[data-tamanho="coluna"] .cs-texto { gap: 0; }

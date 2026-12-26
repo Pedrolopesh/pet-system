@@ -396,9 +396,11 @@ export function Quadro({
   const toast = useToast();
   const [picked, setSel] = useState<string | null>(null);
   const { caminho, porta } = splitArrivals(data);
-  // Celular: uma coluna por vez, começando pela porta quando há alguém nela.
+  // Celular: uma coluna por vez, começando pela primeira com pets: na porta, a caminho ou na casa.
   const [chosenTab, setTab] = useState<Column | null>(null);
-  const tab: Column = chosenTab ?? (porta.length > 0 ? "porta" : "caminho");
+  const tab: Column =
+    chosenTab ??
+    (porta.length > 0 ? "porta" : caminho.length > 0 ? "caminho" : data.present.length > 0 ? "casa" : "caminho");
   const sel = picked;
   const step = (p: HojePet, col: Column) => {
     if (col === "caminho") onEntry(p.petId, p.appointmentId);
@@ -453,9 +455,14 @@ export function Quadro({
         className="quadro"
         data-testid="quadro"
         style={{
-          ["--colunas" as string]: `${cols
-            .map((c) => (c.pets.length ? "minmax(232px, 1fr)" : "minmax(200px, 0.6fr)"))
-            .join(" ")} minmax(280px, 1.3fr)`,
+          // A coluna "Na porta agora" (com a van) é a segunda na tela, depois de "A caminho".
+          ["--colunas" as string]: [
+            ...cols.slice(0, 1),
+            null,
+            ...cols.slice(1),
+          ]
+            .map((c) => (c === null ? "minmax(280px, 1.3fr)" : c.pets.length ? "minmax(232px, 1fr)" : "minmax(200px, 0.6fr)"))
+            .join(" "),
         }}
       >
         {cols.map((c) => (

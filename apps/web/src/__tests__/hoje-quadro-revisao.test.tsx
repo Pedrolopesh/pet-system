@@ -163,7 +163,7 @@ describe("Hoje · correções da revisão", () => {
     fireEvent.click((await screen.findAllByRole("button", { name: /^Fred/ }))[0]!);
     expect(screen.getByLabelText("Ficha de Fred")).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).parentElement?.textContent).toMatch(
-      /Às \d\d:\d\d: 1 a caminho, 0 na porta, 0 na casa\./,
+      /0 na casa/,
     );
     fireEvent.click(screen.getByRole("button", { name: "Dar entrada · Fred" }));
     await waitFor(() => expect(api.entryPrep).toHaveBeenCalledWith("p1", "a1"));

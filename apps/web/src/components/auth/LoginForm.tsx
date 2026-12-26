@@ -1,10 +1,12 @@
 "use client";
 
 import { BUSINESS_TYPES, type BusinessType, LABELS } from "@petsystem/contracts";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { authApi } from "@/lib/api";
+import { lojaLink, useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 import { useEntrada } from "./AuthShell";
@@ -16,6 +18,7 @@ export function LoginForm() {
   const router = useRouter();
   const { me, start, restore, logout } = useSession();
   const entrada = useEntrada();
+  const loja = useLoja();
   // O endereço /<loja>/entrar/ só escolhe a marca: conta de outra loja não entra por ele.
   const lojaPedida = entrada.estado === "loja" ? entrada.slug : "";
   const deOutraLoja = (slug: string | null | undefined) => lojaPedida !== "" && slug !== lojaPedida;
@@ -219,6 +222,14 @@ export function LoginForm() {
               </small>
             </label>
           )}
+          <p className="muted small" data-testid="aviso-tutor">
+            É tutor? Este código é só para a equipe.{" "}
+            {lojaPedida ? (
+              <Link href={lojaLink({ ...loja, slug: lojaPedida }, "portal")}>Entre pelo portal do tutor</Link>
+            ) : (
+              "Entre pelo portal, com o link que a sua creche enviou."
+            )}
+          </p>
           {error && (
             <p className="error" role="alert">
               {error}
@@ -326,7 +337,7 @@ export function LoginForm() {
           {mode === "login" && (
             <button
               type="button"
-              className="btn ghost"
+              className="btn lg ghost"
               disabled={busy !== null}
               onClick={() => (setMode("code"), setError(""))}
             >

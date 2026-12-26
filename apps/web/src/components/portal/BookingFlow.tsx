@@ -10,6 +10,7 @@ import { addDays, durationText, localIso, minutesOf, shortDayMonth, toDay } from
 import { ApiError } from "@/lib/http";
 import { lojaLink, useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
+import { nomeLugar } from "@/lib/theme";
 import { publicApi, tutorApi, tutorToken } from "@/lib/tutor";
 import { PortalFrame } from "./PortalFrame";
 import { TutorLogin } from "./TutorLogin";
@@ -22,6 +23,7 @@ export function BookingFlow() {
   const loja = useLoja();
   const slug = loja.slug;
   const [shop, setShop] = useState<PublicShop | null>(null);
+  const lugar = nomeLugar(shop?.businessTypes);
   const [failure, setFailure] = useState("");
   const [step, setStep] = useState<Step>(1);
   const [service, setService] = useState<PublicService | null>(null);
@@ -110,7 +112,7 @@ export function BookingFlow() {
   }
 
   if (loja.invalido) return <PortalFrame slug=""><EmptyState icon="search" title="Endereço não encontrado" text="Confira o link com a sua creche." /></PortalFrame>;
-  if (!slug) return <PortalFrame slug=""><EmptyState icon="search" title="Loja não informada" text="Use o link de agendamento que a loja enviou." /></PortalFrame>;
+  if (!slug) return <PortalFrame slug=""><EmptyState icon="search" title="Endereço sem creche" text="Use o link de agendamento que a sua creche enviou." /></PortalFrame>;
   if (failure) return <PortalFrame slug={slug}><EmptyState icon="calendar" title="Agendamento indisponível" text={failure} /></PortalFrame>;
   if (!shop) return <PortalFrame slug={slug}><Skeletons count={3} height={120} /></PortalFrame>;
 
@@ -125,7 +127,7 @@ export function BookingFlow() {
             <br />
             {cap(LONG.format(new Date(`${day}T12:00:00`)))} às {time}
           </p>
-          <p className="muted small">A loja pode confirmar o horário. Você acompanha e cancela pela sua área (até {shop.cancelNoticeHours} h antes).</p>
+          <p className="muted small">A {lugar} pode confirmar o horário. Você acompanha e cancela pela sua área (até {shop.cancelNoticeHours} h antes).</p>
           <div className="row-center">
             <Link className="btn" href={lojaLink(loja, "portal")}>Ver meus agendamentos</Link>
             <button className="btn ghost" onClick={() => (setDone(false), setStep(1), setTime(""), setService(null))}>Agendar outro</button>
@@ -163,7 +165,13 @@ export function BookingFlow() {
               ))}
             </div>
           ) : (
-            <EmptyState icon="calendar" title="Nenhum serviço online agora" text="Fale direto com a loja para agendar." />
+            <EmptyState
+              icon="calendar"
+              title="Esta creche ainda não recebe agendamento online"
+              text={`A ${lugar} não liberou serviços para agendar por aqui. Fale com ela pelo canal que ela já te passou, ou use Fale com a ${lugar} na sua área.`}
+            >
+              <Link className="btn" href={lojaLink(loja, "portal")}>Ir para a minha área</Link>
+            </EmptyState>
           )
         )}
 
@@ -227,7 +235,7 @@ export function BookingFlow() {
                 ))}
               </div>
             </div>
-            <label className="field"><span>Observação para a loja (opcional)</span>
+            <label className="field"><span>Observação para a {lugar} (opcional)</span>
               <textarea className="input" rows={2} maxLength={300} placeholder="Ex.: ele fica nervoso com secador" value={notes} onChange={(e) => setNotes(e.target.value)} />
             </label>
             {error && <p className="error" role="alert">{error}</p>}

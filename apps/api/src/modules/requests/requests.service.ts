@@ -37,6 +37,7 @@ import { splitByPlan } from '../packages/package-rules.js';
 import { isOverdue } from '../rules/booking-rules.js';
 import { type BookingRules, RulesService } from '../rules/rules.service.js';
 import { RequestEmails } from './request-emails.js';
+import { transportLabel } from './transport-label.js';
 
 type Quoted = z.output<typeof quoteSchema>;
 type Actor = { id: string; allow: boolean };
@@ -183,7 +184,7 @@ export class RequestsService {
       ...(cat.daycare ? [cat.daycare] : []),
       ...(cat.half ? [cat.half] : []),
       ...cat.extras,
-      ...cat.transport,
+      ...cat.transport.map((p) => ({ ...p, name: transportLabel(p.name) })),
       ...(cat.hotel ? [cat.hotel] : []),
     ].map((p) => ({ label: p.name, price: p.price }));
     const covered = (kind: string) =>

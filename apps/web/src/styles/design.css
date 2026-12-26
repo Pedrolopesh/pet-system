@@ -765,6 +765,12 @@
   gap: 16px;
   align-items: start;
 }
+/* Mesma ordem do fluxo do pet nos dois tamanhos: a caminho, na porta, na casa, pronto, já foi. */
+@media (min-width: 1101px) {
+  .quadro > :first-child { order: 1; }
+  .quadro > .quadro-lado { order: 2; }
+  .quadro > :not(:first-child):not(.quadro-lado) { order: 3; }
+}
 .quadro-col h2,
 .quadro-lado > h2,
 .quadro-baixo h2 {
@@ -1587,8 +1593,12 @@
 .products .prod-row > .price-tag {
   display: inline-flex;
 }
+/* Mesma largura nas duas seções (Acabando e Em estoque): margem e preço ficam numa coluna só. */
+.products .prod-row > .prod-repor {
+  min-width: 140px;
+  justify-content: center;
+}
 .products .prod-repor.discreto {
-  min-width: 40px;
   color: var(--muted);
 }
 @media (max-width: 960px) {

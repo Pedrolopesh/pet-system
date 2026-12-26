@@ -12,7 +12,7 @@ import { brDate } from "@/lib/clinic";
 import { lojaLink, useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
-import { hasCreche } from "@/lib/theme";
+import { hasCreche, nomeLugar } from "@/lib/theme";
 import { lastShop, publicApi, tutorApi, tutorToken } from "@/lib/tutor";
 import { PetAvatar, PetPhotoButton } from "@/components/PetPhoto";
 import { InstallApp } from "./InstallApp";
@@ -97,6 +97,11 @@ function TutorShop({ slug }: { slug: string }) {
   async function addPet(e: FormEvent) {
     e.preventDefault();
     if (!newPet) return;
+    const nome = newPet.name.trim().toLocaleLowerCase("pt-BR");
+    if (me?.pets.some((p) => p.name.trim().toLocaleLowerCase("pt-BR") === nome && p.species === newPet.species)) {
+      toast(`Você já tem ${newPet.name.trim()} cadastrado. Mude o nome se for outro pet.`, "error");
+      return;
+    }
     try {
       setMe(await tutorApi.addPet(slug, newPet));
       setNewPet(null);
@@ -106,7 +111,7 @@ function TutorShop({ slug }: { slug: string }) {
     }
   }
 
-  if (!slug) return <PortalFrame slug=""><EmptyState icon="search" title="Loja não informada" text="Use o link que a loja enviou." /></PortalFrame>;
+  if (!slug) return <PortalFrame slug=""><EmptyState icon="search" title="Endereço sem creche" text="Use o link que a sua creche enviou." /></PortalFrame>;
   if (failure) return <PortalFrame slug={slug}><EmptyState icon="calendar" title="Portal indisponível" text={failure} /></PortalFrame>;
   if (!shop || state === "loading") return <PortalFrame slug={slug} shop={shop ?? undefined}><Skeletons count={3} height={120} /></PortalFrame>;
   if (state === "login" || !me)
@@ -136,7 +141,7 @@ function TutorShop({ slug }: { slug: string }) {
       {actions && (a.cancellable ? (
         <button className="btn sm quiet danger-text" onClick={() => cancel(a)}>Cancelar</button>
       ) : (
-        <small className="muted">Para cancelar, fale com a loja</small>
+        <small className="muted">Para cancelar, fale com a {nomeLugar(shop?.businessTypes)}</small>
       ))}
     </li>
   );
@@ -159,7 +164,7 @@ function TutorShop({ slug }: { slug: string }) {
       {actions && (a.cancellable ? (
         <button className="btn sm quiet danger-text" onClick={() => cancel(a)}>Cancelar</button>
       ) : (
-        <small className="muted">Para cancelar, fale com a loja</small>
+        <small className="muted">Para cancelar, fale com a {nomeLugar(shop?.businessTypes)}</small>
       ))}
     </li>
   );
