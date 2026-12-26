@@ -46,3 +46,17 @@ describe("PET-133 · regras de celular que valem de verdade", () => {
     expect(bloco).toMatch(/white-space: normal;\s*overflow-wrap: anywhere;/);
   });
 });
+
+describe("PET-140 · cartões de Pets e tutores no celular", () => {
+  it("o link Abrir sobreposto fica transparente mesmo com a regra de botão da creche, para não cobrir o nome do pet", () => {
+    expect(css("planta.css")).toMatch(
+      /\.shell\.creche \.cr-row\.pt \.cr-open,[^{]*\.cr-open:hover[^{]*\{[^}]*background: transparent;[^}]*border: 0;/,
+    );
+    expect(css("app.css")).toMatch(/\.shell\.creche \.btn\.ghost \{\s*background: var\(--surface\)/);
+  });
+
+  it("o nome do pet continua no cartão da lista", () => {
+    const tsx = readFileSync(join(process.cwd(), "src/components/creche/PetsTutores.tsx"), "utf8");
+    expect(tsx).toContain("<strong>{p.name}</strong>");
+  });
+});

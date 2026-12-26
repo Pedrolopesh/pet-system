@@ -623,6 +623,15 @@
     font-size: 0;
     border-radius: 12px;
   }
+  /* PET-140: `.shell.creche .btn.ghost` (fundo branco) pintava o link por cima do texto do cartão: mesma força aqui, em todos os estados. */
+  .shell.creche .cr-row.pt .cr-open,
+  .shell.creche .cr-row.pt .cr-open:hover,
+  .shell.creche .cr-row.pt .cr-open:focus-visible {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    color: transparent;
+  }
   .cr-row.pt:focus-within {
     outline: 2px solid var(--brand);
     outline-offset: -2px;
