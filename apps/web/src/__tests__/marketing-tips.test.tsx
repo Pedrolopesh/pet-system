@@ -72,7 +72,7 @@ describe("aba Marketing: dicas (PET-17)", () => {
 
   it("dono e gerente veem a aba no menu", () => {
     for (const role of ["dono", "gerente"] as const) {
-      const m = menuFor(["creche"], (a) => can(role, a));
+      const m = menuFor(["creche"], (a) => can(role, a), { marketing: true });
       const hrefs = m.groups.flatMap((g) => g.items).map((i) => i.href);
       expect(hrefs).toContain("/app/marketing/");
     }

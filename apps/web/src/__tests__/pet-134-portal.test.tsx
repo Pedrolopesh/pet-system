@@ -72,4 +72,18 @@ describe("PET-134 · portal do tutor com o card do serviço", () => {
     expect(screen.getByText(/Consulta · Luna/)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: "Cancelar" }).length).toBe(5);
   });
+
+  it("PET-143: na creche o portal destaca agendar, reservas, pets e vacinas e diário", async () => {
+    render(
+      <ToastProvider>
+        <TutorArea />
+      </ToastProvider>,
+    );
+    await screen.findByRole("heading", { name: "Agora" });
+    expect(screen.getByRole("link", { name: /Pedir reserva/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Minhas reservas" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Novo agendamento/ })).toBeTruthy();
+    const abas = screen.getAllByRole("tab").map((t) => t.textContent);
+    expect(abas.slice(0, 3)).toEqual([expect.stringMatching(/^Próximos/), "Pets e vacinas", "Fotos e vídeos"]);
+  });
 });

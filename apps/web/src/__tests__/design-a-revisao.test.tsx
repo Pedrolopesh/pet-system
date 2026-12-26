@@ -7,12 +7,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 let types: Shop["businessTypes"] = ["creche"];
 let path = "/app/";
 let allowed = true;
+let overrides: Record<string, boolean> = {};
 vi.mock("next/navigation", () => ({ usePathname: () => path, useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/lib/session", () => ({
   useSession: () => ({
     me: {
       user: { name: "Marina Costa", role: "dono" },
-      shop: { name: "CTD", isDemo: false, plan: "pago", trialEndsAt: null, businessTypes: types, logoUrl: null, coverUrl: null, brandColor: null, brandBarColor: null, brandAccentColor: null },
+      shop: { name: "CTD", isDemo: false, plan: "pago", trialEndsAt: null, businessTypes: types, logoUrl: null, coverUrl: null, brandColor: null, brandBarColor: null, brandAccentColor: null, menuOverrides: overrides },
     },
     ready: true,
     restore: vi.fn(),
@@ -31,6 +32,7 @@ afterEach(() => {
   cleanup();
   path = "/app/";
   allowed = true;
+  overrides = {};
 });
 
 const css = (n: string) => readFileSync(join(process.cwd(), "src/styles", n), "utf8");
@@ -77,8 +79,9 @@ describe("alcance de todas as telas (computador e celular)", () => {
     }, 60_000);
   }
 
-  it("creche tem Vendas e Vender no destino Vendas, Financeiro e Relatórios em Gestão, sem Produtos; pet shop mostra Vendas e Vender", () => {
+  it("creche com Vendas ligada tem Vendas e Vender no destino Vendas, Financeiro e Relatórios em Gestão, sem Produtos; pet shop mostra Vendas e Vender", () => {
     types = ["creche"];
+    overrides = { vendas: true };
     path = "/app/financeiro/";
     const a = render(<AppShell>x</AppShell>);
     expect(hrefs(a.container.querySelector(".top-nav"))).toContain("/app/vendas/");
@@ -88,7 +91,7 @@ describe("alcance de todas as telas (computador e celular)", () => {
     a.unmount();
     path = "/app/vendas/";
     const v = render(<AppShell>x</AppShell>);
-    expect(hrefs(v.container.querySelector(".sub-nav"))).toEqual(["/app/vender/", "/app/produtos/", "/app/vendas/"]);
+    expect(hrefs(v.container.querySelector(".sub-nav"))).toEqual(["/app/vender/", "/app/vendas/"]);
     v.unmount();
     types = ["petshop"];
     path = "/app/vendas/";

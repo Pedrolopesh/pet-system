@@ -5,6 +5,7 @@ import { BUSINESS_TYPES, brl, LABELS, PLAN_INFO, PLAN_LIMITS } from "@petsystem/
 import Link from "next/link";
 import { BookingSettingsCard } from "@/components/app/BookingSettingsCard";
 import { BrandSettingsCard } from "@/components/app/BrandSettingsCard";
+import { MenuSettingsCard } from "@/components/app/MenuSettingsCard";
 import { InstagramSettingsCard } from "@/components/app/InstagramSettingsCard";
 import { RulesSettingsCard } from "@/components/app/RulesSettingsCard";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -12,21 +13,21 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Icon } from "@/components/Icon";
 import { Avatar, Skeletons } from "@/components/ui";
 import { accountApi, instagramApi } from "@/lib/api";
-import { hasCreche } from "@/lib/theme";
+import { hasCreche, soCreche } from "@/lib/theme";
 import { when } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 /** PET-94: os quatro grupos do acordeão, um aberto por vez; o hash #plano abre o plano. */
-type Group = "loja" | "agendamento" | "plano" | "pessoas" | "marca" | "regras" | "instagram";
+type Group = "loja" | "menu" | "agendamento" | "plano" | "pessoas" | "marca" | "regras" | "instagram";
 
 export default function SettingsPage() {
   const { me, can, reload } = useSession();
   // Um hash conhecido abre o grupo; um hash desconhecido deixa o primeiro grupo (sua loja) aberto.
   const [open, setOpen] = useState<Group>(() => {
     const hash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
-    return hash === "plano" || hash === "regras" ? hash : "loja";
+    return hash === "plano" || hash === "regras" || hash === "menu" ? hash : "loja";
   });
   const toast = useToast();
   const owner = can("manageAccount");
@@ -174,15 +175,20 @@ export default function SettingsPage() {
                   <button
                     key={t}
                     type="button"
-                    className="chip"
+                    className="chip tipo-chip"
                     disabled={!manager}
                     aria-pressed={shop.businessTypes.includes(t)}
                     onClick={() => toggleType(t)}
                   >
+                    {shop.businessTypes.includes(t) && <Icon name="check" size={16} />}
                     {LABELS.business[t]}
                   </button>
                 ))}
               </div>
+              <small className="muted">
+                O tipo escolhe o que aparece no menu: creche liga reservas, vacinas e financeiro; pet shop liga Vendas e Produtos; clínica liga
+                Clínica. Marcando mais de um, vale a soma. Depois de salvar, ajuste cada área em &ldquo;O que aparece no menu&rdquo;.
+              </small>
             </div>
             <label className="field">
               <span>Abre às</span>
@@ -215,6 +221,16 @@ export default function SettingsPage() {
         )}
       </section>
 
+      {manager && (
+        <MenuSettingsCard
+          shop={me.shop}
+          canEdit={!me.shop.isDemo}
+          onSaved={reload}
+          open={open === "menu"}
+          onToggle={() => setOpen("menu")}
+        />
+      )}
+
       {can("editBrand") && creche && (
         <section className="card panel rise brand-card" id="marca">
           <header>
@@ -222,7 +238,7 @@ export default function SettingsPage() {
             <p className="muted small">Logo, foto de capa e as três cores ficam em um só lugar.</p>
           </header>
           <Link className="btn ghost" href="/app/marca/">
-            Abrir Marca da creche
+            Abrir {soCreche(me.shop.businessTypes) ? "Marca da creche" : "Marca da loja"}
           </Link>
         </section>
       )}

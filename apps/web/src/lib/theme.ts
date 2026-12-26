@@ -93,6 +93,9 @@ export function resolveBrand(
 
 export const hasCreche =(types: readonly string[] | undefined): boolean => !!types?.includes("creche");
 
+/** PET-143: "creche" nos rótulos só quando a creche é o único tipo da loja; com mais de um tipo, "loja". */
+export const soCreche = (types: readonly string[] | undefined): boolean => hasCreche(types) && types!.length === 1;
+
 /** Como a interface chama o negócio: quem tem creche nunca vê "loja". */
 export const nomeLugar = (types: readonly string[] | undefined): string => (hasCreche(types) ? "creche" : "loja");
 

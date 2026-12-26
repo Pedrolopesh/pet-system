@@ -76,10 +76,15 @@ export class AccountService {
   }
 
   async updateShop(p: Principal, input: ShopSettings): Promise<Shop> {
-    const shop = await this.prisma.shop.update({
-      where: { id: p.shopId },
-      data: defined(input),
-      select: SHOP_SELECT,
+    const { menuOverrides, ...rest } = input;
+    if (menuOverrides && p.isDemo) throw demoReadOnly();
+    const shop = await this.prisma.$transaction(async (tx) => {
+      // PET-143: o menu chega como remendo (só as áreas que mudaram) e é juntado no banco, de uma vez,
+      // para duas trocas seguidas ou dois aparelhos abertos não se sobrescreverem.
+      if (menuOverrides && Object.keys(menuOverrides).length > 0) {
+        await tx.$executeRaw`UPDATE shops SET menu_overrides = menu_overrides || ${JSON.stringify(menuOverrides)}::jsonb WHERE id = ${p.shopId}::uuid`;
+      }
+      return tx.shop.update({ where: { id: p.shopId }, data: defined(rest), select: SHOP_SELECT });
     });
     return toShop(shop);
   }

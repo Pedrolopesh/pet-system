@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { ShopBrand } from './brand.js';
+import { type MenuOverrides,menuOverridesSchema } from './menu.js';
 
 export const BUSINESS_TYPES = ['petshop', 'creche', 'clinica'] as const;
 export const businessTypeSchema = z.enum(BUSINESS_TYPES);
@@ -110,6 +111,7 @@ export const shopSettingsSchema = z
     businessTypes: z.array(businessTypeSchema).min(1).max(3),
     opensAt: time,
     closesAt: time,
+    menuOverrides: menuOverridesSchema,
   })
   .partial()
   .refine((s) => !s.opensAt || !s.closesAt || s.opensAt < s.closesAt, {
@@ -146,6 +148,8 @@ export type Shop = {
   bookingNoticeHours: number;
   cancelNoticeHours: number;
   bookingWindowDays: number;
+  /** PET-143: áreas do menu que o dono ligou ou desligou; o resto segue o tipo de negócio. */
+  menuOverrides?: MenuOverrides;
 } & ShopBrand;
 
 export type Member = {

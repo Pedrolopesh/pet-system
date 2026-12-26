@@ -9,7 +9,8 @@ import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
 import { initials } from "@/lib/format";
 import { destinosFor, destOf, menuFor, menuPath, NAV, porAssunto, visibleNav, type DestKey, type NavItem } from "@/lib/menu";
-import { CTD_THEME } from "@/lib/theme";
+import { CTD_THEME, soCreche } from "@/lib/theme";
+import type { IconName } from "@/components/Icon";
 import { useSession } from "@/lib/session";
 
 const TITLES: Record<string, string> = {
@@ -20,6 +21,9 @@ const TITLES: Record<string, string> = {
   "/app/clinica/receita/": "Receita",
   "/app/relatorios/financeiro/": "Financeiro",
 };
+
+/** Nome do destino Vendas quando só sobram outras telas dele. */
+const SOBRA: Record<string, string> = { "/app/vender/": "Vender", "/app/produtos/": "Produtos", "/app/relatorios/": "Relatórios" };
 
 /** Logo da creche: o da loja, o do tema ou, se o arquivo não carregar, as iniciais do nome. */
 function CrecheMark({ name, src }: { name: string; src: string }) {
@@ -50,7 +54,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (maisOpen) setMaisOpen(false);
   }
 
-  const menu = menuFor(me?.shop.businessTypes ?? [], can);
+  const menu = menuFor(me?.shop.businessTypes ?? [], can, me?.shop.menuOverrides);
   const current = menuPath(menu.creche, path);
   const onReports = path.startsWith("/app/relatorios");
   const onSettings = path.startsWith("/app/configuracoes");
@@ -65,16 +69,50 @@ export function AppShell({ children }: { children: ReactNode }) {
     mensagens: menu.creche && !can("manageShop") ? "/app/avisos/" : "/app/atendimento/",
     gestao: "/app/configuracoes/",
   };
-  const destinations = destinosFor(menu.creche).map((d) => ({ ...d, href: hrefOf[d.key] }));
+  const navItems = visibleNav(types, can, me?.shop.menuOverrides);
+  const firstOf = (key: DestKey) => navItems.find((i) => destOf(i.href, menu.creche) === key)?.href;
+  // PET-143: destino sem nenhuma tela ligada (Vendas numa creche, por exemplo) não aparece. O link
+  // vai para a tela padrão do destino ou, se ela estiver desligada, para a primeira que sobrou.
+  const OPCIONAIS: DestKey[] = menu.creche ? ["reservas", "vendas", "mensagens"] : ["vendas", "mensagens"];
+  const destinations = destinosFor(menu.creche)
+    .map((d) => {
+      const padrao = hrefOf[d.key];
+      const some = OPCIONAIS.includes(d.key) && !navItems.some((i) => i.href === padrao);
+      const href = some ? firstOf(d.key) : padrao;
+      // Sem a tela Vendas, o destino não leva esse nome: ele se chama pelo que sobrou.
+      const label = d.key === "vendas" && some && href ? (SOBRA[href] ?? d.label) : d.label;
+      return { ...d, href, label };
+    })
+    .filter((d): d is typeof d & { href: string } => !!d.href);
   const activeKey = destOf(path, menu.creche);
-  const navItems = visibleNav(types, can);
-  const labelOf = (i: NavItem) => (menu.creche && i.href === "/app/clientes/" ? "Pets e tutores" : i.label);
+  // A barra de baixo decide pela área: Vendas só com a tela Vendas ligada; senão entra Pets.
+  const vendasOn = navItems.some((i) => i.href === "/app/vendas/");
+  const soCrecheLoja = soCreche(types);
+  const labelOf = (i: NavItem) =>
+    menu.creche && i.href === "/app/clientes/"
+      ? "Pets e tutores"
+      : i.href === "/app/marca/" && !soCrecheLoja
+        ? "Marca da loja"
+        : i.label;
+  // Três atalhos fixos na barra de baixo, pelo tipo principal da loja e pelo que está ligado:
+  // creche = Hoje, Reservas e Pets; os outros = Hoje, Agenda e Vendas (ou Pets, com Vendas desligada).
+  const reservasDest = destinations.find((d) => d.key === "reservas");
+  const atalhos: { key: DestKey; href: string; label: string; icon: IconName }[] = [
+    { key: "hoje", href: destinations[0]!.href, label: "Hoje", icon: "hoje" },
+    menu.creche && reservasDest
+      ? { key: "reservas", href: reservasDest.href, label: "Reservas", icon: "reservas" }
+      : { key: "agenda", href: "/app/agenda/", label: "Agenda", icon: "clock" },
+    menu.creche || !vendasOn
+      ? { key: "pets", href: "/app/clientes/", label: "Pets", icon: "paw" }
+      : { key: "vendas", href: "/app/vendas/", label: "Vendas", icon: "vendas" },
+  ];
+  const noAtalhos = (k: DestKey) => atalhos.some((a) => a.key === k);
   // Telas de cada destino (abas no computador). Em Hoje não há faixa: o Painel fica na marca e no Mais.
   const screens = navItems.filter((i) => destOf(i.href, menu.creche) === activeKey);
   // Celular: o Mais traz o Painel e, por destino, as telas que a barra de baixo não alcança.
   const painel = navItems.find((i) => i.href === "/app/");
   const maisGroups = destinations
-    .filter((d) => d.key !== "hoje" && d.key !== "agenda")
+    .filter((d) => d.key !== "hoje" && !(d.key === "agenda" && noAtalhos("agenda")))
     .map((d) => ({ key: d.key, title: d.label, items: navItems.filter((i) => destOf(i.href, menu.creche) === d.key) }))
     .filter((g) => g.items.length > 0);
 
@@ -127,7 +165,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Icon name="right" size={14} />
           </button>
           {(openGroup ?? activeKey) === g.key &&
-            porAssunto(g.key, g.items).map((a) => (
+            porAssunto(g.key, g.items, soCrecheLoja).map((a) => (
               <div key={a.title ?? "todas"} className="assunto" role={a.title ? "group" : undefined} aria-label={a.title ?? undefined}>
                 {a.title && <p className="assunto-titulo">{a.title}</p>}
                 {a.items.map(link)}
@@ -146,7 +184,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <CrecheMark name={me.shop.name} src={me.shop.logoUrl ?? CTD_THEME.logo} />
             <span className="brand-text">
               <strong>{me.shop.name}</strong>
-              <small>Painel da creche</small>
+              <small>{soCrecheLoja ? "Painel da creche" : "Painel da loja"}</small>
             </span>
           </Link>
         ) : (
@@ -193,7 +231,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       {activeKey !== "hoje" && screens.length > 1 && (
         <nav className="sub-nav" aria-label={`Telas de ${destinations.find((d) => d.key === activeKey)?.label}`}>
-          {porAssunto(activeKey, screens).map((a) => (
+          {porAssunto(activeKey, screens, soCrecheLoja).map((a) => (
             <div key={a.title ?? "todas"} className="sub-nav-assunto" role={a.title ? "group" : undefined} aria-label={a.title ?? undefined}>
               {a.title && <span className="sub-nav-assunto-titulo">{a.title}</span>}
               {a.items.map((s) => {
@@ -217,18 +255,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       )}
       <nav className="bottom-nav" aria-label="Menu rápido">
-        <Link href={destinations[0]!.href} className={activeKey === "hoje" ? "active" : ""} aria-current={activeKey === "hoje" ? "page" : undefined}>
-          <Icon name="hoje" size={22} />
-          Hoje
-        </Link>
-        <Link href="/app/agenda/" className={activeKey === "agenda" ? "active" : ""} aria-current={activeKey === "agenda" ? "page" : undefined}>
-          <Icon name="clock" size={22} />
-          Agenda
-        </Link>
-        <Link href="/app/vendas/" className={activeKey === "vendas" ? "active" : ""} aria-current={activeKey === "vendas" ? "page" : undefined}>
-          <Icon name="vendas" size={22} />
-          Vendas
-        </Link>
+        {atalhos.map((a) => (
+          <Link key={a.key} href={a.href} className={activeKey === a.key ? "active" : ""} aria-current={activeKey === a.key ? "page" : undefined}>
+            <Icon name={a.icon} size={22} />
+            {a.label}
+          </Link>
+        ))}
         <button type="button" aria-expanded={maisOpen} onClick={() => setMaisOpen((o) => !o)}>
           <Icon name="menu" size={22} />
           Mais

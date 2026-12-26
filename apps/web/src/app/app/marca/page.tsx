@@ -8,6 +8,7 @@ import { Skeletons } from "@/components/ui";
 import { accountApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
+import { soCreche } from "@/lib/theme";
 
 export default function MarcaPage() {
   const { me, can, reload } = useSession();
@@ -19,7 +20,7 @@ export default function MarcaPage() {
   }, [load]);
   return (
     <div className="cr">
-      <PageHeader title="Marca da creche" subtitle="Logo, foto de capa e cor no app da equipe e no portal do tutor" />
+      <PageHeader title={soCreche(me?.shop.businessTypes) ? "Marca da creche" : "Marca da loja"} subtitle="Logo, foto de capa e cor no app da equipe e no portal do tutor" />
       {error && (
         <p className="cr-error" role="alert">
           {error}
