@@ -207,7 +207,7 @@ export function HojeCreche() {
             <input
               className="input"
               type="search"
-              placeholder="Buscar pet ou tutor"
+              placeholder="Buscar pet"
               aria-label="Buscar pet ou tutor"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -280,8 +280,8 @@ export function HojeCreche() {
             </button>
           ))}
         </div>
-        <Link className="btn ghost quadro-diario" href="/app/diario/">
-          <Icon name="edit" size={18} /> Escrever no diário
+        <Link className="btn ghost quadro-diario" href="/app/diario/" aria-label="Escrever no diário">
+          <Icon name="edit" size={18} /> <span className="quadro-diario-txt">Escrever no diário</span>
         </Link>
       </div>
 

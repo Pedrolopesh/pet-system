@@ -13,11 +13,19 @@ import { ActionButton, Drawer } from "./Drawer";
 
 const FILTERS: [PetFilter, string][] = [
   ["todos", "Todos"],
-  ["vacina_vencida", "Vacina vencida"],
-  ["vacina_30", "Vacina vence em 30 dias"],
+  ["vacina_vencida", "Vencidas"],
+  ["vacina_30", "Vencem em 30 dias"],
   ["saldo_acabando", "Saldo acabando"],
   ["sem_pacote", "Sem pacote"],
 ];
+const EMPTY_BY_FILTER: Partial<Record<PetFilter, string>> = {
+  vacina_vencida: "Nenhuma vacina vencida",
+  vacina_30: "Nenhuma vacina vence nos próximos 30 dias",
+  saldo_acabando: "Nenhum pacote está acabando",
+  sem_pacote: "Todos os pets têm pacote",
+};
+const emptyTitle = (filter: PetFilter, term: string) =>
+  term ? "Nenhum pet encontrado" : filter === "todos" ? "Nenhum pet cadastrado ainda" : (EMPTY_BY_FILTER[filter] ?? "Nenhum pet encontrado");
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 const vaccineTone = (s: PetListItem["vaccine"]) =>
   s.state === "vencida" ? "danger" : s.state === "vence_em_breve" ? "warn" : s.state === "sem_registro" ? "" : "ok";
@@ -94,7 +102,6 @@ export function PetsTutores({
           {error}
         </p>
       )}
-      {extra}
       <div className="cr-chips" role="group" aria-label="Filtros">
         {FILTERS.map(([f, label]) => (
           <button
@@ -116,8 +123,8 @@ export function PetsTutores({
         <Skeletons count={4} height={56} />
       ) : data && data.items.length === 0 ? (
         <div className="cr-empty-box">
-          <strong>{term || filter !== "todos" ? "Nenhum pet encontrado" : "Nenhum pet cadastrado ainda"}</strong>
-          <p>{term || filter !== "todos" ? "Mude a busca ou o filtro." : "Use Cadastrar pet para começar."}</p>
+          <strong>{emptyTitle(filter, term)}</strong>
+          <p>{term || filter === "todos" ? (term ? "Mude a busca ou o filtro." : "Use Cadastrar pet para começar.") : "Escolha Todos para ver a lista completa."}</p>
         </div>
       ) : (
         data && (
@@ -177,6 +184,9 @@ export function PetsTutores({
           </span>
         </footer>
       )}
+
+      {/* as regras dos avisos vêm depois da lista: no celular a lista é a primeira coisa na tela */}
+      {extra}
 
       <NewPetDrawer
         open={creating}

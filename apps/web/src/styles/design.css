@@ -1559,6 +1559,79 @@
 .quadro-ficha-lista .quadro-termo-rotulo {
   white-space: nowrap;
 }
+/* PET-132: ficha do pet no celular: o cabeçalho quebra linha e o botão Registrar entrada fica na tela. */
+.cr-ficha-head { flex-wrap: wrap; min-width: 0; }
+.cr-ficha-head > div:not(.cr-ficha-actions) { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.cr-ficha-grid > * { min-width: 0; }
+@media (max-width: 600px) {
+  .cr-ficha-actions { margin-left: 0; width: 100%; }
+  .cr-ficha-actions .btn { width: 100%; min-height: 44px; justify-content: center; }
+}
+
+/* PET-132: selo de vacina da lista cabe na coluna e quebra linha em vez de cobrir a Última visita. */
+.cr-row.pt > span { min-width: 0; }
+.cr-row.pt .cr-pill { white-space: normal; max-width: 100%; text-align: center; }
+
+/* PET-132: Produtos: nome, preço e ação na mesma linha; a descrição fica embaixo só do nome. */
+.products .prod-row {
+  align-items: flex-start;
+}
+.products .prod-row > .prod-margem,
+.products .prod-row > .price-tag,
+.products .prod-row > .prod-repor {
+  min-height: 40px;
+  align-items: center;
+  align-self: flex-start;
+}
+.products .prod-row > .prod-margem,
+.products .prod-row > .price-tag {
+  display: inline-flex;
+}
+.products .prod-repor.discreto {
+  min-width: 40px;
+  color: var(--muted);
+}
+@media (max-width: 960px) {
+  .products .prod-row > .prod-margem {
+    display: none;
+  }
+}
+
+/* PET-132: Equipe: nome em até 2 linhas (inteiro no title) e convite com alvo de 40 px. */
+.equipe .member-nome {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.equipe .equipe-convite {
+  min-height: 40px;
+}
+
+/* PET-132: setas do mês e botões pequenos do calendário com alvo de 44 px. */
+.cal-bar .btn.sm {
+  min-width: 44px;
+  min-height: 44px;
+}
+.brand-color small.error {
+  display: block;
+  margin-top: 4px;
+}
+
+/* PET-132: cartão de produto no caixa: o conteúdo nunca passa da largura do botão, em 320 e 390 px. */
+.tile {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tile .cat,
+.tile .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tile .row {
+  flex-wrap: wrap;
+  min-width: 0;
+}
 .quadro-porte {
   display: block;
   padding: 2px 4px 0 12px;

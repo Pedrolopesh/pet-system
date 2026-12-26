@@ -166,7 +166,9 @@ export function LoginForm() {
         {mode === "login"
           ? "Use o e-mail e a senha do cadastro."
           : mode === "code"
-            ? "Enviamos um código de 6 dígitos para o seu e-mail. Sem senha."
+            ? codeSent
+              ? "Enviamos um código de 6 dígitos para o seu e-mail. Digite-o abaixo."
+              : "Informe seu e-mail e toque em Enviar código. Você recebe 6 dígitos, sem senha."
             : "14 dias grátis com tudo liberado. Sem cartão."}
       </p>
       {params.get("expirou") && <p className="badge warn">Sua sessão expirou. Entre de novo.</p>}

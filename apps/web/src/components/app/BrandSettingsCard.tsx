@@ -148,6 +148,7 @@ const ROLES: { key: Role; label: string; hint: string }[] = [
   { key: "destaque", label: "Destaque", hint: "detalhes e marcações" },
 ];
 
+const hexOk = (v: string) => /^#[0-9a-f]{6}$/.test(v);
 const comma = (n: number) => n.toFixed(1).replace(".", ",");
 
 /** Cada cor aceita o texto por cima com contraste mínimo: a ação leva texto branco; barra e destaque, branco ou escuro. */
@@ -223,6 +224,11 @@ function ColorPicker({ shop, canEdit, onSaved }: { shop: Shop; canEdit: boolean;
         ))}
       </div>
       <p className="muted small">{ROLES.find((r) => r.key === role)!.label}: {ROLES.find((r) => r.key === role)!.hint}.</p>
+      {role === "acao" && (explicit.barra === null || explicit.destaque === null) && (
+        <p className="muted small" data-testid="marca-segue-acao">
+          {explicit.barra === null && explicit.destaque === null ? "Barra e Destaque" : explicit.barra === null ? "A Barra" : "O Destaque"} seguem a Ação até você escolher outra cor para {explicit.barra === null && explicit.destaque === null ? "elas" : explicit.barra === null ? "ela" : "ele"}.
+        </p>
+      )}
 
       <div className="swatches" role="radiogroup" aria-label="Cores prontas">
         {BRAND_PRESETS.map((p) => (
@@ -241,7 +247,8 @@ function ColorPicker({ shop, canEdit, onSaved }: { shop: Shop; canEdit: boolean;
               const v = e.target.value.trim().toLowerCase();
               setTyped(v);
               if (/^#[0-9a-f]{6}$/.test(v)) pick(v);
-            }} />
+            }} aria-invalid={!hexOk(typed)} />
+            {!hexOk(typed) && <small className="error" role="alert">Código de cor inválido. Use # e 6 letras ou números de 0 a 9 e a a f, por exemplo #0b6577.</small>}
           </label>
         </div>
       </div>

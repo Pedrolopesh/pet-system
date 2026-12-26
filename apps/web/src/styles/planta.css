@@ -656,5 +656,69 @@
   .lugares:not(.aberto) > :not(.lugares-resumo) { display: none; }
 }
 
+/* PET-132 (quadro 03 do ESTILO-A3): Hoje no celular compacto, para o botão do primeiro pet aparecer sem rolar.
+   Data e resumo em duas linhas, busca + Quadro/Planta + diário numa linha só, colunas em uma fileira que rola. */
+@media (max-width: 720px) {
+  .quadro-topo {
+    grid-template-columns: 44px minmax(0, 1fr) auto 44px;
+    grid-template-areas:
+      "ant titulo titulo prox"
+      "busca busca visao diario";
+    row-gap: 6px;
+  }
+  .quadro-pagina .quadro-titulo p {
+    margin: 0;
+    overflow: hidden;
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .quadro-visao { display: inline-flex; }
+  .quadro-visao-btn { padding: 0 12px; min-width: 44px; justify-content: center; }
+  .quadro-visao-txt { display: none; }
+  .quadro-topo .quadro-diario {
+    margin-left: 0;
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .quadro-diario-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .quadro-pagina .quadro-abas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .quadro-pagina .quadro-aba {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  /* seta no fim da faixa: avisa que há mais abas ao lado */
+  .quadro-pagina .quadro-abas::after {
+    content: "›";
+    position: sticky;
+    right: 0;
+    flex: 0 0 28px;
+    display: grid;
+    place-items: center;
+    margin-left: -8px;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--ink);
+    background: linear-gradient(to right, transparent, var(--bg, #fff) 40%);
+  }
+  .cs .cs-nome small { margin-left: 6px; }
+  .cs[data-tamanho="coluna"] .cs-texto { gap: 0; }
+}
+
 /* PET-131: na semana da Agenda o nome do serviço quebra em duas linhas em vez de ser cortado. */
 .cs[data-tamanho="semana"] .cs-situacao { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
