@@ -5,6 +5,7 @@ import { BUSINESS_TYPES, brl, LABELS, PLAN_INFO, PLAN_LIMITS } from "@petsystem/
 import Link from "next/link";
 import { BookingSettingsCard } from "@/components/app/BookingSettingsCard";
 import { BrandSettingsCard } from "@/components/app/BrandSettingsCard";
+import { MenuSettingsCard } from "@/components/app/MenuSettingsCard";
 import { InstagramSettingsCard } from "@/components/app/InstagramSettingsCard";
 import { RulesSettingsCard } from "@/components/app/RulesSettingsCard";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -19,14 +20,14 @@ import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 /** PET-94: os quatro grupos do acordeão, um aberto por vez; o hash #plano abre o plano. */
-type Group = "loja" | "agendamento" | "plano" | "pessoas" | "marca" | "regras" | "instagram";
+type Group = "loja" | "menu" | "agendamento" | "plano" | "pessoas" | "marca" | "regras" | "instagram";
 
 export default function SettingsPage() {
   const { me, can, reload } = useSession();
   // Um hash conhecido abre o grupo; um hash desconhecido deixa o primeiro grupo (sua loja) aberto.
   const [open, setOpen] = useState<Group>(() => {
     const hash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
-    return hash === "plano" || hash === "regras" ? hash : "loja";
+    return hash === "plano" || hash === "regras" || hash === "menu" ? hash : "loja";
   });
   const toast = useToast();
   const owner = can("manageAccount");
@@ -233,6 +234,16 @@ export default function SettingsPage() {
           onSaved={async () => (await reload(), load())}
           open={open === "marca"}
           onToggle={() => setOpen("marca")}
+        />
+      )}
+
+      {manager && (
+        <MenuSettingsCard
+          shop={account.shop}
+          canEdit={!me.shop.isDemo}
+          onSaved={async () => (await reload(), load())}
+          open={open === "menu"}
+          onToggle={() => setOpen("menu")}
         />
       )}
 

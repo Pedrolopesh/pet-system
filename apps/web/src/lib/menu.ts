@@ -1,4 +1,4 @@
-import type { PERMISSIONS } from "@petsystem/contracts";
+import { menuAreasOn, type MenuArea, type MenuOverrides, type PERMISSIONS } from "@petsystem/contracts";
 import type { IconName } from "@/components/Icon";
 import { hasCreche } from "@/lib/theme";
 
@@ -7,37 +7,39 @@ export type NavItem = {
   label: string;
   icon: IconName;
   needs?: keyof typeof PERMISSIONS;
-  clinic?: true;
   creche?: true;
+  /** PET-143: área que o dono liga e desliga em Configurações. Sem área, o item sempre aparece. */
+  area?: MenuArea;
 };
 
 /** Páginas que existem hoje. Para pet shop e clínica é o menu inteiro; na creche só uma parte. */
 export const NAV: NavItem[] = [
   { href: "/app/", label: "Painel", icon: "home" },
   { href: "/app/hoje/", label: "Hoje", icon: "paw", creche: true },
-  { href: "/app/vagas/", label: "Agenda de vagas", icon: "reservas", creche: true },
-  { href: "/app/pedidos/", label: "Pedidos de reserva", icon: "receipt", creche: true },
-  { href: "/app/calendario/", label: "Calendário", icon: "calendar", creche: true },
-  { href: "/app/avisos/", label: "Avisos", icon: "chat", creche: true },
-  { href: "/app/servicos/", label: "Serviços e preços", icon: "box", creche: true, needs: "manageShop" },
-  { href: "/app/pacotes-e-transporte/", label: "Pacotes e transporte", icon: "arrow", creche: true, needs: "manageShop" },
-  { href: "/app/pacotes/", label: "Saldos de pacotes", icon: "badge", creche: true },
-  { href: "/app/vagas-por-dia/", label: "Vagas por dia", icon: "check", creche: true },
-  { href: "/app/vacinas/", label: "Vacinas", icon: "stethoscope", creche: true },
-  { href: "/app/financeiro/", label: "Financeiro", icon: "chart", creche: true, needs: "manageShop" },
+  { href: "/app/vagas/", label: "Agenda de vagas", icon: "reservas", creche: true, area: "reservas" },
+  { href: "/app/pedidos/", label: "Pedidos de reserva", icon: "receipt", creche: true, area: "reservas" },
+  { href: "/app/calendario/", label: "Calendário", icon: "calendar", creche: true, area: "calendario" },
+  { href: "/app/avisos/", label: "Avisos", icon: "chat", creche: true, area: "avisos" },
+  { href: "/app/servicos/", label: "Serviços e preços", icon: "box", creche: true, needs: "manageShop", area: "pacotes" },
+  { href: "/app/pacotes-e-transporte/", label: "Pacotes e transporte", icon: "arrow", creche: true, needs: "manageShop", area: "pacotes" },
+  { href: "/app/pacotes/", label: "Saldos de pacotes", icon: "badge", creche: true, area: "pacotes" },
+  { href: "/app/vagas-por-dia/", label: "Vagas por dia", icon: "check", creche: true, area: "reservas" },
+  { href: "/app/vacinas/", label: "Vacinas", icon: "stethoscope", creche: true, area: "vacinas" },
+  { href: "/app/financeiro/", label: "Financeiro", icon: "chart", creche: true, needs: "manageShop", area: "financeiro" },
   { href: "/app/marca/", label: "Marca da creche", icon: "sparkle", creche: true, needs: "editBrand" },
-  { href: "/app/permissoes/", label: "Permissões", icon: "badge", creche: true, needs: "manageShop" },
+  { href: "/app/permissoes/", label: "Permissões", icon: "badge", creche: true, needs: "manageShop", area: "equipe" },
   { href: "/app/agenda/", label: "Agenda", icon: "clock" },
-  { href: "/app/diario/", label: "Diário", icon: "camera" },
-  { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", clinic: true },
-  { href: "/app/vender/", label: "Vender", icon: "cart" },
-  { href: "/app/produtos/", label: "Produtos e serviços", icon: "box" },
-  { href: "/app/vendas/", label: "Vendas", icon: "vendas" },
+  { href: "/app/diario/", label: "Diário", icon: "camera", area: "diario" },
+  { href: "/app/clinica/", label: "Clínica", icon: "stethoscope", area: "clinica" },
+  { href: "/app/vender/", label: "Vender", icon: "cart", area: "vendas" },
+  { href: "/app/produtos/", label: "Produtos e serviços", icon: "box", area: "produtos" },
+  { href: "/app/vendas/", label: "Vendas", icon: "vendas", area: "vendas" },
   { href: "/app/clientes/", label: "Clientes e pets", icon: "paw" },
-  { href: "/app/equipe/", label: "Equipe", icon: "badge" },
-  { href: "/app/marketing/", label: "Marketing", icon: "sparkle", needs: "publishMarketing" },
+  { href: "/app/equipe/", label: "Equipe", icon: "badge", area: "equipe" },
+  { href: "/app/instagram/", label: "Instagram", icon: "camera", creche: true, area: "instagram" },
+  { href: "/app/marketing/", label: "Marketing", icon: "sparkle", needs: "publishMarketing", area: "marketing" },
   { href: "/app/atendimento/", label: "Atendimento", icon: "chat", needs: "manageShop" },
-  { href: "/app/relatorios/", label: "Relatórios", icon: "chart", needs: "manageShop" },
+  { href: "/app/relatorios/", label: "Relatórios", icon: "chart", needs: "manageShop", area: "relatorios" },
   { href: "/app/configuracoes/", label: "Configurações", icon: "settings" },
 ];
 
@@ -69,7 +71,7 @@ const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
     title: "Gestão",
     hrefs: ["/app/financeiro/", "/app/equipe/", "/app/marca/", "/app/permissoes/", "/app/configuracoes/"],
   },
-  { title: "Comunicação", hrefs: ["/app/avisos/", "/app/atendimento/", "/app/marketing/"] },
+  { title: "Comunicação", hrefs: ["/app/avisos/", "/app/atendimento/", "/app/instagram/", "/app/marketing/"] },
 ];
 
 /** Telas sem item no menu da creche marcam o item de onde se chega nelas. */
@@ -150,22 +152,40 @@ const PADRAO_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
 /** Produtos de pet shop ficam fora do menu de quem tem creche. Vender e Vendas voltaram: o desenho aprovado tem o destino Vendas. */
 export const FORA_DA_CRECHE: string[] = [];
 
-export function visibleNav(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): NavItem[] {
+export function visibleNav(
+  businessTypes: readonly string[],
+  can: (p: keyof typeof PERMISSIONS) => boolean,
+  overrides?: MenuOverrides | null,
+): NavItem[] {
+  // PET-143: o padrão vem da soma dos tipos da loja; o que o dono ligou ou desligou vale por cima.
+  const areas = menuAreasOn(businessTypes, overrides);
   return NAV.filter(
     (n) =>
       (!n.needs || can(n.needs)) &&
-      (!n.clinic || businessTypes.includes("clinica")) &&
+      (!n.area || areas[n.area]) &&
       (!n.creche || hasCreche(businessTypes)) &&
       !(hasCreche(businessTypes) && FORA_DA_CRECHE.includes(n.href)),
   );
+}
+
+/** Áreas que o dono pode ligar e desligar nesta loja: só as que têm alguma tela para o tipo dela. */
+export function menuAreasOf(businessTypes: readonly string[]): MenuArea[] {
+  const creche = hasCreche(businessTypes);
+  const areas = new Set<MenuArea>();
+  for (const n of NAV) if (n.area && (creche || !n.creche)) areas.add(n.area);
+  return [...areas];
 }
 
 /**
  * Menu por tipo de negócio. Com creche: itens do topo e grupos, só com páginas que funcionam e com
  * permissão. Sem creche: o menu de sempre, igual ao de hoje.
  */
-export function menuFor(businessTypes: readonly string[], can: (p: keyof typeof PERMISSIONS) => boolean): Menu {
-  const items = visibleNav(businessTypes, can);
+export function menuFor(
+  businessTypes: readonly string[],
+  can: (p: keyof typeof PERMISSIONS) => boolean,
+  overrides?: MenuOverrides | null,
+): Menu {
+  const items = visibleNav(businessTypes, can, overrides);
   const byHref = new Map(items.map((i) => [i.href, i]));
   const pick = (hrefs: readonly string[]) => hrefs.map((h) => byHref.get(h)).filter((i): i is NavItem => !!i);
   if (!hasCreche(businessTypes))

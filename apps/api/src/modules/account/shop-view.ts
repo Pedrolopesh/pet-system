@@ -1,4 +1,4 @@
-import type { Shop } from '@petsystem/contracts';
+import type { MenuOverrides, Shop } from '@petsystem/contracts';
 
 import type { Prisma } from '../../generated/prisma/client.js';
 
@@ -21,9 +21,11 @@ export const SHOP_SELECT = {
   brandColor: true,
   brandBarColor: true,
   brandAccentColor: true,
+  menuOverrides: true,
 } satisfies Prisma.ShopSelect;
 
 export const toShop = (s: Prisma.ShopGetPayload<{ select: typeof SHOP_SELECT }>): Shop => ({
   ...s,
+  menuOverrides: (s.menuOverrides ?? {}) as MenuOverrides,
   trialEndsAt: s.trialEndsAt?.toISOString() ?? null,
 });

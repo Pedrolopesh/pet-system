@@ -47,6 +47,52 @@ describe('cadastro de SaaS', () => {
     );
   });
 
+  it('PET-143: o dono liga e desliga áreas do menu, a escolha fica na sessão e nada é apagado', async () => {
+    const owner: AuthResponse = (
+      await ctx
+        .http()
+        .post('/v1/auth/signup')
+        .send({
+          shopName: 'Creche Teste',
+          name: 'Dona',
+          email: uniqueEmail(),
+          password: PASSWORD,
+          businessTypes: ['creche'],
+        })
+        .expect(201)
+    ).body;
+    const inicial = await ctx
+      .http()
+      .get('/v1/auth/me')
+      .set(...bearer(owner))
+      .expect(200);
+    expect(inicial.body.shop.menuOverrides).toEqual({});
+
+    const res = await ctx
+      .http()
+      .patch('/v1/account/shop')
+      .set(...bearer(owner))
+      .send({ menuOverrides: { vendas: true, marketing: false } })
+      .expect(200);
+    expect(res.body.menuOverrides).toEqual({ vendas: true, marketing: false });
+
+    const depois = await ctx
+      .http()
+      .get('/v1/auth/me')
+      .set(...bearer(owner))
+      .expect(200);
+    expect(depois.body.shop.menuOverrides).toEqual({ vendas: true, marketing: false });
+    expect(depois.body.shop.businessTypes).toEqual(['creche']);
+
+    // Hoje, Agenda, Pets e Configurações não desligam.
+    await ctx
+      .http()
+      .patch('/v1/account/shop')
+      .set(...bearer(owner))
+      .send({ menuOverrides: { agenda: false } })
+      .expect(400);
+  });
+
   it('dados de exemplo seguem o tipo de negócio', async () => {
     const res = await ctx
       .http()

@@ -50,7 +50,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (maisOpen) setMaisOpen(false);
   }
 
-  const menu = menuFor(me?.shop.businessTypes ?? [], can);
+  const menu = menuFor(me?.shop.businessTypes ?? [], can, me?.shop.menuOverrides);
   const current = menuPath(menu.creche, path);
   const onReports = path.startsWith("/app/relatorios");
   const onSettings = path.startsWith("/app/configuracoes");
@@ -65,9 +65,20 @@ export function AppShell({ children }: { children: ReactNode }) {
     mensagens: menu.creche && !can("manageShop") ? "/app/avisos/" : "/app/atendimento/",
     gestao: "/app/configuracoes/",
   };
-  const destinations = destinosFor(menu.creche).map((d) => ({ ...d, href: hrefOf[d.key] }));
+  const navItems = visibleNav(types, can, me?.shop.menuOverrides);
+  const firstOf = (key: DestKey) => navItems.find((i) => destOf(i.href, menu.creche) === key)?.href;
+  // PET-143: destino sem nenhuma tela ligada (Vendas numa creche, por exemplo) não aparece. O link
+  // vai para a tela padrão do destino ou, se ela estiver desligada, para a primeira que sobrou.
+  const OPCIONAIS: DestKey[] = menu.creche ? ["reservas", "vendas", "mensagens"] : ["vendas", "mensagens"];
+  const destinations = destinosFor(menu.creche)
+    .map((d) => {
+      const padrao = hrefOf[d.key];
+      const some = OPCIONAIS.includes(d.key) && !navItems.some((i) => i.href === padrao);
+      return { ...d, href: some ? firstOf(d.key) : padrao };
+    })
+    .filter((d): d is typeof d & { href: string } => !!d.href);
   const activeKey = destOf(path, menu.creche);
-  const navItems = visibleNav(types, can);
+  const vendasOn = destinations.some((d) => d.key === "vendas");
   const labelOf = (i: NavItem) => (menu.creche && i.href === "/app/clientes/" ? "Pets e tutores" : i.label);
   // Telas de cada destino (abas no computador). Em Hoje não há faixa: o Painel fica na marca e no Mais.
   const screens = navItems.filter((i) => destOf(i.href, menu.creche) === activeKey);
@@ -225,10 +236,21 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Icon name="clock" size={22} />
           Agenda
         </Link>
-        <Link href="/app/vendas/" className={activeKey === "vendas" ? "active" : ""} aria-current={activeKey === "vendas" ? "page" : undefined}>
-          <Icon name="vendas" size={22} />
-          Vendas
-        </Link>
+        {vendasOn ? (
+          <Link
+            href={destinations.find((d) => d.key === "vendas")!.href}
+            className={activeKey === "vendas" ? "active" : ""}
+            aria-current={activeKey === "vendas" ? "page" : undefined}
+          >
+            <Icon name="vendas" size={22} />
+            Vendas
+          </Link>
+        ) : (
+          <Link href="/app/clientes/" className={activeKey === "pets" ? "active" : ""} aria-current={activeKey === "pets" ? "page" : undefined}>
+            <Icon name="paw" size={22} />
+            Pets
+          </Link>
+        )}
         <button type="button" aria-expanded={maisOpen} onClick={() => setMaisOpen((o) => !o)}>
           <Icon name="menu" size={22} />
           Mais
