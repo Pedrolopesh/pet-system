@@ -8,7 +8,9 @@ import { brl, dayLabel } from "@/lib/format";
 export function BarChart({ points, height = 200 }: { points: DayPoint[]; height?: number }) {
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...points.map((p) => p.revenue));
-  const step = Math.max(1, Math.ceil(points.length / 8));
+  // Em períodos longos o rótulo leva o mês (dd/mm) e aparecem menos rótulos, para caberem em 320 px.
+  const longRange = points.length > 31;
+  const step = Math.max(1, Math.ceil(points.length / (longRange ? 6 : 8)));
   const active = hover ?? points.length - 1;
   const current = points[active];
 
@@ -41,7 +43,7 @@ export function BarChart({ points, height = 200 }: { points: DayPoint[]; height?
       <div className="axis" aria-hidden="true">
         {points.map((p, i) => (
           <span key={p.day} style={{ visibility: (points.length - 1 - i) % step === 0 ? "visible" : "hidden" }}>
-            {dayLabel(p.day).split(" ")[1]}
+            <i>{longRange ? `${p.day.slice(8, 10)}/${p.day.slice(5, 7)}` : dayLabel(p.day).split(" ")[1]}</i>
           </span>
         ))}
       </div>

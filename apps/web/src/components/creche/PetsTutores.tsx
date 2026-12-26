@@ -102,7 +102,6 @@ export function PetsTutores({
           {error}
         </p>
       )}
-      {extra}
       <div className="cr-chips" role="group" aria-label="Filtros">
         {FILTERS.map(([f, label]) => (
           <button
@@ -185,6 +184,9 @@ export function PetsTutores({
           </span>
         </footer>
       )}
+
+      {/* as regras dos avisos vêm depois da lista: no celular a lista é a primeira coisa na tela */}
+      {extra}
 
       <NewPetDrawer
         open={creating}

@@ -25,7 +25,7 @@ describe("PET-132: responsivo, rodada 3", () => {
   it("Serviços e pacotes: validade com letra e pacote sem diárias são recusados com a instrução", () => {
     const src = lerSrc("components/creche/Servicos.tsx");
     expect(src).toContain("Preencha o nome do serviço.");
-    expect(src).toContain('draft.billing === "pacote" && !validDays');
+    expect(src).toContain('draft.billing === "pacote" && !draft.id && !validDays');
     expect(src).toContain("Informe quantas diárias tem o pacote");
   });
 

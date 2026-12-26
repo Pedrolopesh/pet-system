@@ -660,7 +660,7 @@
    Data e resumo em duas linhas, busca + Quadro/Planta + diário numa linha só, colunas em uma fileira que rola. */
 @media (max-width: 720px) {
   .quadro-topo {
-    grid-template-columns: 44px minmax(0, 1fr) 44px 44px;
+    grid-template-columns: 44px minmax(0, 1fr) auto 44px;
     grid-template-areas:
       "ant titulo titulo prox"
       "busca busca visao diario";

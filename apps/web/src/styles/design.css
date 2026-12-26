@@ -1585,7 +1585,6 @@
 /* PET-132: cartão de produto no caixa: o conteúdo nunca passa da largura do botão, em 320 e 390 px. */
 .tile {
   grid-template-columns: minmax(0, 1fr);
-  overflow: hidden;
 }
 .tile .cat,
 .tile .name {

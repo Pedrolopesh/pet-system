@@ -41,6 +41,13 @@ const bar = (used: number, limit: number | null) => (limit ? Math.min(100, Math.
 const tone = (used: number, limit: number | null) =>
   limit !== null && limit > 0 && used >= limit ? "full" : limit && used / limit >= 0.8 ? "high" : "";
 
+/** Reservas de creche já marcadas nos dias de [from, to] que a tela tem carregados (soma dia a dia). */
+export function reservasNoPeriodo(occ: Map<string, DayOccupancy>, from: string, to: string): number {
+  let n = 0;
+  for (const [day, o] of occ) if (day >= from && day <= (to < from ? from : to)) n += o.daycare.used;
+  return n;
+}
+
 type Form = {
   kind: "evento" | "sem_creche" | "sem_transporte";
   title: string;
@@ -64,6 +71,9 @@ export function CalendarioCreche() {
   const [selected, setSelected] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
+  // o aviso vale só para o tipo e o período em que foi dado; mudou algum, pede de novo
+  const [aviso, setReservas] = useState<{ n: number; chave: string } | null>(null);
+  const reservas = form && aviso && aviso.chave === `${form.kind}|${form.startDay}|${form.endDay}` ? aviso.n : null;
 
   const [y, m] = ym;
   const gridStart = useMemo(() => {
@@ -103,8 +113,16 @@ export function CalendarioCreche() {
       return [d.getUTCFullYear(), d.getUTCMonth()];
     });
 
-  async function save() {
+  async function save(confirmed = false) {
     if (!form) return;
+    if (form.kind === "sem_creche" && !confirmed) {
+      const n = reservasNoPeriodo(occ, form.startDay, form.endDay || form.startDay);
+      if (n > 0) {
+        setReservas({ n, chave: `${form.kind}|${form.startDay}|${form.endDay}` });
+        return;
+      }
+    }
+    setReservas(null);
     setBusy(true);
     try {
       await calendarApi.create({
@@ -344,17 +362,23 @@ export function CalendarioCreche() {
         onClose={() => setForm(null)}
         footer={
           <>
-            <button type="button" className="btn ghost" onClick={() => setForm(null)}>
+            <button type="button" className="btn ghost" onClick={() => (setReservas(null), setForm(null))}>
               Cancelar
             </button>
-            <ActionButton busy={busy} onClick={() => void save()}>
-              Salvar
+            <ActionButton busy={busy} onClick={() => void save(reservas !== null)}>
+              {reservas !== null ? "Fechar mesmo assim" : "Salvar"}
             </ActionButton>
           </>
         }
       >
         {form && (
           <div className="tq-stack">
+            {reservas !== null && (
+              <p className="cr-error" role="alert">
+                Já há {reservas} {reservas === 1 ? "reserva de creche" : "reservas de creche"} nesse período. Fechar não
+                cancela as reservas: avise os tutores ou remarque antes. Toque em Fechar mesmo assim para confirmar.
+              </p>
+            )}
             {form.kind !== "evento" && (
               <div className="tq-kind" role="radiogroup" aria-label="O que fecha">
                 <button

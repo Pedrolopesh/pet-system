@@ -181,6 +181,7 @@
 }
 .chart .bar {
   flex: 1;
+  min-width: 0;
   height: 100%;
   display: flex;
   align-items: flex-end;
@@ -212,7 +213,18 @@
 }
 .chart .axis span {
   flex: 1;
-  text-align: center;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.chart .axis i {
+  font-style: normal;
+  white-space: nowrap;
+  flex: none;
+}
+.chart {
+  max-width: 100%;
+  overflow-x: clip;
 }
 @keyframes grow {
   from {

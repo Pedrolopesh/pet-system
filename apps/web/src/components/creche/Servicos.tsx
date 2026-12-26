@@ -114,7 +114,7 @@ export function ServicosCreche({ mode }: { mode: Mode }) {
     if (price === null) return toast("Informe o preço, por exemplo 80,00.", "error");
     const validity = draft.validityDays.trim();
     const validDays = /^\d+$/.test(validity) && +validity >= 1 && +validity <= 3650;
-    if ((draft.billing === "mensal" && validity && !validDays) || (draft.billing === "pacote" && !validDays))
+    if ((draft.billing === "mensal" && validity && !validDays) || (draft.billing === "pacote" && !draft.id && !validDays))
       return toast("A validade vai de 1 a 3650 dias. Digite só números, por exemplo 60.", "error");
     if (draft.billing === "pacote" && !draft.id && !/^\d+$/.test(draft.packageDays.trim()))
       return toast("Informe quantas diárias tem o pacote, só números, por exemplo 10.", "error");

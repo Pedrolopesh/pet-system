@@ -37,6 +37,7 @@ export function ProductsBoard() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [formError, setFormError] = useState("");
+  const [nameError, setNameError] = useState("");
   const [saving, setSaving] = useState(false);
   const [adjusting, setAdjusting] = useState<Product | null>(null);
   const [adj, setAdj] = useState({ qty: "1", reason: "entrada" as StockAdjust["reason"] });
@@ -70,14 +71,19 @@ export function ProductsBoard() {
     );
     setBill(p ? billingForm(p) : EMPTY_BILLING);
     setFormError("");
+    setNameError("");
     setFormOpen(true);
   }
 
   async function save(e: FormEvent) {
     e.preventDefault();
+    const name = form.name.trim();
+    if (!name) return setNameError("Preencha o nome do produto.");
+    setNameError("");
     const price = parseMoney(form.price);
     const cost = parseMoney(form.cost);
-    if (price === null || cost === null) return setFormError("Preço e custo no formato 12,90.");
+    if (price === null) return setFormError("Informe o preço no formato 12,90.");
+    if (cost === null) return setFormError("Informe o custo no formato 12,90 (use 0 se não houver).");
     const service = form.category === "servico";
     const minStock = service ? 0 : Math.max(0, Math.trunc(Number(form.minStock) || 0));
     const durationMinutes = service ? Math.max(10, Math.trunc(Number(form.duration) || 60)) : null;
@@ -89,11 +95,11 @@ export function ProductsBoard() {
     setFormError("");
     try {
       if (editing) {
-        replace(await productsApi.update(editing.id, { name: form.name, category: form.category, price, cost, minStock, durationMinutes, onlineBooking, performerRole, ...billing }));
+        replace(await productsApi.update(editing.id, { name,category: form.category, price, cost, minStock, durationMinutes, onlineBooking, performerRole, ...billing }));
         toast("Produto atualizado.");
       } else {
         const created = await productsApi.create({
-          name: form.name,
+          name,
           category: form.category,
           price,
           cost,
@@ -271,8 +277,8 @@ export function ProductsBoard() {
           </>
         }
       >
-        <form id="product-form" className="form-grid" onSubmit={save}>
-          <label className="field full"><span>Nome</span><input className="input" required maxLength={80} value={form.name} onChange={(e) => set("name", e.target.value)} /></label>
+        <form id="product-form" className="form-grid" noValidate onSubmit={save}>
+          <label className="field full"><span>Nome</span><input className="input" required maxLength={80} aria-invalid={!!nameError} value={form.name} onChange={(e) => { set("name", e.target.value); setNameError(""); }} />{nameError && <small className="error" role="alert">{nameError}</small>}</label>
           <label className="field"><span>Categoria</span>
             <select className="select" value={form.category} onChange={(e) => set("category", e.target.value)}>
               {CATEGORIES.map((c) => <option key={c} value={c}>{LABELS.category[c]}</option>)}
