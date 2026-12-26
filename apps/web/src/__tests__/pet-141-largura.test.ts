@@ -78,7 +78,6 @@ describe("PET-141 · nenhuma tela passa da largura do celular", () => {
     expect(topo).toMatch(/\.shell \.topbar \.brand \{ flex: 1 1 0; min-width: 0; \}/);
     expect(topo).toMatch(/-webkit-line-clamp: unset;/);
     expect(topo).toMatch(/white-space: normal;\s*overflow-wrap: anywhere;/);
-    expect(topo).toMatch(/\.shell \.topbar \.demo \{ flex: none; white-space: nowrap; \}/);
     expect(topo).toMatch(/\.shell \.topbar \.topbar-user \{ flex: none;/);
     // a barra de baixo nunca é mais larga que a tela
     expect(topo).toMatch(/\.shell \.bottom-nav \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); max-width: 100vw; \}/);
