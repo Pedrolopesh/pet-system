@@ -560,11 +560,8 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 /* Hoje no celular: Quadro e Planta com nome escrito, e as abas mostram que há mais para o lado. */
 @media (max-width: 720px) {
   .quadro-topo .quadro-diario { margin-left: 0; min-height: 44px; }
-  .quadro-abas {
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    padding-right: 28px;
-  }
+  /* As abas quebram de linha (nada fica escondido), então não há esmaecido cobrindo o número. */
+  .quadro-abas { flex-wrap: wrap; }
   .quadro-aba { min-height: 44px; }
 }
 

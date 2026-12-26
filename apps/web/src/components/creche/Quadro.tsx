@@ -396,9 +396,11 @@ export function Quadro({
   const toast = useToast();
   const [picked, setSel] = useState<string | null>(null);
   const { caminho, porta } = splitArrivals(data);
-  // Celular: uma coluna por vez, começando pela porta quando há alguém nela.
+  // Celular: uma coluna por vez, começando pela primeira com pets: na porta, a caminho ou na casa.
   const [chosenTab, setTab] = useState<Column | null>(null);
-  const tab: Column = chosenTab ?? (porta.length > 0 ? "porta" : "caminho");
+  const tab: Column =
+    chosenTab ??
+    (porta.length > 0 ? "porta" : caminho.length > 0 ? "caminho" : data.present.length > 0 ? "casa" : "caminho");
   const sel = picked;
   const step = (p: HojePet, col: Column) => {
     if (col === "caminho") onEntry(p.petId, p.appointmentId);

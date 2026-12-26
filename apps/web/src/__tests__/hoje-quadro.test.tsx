@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import type { Hoje, HojePet } from "@petsystem/contracts";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -424,6 +426,16 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
     expect(screen.getByRole("tab", { name: "A caminho · 1" }).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("sem ninguém na porta nem a caminho a aba inicial é Na casa, e as abas não têm esmaecido por cima", async () => {
+    api.hoje.mockResolvedValue({ ...data, arrivals: [] });
+    render(<HojeCreche />);
+    await screen.findAllByText("Pipoca");
+    expect(screen.getByRole("tab", { name: "Na casa · 1" }).getAttribute("aria-selected")).toBe("true");
+    const css = readFileSync(join(process.cwd(), "src/styles/creche.css"), "utf8");
+    const bloco = css.slice(css.indexOf("Hoje no celular: Quadro e Planta"));
+    expect(bloco.slice(0, bloco.indexOf(".quadro-aba {"))).not.toMatch(/mask-image/);
   });
 
   it("as setas de dia ficam no cabeçalho junto da data, com a busca e o diário no mesmo bloco", async () => {
