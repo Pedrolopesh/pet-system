@@ -106,6 +106,7 @@ export function AgendaBoard() {
   // O cartão de "Próximos dias" abre a agenda já no dia pedido (?dia=AAAA-MM-DD).
   useEffect(() => {
     const dia = params.get("dia");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (dia && /^\d{4}-\d{2}-\d{2}$/.test(dia)) setDay(dia);
   }, [params]);
 
