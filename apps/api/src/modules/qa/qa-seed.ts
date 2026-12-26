@@ -9,7 +9,7 @@ export const QA_SHOPS = [
   {
     key: 'a',
     slug: 'qa-creche-a',
-    name: 'QA Creche A',
+    name: 'CTD - Centro de Treinamento Canino',
     rules: {
       daycareSlots: 10,
       boardingSlots: 4,
@@ -23,7 +23,7 @@ export const QA_SHOPS = [
   {
     key: 'b',
     slug: 'qa-creche-b',
-    name: 'QA Creche B',
+    name: 'CTD - Centro de Treinamento Felino',
     rules: {
       daycareSlots: 3,
       boardingSlots: 2,

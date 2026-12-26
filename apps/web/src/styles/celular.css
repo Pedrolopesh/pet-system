@@ -1,0 +1,80 @@
+/* ---------- PET-141: nenhuma tela passa da largura do celular ----------
+   Este arquivo é o último a carregar. O design.css (que vem depois do creche.css) punha `flex: none` no
+   `.brand` e travava o nome da creche na largura do texto: o topo chegava a 510 px em 402 px de tela. */
+/* Só min-width fora do @media: o max-width de 1280 px do .content (design.css) continua valendo no computador. */
+.shell,
+.shell .main,
+.shell .content { min-width: 0; }
+.shell .content > * { min-width: 0; }
+.shell .content img,
+.shell .content svg,
+.shell .content video { max-width: 100%; }
+@media (max-width: 960px) {
+  .shell,
+  .shell .main,
+  .shell .content,
+  .shell .content > * { max-width: 100%; }
+  .shell .topbar > * { min-width: 0; }
+  .shell .topbar .brand { flex: 1 1 0; min-width: 0; }
+  .shell .topbar .brand-text { min-width: 0; flex: 1 1 auto; }
+  .shell .topbar .brand .brand-text strong {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+    max-width: 100%;
+    font-size: 14px;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .shell .topbar .creche-mark { flex: none; }
+  .shell .topbar .topbar-user { flex: none; margin-left: 0; gap: 6px; }
+  .shell .topbar .demo { flex: none; white-space: nowrap; min-height: 40px; }
+  .shell .topbar .topbar-user .icon-btn { flex: none; width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+  .shell .topbar .brand { gap: 8px; }
+  .shell .bottom-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 100vw; }
+  .shell .bottom-nav a,
+  .shell .bottom-nav button { min-width: 0; padding-inline: 2px; text-align: center; overflow-wrap: anywhere; }
+}
+@media (max-width: 400px) {
+  /* 320 a 400 px: a marca fica, menor (28 px), e o nome quebra em até 3 linhas */
+  .shell .topbar .creche-mark { width: 28px; height: 28px; flex: none; font-size: 12px; }
+  .shell .topbar { padding-inline: 12px; gap: 8px; }
+}
+
+/* Saldos e pacotes e Pedidos de reserva. Colunas com minmax(0, 1fr) para texto comprido não alargar a página. */
+@media (max-width: 900px) {
+  .cr-pk-grid,
+  .cr-ficha-grid,
+  .cr-grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .cr-pk-grid > *,
+  .cr-grid-2 > * { min-width: 0; }
+  .cr-type { flex-wrap: wrap; min-width: 0; }
+  .cr-type > div { min-width: 0; overflow-wrap: anywhere; }
+  .cr-card > header { flex-wrap: wrap; min-width: 0; }
+  .cr-card > header > * { min-width: 0; }
+  .cr-card h3,
+  .cr-card .cr-sub { overflow-wrap: anywhere; }
+  .tq-prices li { min-width: 0; align-items: baseline; }
+  .tq-prices li > span { min-width: 0; overflow-wrap: anywhere; }
+  .tq-prices li > b,
+  .tq-prices li > i { flex: none; }
+  .cr-alert { flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+  .cr-alert > div { min-width: 0; flex: 1 1 200px; }
+  .cr-alert .btn { min-height: 44px; }
+  .tq-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .tq-actions .btn { width: 100%; min-height: 44px; white-space: normal; }
+  .page-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+  .page-actions .btn { flex: 1 1 auto; min-height: 44px; white-space: normal; }
+
+  /* Saldo de cada pet vira um cartão: pet, pacote, saldo com barra e a ação em linha própria. */
+  .cr-row.pk { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 14px 16px; align-items: stretch; }
+  .cr-row.pk > span { min-width: 0; overflow-wrap: anywhere; }
+  .cr-row.pk > span:nth-child(2)::before,
+  .cr-row.pk > span:nth-child(3)::before { display: block; margin-bottom: 2px; color: var(--muted); font-size: 12px; font-weight: 700; }
+  .cr-row.pk > span:nth-child(2)::before { content: "Pacote"; }
+  .cr-row.pk > span:nth-child(3)::before { content: "Saldo agora"; }
+  .cr-row.pk .cr-bal { flex-wrap: wrap; }
+  .cr-row.pk .cr-bal .cr-bar { flex: 1 1 120px; }
+  .cr-row.pk .cr-link { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-decoration: none; }
+}
