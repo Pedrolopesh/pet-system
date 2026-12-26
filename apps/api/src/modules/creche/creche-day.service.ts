@@ -327,12 +327,26 @@ export class CrecheDayService {
       const d = localDay(b.startsAt, this.tz);
       bathsByDay.set(d, (bathsByDay.get(d) ?? 0) + 1);
     }
+    // Serviços que a loja oferece: sem produto ativo, o desenho mostra os três.
+    const offeredProducts = await this.prisma.product.findMany({
+      where: { shopId, active: true, category: 'servico' },
+      select: { serviceLine: true, occupiesSlot: true, performerRole: true },
+    });
+    const offered: HojeNextDay['services'] =
+      offeredProducts.length === 0
+        ? ['creche', 'hotel', 'banho']
+        : [
+            ...(offeredProducts.some((p) => p.occupiesSlot && p.serviceLine === 'creche') ? (['creche'] as const) : []),
+            ...(offeredProducts.some((p) => p.occupiesSlot && p.serviceLine === 'hospedagem') ? (['hotel'] as const) : []),
+            ...(offeredProducts.some((p) => p.performerRole === 'banho') ? (['banho'] as const) : []),
+          ];
     const nextDays: HojeNextDay[] = occupancy.slice(1).map((o) => ({
       day: o.day,
       daycare: o.daycare,
       boarding: o.boarding,
       closed: o.daycare.limit === 0,
       baths: bathsByDay.get(o.day) ?? 0,
+      services: offered,
     }));
     const renew = await this.vaccinesToRenew(shopId, today);
     const last = arrivedTimes.at(-1);
@@ -388,10 +402,16 @@ export class CrecheDayService {
   private async vaccinesToRenew(
     shopId: string,
     today: string,
-  ): Promise<{ total: number; names: string[]; items: { name: string; text: string }[] }> {
+  ): Promise<Hoje['vaccinesToRenew']> {
     const pets = await this.prisma.pet.findMany({
       where: { client: { shopId } },
-      select: { id: true, name: true },
+      select: {
+        id: true,
+        name: true,
+        species: true,
+        breed: true,
+        client: { select: { name: true } },
+      },
       orderBy: { name: 'asc' },
     });
     const status = await this.vaccines(
@@ -399,20 +419,28 @@ export class CrecheDayService {
       pets.map((p) => p.id),
       today,
     );
-    const due = pets.filter((p) => {
-      const st = status.get(p.id)?.state;
-      return st === 'vencida' || st === 'vence_em_breve';
-    });
-    const items = due.slice(0, 5).map((p) => {
-      const s = status.get(p.id)!;
+    const due = pets
+      .map((p) => ({ pet: p, s: status.get(p.id)! }))
+      .filter(({ s }) => s.state === 'vencida' || s.state === 'vence_em_breve')
+      // Vencidas primeiro (a mais vencida antes), depois as mais próximas de vencer.
+      .sort((a, b) => (a.s.state === b.s.state ? (a.s.days ?? 0) - (b.s.days ?? 0) : a.s.state === 'vencida' ? -1 : 1));
+    const items = due.map(({ pet: p, s }) => {
       const d = s.dueDay ? `${s.dueDay.slice(8, 10)}/${s.dueDay.slice(5, 7)}` : '';
       const what = s.vaccine ?? 'Vacina';
       return {
+        petId: p.id,
         name: p.name,
+        tutorName: p.client.name,
+        species: p.species,
+        breed: p.breed,
+        state: s.state as 'vencida' | 'vence_em_breve',
+        vaccine: s.vaccine,
+        dueDay: s.dueDay,
+        days: s.days,
         text: s.state === 'vencida' ? `${what} venceu em ${d}` : `${what} vence em ${d}`,
       };
     });
-    return { total: due.length, names: due.slice(0, 3).map((p) => p.name), items };
+    return { total: due.length, names: due.slice(0, 3).map((x) => x.pet.name), items };
   }
 
   /** Pronto para sair: só quem está na casa e ainda não saiu. */

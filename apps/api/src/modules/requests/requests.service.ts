@@ -82,7 +82,7 @@ const ROW = {
   createdAt: true,
   answeredAt: true,
   clientId: true,
-  pet: { select: { name: true, breed: true, client: { select: { name: true } } } },
+  pet: { select: { name: true, breed: true, species: true, client: { select: { name: true } } } },
 } satisfies Prisma.BookingRequestSelect;
 type Row = Prisma.BookingRequestGetPayload<{ select: typeof ROW }>;
 
@@ -449,6 +449,7 @@ export class RequestsService {
       petId: r.petId,
       petName: r.pet.name,
       breed: r.pet.breed,
+      species: r.pet.species,
       tutorName: r.pet.client.name,
       kind: r.kind,
       status: r.status,

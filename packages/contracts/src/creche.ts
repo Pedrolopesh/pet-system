@@ -110,14 +110,28 @@ export type HojeNextDay = {
   closed: boolean;
   /** Banhos marcados no dia (serviços feitos pela equipe de banho). */
   baths: number;
+  /** Serviços que a loja oferece, na ordem do desenho (creche, hotel, banho). Ausente = os três. */
+  services?: ('creche' | 'hotel' | 'banho')[];
 };
 
 /** Bloco "Vacinas para renovar": pets da casa com vacina vencida ou perto de vencer. */
 export type HojeVaccines = {
   total: number;
   names: string[];
-  /** Os primeiros pets, com a vacina e a data (vencida ou a vencer). */
-  items?: { name: string; text: string }[];
+  /** Todos os pets, vencidas primeiro e depois as mais próximas de vencer. */
+  items?: {
+    petId: string;
+    name: string;
+    tutorName: string;
+    species?: 'cao' | 'gato' | 'outro';
+    breed: string;
+    state: 'vencida' | 'vence_em_breve';
+    vaccine: string | null;
+    dueDay: string | null;
+    /** Dias até vencer (negativo = já venceu há tantos dias). */
+    days: number | null;
+    text: string;
+  }[];
 };
 
 export type HojeAlert = { petName: string; title: string; text: string; petId: string };
@@ -537,6 +551,9 @@ export type PackageBalanceRow = {
   petName: string;
   tutorName: string;
   packageName: string;
+  /** Espécie e raça, para o retrato do pet no cartão. */
+  species?: 'cao' | 'gato' | 'outro';
+  breed?: string;
   /** null nas duas = mensal, sem contagem de diárias. */
   left: number | null;
   total: number | null;

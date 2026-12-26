@@ -154,7 +154,7 @@ describe("Hoje · correções da revisão", () => {
     await screen.findAllByText("Fred");
     expect(screen.queryByText("Próximos dias")).toBeNull();
     expect(screen.queryByText("Nenhuma vacina vencida ou perto de vencer.")).toBeNull();
-    expect(screen.getByText(/V10 venceu em 01\/01/)).toBeTruthy();
+    expect(screen.getByText(/V10 venceu há/)).toBeTruthy();
   });
 
   it("ação do passo direto na etiqueta, ficha ao tocar e resumo com 24 h", async () => {
@@ -188,9 +188,12 @@ describe("Hoje · correções da revisão", () => {
   });
 
   it("próximos dias mostra a linha de banho com a contagem real", async () => {
-    render(<HojeCreche />);
-    expect(await screen.findByText("4 banhos")).toBeTruthy();
-    expect(screen.getByText("Sem banho")).toBeTruthy();
+    const { container } = render(<HojeCreche />);
+    await screen.findAllByText("Fred");
+    const chips = [...container.querySelectorAll(".quadro-dia-chip.svc-banho")];
+    expect(chips.length).toBeGreaterThan(0);
+    expect(chips.some((c) => c.textContent?.includes("4"))).toBe(true);
+    expect(chips.some((c) => c.textContent?.includes("0"))).toBe(true);
   });
 
   it("vacina vencida: nenhuma opção vem marcada e conferida também pede o motivo", async () => {

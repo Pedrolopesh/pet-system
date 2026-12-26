@@ -51,7 +51,8 @@ afterEach(cleanup);
 describe("PET-115 mensal na tela de saldos", () => {
   it("lista o mensal, sem 'null' e sem dizer que nada foi vendido", async () => {
     render(<PacotesCreche />);
-    expect(await screen.findByText("Vale até 23/01")).toBeTruthy();
+    expect(await screen.findByText(/vale até 23\/01/)).toBeTruthy();
+    expect(screen.getByText("Mensal")).toBeTruthy();
     expect(screen.queryByText("Nenhum pacote vendido ainda")).toBeNull();
     expect(document.body.textContent).not.toContain("null");
   });

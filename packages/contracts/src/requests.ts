@@ -120,6 +120,8 @@ export type RequestView = {
   petId: string;
   petName: string;
   breed: string;
+  /** Espécie do pet, para o retrato do cartão. */
+  species?: 'cao' | 'gato' | 'outro';
   tutorName: string;
   kind: RequestKind;
   status: RequestStatus;

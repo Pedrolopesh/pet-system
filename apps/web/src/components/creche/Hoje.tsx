@@ -58,7 +58,18 @@ function fromBoard(pets: Hoje["arrivals"]): Hoje["vaccinesToRenew"] {
   const items = due.slice(0, 5).map((p) => {
     const what = p.vaccine.vaccine ?? "Vacina";
     const d = p.vaccine.dueDay ? dm(p.vaccine.dueDay) : "";
-    return { name: p.petName, text: p.vaccine.state === "vencida" ? `${what} venceu em ${d}` : `${what} vence em ${d}` };
+    return {
+      petId: p.petId,
+      name: p.petName,
+      tutorName: p.tutorName,
+      species: p.species,
+      breed: p.breed,
+      state: p.vaccine.state === "vencida" ? ("vencida" as const) : ("vence_em_breve" as const),
+      vaccine: p.vaccine.vaccine,
+      dueDay: p.vaccine.dueDay,
+      days: p.vaccine.days,
+      text: p.vaccine.state === "vencida" ? `${what} venceu em ${d}` : `${what} vence em ${d}`,
+    };
   });
   return { total: due.length, names: due.slice(0, 3).map((p) => p.petName), items };
 }

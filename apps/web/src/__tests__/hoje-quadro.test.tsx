@@ -113,7 +113,14 @@ const data: Hoje = {
     { day: "2026-12-30", daycare: { used: 6, limit: 9 }, boarding: { used: 3, limit: 5 }, closed: false, baths: 4 },
     { day: "2026-12-31", daycare: { used: 4, limit: 9 }, boarding: { used: 5, limit: 5 }, closed: false, baths: 4 },
   ],
-  vaccinesToRenew: { total: 2, names: ["Fred", "Bob"] },
+  vaccinesToRenew: {
+    total: 2,
+    names: ["Fred", "Bob"],
+    items: [
+      { petId: "p2", name: "Fred", tutorName: "Davi Prado", species: "cao", breed: "SRD", state: "vencida", vaccine: "Antirrábica", dueDay: "2026-11-01", days: -20, text: "Antirrábica venceu em 01/11" },
+      { petId: "p9", name: "Bob", tutorName: "Eva Souza", species: "gato", breed: "SRD", state: "vence_em_breve", vaccine: "V10", dueDay: "2027-01-10", days: 15, text: "V10 vence em 10/01" },
+    ],
+  },
   isToday: true,
   van: { pets: 2, seats: 6, names: ["Kiko", "Pipoca"] },
 };
@@ -143,10 +150,11 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Quinta, 24 de dezembro" })).toBeTruthy();
     expect(screen.getByText("1 na casa, cabem mais 6 na creche e 4 no hotel")).toBeTruthy();
     expect(screen.getByText("Próximos dias")).toBeTruthy();
-    expect(screen.getByText("Creche fechada")).toBeTruthy();
+    expect(screen.getAllByText("Fechada").length).toBeGreaterThan(0);
     expect(screen.getByText("Vacinas para renovar")).toBeTruthy();
-    expect(screen.getByText("2 pets, entre eles Fred, Bob.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Avisar os tutores" }).getAttribute("href")).toBe("/app/vacinas/");
+    expect(screen.getByText("1 vencida e 1 perto de vencer")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Avisar os 2 tutores" }).getAttribute("href")).toBe("/app/vacinas");
+    expect(screen.getByRole("link", { name: /Fred/ }).getAttribute("href")).toBe("/app/clientes/ficha?id=p2");
     expect(screen.getByRole("link", { name: /Escrever no diário/ })).toBeTruthy();
   });
 
@@ -451,6 +459,17 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(topo.querySelector(".quadro-titulo h1")).toBeTruthy();
     expect(topo.querySelector(".cr-search")).toBeTruthy();
     expect(topo.querySelector(".quadro-diario")).toBeTruthy();
+  });
+
+  it("PET-147: o cartão do dia abre a agenda do dia e a etiqueta de vacina mostra o prazo", async () => {
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    const dia = screen.getAllByRole("link", { name: /Abrir a agenda de/ })[0]!;
+    expect(dia.getAttribute("href")).toMatch(/^\/app\/agenda\?dia=2026-12-2[56]$/);
+    expect(screen.getByText("Antirrábica venceu há 20 dias")).toBeTruthy();
+    expect(screen.getByText("V10 vence em 15 dias")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Vencidas" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Vencem em até 30 dias" })).toBeTruthy();
   });
 
   it("sem dado não inventa: sem limite de hotel o resumo só fala da creche", async () => {

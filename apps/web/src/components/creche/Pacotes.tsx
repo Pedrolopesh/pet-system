@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
-import { Avatar, Skeletons } from "@/components/ui";
+import { PetPortrait } from "@/components/design";
+import { Icon } from "@/components/Icon";
+import { Skeletons } from "@/components/ui";
 import { crecheApi } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { friendly } from "@/lib/messages";
@@ -44,7 +46,6 @@ export function PacotesCreche() {
 
   const low = data?.balances.filter((b) => b.state !== "ok") ?? [];
   const rows: PackageBalanceRow[] = onlyLow ? low : (data?.balances ?? []);
-  const zero = data?.balances.find((b) => b.state === "zerado");
   const now = data ? new Date(data.now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
 
   return (
@@ -72,6 +73,88 @@ export function PacotesCreche() {
       {!data && !error && <Skeletons count={3} height={100} />}
       {data && (
         <div className="cr-pk-grid">
+          <section className="cr-card" aria-labelledby="pk-bal">
+            <header>
+              <h3 id="pk-bal">Saldo de cada pet</h3>
+              <div className="cr-chips">
+                <button
+                  type="button"
+                  className={`cr-chip${!onlyLow ? " on" : ""}`}
+                  aria-pressed={!onlyLow}
+                  onClick={() => setOnlyLow(false)}
+                >
+                  Todos · <b>{data.balances.length}</b>
+                </button>
+                <button
+                  type="button"
+                  className={`cr-chip${onlyLow ? " on" : ""}`}
+                  aria-pressed={onlyLow}
+                  onClick={() => setOnlyLow(true)}
+                >
+                  Para renovar · <b>{low.length}</b>
+                </button>
+              </div>
+            </header>
+            {rows.length === 0 ? (
+              <div className="cr-empty-box">
+                <strong>{onlyLow ? "Nenhum saldo acabando" : "Nenhum pacote vendido ainda"}</strong>
+                <p>{onlyLow ? "Todos os pacotes têm diárias de sobra." : "Use Vender pacote para começar."}</p>
+              </div>
+            ) : (
+              <ul className="pk-cards">
+                {rows.map((b) => {
+                  const mensal = b.left === null || b.total === null;
+                  const estado =
+                    b.state === "zerado"
+                      ? { texto: "Sem saldo", tom: "erro" }
+                      : b.state === "acabando"
+                        ? { texto: "Acabando", tom: "atencao" }
+                        : { texto: "Em dia", tom: "sucesso" };
+                  return (
+                    <li key={b.petId} className="pk-card">
+                      <div className="pk-card-top">
+                        <span className="pk-card-who">
+                          <strong>{b.petName}</strong>
+                          <small>{b.tutorName}</small>
+                        </span>
+                        <PetPortrait name={b.petName} id={b.petId} breed={b.breed} {...(b.species ? { species: b.species } : {})} size={48} />
+                      </div>
+                      <p className="pk-card-pacote">
+                        {b.packageName}
+                        {b.expiresAt ? ` · vale até ${dm(b.expiresAt)}` : ""}
+                      </p>
+                      <div className="pk-card-saldo">
+                        <b className="pk-card-numero">
+                          {mensal ? "Mensal" : `${b.left} de ${b.total}`}
+                        </b>
+                        {!mensal && <small>{b.total === 1 ? "diária" : "diárias"}</small>}
+                        <span className={`pk-card-estado ${estado.tom}`}>
+                          <Icon name={estado.tom === "sucesso" ? "check" : estado.tom === "erro" ? "close" : "alert"} size={14} />
+                          {estado.texto}
+                        </span>
+                      </div>
+                      {!mensal && b.total !== null && b.total > 0 && (
+                        <span className="pk-card-barra" aria-hidden="true">
+                          {b.total <= 16 ? (
+                            Array.from({ length: b.total }, (_, i) => (
+                              <i key={i} className={i < (b.left ?? 0) ? `on ${b.state}` : ""} />
+                            ))
+                          ) : (
+                            <i className={`cont ${b.state}`} style={{ width: `${Math.max(2, ((b.left ?? 0) / b.total) * 100)}%` }} />
+                          )}
+                        </span>
+                      )}
+                      {b.state !== "ok" && (
+                        <button type="button" className="btn pk-card-renovar" onClick={() => setSell({ petId: b.petId })}>
+                          Renovar pacote
+                        </button>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
           <section aria-labelledby="pk-types">
             <h3 id="pk-types">Tipos de pacote</h3>
             <div className="cr-stack">
@@ -105,96 +188,6 @@ export function PacotesCreche() {
                 A diária desconta do pacote na entrada. Sem saldo, a visita fica como diária avulsa.
               </p>
             </div>
-          </section>
-
-          <section className="cr-card" aria-labelledby="pk-bal">
-            <header>
-              <h3 id="pk-bal">Saldo de cada pet</h3>
-              <div className="cr-chips">
-                <button
-                  type="button"
-                  className={`cr-chip${!onlyLow ? " on" : ""}`}
-                  aria-pressed={!onlyLow}
-                  onClick={() => setOnlyLow(false)}
-                >
-                  Todos <b>{data.balances.length}</b>
-                </button>
-                <button
-                  type="button"
-                  className={`cr-chip${onlyLow ? " on" : ""}`}
-                  aria-pressed={onlyLow}
-                  onClick={() => setOnlyLow(true)}
-                >
-                  Saldo acabando <b>{low.length}</b>
-                </button>
-              </div>
-            </header>
-            {zero && (
-              <div className="cr-alert warn">
-                <div>
-                  <strong>{zero.petName} está sem saldo</strong>
-                  <p>Se vier, a visita conta como diária avulsa. Avise {zero.tutorName.split(" ")[0]} para renovar.</p>
-                </div>
-                <button type="button" className="btn ghost" onClick={() => setSell({ petId: zero.petId })}>
-                  Renovar
-                </button>
-              </div>
-            )}
-            {rows.length === 0 ? (
-              <div className="cr-empty-box">
-                <strong>{onlyLow ? "Nenhum saldo acabando" : "Nenhum pacote vendido ainda"}</strong>
-                <p>{onlyLow ? "Todos os pacotes têm diárias de sobra." : "Use Vender pacote para começar."}</p>
-              </div>
-            ) : (
-              <div className="cr-table" role="table" aria-label="Saldo de cada pet">
-                <div className="cr-row pk head" role="row">
-                  <span>Pet</span>
-                  <span>Pacote</span>
-                  <span>Saldo agora</span>
-                  <span />
-                </div>
-                {rows.map((b) => (
-                  <div key={b.petId} className="cr-row pk" role="row">
-                    <span className="cr-who">
-                      <Avatar name={b.petName} size={38} />
-                      <span>
-                        <strong>{b.petName}</strong>
-                        <small>{b.tutorName}</small>
-                      </span>
-                    </span>
-                    <span>{b.total ? `${b.total} diárias` : b.packageName}</span>
-                    <span className="cr-bal">
-                      {b.left === null ? (
-                        <b>{b.expiresAt ? `Vale até ${dm(b.expiresAt)}` : "Sem prazo"}</b>
-                      ) : (
-                        <>
-                          <b className={b.state === "zerado" ? "danger" : b.state === "acabando" ? "warn" : ""}>
-                            {b.left} de {b.total}
-                          </b>
-                          <span className="cr-bar">
-                            <i
-                              className={b.state}
-                              style={{ width: b.total ? `${Math.max(2, (b.left / b.total) * 100)}%` : 0 }}
-                            />
-                          </span>
-                        </>
-                      )}
-                    </span>
-                    <span>
-                      {b.state === "ok" ? (
-                        <Link className="cr-link" href={`/app/clientes/ficha/?id=${b.petId}`}>
-                          Ver ficha
-                        </Link>
-                      ) : (
-                        <button type="button" className="cr-link" onClick={() => setSell({ petId: b.petId })}>
-                          Renovar
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
           </section>
         </div>
       )}

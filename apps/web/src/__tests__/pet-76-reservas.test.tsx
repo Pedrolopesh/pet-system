@@ -107,15 +107,15 @@ describe("PET-76 fila de pedidos", () => {
   it("destaca o pedido fora do prazo", async () => {
     render(<PedidosCreche />);
     expect(await screen.findByText("Fora do prazo de resposta")).toBeTruthy();
-    expect(await screen.findByRole("button", { name: "Confirmar como pedido" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Confirmar pedido" })).toBeTruthy();
   });
 
   it("atendente sem permissão vê quem chamar e não confirma", async () => {
     api.confirmation.mockResolvedValue({ canConfirm: false, approvers: ["Marina", "Paulo"] });
     render(<PedidosCreche />);
-    expect(await screen.findByText(/chame Marina ou Paulo/)).toBeTruthy();
+    expect((await screen.findAllByText(/chame Marina ou Paulo/)).length).toBeGreaterThan(0);
     await screen.findByText("Fora do prazo de resposta");
-    expect(screen.queryByRole("button", { name: "Confirmar como pedido" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Confirmar pedido" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Recusar" })).toBeNull();
   });
 });

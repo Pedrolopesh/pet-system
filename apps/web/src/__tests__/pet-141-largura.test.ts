@@ -121,11 +121,10 @@ describe("PET-141 · nenhuma tela passa da largura do celular", () => {
     expect(celular).toMatch(/\.tq-prices li > span \{ min-width: 0; overflow-wrap: anywhere; \}/);
   });
 
-  it("Saldo de cada pet vira cartão de uma coluna, com rótulos e ação de 44 px", () => {
-    const celular = css("celular.css");
-    expect(celular).toMatch(/\.cr-row\.pk \{ grid-template-columns: minmax\(0, 1fr\);/);
-    expect(celular).toMatch(/\.cr-row\.pk > span:nth-child\(2\)::before \{ content: "Pacote"; \}/);
-    expect(celular).toMatch(/\.cr-row\.pk > span:nth-child\(3\)::before \{ content: "Saldo agora"; \}/);
-    expect(celular).toMatch(/\.cr-row\.pk \.cr-link \{[^}]*min-height: 44px;/);
+  it("Saldo de cada pet vira cartão, com número grande e ação de 44 px", () => {
+    const creche = css("creche.css");
+    expect(creche).toContain("@media (min-width: 900px) { .pk-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }");
+    expect(creche).toMatch(/\.pk-card-numero \{ font-size: 24px;/);
+    expect(creche).toMatch(/\.pk-card-renovar \{ width: 100%; min-height: 44px; \}/);
   });
 });

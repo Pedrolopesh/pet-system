@@ -20,6 +20,28 @@ const dayLabel = (day: string) => {
   return t.charAt(0).toUpperCase() + t.slice(1).replace(",", "");
 };
 const fmtDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
+/** "Seg 28" → ["Seg", "28"] para o cartão de dia (data à esquerda, etiquetas à direita). */
+const splitDayLabel = (day: string): [string, string] => {
+  const parts = dayLabel(day).split(" ");
+  return parts.length > 1 ? [parts[0]!, parts.slice(1).join(" ")] : ["", parts[0] ?? ""];
+};
+
+/** Prazo da etiqueta de vacina: "V10 venceu há 14 dias", "Raiva vence em 6 dias". */
+function prazoVacina(i: { vaccine: string | null; state: string; days: number | null; text: string }): string {
+  if (i.days === null) return i.text;
+  const rel =
+    i.state === "vencida"
+      ? i.days === -1
+        ? "ontem"
+        : `há ${-i.days} dias`
+      : i.days === 0
+        ? "hoje"
+        : i.days === 1
+          ? "amanhã"
+          : `em ${i.days} dias`;
+  return i.vaccine ? `${i.vaccine} ${i.state === "vencida" ? "venceu" : "vence"} ${rel}` : i.text;
+}
 const serviceOf = (p: HojePet): ServiceKind =>
   p.line === "hospedagem" ? "hotel" : p.line === "banho" ? "banho" : "creche";
 
@@ -513,6 +535,7 @@ export function Quadro({
   const toast = useToast();
   const [picked, setSel] = useState<string | null>(null);
   const [folhaSujo, setFolhaSujo] = useState(false);
+  const [vacAll, setVacAll] = useState(false);
   const { caminho, porta } = splitArrivals(data);
   // Celular: uma coluna por vez, começando pela primeira com pets: na porta, a caminho ou na casa.
   const [chosenTab, setTab] = useState<Column | null>(null);
@@ -698,58 +721,110 @@ export function Quadro({
       </Folha>
       <div className="quadro-baixo">
         {data.nextDays.length > 0 && (
-        <section aria-labelledby="q-prox">
-          <h2 id="q-prox">Próximos dias</h2>
-          <ul className="quadro-dias">
-            {data.nextDays.map((d) => (
-              <li key={d.day}>
-                <strong>{dayLabel(d.day)}</strong>
-                <span className="quadro-dia-linha">
-                  <ServiceIcon service="creche" size={16} />
-                  {d.closed ? "Creche fechada" : `${d.daycare.used} na creche`}
-                </span>
-                <span className="quadro-dia-linha">
-                  <ServiceIcon service="hotel" size={16} />
-                  {d.boarding.limit === 0 ? "Hotel fechado" : `${d.boarding.used} no hotel`}
-                </span>
-                <span className="quadro-dia-linha">
-                  <ServiceIcon service="banho" size={16} />
-                  {d.baths === 0 ? "Sem banho" : `${d.baths} ${d.baths === 1 ? "banho" : "banhos"}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+          <section aria-labelledby="q-prox">
+            <h2 id="q-prox">Próximos dias</h2>
+            <p className="quadro-prox-sub">Pets por serviço. Toque no dia para abrir.</p>
+            <ul className="quadro-dias">
+              {data.nextDays.map((d) => {
+                const [sem, num] = splitDayLabel(d.day);
+                const services = d.services?.length ? d.services : (["creche", "hotel", "banho"] as const);
+                const chips = services.map((s) => {
+                  const vazio = s === "creche" ? d.closed : s === "hotel" ? d.boarding.limit === 0 : d.baths === 0;
+                  const valor = s === "creche" ? d.daycare.used : s === "hotel" ? d.boarding.used : d.baths;
+                  return (
+                    <span key={s} className={`quadro-dia-chip svc-${s}${vazio ? " vazio" : ""}`}>
+                      <ServiceIcon service={s} size={16} />
+                      <b>{vazio && (s === "creche" || s === "hotel") ? "Fechada" : String(valor)}</b>
+                      <small>{s === "creche" ? "Creche" : s === "hotel" ? "Hotel" : "Banho"}</small>
+                    </span>
+                  );
+                });
+                return (
+                  <li key={d.day} className="quadro-dia-item">
+                    <Link className="quadro-dia-card" href={`/app/agenda/?dia=${d.day}`} aria-label={`Abrir a agenda de ${dayLabel(d.day)}`}>
+                      <span className="quadro-dia-data">
+                        <small>{sem}</small>
+                        <strong>{num}</strong>
+                      </span>
+                      <span className="quadro-dia-servicos" style={{ gridTemplateColumns: `repeat(${services.length}, minmax(0, 1fr))` }}>
+                        {chips}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
         <section aria-labelledby="q-vac">
           <h2 id="q-vac">Vacinas para renovar</h2>
           {data.vaccinesToRenew.total === 0 ? (
-            <p>Nenhuma vacina vencida ou perto de vencer.</p>
+            <span className="vacina-vazia">Nenhuma vacina para renovar</span>
+          ) : data.vaccinesToRenew.items?.length ? (
+            <>
+              {(() => {
+                const items = data.vaccinesToRenew.items!;
+                const vencidas = items.filter((i) => i.state === "vencida");
+                const proximas = items.filter((i) => i.state !== "vencida");
+                const visiveis = vacAll ? items : items.slice(0, 5);
+                const visVencidas = visiveis.filter((i) => i.state === "vencida");
+                const visProximas = visiveis.filter((i) => i.state !== "vencida");
+                const card = (i: (typeof items)[number]) => (
+                  <li key={i.petId}>
+                    <Link className="vacina-card" href={`/app/clientes/ficha/?id=${i.petId}`}>
+                      <PetPortrait name={i.name} id={i.petId} breed={i.breed} {...(i.species ? { species: i.species } : {})} size={56} />
+                      <span className="vacina-txt">
+                        <strong>{i.name}</strong>
+                        <small>{i.tutorName}</small>
+                        <span className={`vacina-etiqueta ${i.state === "vencida" ? "erro" : "atencao"}`}>
+                          <Icon name={i.state === "vencida" ? "close" : "alert"} size={14} />
+                          {prazoVacina(i)}
+                        </span>
+                      </span>
+                      <Icon name="right" size={20} />
+                    </Link>
+                  </li>
+                );
+                return (
+                  <>
+                    <p className="quadro-vac-sub">
+                      {vencidas.length} {vencidas.length === 1 ? "vencida" : "vencidas"} e {proximas.length} {proximas.length === 1 ? "perto de vencer" : "perto de vencer"}
+                    </p>
+                    <Link className="btn quadro-vac-avisar" href="/app/vacinas/">
+                      Avisar os {data.vaccinesToRenew.total} tutores
+                    </Link>
+                    {visVencidas.length > 0 && (
+                      <>
+                        <h3>Vencidas</h3>
+                        <ul className="quadro-renovar">{visVencidas.map(card)}</ul>
+                      </>
+                    )}
+                    {visProximas.length > 0 && (
+                      <>
+                        <h3>Vencem em até 30 dias</h3>
+                        <ul className="quadro-renovar">{visProximas.map(card)}</ul>
+                      </>
+                    )}
+                    {items.length > 5 && !vacAll && (
+                      <button type="button" className="btn ghost quadro-vac-mais" onClick={() => setVacAll(true)}>
+                        Ver os outros {items.length - 5}
+                      </button>
+                    )}
+                  </>
+                );
+              })()}
+            </>
           ) : (
             <>
               <p>
                 {data.vaccinesToRenew.total} {data.vaccinesToRenew.total === 1 ? "pet" : "pets"}
-                {data.vaccinesToRenew.items?.length
-                  ? ":"
-                  : data.vaccinesToRenew.names.length
-                    ? `, entre eles ${data.vaccinesToRenew.names.join(", ")}`
-                    : ""}
-                {data.vaccinesToRenew.items?.length ? "" : "."}
+                {data.vaccinesToRenew.names.length ? `, entre eles ${data.vaccinesToRenew.names.join(", ")}` : ""}.
               </p>
-              {!!data.vaccinesToRenew.items?.length && (
-                <ul className="quadro-renovar">
-                  {data.vaccinesToRenew.items.map((i) => (
-                    <li key={i.name}>
-                      <strong>{i.name}</strong> · {i.text}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <a className="quadro-link" href="/app/vacinas/">
+                Avisar os tutores
+              </a>
             </>
           )}
-          <a className="quadro-link" href="/app/vacinas/">
-            Avisar os tutores
-          </a>
         </section>
       </div>
     </>
