@@ -65,7 +65,7 @@ function baseLine(p: HojePet, col: Column): string {
     return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
   }
   if (col === "pronto") return `pronto ${p.readyAt ?? ""}`.trim();
-  return p.departedAt ? `saiu às ${p.departedAt}` : "saiu hoje, sem hora registrada";
+  return p.departedAt ? `saiu às ${p.departedAt}` : "saída sem horário";
 }
 
 /** O aviso já tem o rótulo "Alergia:"; o texto do cadastro ("Alergia a frango") não repete a palavra. */

@@ -635,5 +635,26 @@
 /* PET-131: a ficha do Hoje é o próprio CardServico; a aside só guarda o lugar (este arquivo vem depois de design.css). */
 .quadro-ficha { background: transparent; border: 0; border-radius: 0; padding: 0; display: block; }
 
+/* Revisão de experiência (PET-131): a placa do grupo alinha com os cartões, sem passar por cima da fita. */
+.quadro-grupo > .turma-plate { margin-left: 28px; max-width: calc(100% - 28px); position: relative; z-index: 1; }
+.quadro-grupo > .turma-plate .turma-plate-name { white-space: normal; }
+/* O texto da situação quebra em vez de ficar com reticências na coluna. */
+.cs[data-tamanho="coluna"] .cs-situacao { white-space: normal; overflow-wrap: anywhere; }
+/* Agenda do dia: o bloco tem altura para as duas linhas; a linha do serviço fica numa linha só. */
+.day-grid .cs[data-tamanho="semana"] .cs-situacao { white-space: nowrap; }
+
+/* Ocupação do dia: no celular é uma linha que abre e fecha. */
+.lugares-resumo { display: none; }
+@media (max-width: 720px) {
+  .lugares-resumo {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; min-height: 44px; padding: 8px 12px; font: inherit;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 6px; cursor: pointer;
+  }
+  .lugares-resumo span { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .lugares { gap: 8px; margin-bottom: 12px; }
+  .lugares:not(.aberto) > :not(.lugares-resumo) { display: none; }
+}
+
 /* PET-131: na semana da Agenda o nome do serviço quebra em duas linhas em vez de ser cortado. */
 .cs[data-tamanho="semana"] .cs-situacao { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }

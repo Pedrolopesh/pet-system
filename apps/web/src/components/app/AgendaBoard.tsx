@@ -22,7 +22,7 @@ const ROW = 30; // minutos por linha da grade
 const PX_MAX = 2; // pixels por minuto no desktop
 const NONE = "__none";
 const TOP = 14; // PET-94: espaço no topo da grade para o rótulo 08:00 não ficar atrás do cabeçalho fixo
-const CARD_MIN = 44; // altura mínima do cartão (alvo de toque)
+const CARD_MIN = 58; // altura mínima do cartão: cabe nome e serviço, e é alvo de toque
 const SLICE_MIN = 120; // largura mínima de cada fatia quando atendimentos coincidem
 
 export function AgendaBoard() {
@@ -243,7 +243,7 @@ export function AgendaBoard() {
                   {c.laid.map(({ a, start, end, col, cols }, i) =>
                     card(a, {
                       top: TOP + (start - gridStart) * px,
-                      height: Math.max(CARD_MIN, (end - start) * px - 3),
+                      height: Math.max(CARD_MIN, (end - start) * px - 4),
                       left: `calc(${(col / cols) * 100}% + 3px)`,
                       width: `calc(${100 / cols}% - 6px)`,
                       animationDelay: `${i * 30}ms`,

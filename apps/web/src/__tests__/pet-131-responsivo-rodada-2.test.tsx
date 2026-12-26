@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+afterEach(cleanup);
 import { durationText, isPastDay, shortDayMonth, toDay } from "@/lib/dates";
 import { Lugares } from "@/components/creche/Lugares";
 import type { TurmasDay } from "@petsystem/contracts";
@@ -91,6 +93,39 @@ describe("Lugares em outro dia (PET-131)", () => {
   it("diz 'Ninguém hoje' no dia de hoje", () => {
     render(<Lugares data={{ ...base, day: toDay(new Date()) }} onChanged={() => {}} />);
     expect(screen.getByText("Ninguém hoje")).toBeTruthy();
+  });
+});
+
+describe("revisão de experiência (PET-131)", () => {
+  const planta = readFileSync(join(process.cwd(), "src/styles/planta.css"), "utf8");
+  it("a ocupação do dia vira uma linha que abre e fecha, com os números", () => {
+    const base: TurmasDay = {
+      day: toDay(new Date()),
+      daycare: { used: 5, limit: 25 },
+      turmas: [],
+      semTurma: [],
+      hotel: { used: 0, limit: null, pets: [] },
+    };
+    render(<Lugares data={base} onChanged={() => {}} />);
+    const botao = screen.getByRole("button", { name: /Creche 5\/25 · Hotel 0/ });
+    expect(botao.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(botao);
+    expect(screen.getByTestId("lugares").className).toContain("aberto");
+    expect(planta).toMatch(/\.lugares:not\(\.aberto\) > :not\(\.lugares-resumo\) \{ display: none; \}/);
+    expect(planta).toMatch(/\.lugares-resumo \{ display: none; \}/);
+  });
+  it("a placa do grupo alinha com os cartões, sem cobrir a fita", () => {
+    expect(planta).toMatch(/\.quadro-grupo > \.turma-plate \{ margin-left: 28px;/);
+  });
+  it("'Já foi' sem hora diz 'saída sem horário' e a situação quebra linha na coluna", () => {
+    const src = readFileSync(join(process.cwd(), "src/components/creche/Quadro.tsx"), "utf8");
+    expect(src).toContain('"saída sem horário"');
+    expect(planta).toMatch(/\.cs\[data-tamanho="coluna"\] \.cs-situacao \{ white-space: normal;/);
+  });
+  it("os blocos da Agenda têm altura para duas linhas e 4 px de respiro", () => {
+    const board = readFileSync(join(process.cwd(), "src/components/app/AgendaBoard.tsx"), "utf8");
+    expect(board).toMatch(/const CARD_MIN = 58;/);
+    expect(board).toContain("(end - start) * px - 4");
   });
 });
 
