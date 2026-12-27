@@ -96,7 +96,6 @@ describe("PET-158 · Agenda da semana em grade", () => {
     expect(app).toMatch(/@media \(min-width: 961px\) \{\s*\.week \{\s*display: none;/);
     expect(app).toMatch(/@media \(max-width: 960px\) \{\s*\.week-grid \{\s*display: none;/);
     expect(app).toMatch(/\.wk-appt\[data-compacto="1"\] small \{\s*display: none;/);
-    expect(app).toMatch(/\.lugares-turmas \{\s*grid-template-columns: repeat\(auto-fit, minmax\(170px, 1fr\)\);/);
     expect(app).toMatch(/\.week-pros \.chip \{\s*min-height: 44px;/);
   });
 });

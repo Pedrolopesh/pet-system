@@ -1711,16 +1711,24 @@ tr.off td {
 /* Revisão de experiência: dia sem atendimentos ganha estado vazio sobre a grade, como no painel. */
 .grid-empty {
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 56px;
   z-index: 2;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 10px;
   padding: 20px;
-  background: var(--surface);
+  /* A régua e as linhas de hora continuam visíveis; só a caixa do aviso tem fundo. */
+  background: transparent;
+  pointer-events: none;
   color: var(--muted);
   text-align: center;
+}
+.grid-empty > * {
+  pointer-events: auto;
+}
+.grid-empty strong {
+  color: var(--ink);
 }
 .hours {
   position: relative;
@@ -5031,6 +5039,27 @@ button.nav-title[aria-expanded="true"] svg {
 .wk-appt[data-compacto="1"] small {
   display: none;
 }
+.week-grid-estadias {
+  position: static;
+  border-bottom: 1px solid var(--line);
+}
+.week-grid-estadia {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 6px;
+  border-left: 1px solid var(--line);
+}
+.wk-tag {
+  display: block;
+  padding: 4px 8px;
+  border-left: 4px solid var(--st);
+  border-radius: 6px;
+  background: var(--st-bg);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+}
 .wk-creche { --st: var(--svc-creche); --st-bg: var(--svc-creche-soft); }
 .wk-hotel { --st: var(--svc-hotel); --st-bg: var(--svc-hotel-soft); }
 .wk-banho { --st: var(--svc-banho); --st-bg: var(--svc-banho-soft); }
@@ -5046,16 +5075,23 @@ button.nav-title[aria-expanded="true"] svg {
   }
 }
 
-/* PET-158: o bloco Creche e Hotel do topo da Agenda não fica espremido; as turmas quebram em vez de encolher. */
-.lugares {
-  grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr);
-}
-.lugares-turmas {
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-}
-.lugares-turma-cab {
-  flex-wrap: wrap;
-}
+/* PET-158: o estado vazio fica sobre as linhas de hora, sem cobrir a régua de horas. */
 .grid-empty span {
   max-width: 36ch;
+}
+.grid-hora {
+  align-self: center;
+  padding-left: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.grid-body .hours {
+  background: var(--bg-soft, var(--surface));
+}
+.grid-body .slot {
+  border-top: 1px dashed var(--line);
+}
+.grid-body .slot:nth-child(2n + 1) {
+  border-top: 1px solid var(--line);
 }

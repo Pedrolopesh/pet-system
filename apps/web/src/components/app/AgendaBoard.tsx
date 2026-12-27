@@ -158,11 +158,16 @@ export function AgendaBoard() {
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(from, i));
   const weekVisible = visible.filter((a) => pro === "todos" || (pro === NONE ? !a.employee : a.employee?.id === pro));
   const weekOf = (d: string) => weekVisible.filter((a) => toDay(new Date(a.startsAt)) === d);
+  // Como no Dia: creche e hotel não têm hora na grade (vão para a faixa do dia, no topo).
+  const weekGridOf = (d: string) => weekOf(d).filter(inGrid);
+  const weekStaysOf = (d: string) => weekOf(d).filter((a) => !inGrid(a));
   const weekLaid = (d: string) =>
     layoutOverlaps(
-      weekOf(d).map((a) => {
-        const start = minuteOfDay(a.startsAt);
-        return { a, start, end: Math.max(minuteOfDay(a.endsAt), start + CARD_MIN / px) };
+      weekGridOf(d).map((a) => {
+        // Início e fim ficam dentro da grade e do mesmo dia, nunca por cima do cabeçalho.
+        const start = Math.max(gridStart, minuteOfDay(a.startsAt));
+        const fim = toDay(new Date(a.endsAt)) === d ? minuteOfDay(a.endsAt) : gridEnd;
+        return { a, start, end: Math.min(gridEnd, Math.max(fim, start + CARD_MIN / px)) };
       }),
     );
   const isToday = day === toDay(now);
@@ -248,7 +253,7 @@ export function AgendaBoard() {
             ))}
           <div className="day-grid card" style={{ "--cols": columns.length, "--px": px } as CSSProperties}>
             <div className="grid-head" style={{ gridTemplateColumns: template }}>
-              <span />
+              <span className="grid-hora">Hora</span>
               {columns.map((c) => (
                 <div key={c.id} className="col-head"><strong>{c.name}</strong><small>{c.role}</small></div>
               ))}
@@ -362,7 +367,7 @@ export function AgendaBoard() {
           </div>
           <div className="week-grid card" style={{ "--px": px } as CSSProperties}>
             <div className="grid-head week-grid-head">
-              <span />
+              <span className="grid-hora">Hora</span>
               {weekDays.map((d) => (
                 <button key={d} className={`week-grid-dia${d === toDay(now) ? " today" : ""}`} onClick={() => (setDay(d), setView("dia"))}>
                   <strong>{shortDay(d)}</strong>
@@ -370,6 +375,21 @@ export function AgendaBoard() {
                 </button>
               ))}
             </div>
+            {weekDays.some((d) => weekStaysOf(d).length > 0) && (
+              <div className="week-grid-head week-grid-estadias">
+                <span className="grid-hora">Dia todo</span>
+                {weekDays.map((d) => {
+                  const creche = weekStaysOf(d).filter((a) => servicoDoAtendimento(a.service) !== "hotel").length;
+                  const hotel = weekStaysOf(d).length - creche;
+                  return (
+                    <div key={d} className="week-grid-estadia">
+                      {creche > 0 && <span className="wk-tag wk-creche">{creche} {creche === 1 ? "pet" : "pets"} na creche</span>}
+                      {hotel > 0 && <span className="wk-tag wk-hotel">{hotel} {hotel === 1 ? "pet" : "pets"} no hotel</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <div className="grid-body week-grid-body" style={{ height: (gridEnd - gridStart) * px + TOP }}>
               <div className="hours">
                 {rows.map((m) => <span key={m} style={{ top: TOP + (m - gridStart) * px }}>{m % 60 === 0 ? hhmm(m) : ""}</span>)}
