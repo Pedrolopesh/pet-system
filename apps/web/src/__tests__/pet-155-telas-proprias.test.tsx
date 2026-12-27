@@ -143,11 +143,23 @@ describe("PET-155 · Vacinas mostra qual vacina e a data", () => {
     render(<VacinasCreche />);
     await screen.findByText("Fred");
     const chips = screen.getByRole("group", { name: "Filtros de vacina" }).textContent ?? "";
-    for (const t of ["Todas", "Vencidas", "Vencem em 30 d.", "Em dia", "Sem carteira"]) expect(chips).toContain(t);
+    for (const t of ["Todas", "Vencidas", "Vencem em 30 dias", "Em dia", "Sem carteira"]) expect(chips).toContain(t);
     expect(chips).not.toContain("Saldo acabando");
     expect(chips).not.toContain("Sem pacote");
     expect(document.body.textContent).not.toMatch(/saldos de agora/);
     expect(document.body.textContent).toContain("12 com vacina vencida e 3 vencendo em 30 dias");
+  });
+
+  it("os cinco filtros mostram número (0 quando faltar) e a etiqueta cabe numa linha", async () => {
+    api.pets.mockResolvedValue({ ...list, counts: { ...list.counts, vacina_em_dia: undefined, vacina_sem_registro: undefined } });
+    render(<VacinasCreche />);
+    await screen.findByText("Fred");
+    const chips = screen.getByRole("group", { name: "Filtros de vacina" }).querySelectorAll("button");
+    expect(chips).toHaveLength(5);
+    for (const c of Array.from(chips)) expect(c.textContent).not.toContain("–");
+    const css = readFileSync(join(process.cwd(), "src/styles/creche.css"), "utf8");
+    expect(css).toMatch(/\.vac-card \.cr-pill \{ display: inline-flex; align-items: center;[^}]*white-space: nowrap/);
+    expect(css).toMatch(/\.vac \.cr-check input\[type="checkbox"\] \{ width: 40px; height: 40px/);
   });
 
   it("cada cartão traz a vacina e a data que venceu ou vence, como etiqueta", async () => {

@@ -15,7 +15,7 @@ import { friendly } from "@/lib/messages";
 export const VACINA_FILTERS: [PetFilter, string][] = [
   ["todos", "Todas"],
   ["vacina_vencida", "Vencidas"],
-  ["vacina_30", "Vencem em 30 d."],
+  ["vacina_30", "Vencem em 30 dias"],
   ["vacina_em_dia", "Em dia"],
   ["vacina_sem_registro", "Sem carteira"],
 ];
@@ -106,7 +106,7 @@ export function VacinasCreche({ extra }: { extra?: ReactNode }) {
               setPage(1);
             }}
           >
-            {text} <b>{data?.counts[f] ?? "–"}</b>
+            {text} <b>{data ? (data.counts[f] ?? 0) : "–"}</b>
           </button>
         ))}
       </div>
