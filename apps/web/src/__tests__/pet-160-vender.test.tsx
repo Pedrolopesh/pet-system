@@ -91,10 +91,26 @@ describe("PET-160 · Vender (ESTILO-A2 07)", () => {
 
   it("no computador o carrinho fica à direita; no celular a linha vira cartão de uma coluna", () => {
     const v = css("vender.css");
-    expect(v).toMatch(/@media \(min-width: 961px\) \{\s*\.pos \{\s*grid-template-columns: minmax\(0, 1fr\) minmax\(360px, 1\.45fr\);/);
-    expect(v).toMatch(/@media \(max-width: 960px\) \{\s*\.pos \.prod-linha \{\s*grid-template-columns: minmax\(0, 1fr\) auto;/);
+    expect(v).toMatch(/@media \(min-width: 1081px\) \{\s*\.pos:has\(> \.catalog\) \{\s*grid-template-columns: minmax\(0, 1fr\) minmax\(360px, 1\.45fr\);/);
+    expect(v).toMatch(/@media \(max-width: 1080px\) \{\s*\.pos \.prod-linha \{\s*grid-template-columns: minmax\(0, 1fr\) auto;/);
     expect(v).toMatch(/\.pos \.prod-add \{[^}]*min-height: 44px;/);
     expect(v).toMatch(/\.pos \.prod-info small \{ font-size: 15px;/);
     expect(v).toMatch(/\.pos \.pay button\[aria-pressed="true"\] \{ background: var\(--barra\); color: var\(--on-barra\)/);
+  });
+
+  it("o corte das duas colunas é o mesmo da gaveta do carrinho do app.css", () => {
+    const gaveta = css("app.css").match(/@media \(max-width: (\d+)px\) \{\s*& \{\s*grid-template-columns: 1fr;[^}]*\}\s*\.cart \{\s*position: fixed;/);
+    expect(gaveta).toBeTruthy();
+    const corte = Number(gaveta![1]);
+    const v = css("vender.css");
+    expect(v).toContain(`@media (min-width: ${corte + 1}px) {`);
+    expect(v).toContain(`@media (max-width: ${corte}px) {`);
+  });
+
+  it("o vender.css só carrega na rota de Vender e todo seletor dele é do .pos", () => {
+    expect(readFileSync(join(process.cwd(), "src/app/layout.tsx"), "utf8")).not.toContain("vender.css");
+    expect(readFileSync(join(process.cwd(), "src/app/app/vender/page.tsx"), "utf8")).toContain('import "@/styles/vender.css"');
+    const semComentario = css("vender.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const m of semComentario.matchAll(/^\s*(\.[^{}@]+)\{/gm)) expect(m[1]!.trim(), m[1]).toMatch(/^\.pos\b/);
   });
 });

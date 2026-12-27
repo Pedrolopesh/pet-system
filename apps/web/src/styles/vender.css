@@ -65,14 +65,14 @@
 .pos .pay button { border-radius: 0; color: var(--ink); border-left: 1px solid var(--line); }
 .pos .pay button:first-child { border-left: 0; }
 .pos .pay button[aria-pressed="true"] { background: var(--barra); color: var(--on-barra); box-shadow: none; }
-@media (min-width: 961px) {
-  .pos {
+@media (min-width: 1081px) {
+  .pos:has(> .catalog) {
     grid-template-columns: minmax(0, 1fr) minmax(360px, 1.45fr);
     gap: 40px;
   }
   .pos .cart { top: 24px; }
 }
-@media (max-width: 960px) {
+@media (max-width: 1080px) {
   .pos .prod-linha {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "info preco" "add add";
