@@ -19,8 +19,6 @@ const dayLabel = (day: string) => {
   const t = SHORT.format(new Date(`${day}T12:00:00Z`)).replace(".", "");
   return t.charAt(0).toUpperCase() + t.slice(1).replace(",", "");
 };
-/** "Fred, Bob e Nick" */
-const nomes = (l: string[]) => (l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`);
 const fmtDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /** "Seg 28" → ["Seg", "28"] para o cartão de dia (data à esquerda, etiquetas à direita). */
@@ -97,6 +95,16 @@ const STEP: Partial<Record<Column, string>> = { caminho: "Dar entrada", casa: "M
 const alertOf = (p: HojePet, col: Column) =>
   (p.vaccine.state === "vencida" || !p.termSignedOn) && (col === "caminho" || col === "casa");
 
+/**
+ * Etiqueta de aviso do cartão, sempre com o que houve: quem ficou desde ontem diz isso (e o botão do
+ * cartão dá o próximo passo); vacina vencida e termo ficam como antes.
+ */
+function avisoDe(p: HojePet, col: Column): { texto: string; tom: "erro" | "atencao" } | null {
+  if (col === "casa" && p.carriedOver) return { texto: baseLine(p, col), tom: "atencao" };
+  if (!alertOf(p, col)) return null;
+  return { texto: lineOf(p, col), tom: p.vaccine.state === "vencida" ? "erro" : "atencao" };
+}
+
 /** Texto da linha de situação da etiqueta, sempre com o motivo escrito (nunca só cor). */
 function lineOf(p: HojePet, col: Column): string {
   return baseLine(p, col);
@@ -108,7 +116,7 @@ const bathNote = (p: HojePet): string | undefined => (p.bath ? `Banho ${p.bath.r
 export function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho" || col === "casa") {
     // Virada do dia: segue na casa até alguém registrar a saída; o aviso leva ao botão de saída.
-    if (col === "casa" && p.carriedOver) return `Ontem${p.arrivedAt ? ` ${p.arrivedAt}` : ""}`;
+    if (col === "casa" && p.carriedOver) return `Na casa desde ontem${p.arrivedAt ? ` ${p.arrivedAt}` : ""}`;
     if (p.vaccine.state === "vencida") return "Vacina vencida";
     if (!p.termSignedOn) return "falta termo";
     return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
@@ -160,7 +168,7 @@ function Coluna({
   ];
   const turmasEmUso = creche.some((p) => p.turma);
   return (
-    <section className={`quadro-col col-${id}${active ? " is-active" : ""}`} aria-labelledby={`q-${id}`}>
+    <section className={`quadro-col col-${id}${active ? " is-active" : ""}${pets.length === 0 ? " is-vazia" : ""}`} aria-labelledby={`q-${id}`}>
       <h2 id={`q-${id}`}>
         {title} <small>{pets.length}</small>
       </h2>
@@ -197,23 +205,22 @@ function Coluna({
           .map((g) => (
             <div key={g.key} className="quadro-grupo" style={{ ["--fita" as string]: `var(--svc-${g.service})` }}>
               {/* Só agrupa por porte com 2 pets ou mais; com um só, o porte vira texto no cartão. */}
-              {(g.key !== "sem" || turmasEmUso) && g.items.length >= 2 && (
+              {/* O serviço aparece uma vez só, na faixa do cartão: placa de grupo só para porte dentro da creche. */}
+              {g.service === "creche" && (g.key !== "sem" || turmasEmUso) && g.items.length >= 2 && (
                 <TurmaPlate turma={g.label} service={g.service} count={g.items.length} />
               )}
               <ul>
                 {g.items.map((p) => (
                   <li key={p.appointmentId} className="quadro-card">
                     {/* Só agrupa por porte com 2 pets ou mais; com um só, o porte vira rótulo acima do cartão. */}
-                    {g.items.length < 2 && (g.key !== "sem" || turmasEmUso) && (
+                    {g.service === "creche" && g.items.length < 2 && (g.key !== "sem" || turmasEmUso) && (
                       <small className="quadro-porte">{g.label}</small>
                     )}
                     <CardServico
                       servico={g.service}
                       tamanho="coluna"
                       nome={p.petName}
-                      {...(alertOf(p, id)
-                        ? { aviso: { texto: lineOf(p, id), tom: p.vaccine.state === "vencida" ? ("erro" as const) : ("atencao" as const) } }
-                        : { situacao: lineOf(p, id) })}
+                      {...(avisoDe(p, id) ? { aviso: avisoDe(p, id)! } : { situacao: lineOf(p, id) })}
                       {...(bathNote(p) ? { nota: bathNote(p)!, ...(g.service !== "banho" ? { outro: "banho" as ServiceKind } : {}) } : {})}
                       selecionado={selected === p.appointmentId}
                       abrirClasse="quadro-item"
@@ -239,6 +246,45 @@ function Coluna({
           ))
       )}
     </section>
+  );
+}
+
+/** Aviso de vacinas: ícone, etiqueta com o total na cor de alerta e os pets citados com a ilustração. */
+type PetCitado = { petId?: string; name: string; species?: string | null; breed?: string | null };
+function VacinasAviso({ total, alerta, pets, className = "" }: { total: number; alerta: boolean; pets: PetCitado[]; className?: string }) {
+  return (
+    <div className={`quadro-vac-aviso ${className}`.trim()}>
+      <p className="quadro-vac-topo">
+        <Icon name="syringe" size={22} />
+        <span className={`vacina-etiqueta ${alerta ? "erro" : "atencao"}`}>
+          <Icon name="alert" size={14} />
+          {total} vencendo
+        </span>
+      </p>
+      {pets.length > 0 && (
+        <ul className="quadro-vac-pets" aria-label="Pets com vacina para renovar">
+          {pets.map((p) => {
+            const conteudo = (
+              <>
+                <PetPortrait name={p.name} id={p.petId ?? p.name} breed={p.breed ?? ""} {...(p.species ? { species: p.species as never } : {})} size={28} />
+                {p.name}
+              </>
+            );
+            return (
+              <li key={p.petId ?? p.name}>
+                {p.petId ? (
+                  <Link className="quadro-vac-pet" href={`/app/clientes/ficha/?id=${p.petId}`}>
+                    {conteudo}
+                  </Link>
+                ) : (
+                  <span className="quadro-vac-pet">{conteudo}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -658,6 +704,52 @@ export function Quadro({
       active={tab === c.id}
     />
   );
+  const portaCol = (
+    <div className={`quadro-lado${tab === "porta" ? " is-active" : ""}`}>
+      <section className={`quadro-col quadro-porta${porta.length === 0 ? " is-vazia" : ""}`} aria-labelledby="q-porta">
+        <h2 id="q-porta">
+          Na porta agora <small>{porta.length}</small>
+        </h2>
+        <GuideRail />
+        {porta.length === 0 ? (
+          <p className="quadro-vazio">Ninguém chegando agora.</p>
+        ) : (
+          <ul className="quadro-porta-lista">
+            {porta.map((p) => {
+              const aviso = avisoDe(p, "porta");
+              return (
+                <li key={p.appointmentId} className="quadro-card">
+                  <CardServico
+                    servico={serviceOf(p)}
+                    tamanho="coluna"
+                    nome={p.petName}
+                    {...(aviso ? { aviso } : { situacao: lineOf(p, "porta") })}
+                    {...(bathNote(p) ? { nota: bathNote(p)!, ...(serviceOf(p) !== "banho" ? { outro: "banho" as ServiceKind } : {}) } : {})}
+                    selecionado={sel === p.appointmentId}
+                    abrirClasse="quadro-item"
+                    abrirRotulo={nomeAcessivel(p.petName, serviceOf(p), lineOf(p, "porta"))}
+                    onAbrir={() => setSel(p.appointmentId)}
+                    retrato={<PetPortrait name={p.petName} id={p.petId} breed={p.breed} {...(p.species ? { species: p.species } : {})} size={40} />}
+                  >
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        className="btn ghost quadro-passo"
+                        aria-label={`Dar entrada · ${p.petName}`}
+                        onClick={() => onEntry(p.petId, p.appointmentId)}
+                      >
+                        Dar entrada
+                      </button>
+                    )}
+                  </CardServico>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
   return (
     <>
       <div className="quadro-abas" role="tablist" aria-label="Colunas do quadro">
@@ -678,16 +770,23 @@ export function Quadro({
         className="quadro"
         data-testid="quadro"
         style={{
-          // Computador (quadro A3 02): "Na porta agora" (com a van) fica na ponta direita, depois de "Já foi".
+          // Mesma ordem do celular: A caminho, Na porta, Na casa, Pronto para sair, Já foi; a ficha fixa vem depois.
+          // Coluna vazia vira faixa estreita e a largura vai para as que têm pets.
           ["--colunas" as string]: [
-            ...cols,
-            null,
+            cols[0]!.pets.length,
+            porta.length,
+            cols[1]!.pets.length,
+            cols[2]!.pets.length,
+            cols[3]!.pets.length,
+            ...(dock ? [null] : []),
           ]
-            .map((c) => (c === null ? "minmax(280px, 1.3fr)" : c.pets.length ? "minmax(232px, 1fr)" : "minmax(200px, 0.6fr)"))
+            .map((n) => (n === null ? "minmax(260px, 1.2fr)" : n ? "minmax(170px, 1fr)" : "minmax(112px, 0.35fr)"))
             .join(" "),
         }}
       >
-        {cols.filter((c) => c.id === "caminho" || c.id === "casa").map(coluna)}
+        {coluna(cols[0]!)}
+        {portaCol}
+        {coluna(cols[1]!)}
         {/* Computador (A3 02): a van fica embaixo de "Pronto para sair" e "Já foi"; no celular ela segue a aba Na porta. */}
         <div className="quadro-saida">
           {cols.filter((c) => c.id === "pronto" || c.id === "foi").map(coluna)}
@@ -705,49 +804,8 @@ export function Quadro({
             </section>
           )}
         </div>
-        <div className={`quadro-lado${tab === "porta" ? " is-active" : ""}`}>
-          <section className="quadro-col quadro-porta" aria-labelledby="q-porta">
-            <h2 id="q-porta">
-              Na porta agora <small>{porta.length}</small>
-            </h2>
-            <GuideRail />
-            {porta.length === 0 ? (
-              <p className="quadro-vazio">Ninguém chegando agora.</p>
-            ) : (
-              <ul className="quadro-porta-lista">
-                {porta.map((p) => (
-                  <li key={p.appointmentId} className="quadro-card">
-                    <CardServico
-                      servico={serviceOf(p)}
-                      tamanho="coluna"
-                      nome={p.petName}
-                      {...(alertOf(p, "porta")
-                        ? { aviso: { texto: lineOf(p, "porta"), tom: p.vaccine.state === "vencida" ? ("erro" as const) : ("atencao" as const) } }
-                        : { situacao: lineOf(p, "porta") })}
-                      {...(bathNote(p) ? { nota: bathNote(p)!, ...(serviceOf(p) !== "banho" ? { outro: "banho" as ServiceKind } : {}) } : {})}
-                      selecionado={sel === p.appointmentId}
-                      abrirClasse="quadro-item"
-                      abrirRotulo={nomeAcessivel(p.petName, serviceOf(p), lineOf(p, "porta"))}
-                      onAbrir={() => setSel(p.appointmentId)}
-                      retrato={<PetPortrait name={p.petName} id={p.petId} breed={p.breed} {...(p.species ? { species: p.species } : {})} size={40} />}
-                    >
-                      {!readOnly && (
-                        <button
-                          type="button"
-                          className="btn ghost quadro-passo"
-                          aria-label={`Dar entrada · ${p.petName}`}
-                          onClick={() => onEntry(p.petId, p.appointmentId)}
-                        >
-                          Dar entrada
-                        </button>
-                      )}
-                    </CardServico>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-          {dock && (
+        {dock && (
+          <aside className="quadro-ficha-lado" aria-label="Ficha fixa">
             <div className="quadro-ficha-fixa" data-testid="ficha-fixa">
               <Ficha
                 key={dock.pet.appointmentId + dock.col}
@@ -761,8 +819,8 @@ export function Quadro({
               />
               {!readOnly && <div className="quadro-ficha-acoes">{rodapeDaEtapa(dock.pet, dock.col, acoesFicha(dock.pet))}</div>}
             </div>
-          )}
-        </div>
+          </aside>
+        )}
       </div>
       {/* A ficha abre em folha por cima do quadro; sem seleção não há nada na tela. */}
       <Folha
@@ -799,6 +857,11 @@ export function Quadro({
               {data.nextDays.map((d) => {
                 const [sem, num] = splitDayLabel(d.day);
                 const services = d.services?.length ? d.services : (["creche", "hotel", "banho"] as const);
+                // Total do dia (computador): reservas de creche, hotel e banho; dia sem nada fica esmaecido.
+                const total =
+                  (services.includes("creche") && !d.closed ? d.daycare.used : 0) +
+                  (services.includes("hotel") ? d.boarding.used : 0) +
+                  (services.includes("banho") ? d.baths : 0);
                 const chips = services.map((s) => {
                   const vazio = s === "creche" ? d.closed : s === "hotel" ? d.boarding.limit === 0 : d.baths === 0;
                   const valor = s === "creche" ? d.daycare.used : s === "hotel" ? d.boarding.used : d.baths;
@@ -814,10 +877,18 @@ export function Quadro({
                 });
                 return (
                   <li key={d.day} className="quadro-dia-item">
-                    <Link className="quadro-dia-card" href={`/app/agenda/?dia=${d.day}`} aria-label={`Abrir a agenda de ${dayLabel(d.day)}`}>
+                    <Link
+                      className={`quadro-dia-card${total === 0 ? " dia-vazio" : ""}`}
+                      href={`/app/agenda/?dia=${d.day}`}
+                      aria-label={`Abrir a agenda de ${dayLabel(d.day)}`}
+                    >
                       <span className="quadro-dia-data">
                         <small>{sem}</small>
                         <strong>{num}</strong>
+                      </span>
+                      <span className="quadro-dia-total">
+                        <b>{total}</b>
+                        <small>{total === 0 ? (d.closed ? "Fechado" : "Sem reservas") : total === 1 ? "reserva" : "reservas"}</small>
                       </span>
                       <span className="quadro-dia-servicos" style={{ gridTemplateColumns: `repeat(${services.length}, minmax(0, 1fr))` }}>
                         {chips}
@@ -829,7 +900,7 @@ export function Quadro({
             </ul>
           </section>
         )}
-        <section aria-labelledby="q-vac">
+        <section aria-labelledby="q-vac" className="quadro-vac-sec">
           <h2 id="q-vac">Vacinas para renovar</h2>
           {data.vaccinesToRenew.total === 0 ? (
             <span className="vacina-vazia">Nenhuma vacina para renovar</span>
@@ -861,13 +932,13 @@ export function Quadro({
                 );
                 return (
                   <>
-                    {/* Computador (A3 02): uma frase e um link; os cartões abaixo são do celular (A4 03). */}
-                    <div className="quadro-vac-resumo">
-                      <p>
-                        {data.vaccinesToRenew.total} {data.vaccinesToRenew.total === 1 ? "pet" : "pets"}
-                        {items.length ? `, entre eles ${nomes(items.slice(0, 3).map((i) => i.name))}` : ""}.
-                      </p>
-                    </div>
+                    {/* Computador: cartão de aviso com etiqueta e pets; os cartões abaixo são do celular (A4 03). */}
+                    <VacinasAviso
+                      className="quadro-vac-resumo"
+                      total={data.vaccinesToRenew.total}
+                      alerta={vencidas.length > 0}
+                      pets={items.slice(0, 3).map((i) => ({ petId: i.petId, name: i.name, species: i.species, breed: i.breed }))}
+                    />
                     <p className="quadro-vac-sub quadro-vac-cartao">
                       {vencidas.length} {vencidas.length === 1 ? "vencida" : "vencidas"} e {proximas.length} {proximas.length === 1 ? "perto de vencer" : "perto de vencer"}
                     </p>
@@ -900,12 +971,13 @@ export function Quadro({
             </>
           ) : (
             <>
-              <p>
-                {data.vaccinesToRenew.total} {data.vaccinesToRenew.total === 1 ? "pet" : "pets"}
-                {data.vaccinesToRenew.names.length ? `, entre eles ${data.vaccinesToRenew.names.join(", ")}` : ""}.
-              </p>
-              <a className="quadro-link" href="/app/vacinas/">
-                Avisar os tutores
+              <VacinasAviso
+                total={data.vaccinesToRenew.total}
+                alerta
+                pets={data.vaccinesToRenew.names.map((name) => ({ name }))}
+              />
+              <a className="btn quadro-vac-avisar" href="/app/vacinas/">
+                Avisar os {data.vaccinesToRenew.total} tutores
               </a>
             </>
           )}

@@ -154,7 +154,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(screen.getByText("Vacinas para renovar")).toBeTruthy();
     expect(screen.getByText("1 vencida e 1 perto de vencer")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Avisar os 2 tutores" }).getAttribute("href")).toBe("/app/vacinas");
-    expect(screen.getByRole("link", { name: /Fred/ }).getAttribute("href")).toBe("/app/clientes/ficha?id=p2");
+    expect(screen.getAllByRole("link", { name: /Fred/ }).some((l) => l.getAttribute("href") === "/app/clientes/ficha?id=p2")).toBe(true);
     expect(screen.getByRole("link", { name: /Escrever no diário/ })).toBeTruthy();
   });
 
@@ -288,8 +288,8 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     const cols = (screen.getByTestId("quadro").style.getPropertyValue("--colunas") || "").split(" minmax(").length;
     expect(cols).toBe(5);
     const valor = screen.getByTestId("quadro").getAttribute("style") ?? "";
-    expect(valor).toContain("minmax(232px, 1fr)");
-    expect(valor.endsWith("minmax(280px, 1.3fr);") || valor.includes("minmax(280px, 1.3fr)")).toBe(true);
+    // PET-156: coluna com pets 170 px (cabem as 5 + a ficha em 1280); a vazia vira faixa de 112 px.
+    expect(valor).toContain("minmax(170px, 1fr)");
   });
 
   it("PET-127: o retrato fica na linha do nome e o motivo vem depois, na linha de baixo", async () => {

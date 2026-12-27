@@ -25,7 +25,8 @@ describe("PET-133 · regras de celular que valem de verdade", () => {
     const design = css("design.css");
     expect(design).not.toMatch(/\.quadro > \.quadro-lado \{ order:/);
     const quadro = readFileSync(join(process.cwd(), "src/components/creche/Quadro.tsx"), "utf8");
-    expect(quadro).toContain('c === null ? "minmax(280px, 1.3fr)"');
+    // PET-156: ordem única (porta em segundo) e a ficha fixa na ponta direita.
+    expect(quadro).toContain('n === null ? "minmax(260px, 1.2fr)"');
   });
 
   it("o link Abrir de Pets e tutores cobre o cartão inteiro", () => {
