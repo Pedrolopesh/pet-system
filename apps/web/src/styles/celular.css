@@ -107,3 +107,114 @@ textarea { font-size: 16px; }
 .portal { padding-bottom: env(safe-area-inset-bottom, 0px); }
 .install-escolha { display: grid; gap: 12px; max-width: 420px; margin: 0 auto; padding: 48px 20px calc(24px + env(safe-area-inset-bottom, 0px)); }
 .install-escolha .btn { min-height: 44px; justify-content: center; }
+
+/* ---------- PET-154: telas que ainda quebravam no celular e texto ilegível ----------
+   Cada bloco abaixo corresponde a um defeito da varredura de 26/12. */
+
+/* Entrar e criar conta: a coluna única do celular era `1fr` (mínimo = conteúdo) e o painel chegava a 369 px em 320 px. */
+@media (max-width: 860px) {
+  .auth { grid-template-columns: minmax(0, 1fr); }
+  .auth-panel { grid-template-columns: minmax(0, 1fr); min-width: 0; padding-inline: 16px; }
+  .auth-panel > * { min-width: 0; max-width: 100%; }
+  .auth-box { min-width: 0; max-width: 100%; }
+  .auth-box .input,
+  .auth-box .select,
+  .auth-box textarea { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .auth-box .btn { max-width: 100%; white-space: normal; }
+  .auth-box .tabs button { min-width: 0; }
+  .auth-box h1,
+  .auth-box p { overflow-wrap: break-word; }
+}
+/* No painel escuro da entrada, a palavra "System" do logo usa o texto claro do tema, não a cor da marca. */
+.auth.creche .auth-side .logo b,
+.auth.creche .auth-side .logo.light b { color: var(--on-barra, var(--theme-dark-ink)); }
+
+/* Página /creche/ (e demais segmentos): a grade do topo e os botões cabem em 320 px. */
+@media (max-width: 960px) {
+  .hero-grid,
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .hero-grid > *,
+  .split > * { min-width: 0; }
+  .hero .copy { max-width: 100%; }
+  .hero .copy h1,
+  .hero .lead { max-width: 100%; overflow-wrap: break-word; }
+  .hero .ctas .btn { min-width: 0; max-width: 100%; white-space: normal; text-align: center; justify-content: center; }
+  .media { min-width: 0; max-width: 100%; }
+  .media .mock { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .mock-row div { min-width: 0; overflow-wrap: anywhere; }
+}
+
+/* Portal e reservas: o nome da creche não tem altura fixa; ele quebra por palavra e o topo cresce, sem cobrir o conteúdo. */
+@media (max-width: 720px) {
+  .portal-bar { height: auto; min-height: 64px; flex-wrap: wrap; padding-block: 8px; row-gap: 8px; }
+  .portal-bar .portal-brand { flex: 1 1 100%; min-width: 0; }
+  .portal-bar nav { flex: 1 1 100%; flex-wrap: wrap; min-width: 0; }
+  .portal-bar nav .btn { min-height: 40px; }
+}
+.portal.creche .portal-brand strong,
+.portal-name strong {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  hyphens: none;
+  line-height: 1.2;
+}
+.portal-name { min-width: 0; }
+
+/* Agendar, etapa Confirmar: o cartão é grade de uma coluna que pode encolher; observação e botões cabem na caixa. */
+.booking .panel { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.booking .panel > * { min-width: 0; }
+.booking .panel .field,
+.booking .panel .input,
+.booking .panel textarea { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.booking .confirm dd { overflow-wrap: anywhere; }
+.booking .panel .chips { flex-wrap: wrap; }
+.booking .form-actions { flex-wrap: wrap; min-width: 0; }
+.booking .form-actions .btn { min-height: 44px; max-width: 100%; white-space: normal; }
+@media (max-width: 640px) {
+  .booking .form-actions .btn { flex: 1 1 100%; }
+}
+
+/* Financeiro por serviço: o valor tem a largura do próprio texto; no celular ele sobe para a linha do nome. */
+.cats li { grid-template-columns: minmax(96px, auto) minmax(0, 1fr) auto; }
+.cats li > span { min-width: 0; overflow-wrap: anywhere; }
+.cats strong { white-space: nowrap; }
+@media (max-width: 640px) {
+  .cats li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  .cats li > .track { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Texto escuro sobre faixa escura: o `.who` era a placa escura do menu lateral e vazava para estas listas. */
+.shell .content .who,
+.shell.creche .content .who {
+  background: transparent;
+  padding: 0;
+  margin-top: 0;
+  color: var(--ink);
+  min-width: 0;
+}
+.shell .content .who strong,
+.shell.creche .content .who strong { color: var(--ink); white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.shell .content .who small,
+.shell.creche .content .who small { color: var(--muted); opacity: 1; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+.shell .content .who small.muted { color: var(--muted); }
+.support-item .support-item-preview { color: var(--muted); }
+
+/* Pessoas com acesso (Configurações) e listas de Marketing: a linha quebra em vez de empurrar o botão para fora. */
+.members li { flex-wrap: wrap; min-width: 0; }
+.members .who { flex: 1 1 160px; min-width: 0; }
+.members li > .select,
+.members li > .badge { flex: 0 1 auto; }
+.members li > .icon-btn { flex: none; width: 44px; height: 44px; }
+.members { min-width: 0; max-width: 100%; }
+
+/* Calendário: a etiqueta do dia quebra para baixo do número em vez de cortar contra o dia vizinho. */
+.cal-cell { min-width: 0; overflow: hidden; }
+.cal-d { flex-wrap: wrap; gap: 2px 4px; min-width: 0; }
+.cal-tag { max-width: 100%; white-space: nowrap; }
+
+/* Menu do topo no computador: o ícone nunca encolhe, mesmo com nome de creche comprido. */
+.shell .top-nav a { flex: none; }
+.shell .top-nav a svg { flex: none; width: 20px; height: 20px; min-width: 20px; }
