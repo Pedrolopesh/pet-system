@@ -37,6 +37,7 @@ const ROTAS_CONFERIDAS = [
   "/app/permissoes",
   "/app/produtos",
   "/app/regras",
+  "/app/reservas",
   "/app/relatorios",
   "/app/relatorios/financeiro",
   "/app/servicos",
