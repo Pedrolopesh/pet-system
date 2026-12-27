@@ -226,7 +226,7 @@ const petList: PetList = {
   page: 1,
   pageSize: 20,
   total: 1,
-  counts: { todos: 1, vacina_vencida: 0, vacina_30: 0, saldo_acabando: 0, sem_pacote: 0 },
+  counts: { todos: 1, vacina_vencida: 0, vacina_30: 0, vacina_em_dia: 1, vacina_sem_registro: 0, saldo_acabando: 0, sem_pacote: 0 },
   items: [petListItem],
 };
 
