@@ -33,6 +33,8 @@ let pernoite: string;
 let banho: string;
 let cliente: string;
 let pet: string;
+const pool: { clientId: string; petId: string }[] = [];
+let poolNext = 0;
 
 beforeAll(async () => {
   ctx = await createTestApp();
@@ -53,6 +55,19 @@ beforeAll(async () => {
     .expect(201);
   cliente = c.body.id;
   pet = c.body.pets[0].id;
+  // Pets de sobra para as reservas dos testes (a API aceita no máximo 20 por tutor).
+  for (let n = 0; n < 6; n++) {
+    const many = await ctx
+      .http()
+      .post('/v1/clients')
+      .set(...bearer(owner))
+      .send({
+        name: `Tutor ${n}`,
+        pets: Array.from({ length: 20 }, (_, i) => ({ name: `Pet ${n}-${i}`, species: 'cao' })),
+      })
+      .expect(201);
+    for (const p of many.body.pets) pool.push({ clientId: many.body.id, petId: p.id });
+  }
 
   const service = (name: string, body: Record<string, unknown>) =>
     ctx
@@ -100,12 +115,15 @@ const member = async (role: 'gerente' | 'atendente'): Promise<AuthResponse> => {
 };
 
 /** Reserva no balcão (sem profissional: não esbarra no conflito de horário). */
-const book = (session: AuthResponse, body: Record<string, unknown>) =>
-  ctx
+const book = (session: AuthResponse, body: Record<string, unknown>) => {
+  // Cada reserva é de um pet novo: o mesmo pet não tem duas diárias no mesmo dia (PET-153).
+  const own = body.petId ? { clientId: cliente, petId: body.petId } : pool[poolNext++]!;
+  return ctx
     .http()
     .post('/v1/appointments')
     .set(...bearer(session))
-    .send({ clientId: cliente, petId: pet, serviceId: diaria, employeeId: null, ...body });
+    .send({ ...own, serviceId: diaria, employeeId: null, ...body });
+};
 
 const setStatus = (id: string, status: string, session: AuthResponse = owner) =>
   ctx
@@ -115,7 +133,7 @@ const setStatus = (id: string, status: string, session: AuthResponse = owner) =>
     .send({ status });
 
 const setLimits = (body: Record<string, unknown>, session: AuthResponse = owner) =>
-  ctx.http().patch('/v1/capacity/settings').set(...bearer(session)).send(body);
+  ctx.http().patch('/v1/capacity/settings').set(...bearer(session)).send({ confirm: true, ...body });
 
 const exception = (body: Record<string, unknown>, session: AuthResponse = owner) =>
   ctx.http().post('/v1/capacity/exceptions').set(...bearer(session)).send(body);
