@@ -1,0 +1,87 @@
+/* PET-160 (ESTILO-A2 07 · Vender): lista de produtos com Adicionar à esquerda e carrinho à direita. */
+.pos .pos-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "busca novo" "titulo titulo";
+  gap: 12px;
+  align-items: center;
+}
+.pos .pos-head .search { grid-area: busca; min-width: 0; }
+.pos .pos-title { grid-area: titulo; min-width: 0; }
+.pos .pos-title h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+.pos .pos-title p { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.pos .pos-new { grid-area: novo; min-height: 44px; white-space: nowrap; }
+.pos .pos-sec { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; min-width: 0; }
+.pos .pos-sec h2 { margin: 0; font-size: 20px; }
+.pos .pos-sec .muted { font-size: 15px; }
+.pos .cart-sec { margin-bottom: 12px; }
+.pos .cart-count { font-size: 16px; font-weight: 700; color: var(--muted); }
+.pos .cart-who { display: grid; gap: 2px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); min-width: 0; }
+.pos .cart-who strong { font-size: 20px; overflow-wrap: anywhere; }
+.pos .cart-who .muted { font-size: 15px; overflow-wrap: anywhere; }
+.pos .prod-lista { list-style: none; margin: 0; padding: 0; display: grid; min-width: 0; }
+.pos .prod-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "info add preco";
+  align-items: center;
+  gap: 8px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+.pos .prod-linha.picked { background: var(--brand-mist); }
+.pos .prod-linha.out { opacity: 0.6; }
+.pos .prod-info { grid-area: info; display: grid; gap: 2px; min-width: 0; }
+.pos .prod-info .name { font-size: 16px; overflow-wrap: anywhere; }
+.pos .prod-info small { font-size: 15px; overflow-wrap: anywhere; }
+.pos .prod-baixo { display: inline-flex; align-items: center; gap: 4px; color: #8a5a00; font-weight: 600; }
+.pos .prod-add {
+  grid-area: add;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--brand-deep);
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+  text-align: center;
+}
+.pos .prod-add:disabled { cursor: not-allowed; color: var(--muted); }
+.pos .prod-preco {
+  grid-area: preco;
+  min-width: 96px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  font-weight: 700;
+  font-size: 16px;
+  text-align: right;
+}
+/* Forma de pagamento como no quadro: faixa com borda e a escolhida na cor da barra. */
+.pos .pay { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; gap: 0; padding: 0; overflow: hidden; }
+.pos .pay button { border-radius: 0; color: var(--ink); border-left: 1px solid var(--line); }
+.pos .pay button:first-child { border-left: 0; }
+.pos .pay button[aria-pressed="true"] { background: var(--barra); color: var(--on-barra); box-shadow: none; }
+@media (min-width: 1081px) {
+  .pos:has(> .catalog) {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 1.45fr);
+    gap: 40px;
+  }
+  .pos .cart { top: 24px; }
+}
+@media (max-width: 1080px) {
+  .pos .prod-linha {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "info preco" "add add";
+    padding: 12px;
+    margin-bottom: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .pos .prod-add { justify-self: stretch; border: 1px solid var(--brand); border-radius: 10px; }
+  .pos .prod-linha.picked { border-color: var(--brand); }
+}
