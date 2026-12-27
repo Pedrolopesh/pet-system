@@ -26,6 +26,7 @@ export const NAV: NavItem[] = [
   { href: "/app/vagas-por-dia/", label: "Vagas por dia", icon: "check", creche: true, area: "reservas" },
   { href: "/app/vacinas/", label: "Vacinas", icon: "stethoscope", creche: true, area: "vacinas" },
   { href: "/app/financeiro/", label: "Financeiro", icon: "chart", creche: true, needs: "manageShop", area: "financeiro" },
+  { href: "/app/regras/", label: "Regras da creche", icon: "settings", creche: true, needs: "manageShop" },
   { href: "/app/marca/", label: "Marca da creche", icon: "sparkle", creche: true, needs: "editBrand" },
   { href: "/app/permissoes/", label: "Permissões", icon: "badge", creche: true, needs: "manageShop", area: "equipe" },
   { href: "/app/agenda/", label: "Agenda", icon: "clock" },
@@ -69,7 +70,7 @@ const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
   },
   {
     title: "Gestão",
-    hrefs: ["/app/financeiro/", "/app/equipe/", "/app/marca/", "/app/permissoes/", "/app/configuracoes/"],
+    hrefs: ["/app/financeiro/", "/app/equipe/", "/app/regras/", "/app/marca/", "/app/permissoes/", "/app/configuracoes/"],
   },
   { title: "Comunicação", hrefs: ["/app/avisos/", "/app/atendimento/", "/app/instagram/", "/app/marketing/"] },
 ];
@@ -208,7 +209,7 @@ export function menuFor(
 const GESTAO_ASSUNTOS: { title: string; hrefs: string[] }[] = [
   { title: "Dinheiro", hrefs: ["/app/financeiro/", "/app/relatorios/"] },
   { title: "Equipe", hrefs: ["/app/equipe/", "/app/permissoes/"] },
-  { title: "A creche", hrefs: ["/app/marca/", "/app/configuracoes/"] },
+  { title: "A creche", hrefs: ["/app/regras/", "/app/marca/", "/app/configuracoes/"] },
 ];
 
 /**

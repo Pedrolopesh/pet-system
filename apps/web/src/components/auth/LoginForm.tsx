@@ -164,7 +164,7 @@ export function LoginForm() {
 
   return (
     <>
-      <h1>{mode === "signup" ? "Criar minha conta" : entrada.estado === "loja" ? `Entrar em ${entrada.shop.name}` : "Entrar no Pet System"}</h1>
+      <h1>{mode === "signup" ? "Criar minha conta" : entrada.estado === "loja" ? `Entrar em ${entrada.shop.name}` : "Entrar"}</h1>
       <p className="muted">
         {mode === "login"
           ? "Use o e-mail e a senha do cadastro."
@@ -236,7 +236,7 @@ export function LoginForm() {
             </p>
           )}
           <button className="btn lg" disabled={busy !== null}>
-            {busy === "form" ? "Aguarde..." : codeSent ? "Entrar" : "Enviar código"}
+            {busy === "form" ? "Aguarde..." : codeSent ? "Entrar com código" : "Enviar código"}
           </button>
           {codeSent && (
             <button
@@ -245,7 +245,7 @@ export function LoginForm() {
               disabled={busy !== null}
               onClick={() => (setCodeSent(false), setCode(""), setError(""))}
             >
-              Pedir outro código
+              Enviar novo código
             </button>
           )}
           <button type="button" className="btn ghost" disabled={busy !== null} onClick={backToPassword}>

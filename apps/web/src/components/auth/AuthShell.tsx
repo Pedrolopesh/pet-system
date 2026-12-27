@@ -3,6 +3,7 @@
 import type { PublicShopEntry } from "@petsystem/contracts";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { PetPortrait } from "@/components/design";
 import { Logo } from "@/components/Logo";
 import { initials } from "@/lib/format";
 import { CTD_THEME } from "@/lib/theme";
@@ -106,9 +107,14 @@ export function AuthShell({ children }: { children: ReactNode }) {
             </Link>
           )}
           <div className="quote">
-            <img src="/img/carrinho.webp" alt="" width={570} height={452} />
-            <p>Vagas, transporte e diário do pet no mesmo lugar.</p>
-            <small>Para creches de pets.</small>
+            <h2>Entrar no Pet System</h2>
+            <p>Painel da creche, agenda e portal do tutor.</p>
+            <small>Entre com e-mail e senha ou com um código enviado por e-mail.</small>
+          </div>
+          <div className="auth-pets">
+            <PetPortrait name="Bolinha" id="auth-1" size={120} />
+            <PetPortrait name="Nina" id="auth-2" species="gato" size={120} />
+            <PetPortrait name="Thor" id="auth-3" size={120} />
           </div>
         </section>
         <section className="auth-panel">

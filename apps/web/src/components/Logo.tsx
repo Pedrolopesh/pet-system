@@ -15,7 +15,7 @@ export function Logo({ light = false }: { light?: boolean }) {
         </g>
       </svg>
       <span>
-        Pet<b>System</b>
+        Pet <b>System</b>
       </span>
     </span>
   );
