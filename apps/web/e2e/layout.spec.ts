@@ -219,7 +219,7 @@ test.describe("PET-152 · medição de layout", () => {
       div.className = "largo-de-proposito";
       div.textContent = "largo de propósito";
       div.style.width = "600px";
-      document.querySelector("main")?.appendChild(div);
+      document.body.appendChild(div);
     });
     const falhas = (await medir(page, "/app/hoje em 390px")).filter((f) => !excecaoVale(EXCECOES, "/app/hoje", f));
     const mensagem = descreverFalhas("/app/hoje", 390, falhas);

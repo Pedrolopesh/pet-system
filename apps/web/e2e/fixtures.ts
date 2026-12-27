@@ -9,9 +9,11 @@ import type {
   ClinicalPet,
   InstagramSettings,
   InstagramStatus,
+  Quote,
   QuoteOptions,
   CrechePainel,
   Dashboard,
+  DayPoint,
   Financial,
   Hoje,
   HojePet,
@@ -122,6 +124,8 @@ const pet: ClinicalPet = {
 };
 
 const vacinaOk: VaccineStatus = { state: "em_dia", label: "Em dia", vaccine: null, dueDay: null, days: null };
+// A ficha do pet mostra o botão "Atualizar vacina" (e a gaveta) só com a vacina vencida.
+const vacinaVencida: VaccineStatus = { state: "vencida", label: "Vencida", vaccine: "Antirrábica", dueDay: "2026-12-01", days: -25 };
 
 const hojePet: HojePet = {
   appointmentId: id(31),
@@ -238,7 +242,7 @@ const ficha: PetFicha = {
   breed: "Golden retriever",
   summary: "Golden retriever, macho, 3 anos · castrado",
   allergies: "Pólen",
-  vaccine: vacinaOk,
+  vaccine: vacinaVencida,
   tutor: { id: id(22), name: TUTOR_LONGO, phone: "48999990000", email: "tutor@exemplo.test" },
   authorized: [{ id: id(23), name: "João das Dores de Souza", phone: "48999990001" }],
   pack: { name: "Pacote de 8 diárias com transporte", left: 3, total: 8, expiresAt: "2027-03-26", mensal: false },
@@ -322,6 +326,13 @@ const dashboard: Dashboard = {
   recentSales: [],
 };
 
+// A tela monta o rótulo do período com o primeiro dia; lista vazia quebra a página.
+const DIAS: DayPoint[] = [
+  { day: "2026-12-24", revenue: 100000, sales: 12 },
+  { day: "2026-12-25", revenue: 120000, sales: 14 },
+  { day: "2026-12-26", revenue: 100000, sales: 14 },
+];
+
 const report: Report = {
   days: 30,
   from: "2026-11-26",
@@ -331,7 +342,7 @@ const report: Report = {
   averageTicket: 8000,
   grossProfit: 240000,
   revenueChange: null,
-  byDay: [],
+  byDay: DIAS,
   topProducts: [],
   byCategory: [],
   byPayment: [],
@@ -346,7 +357,7 @@ const financial: Financial = {
   revenue: 320000,
   cost: 80000,
   grossProfit: 240000,
-  byDay: [],
+  byDay: DIAS,
 };
 
 const clinicalFile: ClinicalFile = {
@@ -549,6 +560,9 @@ export async function responderApi(route: Route): Promise<void> {
       noVanDays: [],
       customerSince: null,
     } satisfies QuoteOptions);
+  // Sem esta resposta o orçamento vem como {} e a tela quebra em `quote.checks.map`.
+  if (path === "/tutor/reservas/orcamento")
+    return json({ lines: [], total: 8000, nights: null, days: 1, checks: [], blocked: null, notes: [] } satisfies Quote);
   if (path === "/tutor/support") return json(tutorConversation);
   if (path === "/tutor/support/messages") return json(tutorConversation);
 

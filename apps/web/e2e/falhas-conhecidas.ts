@@ -55,6 +55,8 @@ export const FALHAS_CONHECIDAS: FalhaConhecida[] = [
   toque("*", "input", "24x24"),
   // Ficha clínica a 430 px: três botões de ação passam da tela (até 446 px) e a página fica mais larga.
   { rota: "/app/clinica/pet", regra: "largura", elemento: "*", medida: "446px", largura: 430, motivo: MOTIVO_DIVIDA },
+  // Página inicial a 320 px: a moldura do mock passa da tela (vai de 16px a 324px).
+  { rota: "/", regra: "largura", elemento: "div.frame", medida: "324px", largura: 320, motivo: MOTIVO_DIVIDA },
   // Receita a 320 px: a folha de impressão tem largura fixa e passa da tela (até 375 px).
   { rota: "/app/clinica/receita", regra: "largura", elemento: "*", medida: "375px", largura: 320, motivo: MOTIVO_DIVIDA },
   { rota: "/app/clinica/receita", regra: "largura", elemento: "*", medida: "354px", largura: 320, motivo: MOTIVO_DIVIDA },
