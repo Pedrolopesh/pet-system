@@ -302,16 +302,15 @@ export function AgendaBoard() {
                           tamanho="linha"
                           className={`list-appt st-${a.status}`}
                           nome={a.pet.name}
-                          nomeExtra={
-                            <>
-                              {" "}
-                              <small className="muted">· {a.client.name}</small>
-                              {a.source === "online" && <span className="online-dot">online</span>}
-                            </>
-                          }
+                          nomeExtra={a.source === "online" ? <span className="online-dot">online</span> : null}
                           situacao={a.service.name}
                           faixa={hhmm(minuteOfDay(a.startsAt))}
-                          {...(a.employee ? { extra: <small className="list-appt-pro">{a.employee.name}</small> } : {})}
+                          extra={
+                            <>
+                              <small className="cs-tutor">Tutor: {a.client.name}</small>
+                              {a.employee && <small className="list-appt-pro">{a.employee.name}</small>}
+                            </>
+                          }
                           nota={LABELS.status[a.status]}
                           retrato={retratoDe(a, 44)}
                           raiz={{ onClick: () => setOpen(a), rotulo: rotuloDe(a, sv) }}
