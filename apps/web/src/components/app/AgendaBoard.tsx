@@ -51,6 +51,8 @@ export function AgendaBoard() {
     return { day: toDay(d), minute: m, employeeId: null };
   });
   const [open, setOpen] = useState<Appointment | null>(null);
+  // Semana: "todos" ou o id de um profissional (filtro da grade da semana).
+  const [pro, setPro] = useState<string>("todos");
   const [now, setNow] = useState(() => new Date());
   // PET-94: no notebook a grade do dia inteiro precisa caber sem rolar; os pixels por minuto
   // encolhem até o dia caber na altura livre e voltam a 2 no desktop.
@@ -153,6 +155,21 @@ export function AgendaBoard() {
   });
   // Coluna com muitos atendimentos ao mesmo tempo alarga (a grade rola) para o cartão seguir legível.
   const template = `56px ${laidColumns.map((c) => `minmax(${Math.max(240, c.parallel * SLICE_MIN)}px, 1fr)`).join(" ")}`;
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(from, i));
+  const weekVisible = visible.filter((a) => pro === "todos" || (pro === NONE ? !a.employee : a.employee?.id === pro));
+  const weekOf = (d: string) => weekVisible.filter((a) => toDay(new Date(a.startsAt)) === d);
+  // Como no Dia: creche e hotel não têm hora na grade (vão para a faixa do dia, no topo).
+  const weekGridOf = (d: string) => weekOf(d).filter(inGrid);
+  const weekStaysOf = (d: string) => weekOf(d).filter((a) => !inGrid(a));
+  const weekLaid = (d: string) =>
+    layoutOverlaps(
+      weekGridOf(d).map((a) => {
+        // Início e fim ficam dentro da grade e do mesmo dia, nunca por cima do cabeçalho.
+        const start = Math.max(gridStart, minuteOfDay(a.startsAt));
+        const fim = toDay(new Date(a.endsAt)) === d ? minuteOfDay(a.endsAt) : gridEnd;
+        return { a, start, end: Math.min(gridEnd, Math.max(fim, start + CARD_MIN / px)) };
+      }),
+    );
   const isToday = day === toDay(now);
   const nowMinute = now.getHours() * 60 + now.getMinutes();
 
@@ -236,7 +253,7 @@ export function AgendaBoard() {
             ))}
           <div className="day-grid card" style={{ "--cols": columns.length, "--px": px } as CSSProperties}>
             <div className="grid-head" style={{ gridTemplateColumns: template }}>
-              <span />
+              <span className="grid-hora">Hora</span>
               {columns.map((c) => (
                 <div key={c.id} className="col-head"><strong>{c.name}</strong><small>{c.role}</small></div>
               ))}
@@ -274,7 +291,8 @@ export function AgendaBoard() {
                   Agendar, igual ao estado vazio do painel. */}
               {items !== null && visible.length === 0 && (
                 <div className="grid-empty">
-                  <strong>Nenhum atendimento hoje</strong>
+                  <strong>{isToday ? "Nenhum atendimento hoje" : "Nenhum atendimento neste dia"}</strong>
+                  <span>Toque numa hora livre da grade ou em Agendar para marcar o primeiro.</span>
                   <button
                     className="btn sm"
                     onClick={() => setDraft({ day, minute: Math.max(opens, Math.min(closes - ROW, Math.ceil(nowMinute / ROW) * ROW)), employeeId: null })}
@@ -339,20 +357,100 @@ export function AgendaBoard() {
           </div>
         </>
       ) : (
-        <div className="week">
-          {Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => {
-            const list = visible.filter((a) => toDay(new Date(a.startsAt)) === d);
-            return (
-              <section key={d} className={`week-day card${d === toDay(now) ? " today" : ""}`}>
-                <header>
-                  <button className="link-btn" onClick={() => (setDay(d), setView("dia"))}>{shortDay(d)}</button>
-                  <span className="badge gray">{list.length}</span>
-                </header>
-                {items === null ? <div className="skeleton" style={{ height: 80 }} /> : list.map((a) => card(a))}
-              </section>
-            );
-          })}
-        </div>
+        <>
+          <div className="week-pros" role="group" aria-label="Profissional">
+            {[{ id: "todos", name: "Todos" }, ...columns.filter((c) => c.id !== NONE)].map((c) => (
+              <button key={c.id} className="chip" aria-pressed={pro === c.id} onClick={() => setPro(c.id)}>
+                {c.name}
+              </button>
+            ))}
+          </div>
+          <div className="week-grid card" style={{ "--px": px } as CSSProperties}>
+            <div className="grid-head week-grid-head">
+              <span className="grid-hora">Hora</span>
+              {weekDays.map((d) => (
+                <button key={d} className={`week-grid-dia${d === toDay(now) ? " today" : ""}`} onClick={() => (setDay(d), setView("dia"))}>
+                  <strong>{shortDay(d)}</strong>
+                  <small>{weekOf(d).length} {weekOf(d).length === 1 ? "horário" : "horários"}</small>
+                </button>
+              ))}
+            </div>
+            {weekDays.some((d) => weekStaysOf(d).length > 0) && (
+              <div className="week-grid-head week-grid-estadias">
+                <span className="grid-hora">Dia todo</span>
+                {weekDays.map((d) => {
+                  const creche = weekStaysOf(d).filter((a) => servicoDoAtendimento(a.service) !== "hotel").length;
+                  const hotel = weekStaysOf(d).length - creche;
+                  return (
+                    <div key={d} className="week-grid-estadia">
+                      {creche > 0 && <span className="wk-tag wk-creche">{creche} {creche === 1 ? "pet" : "pets"} na creche</span>}
+                      {hotel > 0 && <span className="wk-tag wk-hotel">{hotel} {hotel === 1 ? "pet" : "pets"} no hotel</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <div className="grid-body week-grid-body" style={{ height: (gridEnd - gridStart) * px + TOP }}>
+              <div className="hours">
+                {rows.map((m) => <span key={m} style={{ top: TOP + (m - gridStart) * px }}>{m % 60 === 0 ? hhmm(m) : ""}</span>)}
+              </div>
+              {weekDays.map((d) => (
+                <div key={d} className="col">
+                  {rows.map((m) => (
+                    <button
+                      key={m}
+                      className="slot"
+                      style={{ top: TOP + (m - gridStart) * px, height: Math.max(40, ROW * px) }}
+                      aria-label={`Agendar ${shortDay(d)} às ${hhmm(m)}`}
+                      onClick={() => setDraft({ day: d, minute: m, employeeId: pro === "todos" || pro === NONE ? null : pro })}
+                    />
+                  ))}
+                  {weekLaid(d).map(({ a, start, end, col, cols }) => {
+                    const sv = servicoDoAtendimento(a.service);
+                    const h = Math.max(CARD_MIN, (end - start) * px - 4);
+                    return (
+                      <button
+                        key={a.id}
+                        className={`wk-appt st-${a.status}${sv ? ` wk-${sv}` : ""}`}
+                        data-compacto={h < 76 ? "1" : undefined}
+                        style={{ top: TOP + (start - gridStart) * px, height: h, left: `calc(${(col / cols) * 100}% + 2px)`, width: `calc(${100 / cols}% - 4px)` }}
+                        aria-label={sv ? rotuloDe(a, sv) : `${a.pet.name}, ${a.service.name} às ${hhmm(minuteOfDay(a.startsAt))}`}
+                        onClick={() => setOpen(a)}
+                      >
+                        <strong>{a.pet.name}</strong>
+                        <span className="num">{hhmm(minuteOfDay(a.startsAt))}</span>
+                        <small>{a.service.name}</small>
+                        {a.employee && <small>{a.employee.name}</small>}
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+              {items !== null && weekVisible.length === 0 && (
+                <div className="grid-empty">
+                  <strong>Nenhum atendimento nesta semana</strong>
+                  <span>Toque numa hora livre da grade ou em Agendar para marcar o primeiro.</span>
+                </div>
+              )}
+            </div>
+            {!items && <div className="grid-loading skeleton" />}
+          </div>
+
+          <div className="week">
+            {weekDays.map((d) => {
+              const list = weekOf(d);
+              return (
+                <section key={d} className={`week-day card${d === toDay(now) ? " today" : ""}`}>
+                  <header>
+                    <button className="link-btn" onClick={() => (setDay(d), setView("dia"))}>{shortDay(d)}</button>
+                    <span className="badge gray">{list.length}</span>
+                  </header>
+                  {items === null ? <div className="skeleton" style={{ height: 80 }} /> : list.map((a) => card(a))}
+                </section>
+              );
+            })}
+          </div>
+        </>
       )}
 
       <AppointmentForm

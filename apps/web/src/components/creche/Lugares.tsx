@@ -51,13 +51,13 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
   // Sem ninguém em nenhuma turma nem no hotel, a frase aparece uma vez só, não cinco vezes.
   const allEmpty = data.turmas.every((t) => t.pets.length === 0) && hotel.pets.length === 0;
   return (
-    <section className={`lugares${aberto ? " aberto" : ""}`} aria-label="Lugares do dia" data-testid="lugares">
+    <section className={`lugares${aberto ? " aberto" : ""}${allEmpty ? " vazio" : ""}`} aria-label="Lugares do dia" data-testid="lugares">
       {/* Celular: a ocupação vira uma linha que abre e fecha, para a lista de atendimentos aparecer logo. */}
       <button type="button" className="lugares-resumo" aria-expanded={aberto} onClick={() => setAberto((v) => !v)}>
         <strong>{resumo}</strong>
         <span>{aberto ? "Fechar" : "Ver lugares"}</span>
       </button>
-      {allEmpty && <p className="lugares-nomes">{emptyDay}</p>}
+      {allEmpty && <p className="lugares-vazio">{emptyDay}</p>}
       <div className="lugares-creche">
         <h2 className="lugares-titulo lugares-creche-titulo">
           <ServiceIcon service="creche" size={22} />
