@@ -219,6 +219,9 @@ export function PetsTutores({
 /* ---------- Cadastrar pet ---------- */
 
 const digits = (v: string) => v.replace(/\D/g, "");
+const thisMonth = () => new Date().toISOString().slice(0, 7);
+const birthInFuture = (month: string) => !!month && month > thisMonth();
+const BIRTH_FUTURE = "O nascimento ainda não chegou. Escolha este mês ou um anterior, ou deixe em branco.";
 
 function NewPetDrawer({
   open,
@@ -265,6 +268,11 @@ function NewPetDrawer({
   async function submit() {
     setTried(true);
     if (missing.length || busy) return;
+    // Antes de criar o tutor e o pet: senão a recusa do nascimento deixa um cadastro pela metade.
+    if (birthInFuture(birth)) {
+      toast(BIRTH_FUTURE, "error");
+      return;
+    }
     setBusy(true);
     try {
       const client = await clientsApi.create({
@@ -350,7 +358,8 @@ function NewPetDrawer({
       </div>
       <label className="field">
         <span>Nascimento (mês e ano)</span>
-        <input className="input" type="month" value={birth} onChange={(e) => setBirth(e.target.value)} />
+        <input className="input" type="month" max={thisMonth()} aria-invalid={birthInFuture(birth)} value={birth} onChange={(e) => setBirth(e.target.value)} />
+        {birthInFuture(birth) && <small className="err" role="alert">{BIRTH_FUTURE}</small>}
       </label>
       <h3>Tutor</h3>
       <div className="cr-two">

@@ -148,6 +148,22 @@ describe("Pets e tutores (FigCraft PET-23, tela 05)", () => {
     fireEvent.click(within(drawer).getByRole("button", { name: "Salvar pet" }));
     expect(await within(drawer).findByText("Faltam 3 itens para salvar")).toBeTruthy();
   });
+
+  it("PET-153: nascimento em mês futuro é recusado antes de criar tutor e pet", async () => {
+    const { clientsApi } = await import("@/lib/api");
+    render(<PetsTutores />);
+    fireEvent.click(await screen.findByRole("button", { name: "Cadastrar pet" }));
+    const drawer = await screen.findByRole("dialog", { name: "Cadastrar pet" });
+    const box = (label: RegExp) => within(drawer).getByText(label).closest("label")!.querySelector("input")!;
+    fireEvent.change(box(/Nome do pet/), { target: { value: "Pipoca" } });
+    fireEvent.change(box(/Nome do tutor/), { target: { value: "Cris" } });
+    fireEvent.change(box(/Telefone/), { target: { value: "(48) 99999-1111" } });
+    fireEvent.change(box(/Nascimento/), { target: { value: "2099-05" } });
+    expect(within(drawer).getByRole("alert").textContent).toMatch(/nascimento ainda não chegou/);
+    fireEvent.click(within(drawer).getByRole("button", { name: "Salvar pet" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/ainda não chegou/), "error"));
+    expect(clientsApi.create).not.toHaveBeenCalled();
+  });
 });
 
 describe("Pacotes (FigCraft PET-23, tela 07)", () => {

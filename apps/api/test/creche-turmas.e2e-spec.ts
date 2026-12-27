@@ -215,7 +215,7 @@ describe('Lotação da turma limita a reserva (PET-120)', () => {
       .http()
       .patch(`/v1/appointments/${id}`)
       .set(...bearer(owner))
-      .send({ startsAt: at(RACE_DAY, '14:00') })
+      .send({ startsAt: at(RACE_DAY, '09:00') })
       .expect(409);
     expect(moved.body.code).toBe('CAPACITY_FULL');
   });

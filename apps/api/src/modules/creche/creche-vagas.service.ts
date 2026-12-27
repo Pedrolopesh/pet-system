@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type CalendarItem,
+  BLOCKING_STATUSES,
   type CapacityConflict,
   type DaySituation,
   ERROR_CODES,
@@ -174,7 +175,8 @@ export class CrecheVagasService {
       where: {
         shopId,
         startsAt: { gte: from, lt: new Date(from.getTime() + DAY_MS) },
-        status: { notIn: ['cancelado', 'faltou'] },
+        // Os mesmos status que a conta de vagas usa: contador e lista contam os mesmos pets.
+        status: { in: BLOCKING_STATUSES },
         service: { occupiesSlot: true, serviceLine: 'creche' },
       },
       select: {

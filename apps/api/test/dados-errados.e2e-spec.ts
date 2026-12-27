@@ -144,7 +144,78 @@ describe('diária em dobro e remarcar (PET-153)', () => {
       startsAt: `${today}T22:00:00-03:00`,
     }).expect(400);
     expect(late.body.message).toMatch(/funciona das 08:00 às 19:00/);
+    // A diária de 9 horas que começa às 18:30 terminaria de madrugada.
+    const afterClose = await http('patch', `/appointments/${id}`, {
+      startsAt: `${today}T18:30:00-03:00`,
+    }).expect(400);
+    expect(afterClose.body.message).toMatch(/funciona das 08:00 às 19:00/);
     await http('patch', `/appointments/${id}`, { startsAt: `${today}T10:00:00-03:00` }).expect(200);
+  });
+
+  it('virada do dia: quem entrou ontem e não saiu segue na casa, a busca acha o mesmo atendimento e a saída funciona', async () => {
+    const t = await tutor('Gil', 'Mimosa');
+    const ontem = new Date(ctx.clock.now().getTime() - 26 * 3_600_000);
+    const row = await ctx.prisma.appointment.create({
+      data: {
+        shopId: owner.shop.id,
+        clientId: t.client,
+        petId: t.pet,
+        serviceId: diaria,
+        startsAt: ontem,
+        endsAt: new Date(ctx.clock.now().getTime() + 3 * 3_600_000),
+        price: 9500,
+        status: 'em_atendimento',
+        arrivedAt: ontem,
+      },
+    });
+    const board = (await http('get', '/creche/hoje').expect(200)).body;
+    expect(board.present.find((p: { petName: string }) => p.petName === 'Mimosa')).toMatchObject({
+      carriedOver: true,
+    });
+    const hits = (await http('get', '/creche/busca?q=Mimosa').expect(200)).body;
+    expect(hits[0]).toMatchObject({ state: 'na_creche', appointmentId: row.id });
+    await http('post', '/creche/saida', {
+      appointmentId: row.id,
+      pickup: { kind: 'tutor', name: 'Gil' },
+    }).expect(201);
+    const after = (await http('get', '/creche/busca?q=Mimosa').expect(200)).body;
+    expect(after[0]).toMatchObject({ state: 'saiu' });
+    const board2 = (await http('get', '/creche/hoje').expect(200)).body;
+    expect(board2.present.map((p: { petName: string }) => p.petName)).not.toContain('Mimosa');
+  });
+
+  it('Agenda de vagas: o contador do dia e a lista contam os mesmos pets', async () => {
+    const day = '2026-11-18';
+    const a = await tutor('Lia', 'Nina');
+    const b = await tutor('Max', 'Max');
+    const ida = (await book(a, 9, day).expect(201)).body.id as string;
+    await book(b, 9, day).expect(201);
+    await ctx.prisma.appointment.update({ where: { id: ida }, data: { status: 'cancelado' } });
+    const detail = (await http('get', `/creche/vagas/dia/${day}`).expect(200)).body;
+    expect(detail.used).toBe(1);
+    expect(detail.total).toBe(detail.used);
+    expect(detail.rows.map((r: { petName: string }) => r.petName)).toEqual(['Max']);
+  });
+
+  it('remarcar um banho também respeita o horário da loja', async () => {
+    const banho = (
+      await svc({ name: 'Banho', price: 6000, durationMinutes: 60, billingType: 'diaria' }).expect(201)
+    ).body.id as string;
+    const t = await tutor('Edu', 'Zeca');
+    const id = (
+      await http('post', '/appointments', {
+        clientId: t.client,
+        petId: t.pet,
+        serviceId: banho,
+        employeeId: null,
+        startsAt: `${today}T14:00:00-03:00`,
+      }).expect(201)
+    ).body.id as string;
+    const late = await http('patch', `/appointments/${id}`, {
+      startsAt: `${today}T22:00:00-03:00`,
+    }).expect(400);
+    expect(late.body.message).toMatch(/A loja funciona das 08:00 às 19:00/);
+    await http('patch', `/appointments/${id}`, { startsAt: `${today}T17:00:00-03:00` }).expect(200);
   });
 });
 

@@ -221,8 +221,8 @@ export class AgendaService {
       select: { serviceLine: true, occupiesSlot: true },
     });
     if (!service) throw notFound('Serviço');
-    if (input.startsAt && service.serviceLine === 'creche')
-      await this.assertOpenHours(shopId, startsAt);
+    if ((input.startsAt || input.endsAt) && service.serviceLine !== 'hospedagem')
+      await this.assertOpenHours(shopId, startsAt, endsAt);
     const withTransport = input.withTransport ?? current.withTransport;
     const transportPrice =
       withTransport && !current.withTransport
@@ -353,7 +353,7 @@ export class AgendaService {
   }
 
   /** Remarcar respeita o horário de funcionamento da loja (começo e fim dentro do mesmo dia). */
-  private async assertOpenHours(shopId: string, startsAt: Date): Promise<void> {
+  private async assertOpenHours(shopId: string, startsAt: Date, endsAt: Date): Promise<void> {
     const shop = await this.prisma.shop.findUnique({
       where: { id: shopId },
       select: { opensAt: true, closesAt: true },
@@ -361,9 +361,10 @@ export class AgendaService {
     if (!shop) return;
     const tz = this.env.SHOP_TIMEZONE;
     const start = hhmmOf(startsAt, tz);
-    if (start < shop.opensAt || start >= shop.closesAt)
+    const sameDay = localDay(startsAt, tz) === localDay(endsAt, tz);
+    if (start < shop.opensAt || start >= shop.closesAt || !sameDay || hhmmOf(endsAt, tz) > shop.closesAt)
       throw invalid(
-        `A creche funciona das ${shop.opensAt} às ${shop.closesAt}. Escolha um horário dentro desse período.`,
+        `A loja funciona das ${shop.opensAt} às ${shop.closesAt}. Escolha um horário em que o atendimento comece e termine dentro desse período.`,
       );
   }
 
