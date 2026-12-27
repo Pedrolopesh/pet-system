@@ -53,11 +53,16 @@ async function medir(page: Page): Promise<Falha[]> {
       const s = getComputedStyle(el);
       return s.display !== "none" && s.visibility !== "hidden" && s.opacity !== "0";
     };
-    // Área de rolagem proposital: algum ancestral rola de lado (chips, tabelas, grade da agenda).
+    // Área de rolagem proposital (só vale para a regra de borda): algum ancestral que rola de lado
+    // DE VERDADE. Um eixo `visible` vira `auto` quando o outro não é (gaveta, folha, painel rolam só
+    // na vertical), então o overflow-x computado sozinho engana: exige conteúdo mais largo que a
+    // caixa (scrollWidth > clientWidth) e a caixa dentro da tela.
     const emRolagem = (el: Element) => {
       for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
         const ox = getComputedStyle(a).overflowX;
-        if (ox === "auto" || ox === "scroll") return true;
+        if (ox !== "auto" && ox !== "scroll") continue;
+        const caixa = a.getBoundingClientRect();
+        if (a.scrollWidth > a.clientWidth + 1 && caixa.left >= -1 && caixa.right <= largura + 1) return true;
       }
       return false;
     };
@@ -93,7 +98,8 @@ async function medir(page: Page): Promise<Falha[]> {
       if (celular && !campo && temTexto && parseFloat(s.fontSize) < 14) {
         falhas.push({ regra: "texto", elemento: rotulo(el), medida: `fonte ${s.fontSize}, mínimo 14px` });
       }
-      if (alvo(el) && !emRolagem(el) && (r.width < 40 || r.height < 40)) {
+      // Alvo pequeno em faixa que rola de lado também falha: só a lista de exceções, com motivo, libera.
+      if (alvo(el) && (r.width < 40 || r.height < 40)) {
         falhas.push({ regra: "toque", elemento: rotulo(el), medida: `${Math.round(r.width)}x${Math.round(r.height)}px, mínimo 40x40px` });
       }
     }
@@ -134,6 +140,51 @@ test.describe("PET-152 · medição de layout", () => {
       });
     }
   }
+
+  test("dentro de uma gaveta aberta, elemento largo e botão pequeno também falham", async ({ page }) => {
+    await preparar(page);
+    await abrir(page, "/app/clientes/ficha", 390);
+    await page.getByRole("button", { name: "Atualizar vacina", exact: true }).first().click();
+    await page.waitForSelector(".cr-drawer-body");
+    await page.evaluate(() => {
+      const corpo = document.querySelector(".cr-drawer-body")!;
+      const largo = document.createElement("div");
+      largo.className = "largo-na-gaveta";
+      largo.textContent = "largo na gaveta";
+      largo.style.width = "600px";
+      const pequeno = document.createElement("button");
+      pequeno.className = "pequeno-na-gaveta";
+      pequeno.textContent = "x";
+      pequeno.style.cssText = "width:30px;height:30px";
+      corpo.append(largo, pequeno);
+    });
+    const mensagem = descreverFalhas("/app/clientes/ficha", 390, await medir(page));
+    expect(mensagem).toMatch(/largura: div\.largo-na-gaveta/);
+    expect(mensagem).toMatch(/toque: button\.pequeno-na-gaveta "x" \(30x30px, mínimo 40x40px\)/);
+  });
+
+  test("faixa que rola de lado: o conteúdo largo passa, mas alvo pequeno dentro dela falha", async ({ page }) => {
+    await preparar(page);
+    await abrir(page, "/app/hoje", 390);
+    await page.evaluate(() => {
+      const faixa = document.createElement("div");
+      faixa.className = "faixa-de-teste";
+      faixa.style.cssText = "overflow-x:auto;width:200px;display:flex;gap:8px";
+      const largo = document.createElement("div");
+      largo.className = "conteudo-largo-da-faixa";
+      largo.textContent = "conteúdo largo";
+      largo.style.cssText = "flex:none;width:600px";
+      const chip = document.createElement("button");
+      chip.className = "chip-pequeno";
+      chip.textContent = "x";
+      chip.style.cssText = "flex:none;width:30px;height:30px";
+      faixa.append(chip, largo);
+      document.querySelector("main")?.prepend(faixa);
+    });
+    const mensagem = descreverFalhas("/app/hoje", 390, await medir(page));
+    expect(mensagem).not.toMatch(/largura: div\.conteudo-largo-da-faixa/);
+    expect(mensagem).toMatch(/toque: button\.chip-pequeno "x"/);
+  });
 
   test("um elemento largo de propósito faz o teste falhar apontando rota e elemento", async ({ page }) => {
     await preparar(page);
