@@ -63,7 +63,9 @@ describe("alcance de todas as telas (computador e celular)", () => {
           ...hrefs(container.querySelector(".sub-nav")),
           ...hrefs(container.querySelector(".topbar")).slice(0, 1), // a marca leva ao Painel
         ];
-        expect(desktop, `computador: ${item.href}`).toContain(item.href);
+        // PET-159: em Reservas as abas da própria tela (Pedidos, Vagas por dia, Calendário) trazem as telas do destino
+        const nasAbas = c.tipos.includes("creche") && ["/app/vagas/", "/app/pedidos/", "/app/vagas-por-dia/", "/app/calendario/"].includes(item.href);
+        if (!nasAbas) expect(desktop, `computador: ${item.href}`).toContain(item.href);
         unmount();
       }
       // celular: abre o Mais e percorre todos os grupos, uma vez

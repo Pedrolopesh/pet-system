@@ -16,6 +16,7 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { href: "/app/", label: "Painel", icon: "home" },
   { href: "/app/hoje/", label: "Hoje", icon: "paw", creche: true },
+  { href: "/app/reservas/", label: "Reservas", icon: "reservas", creche: true, area: "reservas" },
   { href: "/app/vagas/", label: "Agenda de vagas", icon: "reservas", creche: true, area: "reservas" },
   { href: "/app/pedidos/", label: "Pedidos de reserva", icon: "receipt", creche: true, area: "reservas" },
   { href: "/app/calendario/", label: "Calendário", icon: "calendar", creche: true, area: "calendario" },
@@ -56,7 +57,7 @@ export const NAV: NavItem[] = [
    quatro no topo e grupos de até três itens. */
 const CRECHE_TOP_HREFS = ["/app/"];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  { title: "Dia a dia", hrefs: ["/app/hoje/", "/app/agenda/", "/app/diario/", "/app/vagas/", "/app/pedidos/", "/app/calendario/"] },
+  { title: "Dia a dia", hrefs: ["/app/hoje/", "/app/agenda/", "/app/diario/", "/app/reservas/", "/app/calendario/"] },
   {
     title: "Cadastro",
     hrefs: [
@@ -96,13 +97,14 @@ const DEST_OF: Record<string, DestKey> = {
   "/app/": "hoje",
   "/app/hoje/": "hoje",
   "/app/agenda/": "agenda",
+  "/app/reservas/": "reservas",
   "/app/vagas/": "reservas",
   "/app/pedidos/": "reservas",
   "/app/calendario/": "reservas",
   "/app/vagas-por-dia/": "reservas",
-  "/app/servicos/": "reservas",
-  "/app/pacotes-e-transporte/": "reservas",
-  "/app/pacotes/": "reservas",
+  "/app/servicos/": "gestao",
+  "/app/pacotes-e-transporte/": "gestao",
+  "/app/pacotes/": "gestao",
   "/app/clientes/": "pets",
   "/app/vacinas/": "pets",
   "/app/diario/": "pets",
@@ -209,6 +211,7 @@ export function menuFor(
 const GESTAO_ASSUNTOS: { title: string; hrefs: string[] }[] = [
   { title: "Dinheiro", hrefs: ["/app/financeiro/", "/app/relatorios/"] },
   { title: "Equipe", hrefs: ["/app/equipe/", "/app/permissoes/"] },
+  { title: "Serviços e pacotes", hrefs: ["/app/servicos/", "/app/pacotes-e-transporte/", "/app/pacotes/"] },
   { title: "A creche", hrefs: ["/app/regras/", "/app/marca/", "/app/configuracoes/"] },
 ];
 

@@ -3,7 +3,6 @@
 import type { ReservePet, VagasDay, VagasDayDetail, VagasWeek, WaitEntry } from "@petsystem/contracts";
 import { needsSingle, TURMA_LABEL, weekPlanText } from "@petsystem/contracts";
 import { useCallback, useEffect, useState } from "react";
-import { PageHeader } from "@/components/app/PageHeader";
 import { Modal } from "@/components/Modal";
 import { Avatar, Skeletons } from "@/components/ui";
 import { crecheApi } from "@/lib/api";
@@ -32,8 +31,11 @@ const requested = (iso: string) =>
 function free(d: VagasDay): string {
   if (d.situation === "fechada" || d.situation === "so_hotel") return "Fechado";
   if (d.situation === "lotada") return "Lotado";
-  return d.limit === null ? String(d.used) : `${d.limit - d.used} livres`;
+  return d.limit === null ? String(d.used) : `${d.limit - d.used} livres · ${d.used}/${d.limit}`;
 }
+
+/** Hoje em Brasília (UTC-3): a faixa começa nele e mostra os 7 dias seguintes. */
+const hojeBr = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
 
 function tone(d: VagasDay): string {
   if (d.situation === "lotada") return "danger";
@@ -70,7 +72,7 @@ export function VagasCreche() {
     [],
   );
   useEffect(() => {
-    void loadWeek();
+    void loadWeek(hojeBr());
   }, [loadWeek]);
 
   const loadDay = useCallback(() => {
@@ -92,41 +94,34 @@ export function VagasCreche() {
 
   return (
     <div className="cr">
-      <PageHeader
-        title="Agenda de vagas"
-        subtitle={
-          week
+      <div className="vg-barra">
+        <div className="vg-nav" role="group" aria-label="Semanas">
+          <button type="button" className="btn ghost vg-seta" aria-label="Semana anterior" disabled={!week} onClick={() => week && void loadWeek(addDays(week.from, -7))}>
+            ‹
+          </button>
+          <button type="button" className="btn ghost vg-hoje" disabled={!week} onClick={() => void loadWeek(hojeBr())}>
+            Hoje
+          </button>
+          <button type="button" className="btn ghost vg-seta" aria-label="Próxima semana" disabled={!week} onClick={() => week && void loadWeek(addDays(week.from, 7))}>
+            ›
+          </button>
+        </div>
+        <p className="vg-limite">
+          {week
             ? week.limit === null
               ? "Limite da creche: sem limite cadastrado"
               : `Limite da creche: ${week.limit} pets por dia`
-            : undefined
-        }
-      >
-        {can("manageShop") && (
-          <button type="button" className="btn ghost" onClick={() => setLimitOpen(true)}>
-            Alterar limite
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn ghost"
-          disabled={!week}
-          onClick={() => week && void loadWeek(addDays(week.from, -7))}
-        >
-          ‹ Semana anterior
-        </button>
-        <button
-          type="button"
-          className="btn ghost"
-          disabled={!week}
-          onClick={() => week && void loadWeek(addDays(week.from, 7))}
-        >
-          Próxima semana ›
-        </button>
-        <button type="button" className="btn" onClick={() => setReserving(true)}>
+            : ""}
+          {can("manageShop") && (
+            <button type="button" className="cr-link vg-alterar" onClick={() => setLimitOpen(true)}>
+              Alterar limite
+            </button>
+          )}
+        </p>
+        <button type="button" className="btn vg-reservar" onClick={() => setReserving(true)}>
           Reservar vaga
         </button>
-      </PageHeader>
+      </div>
 
       {error && (
         <p className="cr-error" role="alert">
@@ -154,13 +149,9 @@ export function VagasCreche() {
                   {d.isToday && <i className="cr-pill info">Hoje</i>}
                 </span>
                 <strong>{free(d)}</strong>
-                <small>
-                  {d.situation === "fechada" || d.situation === "so_hotel"
-                    ? "Creche não abre"
-                    : d.limit === null
-                      ? "Sem limite"
-                      : `${d.used} de ${d.limit} reservadas`}
-                </small>
+                {(d.situation === "fechada" || d.situation === "so_hotel" || d.limit === null) && (
+                  <small>{d.limit === null && d.situation === "aberta" ? "Sem limite" : "Creche não abre"}</small>
+                )}
                 <span className="cr-bar">
                   <i style={{ width: d.limit ? `${Math.min(100, (d.used / d.limit) * 100)}%` : 0 }} />
                 </span>

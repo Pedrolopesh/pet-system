@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const hrefOf: Record<DestKey, string> = {
     hoje: menu.creche ? "/app/hoje/" : "/app/",
     agenda: "/app/agenda/",
-    reservas: menu.creche ? "/app/vagas/" : "/app/agenda/?novo=1",
+    reservas: menu.creche ? "/app/reservas/" : "/app/agenda/?novo=1",
     pets: "/app/clientes/",
     vendas: "/app/vendas/",
     mensagens: menu.creche && !can("manageShop") ? "/app/avisos/" : "/app/atendimento/",
@@ -231,7 +231,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
-      {activeKey !== "hoje" && screens.length > 1 && (
+      {activeKey !== "hoje" && !(menu.creche && activeKey === "reservas") && screens.length > 1 && (
         <nav className="sub-nav" aria-label={`Telas de ${destinations.find((d) => d.key === activeKey)?.label}`}>
           {porAssunto(activeKey, screens, soCrecheLoja).map((a) => (
             <div key={a.title ?? "todas"} className="sub-nav-assunto" role={a.title ? "group" : undefined} aria-label={a.title ?? undefined}>

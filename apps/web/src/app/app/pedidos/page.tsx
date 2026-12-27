@@ -1,7 +1,7 @@
 "use client";
 
-import { PedidosCreche } from "@/components/creche/Pedidos";
+import { ReservasCreche } from "@/components/creche/Reservas";
 
 export default function PedidosPage() {
-  return <PedidosCreche />;
+  return <ReservasCreche aba="pedidos" />;
 }

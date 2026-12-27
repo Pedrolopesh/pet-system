@@ -1,7 +1,7 @@
 "use client";
 
-import { CalendarioCreche } from "@/components/creche/Calendario";
+import { ReservasCreche } from "@/components/creche/Reservas";
 
 export default function Page() {
-  return <CalendarioCreche />;
+  return <ReservasCreche aba="calendario" />;
 }

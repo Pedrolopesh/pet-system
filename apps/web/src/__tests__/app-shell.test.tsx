@@ -63,7 +63,7 @@ describe("menu no topo (Design A)", () => {
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const nav = within(container.querySelector(".top-nav")!);
     expect(nav.getByRole("link", { name: "Hoje" }).getAttribute("href")).toBe("/app/hoje");
-    expect(nav.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/app/vagas");
+    expect(nav.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/app/reservas");
     expect(nav.getByRole("link", { name: "Pets e tutores" }).getAttribute("href")).toBe("/app/clientes");
     expect(nav.getByRole("link", { name: "Gestão" }).getAttribute("href")).toBe("/app/configuracoes");
     // Mais abre os grupos com as demais rotas
@@ -171,7 +171,7 @@ describe("menu no topo (Design A)", () => {
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const bottom = within(container.querySelector(".bottom-nav")!);
     expect(bottom.getAllByRole("link").map((a) => a.textContent)).toEqual(["Hoje", "Reservas", "Pets"]);
-    expect(bottom.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/app/vagas");
+    expect(bottom.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/app/reservas");
     expect(bottom.getByRole("button", { name: "Mais" })).toBeTruthy();
     fireEvent.click(bottom.getByRole("button", { name: "Mais" }));
     const mais = within(container.querySelector(".mais-panel")!);
