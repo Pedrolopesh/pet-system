@@ -11,13 +11,13 @@ export default defineConfig({
   timeout: 60_000,
   expect: { timeout: 10_000 },
   fullyParallel: true,
-  workers: 2,
+  workers: process.env.CI ? 4 : 2,
   retries: 0,
   reporter: [["list"]],
   use: {
     baseURL: "http://127.0.0.1:8099",
     trace: "retain-on-failure",
-    // No CI (ubuntu-latest) usa o Chrome que já vem no runner, sem baixar navegador nem mexer no workflow.
+    // No CI usa o Google Chrome do runner (sem baixar navegador nem mexer no workflow); se não abrir, o teste falha.
     ...(process.env.CI ? { channel: "chrome" } : {}),
   },
   webServer: {

@@ -9,8 +9,8 @@
     "start": "npx serve@14 out -l 8082",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run && pnpm run test:layout",
-    "test:layout": "playwright test"
+    "test": "vitest run && node e2e/rodar.mjs",
+    "test:layout": "PET_LAYOUT=1 node e2e/rodar.mjs"
   },
   "dependencies": {
     "@petsystem/contracts": "workspace:*",
