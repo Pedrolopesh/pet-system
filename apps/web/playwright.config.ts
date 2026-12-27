@@ -13,7 +13,7 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 4 : 2,
   retries: 0,
-  reporter: [["list"]],
+  reporter: [["list"], ["./e2e/resumo.ts"]],
   use: {
     baseURL: "http://127.0.0.1:8099",
     trace: "retain-on-failure",

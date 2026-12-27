@@ -35,6 +35,38 @@ describe("PET-152 · falhas conhecidas (dívida do card PET-164)", () => {
     expect(falhaConhecida(lista, "/app/equipe", 390, { ...caixa, medida: "13x20px, mínimo 40x40px" })).toBe(false);
   });
 
+  it("as falhas do log do CI passam pela lista real, e as parecidas mas novas não", () => {
+    const toque = (elemento: string, medida: string): Falha => ({ regra: "toque", elemento, medida });
+    const velhas: [string, number, Falha][] = [
+      ["/", 390, toque('a "Pet shop"', "57x21px, mínimo 40x40px")],
+      ["/precos", 1440, toque('a "Pedro Lopes"', "81x19px, mínimo 40x40px")],
+      ["/creche", 320, toque('a "código no GitHub"', "113x19px, mínimo 40x40px")],
+      ["/agendar", 390, toque('a "PetSystem"', "106x30px, mínimo 40x40px")],
+      ["/app/clientes/ficha", 1280, toque('a "Pets e tutores"', "1216x21px, mínimo 40x40px")],
+      ["/app/clinica/pet", 390, toque('a.crumb "Clínica"', "362x24px, mínimo 40x40px")],
+      ["/app/clientes/ficha (gaveta Atualizar vacina)", 320, toque('a "Pets e tutores"', "292x21px, mínimo 40x40px")],
+      ["/app/clientes", 390, { regra: "texto", elemento: 'a.btn.ghost.cr-open "Abrir"', medida: "fonte 0px, mínimo 14px" }],
+      ["/app/clinica/pet", 430, { regra: "largura", elemento: 'button.btn "Novo atendimento"', medida: "vai de 263px a 446px numa tela de 430px" }],
+      ["/app/clinica/pet", 430, { regra: "largura", elemento: "página", medida: "largura 446px > tela 430px" }],
+      ["/app/clinica/receita", 320, { regra: "largura", elemento: "article.rx-sheet", medida: "vai de 14px a 375px numa tela de 320px" }],
+      ["/app/clinica/receita", 320, { regra: "largura", elemento: "strong", medida: "vai de 144px a 324px numa tela de 320px" }],
+    ];
+    for (const [rota, largura, falha] of velhas) {
+      expect(falhaConhecida(FALHAS_CONHECIDAS, rota, largura, falha), `${rota} ${largura} ${falha.elemento}`).toBe(true);
+    }
+    const novas: [string, number, Falha][] = [
+      ["/app/agenda", 390, toque('a "Pets e tutores"', "292x21px, mínimo 40x40px")],
+      ["/app/clinica/pet", 390, { regra: "largura", elemento: 'button.btn "Novo atendimento"', medida: "vai de 263px a 446px numa tela de 390px" }],
+      ["/app/clinica/receita", 390, { regra: "largura", elemento: "article.rx-sheet", medida: "vai de 14px a 375px numa tela de 390px" }],
+      ["/app/clinica/receita", 320, { regra: "largura", elemento: "article.rx-sheet", medida: "vai de 14px a 500px numa tela de 320px" }],
+      ["/", 390, toque('a "Fale conosco"', "80x21px, mínimo 40x40px")],
+      ["/app/hoje", 390, toque('a "PetSystem"', "106x44px, mínimo 40x40px")],
+    ];
+    for (const [rota, largura, falha] of novas) {
+      expect(falhaConhecida(FALHAS_CONHECIDAS, rota, largura, falha), `${rota} ${largura} ${falha.elemento}`).toBe(false);
+    }
+  });
+
   it("toda linha do repositório tem o motivo da dívida e aponta para uma rota que existe", () => {
     const rotas = descobrirRotas(join(raiz, "src/app")).map((r) => r.rota);
     for (const c of FALHAS_CONHECIDAS) {

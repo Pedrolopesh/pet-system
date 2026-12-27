@@ -25,6 +25,7 @@ import type {
   PetListItem,
   PrescriptionDoc,
   PublicShop,
+  Queue,
   Report,
   Shop,
   ShopRules,
@@ -34,6 +35,7 @@ import type {
   TutorConversation,
   TutorMe,
   VaccineStatus,
+  VagasDayDetail,
   VagasWeek,
 } from "@petsystem/contracts";
 
@@ -270,6 +272,26 @@ const vagas: VagasWeek = {
   days: [{ day: HOJE, situation: "aberta", used: 2, limit: 10, waiting: 0, isToday: true, note: "", canOverbook: true }],
 };
 
+/** Fila de pedidos de reserva: vazia, com as regras da creche (a tela lê `rules`). */
+const fila: Queue = {
+  today: HOJE,
+  now: AGORA,
+  pending: [],
+  waitingTutor: [],
+  recent: [],
+  rules: { daycareSlots: 10, boardingSlots: 4, vanSeats: 6, overbookPercent: 10 },
+};
+
+const vagasDia: VagasDayDetail = {
+  day: HOJE,
+  situation: "aberta",
+  used: 2,
+  limit: 10,
+  total: 2,
+  rows: [],
+  waiting: [],
+};
+
 const pacotes: Pacotes = {
   today: HOJE,
   now: AGORA,
@@ -437,6 +459,9 @@ export async function responderApi(route: Route): Promise<void> {
   if (path === "/creche/painel") return json(painel);
   if (path === "/creche/vagas") return json(vagas);
   if (path === "/creche/pacotes") return json(pacotes);
+  if (path === "/creche/turmas") return json(hoje.turmas);
+  if (path === "/creche/pedidos") return json(fila);
+  if (path.startsWith("/creche/vagas/dia/")) return json(vagasDia);
   if (path === "/creche/pets") return json(petList);
   if (path.startsWith("/creche/pets/")) return json(ficha);
   if (path === "/creche/planta") return json({ rooms: [], custom: false });
