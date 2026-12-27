@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  type CalendarItem,
   BLOCKING_STATUSES,
+  type CalendarItem,
   type CapacityConflict,
   type DaySituation,
   ERROR_CODES,
