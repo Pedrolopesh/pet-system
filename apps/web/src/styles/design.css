@@ -766,11 +766,9 @@
   gap: 16px;
   align-items: start;
 }
-/* Mesma ordem do fluxo do pet nos dois tamanhos: a caminho, na porta, na casa, pronto, já foi. */
+/* Computador (quadro A3 02): A caminho, Na casa, Pronto para sair, Já foi e, na ponta direita, Na porta agora
+   com a van. No celular (A3 03) as abas começam por Na porta. */
 @media (min-width: 1101px) {
-  .quadro > :first-child { order: 1; }
-  .quadro > .quadro-lado { order: 2; }
-  .quadro > :not(:first-child):not(.quadro-lado) { order: 3; }
   /* Cada coluna rola por dentro, com a barra visível, em vez de cortar o fim da lista. */
   .quadro-col, .quadro-lado {
     max-height: max(320px, calc(100dvh - 260px));
@@ -1246,6 +1244,28 @@
   gap: 16px;
   align-content: start;
 }
+/* Pronto para sair e Já foi dividem a área com a van, que fica embaixo deles (A3 02). */
+.quadro-saida {
+  display: contents;
+}
+@media (min-width: 1101px) {
+  .quadro-saida {
+    display: grid;
+    grid-column: span 2;
+    grid-template-columns: subgrid;
+    gap: 16px;
+    align-items: start;
+  }
+  .quadro-saida > .quadro-van {
+    grid-column: 1 / -1;
+  }
+  .cs-aviso { white-space: nowrap; }
+}
+@media (max-width: 1100px) {
+  .quadro-saida > .quadro-van {
+    grid-column: 1 / -1;
+  }
+}
 .quadro-van {
   display: flex;
   align-items: center;
@@ -1335,7 +1355,8 @@
     border-color: var(--barra);
     color: var(--on-barra);
   }
-  .quadro > .quadro-col:not(.is-active),
+  .quadro .quadro-col:not(.is-active),
+  .quadro .quadro-van:not(.is-active),
   .quadro > .quadro-lado:not(.is-active) {
     display: none;
   }

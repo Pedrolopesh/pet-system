@@ -21,9 +21,9 @@ describe("PET-133 · regras de celular que valem de verdade", () => {
     expect(css("creche.css")).toMatch(/\.auth \.logo b, \.auth \.logo\.light b \{ color: var\(--brand\); \}/);
   });
 
-  it("Hoje: desktop e celular seguem a ordem A caminho, Na porta, Na casa, Pronto, Já foi", () => {
+  it("Hoje: o computador segue o quadro A3 02 (Na porta agora na ponta direita) e o celular começa pela porta", () => {
     const design = css("design.css");
-    expect(design).toMatch(/\.quadro > \.quadro-lado \{ order: 2; \}/);
+    expect(design).not.toMatch(/\.quadro > \.quadro-lado \{ order:/);
     const quadro = readFileSync(join(process.cwd(), "src/components/creche/Quadro.tsx"), "utf8");
     expect(quadro).toContain('c === null ? "minmax(280px, 1.3fr)"');
   });

@@ -148,7 +148,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(screen.queryByText("Ficha do pet")).toBeNull();
     expect(screen.queryByRole("complementary", { name: "Ficha de Pipoca" })).toBeNull();
     expect(screen.getByRole("heading", { level: 1, name: "Quinta, 24 de dezembro" })).toBeTruthy();
-    expect(screen.getByText("1 na casa, cabem mais 6 na creche e 4 no hotel")).toBeTruthy();
+    expect(screen.getByText(/^Às \d+h\d\d, 1 na casa\. Ainda cabem 6 na creche e 4 no hotel\.$/)).toBeTruthy();
     expect(screen.getByText("Próximos dias")).toBeTruthy();
     expect(screen.getAllByText("Fechada").length).toBeGreaterThan(0);
     expect(screen.getByText("Vacinas para renovar")).toBeTruthy();
@@ -269,7 +269,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     api.hoje.mockResolvedValue({ ...data, inside: 4, expected: 2 });
     cleanup();
     render(<HojeCreche />);
-    expect(await screen.findByText(/^1 na casa, cabem mais/)).toBeTruthy();
+    expect(await screen.findByText(/^Às \d+h\d\d, 1 na casa\. Ainda cabem/)).toBeTruthy();
   });
 
   it("PET-134: o card tem o retrato do pet, a faixa do serviço e o trilho da coluna", async () => {
@@ -342,7 +342,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
     expect(within(coluna("Na porta agora")).getByRole("button", { name: /^Lia/ })).toBeTruthy();
-    expect(screen.getByText(/^0 na casa/)).toBeTruthy();
+    expect(screen.getByText(/^Às 12h40, 0 na casa/)).toBeTruthy();
   });
 
   it("sem termo o card diz 'falta termo' em atenção; com termo e vacina em dia, não", async () => {
@@ -517,6 +517,6 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
   it("sem dado não inventa: sem limite de hotel o resumo só fala da creche", async () => {
     api.hoje.mockResolvedValue({ ...data, boardingSlots: { used: 0, limit: null } });
     render(<HojeCreche />);
-    expect(await screen.findByText("1 na casa, cabem mais 6 na creche")).toBeTruthy();
+    expect(await screen.findByText(/^Às \d+h\d\d, 1 na casa\. Ainda cabem 6 na creche\.$/)).toBeTruthy();
   });
 });

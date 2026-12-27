@@ -84,7 +84,7 @@ const bathNote = (p: HojePet): string | undefined => (p.bath ? `Banho ${p.bath.r
 export function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho" || col === "casa") {
     // Virada do dia: segue na casa até alguém registrar a saída; o aviso leva ao botão de saída.
-    if (col === "casa" && p.carriedOver) return `Desde ontem${p.arrivedAt ? ` ${p.arrivedAt}` : ""}`;
+    if (col === "casa" && p.carriedOver) return `Ontem${p.arrivedAt ? ` ${p.arrivedAt}` : ""}`;
     if (p.vaccine.state === "vencida") return "Vacina vencida";
     if (!p.termSignedOn) return "falta termo";
     return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
@@ -583,6 +583,20 @@ export function Quadro({
   };
   // Em outro dia o quadro só mostra: entrada, pronto, saída e desfazer valem para o dia de hoje.
   const readOnly = data.isToday === false;
+  const coluna = (c: (typeof cols)[number]) => (
+    <Coluna
+      key={c.id}
+      id={c.id}
+      title={c.title}
+      pets={c.pets}
+      empty={c.empty}
+      selected={sel}
+      onSelect={(p) => setSel(p.appointmentId)}
+      onStep={step}
+      readOnly={readOnly}
+      active={tab === c.id}
+    />
+  );
   return (
     <>
       <div className="quadro-abas" role="tablist" aria-label="Colunas do quadro">
@@ -603,30 +617,33 @@ export function Quadro({
         className="quadro"
         data-testid="quadro"
         style={{
-          // A coluna "Na porta agora" (com a van) é a segunda na tela, depois de "A caminho".
+          // Computador (quadro A3 02): "Na porta agora" (com a van) fica na ponta direita, depois de "Já foi".
           ["--colunas" as string]: [
-            ...cols.slice(0, 1),
+            ...cols,
             null,
-            ...cols.slice(1),
           ]
             .map((c) => (c === null ? "minmax(280px, 1.3fr)" : c.pets.length ? "minmax(232px, 1fr)" : "minmax(200px, 0.6fr)"))
             .join(" "),
         }}
       >
-        {cols.map((c) => (
-          <Coluna
-            key={c.id}
-            id={c.id}
-            title={c.title}
-            pets={c.pets}
-            empty={c.empty}
-            selected={sel}
-            onSelect={(p) => setSel(p.appointmentId)}
-            onStep={step}
-            readOnly={readOnly}
-            active={tab === c.id}
-          />
-        ))}
+        {cols.filter((c) => c.id === "caminho" || c.id === "casa").map(coluna)}
+        {/* Computador (A3 02): a van fica embaixo de "Pronto para sair" e "Já foi"; no celular ela segue a aba Na porta. */}
+        <div className="quadro-saida">
+          {cols.filter((c) => c.id === "pronto" || c.id === "foi").map(coluna)}
+          {van && (
+            <section className={`quadro-van${tab === "porta" ? " is-active" : ""}`} aria-labelledby="q-van">
+              <VanDesenho />
+              <div>
+                <h3 id="q-van">Van do dia</h3>
+                <p>
+                  {van.pets} {van.pets === 1 ? "pet" : "pets"}
+                  {van.seats !== null ? ` de ${van.seats} lugares` : ""}
+                </p>
+                {van.names.length > 0 && <p>{van.names.join(", ")}</p>}
+              </div>
+            </section>
+          )}
+        </div>
         <div className={`quadro-lado${tab === "porta" ? " is-active" : ""}`}>
           <section className="quadro-col quadro-porta" aria-labelledby="q-porta">
             <h2 id="q-porta">
@@ -669,19 +686,6 @@ export function Quadro({
               </ul>
             )}
           </section>
-          {van && (
-            <section className="quadro-van" aria-labelledby="q-van">
-              <VanDesenho />
-              <div>
-                <h3 id="q-van">Van do dia</h3>
-                <p>
-                  {van.pets} {van.pets === 1 ? "pet" : "pets"}
-                  {van.seats !== null ? ` de ${van.seats} lugares` : ""}
-                </p>
-                {van.names.length > 0 && <p>{van.names.join(", ")}</p>}
-              </div>
-            </section>
-          )}
         </div>
       </div>
       {/* A ficha abre em folha por cima do quadro; sem seleção não há nada na tela. */}

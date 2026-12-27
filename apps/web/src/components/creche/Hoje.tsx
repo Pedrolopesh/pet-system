@@ -36,10 +36,21 @@ export function resumo(data: Hoje): string {
   // Uma linha só: os números por etapa já estão nos títulos das colunas e nas abas.
   const c = free(data.slots);
   const b = free(data.boardingSlots);
-  const casa = `${data.present.length} na casa`;
-  if (c !== null && b !== null) return `${casa}, cabem mais ${c} na creche e ${b} no hotel`;
-  if (c !== null) return `${casa}, cabem mais ${c} na creche`;
-  return casa;
+  // Quadro A2 01: "Às 12h40, 14 na casa. Ainda cabem 6 na creche e 4 no hotel."
+  const hora = horaDoQuadro(data.now);
+  const casa = `${hora ? `Às ${hora}, ` : ""}${data.present.length} na casa`;
+  if (c !== null && b !== null) return `${casa}. Ainda cabem ${c} na creche e ${b} no hotel.`;
+  if (c !== null) return `${casa}. Ainda cabem ${c} na creche.`;
+  return `${casa}.`;
+}
+
+/** "12h40" no horário de Brasília, para o texto não depender do fuso de quem abre. */
+function horaDoQuadro(iso: string | undefined): string | null {
+  const t = iso ? new Date(iso) : null;
+  if (!t || Number.isNaN(t.getTime())) return null;
+  const p = new Intl.DateTimeFormat("pt-BR", { hour: "numeric", minute: "2-digit", hourCycle: "h23", timeZone: "America/Sao_Paulo" }).formatToParts(t);
+  const get = (k: string) => p.find((x) => x.type === k)?.value ?? "";
+  return `${Number(get("hour"))}h${get("minute")}`;
 }
 
 const NO_VACCINE = { state: "sem_registro", label: "Sem carteira", vaccine: null, dueDay: null, days: null } as const;
