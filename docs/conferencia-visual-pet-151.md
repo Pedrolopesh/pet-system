@@ -1,18 +1,21 @@
 # Conferência visual pendente (PET-151, PET-162, PET-165)
 
-O PET-165 fecha como duplicado do PET-151 (#89) e do PET-162 (#96). Nada foi refeito.
+Situação do PET-165: **não está concluído**. O código dos itens do card já está na main (PET-151 em #89, PET-162 em #96) e não foi refeito. Falta a prova visual que o aceite pede. O Dev não conseguiu produzi-la: o Chromium não abre no servidor dele (SIGSYS) e os quadros ESTILO-A2, A3 e A4 não estão ao alcance de leitura dessa sessão. Fechar ou adiar o card é decisão do PO ou do Pedro, não do Dev.
 
-O que falta é só a prova visual, que nunca foi feita porque o Chromium não abre no servidor do Dev.
+## Conferência por tela (a preencher onde houver quadros e navegador)
+Capturar em 1440, 1280 e 390 px, medir 320 a 430 px, e preencher uma linha por tela. Diferença achada vira correção pequena.
 
-## Card de conferência (roda onde houver quadros e navegador)
-- Capturar em 1440, 1280 e 390 px: Regras da creche, Mensagens, Entrar, Portal do tutor, gaveta e Pedir reserva.
-- Comparar com ESTILO-A2 08 a 11, ESTILO-A3 05 e ESTILO-A4 onde houver o mesmo assunto.
-- Listar uma linha por tela: rota, quadro, igual ou o que difere e por quê.
-- Conferir que nada passa da largura em 320 a 430 px.
-- Diferença achada vira correção pequena; sem diferença, o card fecha com as capturas.
+| Rota | Quadro | 1440 | 1280 | 390 | Resultado |
+|---|---|---|---|---|---|
+| Regras da creche | ESTILO-A2 08 | não conferida | não conferida | não conferida | pendente |
+| Mensagens | ESTILO-A2 09 | não conferida | não conferida | não conferida | pendente |
+| Entrar | ESTILO-A2 10 (A4 se houver) | não conferida | não conferida | não conferida | pendente |
+| Portal do tutor | ESTILO-A3 05 | não conferida | não conferida | não conferida | pendente |
+| Gaveta | A2/A3/A4 correspondente | não conferida | não conferida | não conferida | pendente |
+| Pedir reserva | ESTILO-A2 11 (A4 se houver) | não conferida | não conferida | não conferida | pendente |
 
-## Pergunta para o PO
-- A "etapa 3" citada no PET-151 não está descrita no dossiê. Perguntar o que ela cobre, sem adivinhar.
+## Etapa 3
+- O PET-151 foi dividido em "Pedir reserva (A2 11) e a etapa 3". O Pedir reserva entrou no PET-162. A etapa 3 não está descrita no dossiê e **não tem dono nem card**. O PO precisa dizer o que ela cobre, e ela deve virar um card da V1 (dependente de PET-5 e PET-4) ou ser entregue aqui.
 
 ## Diferença já conhecida
 - A cor do logo no celular segue a regra de tema travada pelo teste pet-133. Unificar é decisão de design.
