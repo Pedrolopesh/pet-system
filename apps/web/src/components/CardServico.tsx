@@ -133,7 +133,7 @@ export function CardServico({
             {extra}
             {aviso && (
               <span className={`cs-aviso ${aviso.tom}`}>
-                <Icon name={aviso.tom === "erro" ? "close" : "alert"} size={13} />
+                <Icon name="alert" size={14} />
                 <span>{aviso.texto}</span>
               </span>
             )}

@@ -31,6 +31,25 @@ describe("PET-149 · Hoje no computador (ESTILO-A2 01 e A3 02)", () => {
     expect(src("styles/design.css")).not.toMatch(/\.quadro > \.quadro-lado \{ order:/);
   });
 
+  it("a van fica embaixo de Pronto para sair e Já foi no computador e segue a aba Na porta no celular", () => {
+    const q = src("components/creche/Quadro.tsx");
+    const saida = q.slice(q.indexOf('className="quadro-saida"'), q.indexOf('className={`quadro-lado'));
+    expect(saida).toContain('"pronto"');
+    expect(saida).toContain('"foi"');
+    expect(saida).toContain("quadro-van");
+    expect(q.slice(q.indexOf('className={`quadro-lado'))).not.toMatch(/<section className=\{?[`"]quadro-van/);
+    const css = src("styles/design.css");
+    expect(css).toMatch(/\.quadro-saida \{[^}]*grid-template-columns: subgrid;/);
+    expect(css).toMatch(/\.quadro \.quadro-van:not\(\.is-active\)/);
+  });
+
+  it("etiqueta de alerta: ícone de aviso (nunca ×) e texto curto, em uma linha no computador", () => {
+    expect(src("components/CardServico.tsx")).not.toMatch(/"close"/);
+    expect(src("components/CardServico.tsx")).toContain('<Icon name="alert"');
+    expect(src("styles/design.css")).toMatch(/\.cs-aviso \{ white-space: nowrap; \}/);
+    expect(src("components/creche/Quadro.tsx")).toContain("`Ontem${");
+  });
+
   it("menu do topo: Hoje, Agenda, Reservas, Pets e tutores, Vendas, Mensagens e Gestão, os mesmos para todas as telas", () => {
     const m = src("lib/menu.ts");
     const labels = ["Hoje", "Agenda", "Reservas", "Pets e tutores", "Vendas", "Mensagens", "Gestão"];
