@@ -34,6 +34,18 @@ export function when(iso: string, now = new Date()): string {
   return DATETIME.format(d).replace(" ", ", ");
 }
 
+/** "Hoje, 12h30", "Ontem, 18h" ou "12/11, 18h" (Mensagens, ESTILO-A2 · 09). */
+export function messageWhen(iso: string, now = Date.now()): string {
+  const d = new Date(iso);
+  const day = (x: Date) => x.toLocaleDateString("pt-BR");
+  const h = d.getHours();
+  const m = d.getMinutes();
+  const hora = m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, "0")}`;
+  if (day(d) === day(new Date(now))) return `Hoje, ${hora}`;
+  if (day(d) === day(new Date(now - 86_400_000))) return `Ontem, ${hora}`;
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}, ${hora}`;
+}
+
 /** Rótulo curto de um dia YYYY-MM-DD para gráficos ("seg 10"). */
 export function dayLabel(day: string): string {
   const d = new Date(`${day}T12:00:00Z`);

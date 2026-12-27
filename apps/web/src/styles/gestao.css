@@ -1,0 +1,229 @@
+/* PET-151: telas de duas colunas da gestão (Mensagens e Regras da creche), ESTILO-A2 · 08 e 09. */
+.msg-grid,
+.reg-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 0 88px;
+  align-items: start;
+}
+/* No computador as colunas "desaparecem" e cada título, a costura e cada corpo ocupam a sua linha da grade. */
+.msg-col,
+.reg-col {
+  display: contents;
+}
+.msg-grid > .costura,
+.reg-grid > .costura {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+.msg-grid > :nth-child(2) > .tit,
+.reg-grid > :nth-child(2) > .tit,
+.msg-grid > :nth-child(2) > .corpo,
+.reg-grid > :nth-child(2) > .corpo {
+  grid-column: 1;
+}
+.msg-grid > :nth-child(3) > .tit,
+.reg-grid > :nth-child(3) > .tit,
+.msg-grid > :nth-child(3) > .corpo,
+.reg-grid > :nth-child(3) > .corpo {
+  grid-column: 2;
+}
+.msg-grid .tit,
+.reg-grid .tit {
+  grid-row: 1;
+}
+.msg-grid .corpo,
+.reg-grid .corpo {
+  grid-row: 3;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+.msg-grid .tit,
+.reg-grid .tit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0 0 18px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.msg-grid .tit span,
+.reg-grid .tit span {
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.costura {
+  height: 12px;
+  margin: 0 0 22px;
+  background:
+    repeating-linear-gradient(90deg, var(--on-destaque, #17313b) 0 8px, transparent 8px 14px) 0 3px / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--on-destaque, #17313b) 0 8px, transparent 8px 14px) 0 7px / 100% 2px no-repeat,
+    var(--destaque);
+}
+.msg-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.msg-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+  min-width: 0;
+}
+.msg-item > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.msg-item strong {
+  font-size: 17px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.msg-item small {
+  font-size: 15px;
+  color: var(--muted);
+}
+.msg-item .badge {
+  flex: none;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.msg-vazio,
+.msg-dica {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.msg-form {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 22px 24px;
+  display: grid;
+  gap: 14px;
+}
+.msg-form .field,
+.reg-col .field {
+  display: grid;
+  gap: 6px;
+}
+.msg-form .field > span,
+.reg-col .field > span {
+  font-weight: 700;
+  font-size: 15px;
+}
+.msg-form .btn {
+  width: 100%;
+  min-height: 52px;
+  justify-content: center;
+}
+@media (max-width: 960px) {
+  .msg-grid,
+  .reg-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .msg-col,
+  .reg-col {
+    display: grid;
+    min-width: 0;
+    margin-bottom: 20px;
+  }
+  .msg-grid .tit,
+  .reg-grid .tit,
+  .msg-grid .corpo,
+  .reg-grid .corpo {
+    grid-column: 1 !important;
+    grid-row: auto;
+  }
+  .msg-grid > .costura,
+  .reg-grid > .costura {
+    grid-row: auto;
+    margin-bottom: 18px;
+  }
+  .msg-form {
+    padding: 16px;
+  }
+}
+
+/* Regras da creche */
+.reg-sub {
+  margin: 14px 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.reg-dica {
+  margin: 0;
+  font-size: 15px;
+  color: var(--muted);
+}
+.reg-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.reg-lista li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px 14px;
+  min-height: 44px;
+  font-size: 15px;
+  min-width: 0;
+}
+.reg-lista li strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.reg-lista li strong svg {
+  color: var(--sun);
+  flex: none;
+}
+.reg-lista li span {
+  color: var(--muted);
+  text-align: right;
+}
+.reg-vazio {
+  color: var(--muted);
+}
+.reg-fechar {
+  min-height: 44px;
+  justify-self: start;
+}
+.reg-salvar {
+  min-height: 52px;
+  justify-content: center;
+}
+.reg-check {
+  display: grid;
+  gap: 4px;
+}
+.reg-grid .input {
+  min-height: 44px;
+}

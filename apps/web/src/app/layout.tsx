@@ -13,6 +13,7 @@ import "@/styles/folha.css";
 import "@/styles/design.css";
 import "@/styles/card-servico.css";
 import "@/styles/planta.css";
+import "@/styles/gestao.css";
 import "@/styles/celular.css";
 
 // Baixadas no build e servidas pelo próprio site (sem Google Fonts em produção).

@@ -10,8 +10,12 @@ import {
 } from "@petsystem/contracts";
 import { TURMAS, TURMA_LABEL, type TurmaId } from "@petsystem/contracts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { CalendarItem, Member } from "@petsystem/contracts";
+import { LABELS } from "@petsystem/contracts";
+import Link from "next/link";
+import { PageHeader } from "@/components/app/PageHeader";
 import { Icon } from "@/components/Icon";
-import { accountApi } from "@/lib/api";
+import { accountApi, calendarApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import {
   BOOKING_TEXTS,
@@ -44,7 +48,10 @@ const LOT_FIELD: Record<TurmaId, "turmaSlotsFilhotes" | "turmaSlotsPequenos" | "
   medios: "turmaSlotsMedios",
   grandes: "turmaSlotsGrandes",
 };
-const lotText = (n: number | null) => (n === null ? "" : String(n));
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** "2026-12-25" vira "25 de dezembro". */
+const longDay = (iso: string) => `${Number(iso.slice(8, 10))} de ${MESES[Number(iso.slice(5, 7)) - 1]}`;
+const lotText =(n: number | null) => (n === null ? "" : String(n));
 
 /** O que a loja ainda não preencheu aparece com a sugestão; só vale depois de salvar. */
 const toForm = (r: ShopRules): Form => {
@@ -120,11 +127,14 @@ function bookingChanges(saved: ShopRules, form: Form): ShopRulesInput {
 export function RulesSettingsCard({
   canEdit,
   creche = false,
+  tela = false,
   open = true,
   onToggle,
 }: {
   canEdit: boolean;
   creche?: boolean;
+  /** Tela própria "Regras da creche" (ESTILO-A2 · 08), em vez do cartão de Configurações. */
+  tela?: boolean;
   open?: boolean;
   onToggle?: () => void;
 }) {
@@ -143,6 +153,20 @@ export function RulesSettingsCard({
       () => setError(RULES_TEXTS.loadError),
     );
   }, []);
+
+  // Só a tela própria mostra quem confirma e os dias fechados; leitura, sem mudar nada.
+  const [extras, setExtras] = useState<{ members: Member[]; closed: CalendarItem[]; today: string }>({
+    members: [],
+    closed: [],
+    today: "",
+  });
+  useEffect(() => {
+    if (!tela) return;
+    const today = new Date().toISOString().slice(0, 10);
+    Promise.all([accountApi.get().catch(() => null), calendarApi.list().catch(() => [] as CalendarItem[])]).then(([a, closed]) =>
+      setExtras({ members: a?.members ?? [], closed, today }),
+    );
+  }, [tela]);
 
   // Quem chega por um link para #regras vê o cartão: só dá para rolar depois que ele tem conteúdo.
   const box = useRef<HTMLElement>(null);
@@ -195,6 +219,169 @@ export function RulesSettingsCard({
       ...form,
       days: form.days.includes(d) ? form.days.filter((x) => x !== d) : [...form.days, d].sort(),
     });
+
+  if (tela) {
+    const numero = (f: RuleField, label: string) => {
+      const bad = values[f] === null;
+      const { min, max } = SHOP_RULES_RANGES[f];
+      return (
+        <label className="field" key={f}>
+          <span>{label}</span>
+          <input
+            className="input"
+            inputMode="numeric"
+            disabled={locked}
+            value={form[f]}
+            aria-invalid={bad}
+            onChange={(e) => setForm({ ...form, [f]: e.target.value })}
+          />
+          {bad && <small className="error">{RULES_TEXTS.invalid(min, max)}</small>}
+        </label>
+      );
+    };
+    const check = (on: boolean, label: string, hint: string, set: (v: boolean) => void) => (
+      <div className="reg-check">
+        <label className={`cr-check${on ? " on" : ""}`}>
+          <input type="checkbox" disabled={locked} checked={on} onChange={(e) => set(e.target.checked)} />
+          <span>{label}</span>
+        </label>
+        <small className="muted">{hint}</small>
+      </div>
+    );
+    const quemConfirma = [
+      ...extras.members.filter((m) => m.role !== "atendente"),
+      ...(form.attendant ? extras.members.filter((m) => m.role === "atendente") : []),
+    ];
+    const fechados = extras.closed.filter((c) => c.kind === "sem_creche" && (c.endDay ?? c.startDay) >= extras.today);
+    const salvar = (
+      <button className="btn lg reg-salvar" disabled={busy || !valid || !dirty}>
+        {busy ? RULES_TEXTS.saving : RULES_TEXTS.save}
+      </button>
+    );
+    return (
+      <div className="cr reg" data-testid="rules-card">
+        <PageHeader title={RULES_TEXTS.crecheTitle} subtitle="Vagas, encaixe, quem confirma pedidos e prazo para responder.">
+          {canEdit && (
+            <button type="submit" form="reg-form" className="btn ghost" disabled={busy || !valid || !dirty}>
+              <Icon name="check" size={18} /> {RULES_TEXTS.save}
+            </button>
+          )}
+        </PageHeader>
+        <form id="reg-form" className="reg-grid" onSubmit={save} noValidate>
+          <div className="costura" aria-hidden="true" />
+          <section className="reg-col" aria-labelledby="reg-limites">
+            <h3 className="tit" id="reg-limites">
+              Limites de todo o dia <span>Os mesmos da tela de vagas por dia.</span>
+            </h3>
+            <div className="corpo">
+              {numero("daycareSlots", "Vagas de creche")}
+              {numero("boardingSlots", "Vagas de hotel")}
+              {numero("vanSeats", "Lugares na van")}
+              <h4 className="reg-sub">Encaixe acima do limite</h4>
+              <p className="reg-dica">Acima do limite, o encaixe só vale com a confirmação do dono ou gerente.</p>
+              {numero("overbookPercent", "Encaixe até (%)")}
+              <small className="muted">{RULE_QUESTIONS.overbookPercent.hint}</small>
+              {check(form.overbook, BOOKING_TEXTS.overbookLabel, BOOKING_TEXTS.overbookHint, (v) => setForm({ ...form, overbook: v }))}
+              {check(form.block, BOOKING_TEXTS.blockLabel, BOOKING_TEXTS.blockHint, (v) => setForm({ ...form, block: v }))}
+              <h4 className="reg-sub">Turmas</h4>
+              <p className="reg-dica">Faixas de idade e peso e quantos pets cabem em cada turma.</p>
+              <label className="field">
+                <span>Filhote até (meses)</span>
+                <input className="input" inputMode="numeric" disabled={locked} value={form.puppy} aria-invalid={turmas.puppy === null}
+                  onChange={(e) => setForm({ ...form, puppy: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>Pequeno até (kg)</span>
+                <input className="input" inputMode="numeric" disabled={locked} value={form.small} aria-invalid={turmas.small === null || turmas.orderBad}
+                  onChange={(e) => setForm({ ...form, small: e.target.value })} />
+              </label>
+              <label className="field">
+                <span>Médio até (kg)</span>
+                <input className="input" inputMode="numeric" disabled={locked} value={form.medium} aria-invalid={turmas.medium === null || turmas.orderBad}
+                  onChange={(e) => setForm({ ...form, medium: e.target.value })} />
+              </label>
+              <small className={!turmas.valid ? "error" : "muted"}>
+                {turmas.orderBad
+                  ? "O limite do médio precisa ser maior que o do pequeno."
+                  : !turmas.valid
+                    ? "Use números inteiros: meses de 1 a 36 e quilos de 1 a 150."
+                    : "Acima do limite do médio, o pet vai para os Grandes. Pet sem peso e sem idade fica sem turma."}
+              </small>
+              {TURMAS.map((t) => (
+                <label key={t} className="field">
+                  <span>Lotação {TURMA_LABEL[t]}</span>
+                  <input className="input" inputMode="numeric" disabled={locked} value={form.lots[t]} aria-invalid={turmas.lots[t] === "bad"}
+                    onChange={(e) => setForm({ ...form, lots: { ...form.lots, [t]: e.target.value } })} />
+                </label>
+              ))}
+              <small className={TURMAS.some((t) => turmas.lots[t] === "bad") ? "error" : "muted"}>
+                {TURMAS.some((t) => turmas.lots[t] === "bad")
+                  ? "Use um número inteiro de 0 a 500 ou deixe vazio."
+                  : "Vazio = sem número definido: a turma só conta os pets e não bloqueia nada."}
+              </small>
+              {error && (
+                <p className="error" role="alert">
+                  {error}
+                </p>
+              )}
+              {canEdit ? salvar : <p className="muted small">{RULES_TEXTS.readOnly}</p>}
+            </div>
+          </section>
+          <section className="reg-col" aria-labelledby="reg-prazo">
+            <h3 className="tit" id="reg-prazo">
+              Prazo para responder <span>Quanto tempo a equipe tem para confirmar um pedido.</span>
+            </h3>
+            <div className="corpo">
+              <label className="field">
+                <span>Prazo de resposta (horas)</span>
+                <input className="input" inputMode="numeric" disabled={locked} value={form.hours} aria-invalid={badHours}
+                  onChange={(e) => setForm({ ...form, hours: e.target.value })} />
+                <small className={badHours ? "error" : "muted"}>
+                  {badHours ? RULES_TEXTS.invalid(RESPONSE_HOURS_RANGE.min, RESPONSE_HOURS_RANGE.max) : BOOKING_TEXTS.hoursHint}
+                </small>
+              </label>
+              <h4 className="reg-sub">Quem confirma pedidos</h4>
+              <ul className="reg-lista">
+                {quemConfirma.map((m) => (
+                  <li key={m.id}>
+                    <strong>{m.name}</strong>
+                    <span>{LABELS.userRole[m.role]}</span>
+                  </li>
+                ))}
+              </ul>
+              {check(form.attendant, BOOKING_TEXTS.attendantLabel, BOOKING_TEXTS.attendantHint, (v) => setForm({ ...form, attendant: v }))}
+              <h4 className="reg-sub">Dias com van</h4>
+              <div className="chips rules-days" role="group" aria-label={BOOKING_TEXTS.daysQuestion}>
+                {WEEKDAY_NAMES.map((name, d) => (
+                  <button key={name} type="button" className="chip" disabled={locked} aria-pressed={form.days.includes(d)} onClick={() => toggleDay(d)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <small className="muted">{BOOKING_TEXTS.daysHint}</small>
+              <h4 className="reg-sub">Dias fechados</h4>
+              <ul className="reg-lista">
+                {fechados.length === 0 && <li className="reg-vazio">Nenhum dia fechado por enquanto.</li>}
+                {fechados.map((c) => (
+                  <li key={c.id}>
+                    <strong>
+                      <Icon name="alert" size={18} /> {longDay(c.startDay)}
+                      {c.endDay ? ` a ${longDay(c.endDay)}` : ""}
+                    </strong>
+                    <span>{c.description || (c.title === "Dia sem creche" ? "" : c.title)}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link className="btn ghost reg-fechar" href="/app/calendario/">
+                <Icon name="plus" size={18} /> Fechar um dia
+              </Link>
+              {suggested && <p className="muted small">{BOOKING_TEXTS.suggested}</p>}
+            </div>
+          </section>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <section ref={box} className="card panel rise rules-card" id="regras" data-testid="rules-card">
