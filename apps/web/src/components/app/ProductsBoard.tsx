@@ -164,7 +164,7 @@ export function ProductsBoard() {
       p.stock === null
         ? `${p.serviceLine ? `${LABELS.category[p.category]} · ${LABELS.serviceLine[p.serviceLine]}` : LABELS.category[p.category]}, ${p.durationMinutes ?? 60} min`
         : baixo
-          ? `${p.stock === 0 ? "Acabou" : `${p.stock} un.`}, mínimo ${p.minStock}`
+          ? `${p.stock === 0 ? "Acabou" : `${p.stock} un.`}${p.minStock > 0 ? `, peça ${p.stock === 0 ? "" : "mais "}${p.minStock}` : ""}`
           : `${LABELS.category[p.category]}, ${p.stock} un.`;
     return (
       <li key={p.id} className={`prod-row${p.active ? "" : " off"}`}>
@@ -192,7 +192,7 @@ export function ProductsBoard() {
 
   return (
     <div className="stack-page products">
-      <PageHeader title="Produtos e serviços" subtitle={resumo}>
+      <PageHeader title="Produtos" subtitle={resumo}>
         <Link className="btn ghost" href="/app/vender/">
           <Icon name="cart" size={18} /> Vender
         </Link>
@@ -235,7 +235,7 @@ export function ProductsBoard() {
           <>
             {acabando.length > 0 && (
               <>
-                <h3 className="prod-grupo">Acabando</h3>
+                <h3 className="prod-grupo warn">Acabando</h3>
                 <ul className="prod-ul">{acabando.map(row)}</ul>
               </>
             )}
@@ -272,6 +272,7 @@ export function ProductsBoard() {
         onClose={() => setFormOpen(false)}
         footer={
           <>
+            {editing && editing.stock !== null && <button className="btn ghost prod-repor-modal" type="button" onClick={() => (setFormOpen(false), setAdjusting(editing), setAdj({ qty: "1", reason: "entrada" }), setAdjError(""))}>Repor estoque</button>}
             {editing && <button className="btn quiet" type="button" onClick={() => toggleActive(editing)}>{editing.active ? "Desativar" : "Reativar"}</button>}
             <button className="btn" form="product-form" disabled={saving}>{saving ? "Salvando..." : "Salvar"}</button>
           </>

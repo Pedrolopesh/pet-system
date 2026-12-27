@@ -38,7 +38,7 @@ afterEach(() => {
 describe("PET-121 · Produtos no celular (desenho 03)", () => {
   it("título com a contagem, Vender, busca, filtros e o botão Novo produto", async () => {
     render(<ProductsBoard />);
-    expect(await screen.findByRole("heading", { name: "Produtos e serviços" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Produtos" })).toBeTruthy();
     expect(screen.getByText("4 itens, 2 acabando")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Vender/ }).getAttribute("href")).toMatch(/^\/app\/vender\/?$/);
     expect(screen.getByRole("searchbox", { name: "Buscar produto" })).toBeTruthy();
@@ -51,8 +51,8 @@ describe("PET-121 · Produtos no celular (desenho 03)", () => {
     render(<ProductsBoard />);
     await screen.findByText("Escova rasqueadeira");
     const acabando = screen.getByRole("heading", { name: "Acabando" }).nextElementSibling as HTMLElement;
-    expect(within(acabando).getByText("3 un., mínimo 5")).toBeTruthy();
-    expect(within(acabando).getByText("Acabou, mínimo 10")).toBeTruthy();
+    expect(within(acabando).getByText("3 un., peça mais 5")).toBeTruthy();
+    expect(within(acabando).getByText("Acabou, peça 10")).toBeTruthy();
     const estoque = screen.getByRole("heading", { name: "Em estoque" }).nextElementSibling as HTMLElement;
     expect(within(estoque).getByText("Antipulgas 10 a 25 kg")).toBeTruthy();
     expect(estoque.querySelectorAll(".price-tag").length).toBe(2);
@@ -101,7 +101,8 @@ describe("PET-121 · Produtos no celular (desenho 03)", () => {
     const { container } = render(<ProductsBoard />);
     await screen.findByText("Escova rasqueadeira");
     expect(container.querySelector(".guide-rail")).toBeNull();
-    expect(container.querySelectorAll("h3.prod-grupo.warn").length).toBe(0);
+    expect(container.querySelectorAll("h3.prod-grupo.warn").length).toBe(1);
+    expect(screen.getByRole("heading", { name: "Acabando" }).className).toContain("warn");
     const css = readFileSync("src/styles/design.css", "utf8");
     expect(css).not.toMatch(/\.products \.prod-list \{\s*max-width/);
     expect(css).toMatch(/\.products \.price-tag \{\s*padding-left: 12px;\s*clip-path: none/);
@@ -116,5 +117,21 @@ describe("PET-121 · Produtos no celular (desenho 03)", () => {
     expect(css).toMatch(/\.products \.prod-filtro \{[^}]*min-height: 44px/);
     expect(css).toMatch(/\.products \.price-tag \{[^}]*white-space: nowrap/);
     expect(css).toMatch(/\.products \.prod-novo \{\s*position: sticky/);
+  });
+
+  it("PET-161: Novo produto fica à mão no computador e o Repor não aperta o nome no celular", () => {
+    const css = readFileSync("src/styles/design.css", "utf8");
+    expect(css).toMatch(/@media \(min-width: 961px\) \{\s*\.products \.prod-novo \{\s*position: sticky;\s*bottom: 0/);
+    expect(css).toMatch(/\.products \.prod-row > \.prod-repor\.discreto \{\s*display: none/);
+    expect(css).toMatch(/\.products \.prod-grupo\.warn \{\s*color: #8a4f00/);
+  });
+
+  it("PET-161: item em estoque pede Repor pela ficha de edição", async () => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+    render(<ProductsBoard />);
+    await screen.findByText("Antipulgas 10 a 25 kg");
+    fireEvent.click(screen.getByRole("button", { name: "Editar Antipulgas 10 a 25 kg" }));
+    expect(screen.getAllByRole("button", { name: /Repor estoque/ }).length).toBeGreaterThan(0);
   });
 });
