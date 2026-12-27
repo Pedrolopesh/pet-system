@@ -174,8 +174,17 @@ function TutorShop({ slug }: { slug: string }) {
       <section className="tutor-home">
         <header className="tutor-hello rise">
           <div>
-            <h1>Olá, {me.client.name.split(" ")[0]}!</h1>
-            <p className="muted">{me.pets.map((p) => p.name).join(", ")} {me.pets.length === 1 ? "está" : "estão"} em boas mãos.</p>
+            {hasCreche(shop.businessTypes) ? (
+              <>
+                <h1>Oi, {me.client.name.split(" ")[0]}</h1>
+                <p className="muted">{shop.name}</p>
+              </>
+            ) : (
+              <>
+                <h1>Olá, {me.client.name.split(" ")[0]}!</h1>
+                <p className="muted">{me.pets.map((p) => p.name).join(", ")} {me.pets.length === 1 ? "está" : "estão"} em boas mãos.</p>
+              </>
+            )}
           </div>
           <div className="row-center">
             {hasCreche(shop.businessTypes) && <Link className="btn" href={link("portal/reservas")}><Icon name="calendar" size={16} /> Pedir reserva</Link>}
@@ -212,6 +221,9 @@ function TutorShop({ slug }: { slug: string }) {
         )}
         {tab === "proximos" && (
           <section className="card panel">
+            {hasCreche(shop.businessTypes) && me.upcoming.length > 0 && (
+              <h2 className="tutor-proximos-tit">Próximos dias{me.pets.length === 1 ? ` de ${me.pets[0]!.name}` : ""}</h2>
+            )}
             {me.upcoming.length ? <ul className="tutor-list">{me.upcoming.map((a) => row(a, true))}</ul> : (
               <EmptyState icon="calendar" title="Nada agendado" text="Que tal marcar o próximo banho ou consulta?">
                 <Link className="btn sm" href={link("agendar")}>Agendar</Link>
@@ -292,6 +304,23 @@ function TutorShop({ slug }: { slug: string }) {
         )}
 
         {tab === "atendimento" && <TutorSupport slug={slug} shopName={shop.name} />}
+
+        {hasCreche(shop.businessTypes) && (
+          <nav className="tutor-bottom" aria-label="Portal do tutor">
+            <button type="button" aria-current={tab === "proximos" ? "page" : undefined} onClick={() => setTab("proximos")}>
+              <Icon name="hoje" size={22} /> Hoje
+            </button>
+            <Link href={link("portal/reservas")}>
+              <Icon name="reservas" size={22} /> Reservar
+            </Link>
+            <button type="button" aria-current={tab === "avisos" ? "page" : undefined} onClick={() => setTab("avisos")}>
+              <Icon name="chat" size={22} /> Mensagens
+            </button>
+            <button type="button" aria-current={tab === "pets" ? "page" : undefined} onClick={() => setTab("pets")}>
+              <Icon name="paw" size={22} /> Meus pets
+            </button>
+          </nav>
+        )}
 
         {/* PET-9: convite de instalação do app, visível só para quem já entrou. */}
         <InstallApp />
