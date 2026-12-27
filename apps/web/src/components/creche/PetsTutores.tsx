@@ -37,9 +37,12 @@ export function PetsTutores({
   initialFilter = "todos",
   title = "Pets e tutores",
   extra,
+  fichaAoLado = false,
 }: {
   initialFilter?: PetFilter;
   title?: string;
+  /** Só Pets e tutores (/app/clientes) abre a ficha ao lado da lista; Vacinas segue em lista. */
+  fichaAoLado?: boolean;
   /** Bloco da tela que entra entre o cabeçalho e os filtros. */
   extra?: ReactNode;
 }) {
@@ -53,7 +56,8 @@ export function PetsTutores({
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const [aberto, setAberto] = useState("");
-  const computador = useComputador();
+  const larga = useComputador();
+  const computador = larga && fichaAoLado;
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -87,7 +91,13 @@ export function PetsTutores({
     <div className="cr">
       <PageHeader
         title={title}
-        subtitle={data ? `${data.allPets} pets de ${data.tutors} tutores. Toque num pet para ver a ficha.` : undefined}
+        subtitle={
+          data
+            ? fichaAoLado
+              ? `${data.allPets} pets de ${data.tutors} tutores. Toque num pet para ver a ficha.`
+              : `${data.allPets} pets de ${data.tutors} tutores · saldos de agora, ${new Date(data.now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+            : undefined
+        }
       >
         <button type="button" className="btn" onClick={() => setCreating(true)}>
           Novo pet
@@ -131,10 +141,28 @@ export function PetsTutores({
       {data && computador && (
         <div className="pets-titulos">
           <h3>
-            Todos os pets{" "}
-            <small>
-              {data.counts.vacina_vencida} com vacina vencida, {data.counts.vacina_30} vencem em 30 dias.
-            </small>
+            {filter === "todos" ? (
+              <>
+                Todos os pets{" "}
+                <small>
+                  {data.counts.vacina_vencida} com vacina vencida, {data.counts.vacina_30} vencem em 30 dias.
+                </small>
+              </>
+            ) : (
+              <>
+                {FILTERS.find(([f]) => f === filter)?.[1]} · {data.total} {data.total === 1 ? "pet" : "pets"}{" "}
+                <button
+                  type="button"
+                  className="btn ghost pets-limpar"
+                  onClick={() => {
+                    setFilter("todos");
+                    setPage(1);
+                  }}
+                >
+                  Limpar filtro
+                </button>
+              </>
+            )}
           </h3>
           <h3>Ficha aberta</h3>
         </div>
@@ -201,7 +229,15 @@ export function PetsTutores({
           </div>
         )
       )}
-      {fichaItem && computador && <FichaAberta key={fichaItem.petId} item={fichaItem} />}
+      {fichaItem && computador && (
+        <FichaAberta
+          key={fichaItem.petId}
+          item={fichaItem}
+          outros={(data?.items ?? []).filter(
+            (i) => i.petId !== fichaItem.petId && i.tutorName === fichaItem.tutorName && i.tutorPhone === fichaItem.tutorPhone,
+          )}
+        />
+      )}
       </div>
 
       {data && data.total > 0 && (
@@ -253,7 +289,7 @@ function useComputador() {
   return on;
 }
 
-function FichaAberta({ item }: { item: PetListItem }) {
+function FichaAberta({ item, outros }: { item: PetListItem; outros: PetListItem[] }) {
   const [f, setF] = useState<PetFicha | null>(null);
   useEffect(() => {
     let vivo = true;
@@ -276,23 +312,45 @@ function FichaAberta({ item }: { item: PetListItem }) {
         <div>
           <h4>{item.name}</h4>
           <p>{f?.summary || [item.breed || "Sem raça", item.ageText].filter(Boolean).join(", ")}</p>
-          <p>
-            Tutor: {item.tutorName}
-            {item.tutorPhone ? `, ${item.tutorPhone}` : ""}
-          </p>
         </div>
         <PetPortrait name={item.name} id={item.petId} species={item.species} breed={item.breed} size={84} />
       </div>
+      {(vacina.state === "vencida" || vacina.state === "vence_em_breve") && (
+        <p className={`cr-pill ${vaccineTone(vacina)} pet-aberta-etiqueta`}>
+          <Icon name="alert" size={14} /> {vacina.label.replace(/\s*\([^)]*\)/g, "")}
+        </p>
+      )}
+      <div className="pet-aberta-tutor">
+        <span>Tutor</span>
+        <strong>{item.tutorName}</strong>
+        {digits.length >= 10 ? <a href={`tel:+55${digits}`}>{item.tutorPhone}</a> : <span>{item.tutorPhone}</span>}
+        {outros.length > 0 && (
+          <span className="pet-aberta-outros">
+            Outros pets:{" "}
+            {outros.map((o) => (
+              <i key={o.petId} className="cr-pill">
+                {o.name}
+              </i>
+            ))}
+          </span>
+        )}
+      </div>
       <ul className="pet-aberta-lista">
         <li>
+          <span>Vacinas</span>
           <span>
-            {vacina.state === "vencida" ? "Vacina vencida" : vacina.state === "vence_em_breve" ? "Vacina perto de vencer" : "Vacinas em dia"}
+            {f?.vaccines.length
+              ? f.vaccines.map((v) => `${v.vaccine}${v.nextDoseAt ? ` até ${brDate(v.nextDoseAt)}` : ""}`).join("; ")
+              : vacina.state === "em_dia"
+                ? "Em dia"
+                : vacina.label.replace(/\s*\([^)]*\)/g, "")}
           </span>
-          <span>{vacina.label.replace(/\s*\([^)]*\)/g, "")}</span>
         </li>
         <li>
           <span>Pacote</span>
-          <span>{pacote}</span>
+          <span>
+            <i className={`cr-pill ${f?.pack || item.packageLabel ? "info" : ""}`}>{pacote}</i>
+          </span>
         </li>
         {item.lastVisit && (
           <li>
@@ -311,7 +369,7 @@ function FichaAberta({ item }: { item: PetListItem }) {
           Avisar o tutor
         </a>
       )}
-      <Link className="pet-aberta-editar" href={`/app/clientes/ficha/?id=${item.petId}`}>
+      <Link className="btn ghost pet-aberta-editar" href={`/app/clientes/ficha/?id=${item.petId}`}>
         Editar ficha
       </Link>
     </aside>
