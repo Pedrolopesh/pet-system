@@ -81,7 +81,7 @@ function lineOf(p: HojePet, col: Column): string {
 /** O banho do dia é outro aviso: vai num selo neutro à parte, nunca dentro do selo de alerta. */
 const bathNote = (p: HojePet): string | undefined => (p.bath ? `Banho ${p.bath.replace(":", "h")}` : undefined);
 
-function baseLine(p: HojePet, col: Column): string {
+export function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho" || col === "casa") {
     // Virada do dia: segue na casa até alguém registrar a saída; o aviso leva ao botão de saída.
     if (col === "casa" && p.carriedOver) return `Entrou ontem${p.arrivedAt ? ` ${p.arrivedAt}` : ""} · falta a saída`;
