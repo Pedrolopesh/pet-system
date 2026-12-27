@@ -185,12 +185,12 @@ describe("Pacotes (FigCraft PET-23, tela 07)", () => {
   it("lista os tipos e o saldo de cada pet, com aviso de quem está sem saldo", async () => {
     api.pacotes.mockResolvedValue(pk);
     render(<PacotesCreche />);
-    expect(await screen.findByText("Fred está sem saldo")).toBeTruthy();
+    expect(await screen.findByText("Sem saldo")).toBeTruthy();
     expect(screen.getByText("Diária avulsa")).toBeTruthy();
     expect(screen.getByText("9 pets usam")).toBeTruthy();
     expect(screen.getByText("0 de 4")).toBeTruthy();
     expect(screen.getByText("3 de 8")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Saldo acabando/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Para renovar/ }));
     expect(screen.queryByText("3 de 8")).toBeNull();
   });
 
@@ -205,7 +205,7 @@ describe("Pacotes (FigCraft PET-23, tela 07)", () => {
     });
     api.sellPackage.mockResolvedValue({ saleId: "s1", petName: "Fred", available: 4 });
     render(<PacotesCreche />);
-    fireEvent.click((await screen.findAllByRole("button", { name: "Renovar" }))[0]!);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Renovar pacote" }))[0]!);
     const drawer = await screen.findByRole("dialog", { name: "Vender ou renovar pacote" });
     expect(await within(drawer).findByText(/Fred · Beagle/)).toBeTruthy();
     fireEvent.click(within(drawer).getByRole("button", { name: /Confirmar venda · R\$\s?340,00/ }));

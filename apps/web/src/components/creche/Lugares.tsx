@@ -48,6 +48,8 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
   const cota = (u: number, l: number | null) => (l === null ? `${u}` : `${u}/${l}`);
   const resumo = `Creche ${cota(daycare.used, daycare.limit)} · Hotel ${cota(hotel.used, hotel.limit)}${data.semTurma.length ? ` · ${data.semTurma.length} sem turma` : ""}`;
   const emptyDay = data.day && data.day !== toDay(new Date()) ? "Ninguém nesse dia" : "Ninguém hoje";
+  // Sem ninguém em nenhuma turma nem no hotel, a frase aparece uma vez só, não cinco vezes.
+  const allEmpty = data.turmas.every((t) => t.pets.length === 0) && hotel.pets.length === 0;
   return (
     <section className={`lugares${aberto ? " aberto" : ""}`} aria-label="Lugares do dia" data-testid="lugares">
       {/* Celular: a ocupação vira uma linha que abre e fecha, para a lista de atendimentos aparecer logo. */}
@@ -55,6 +57,7 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
         <strong>{resumo}</strong>
         <span>{aberto ? "Fechar" : "Ver lugares"}</span>
       </button>
+      {allEmpty && <p className="lugares-nomes">{emptyDay}</p>}
       <div className="lugares-creche">
         <h2 className="lugares-titulo lugares-creche-titulo">
           <ServiceIcon service="creche" size={22} />
@@ -87,7 +90,6 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
                     ))}
                   </div>
                 </div>
-                {t.pets.length === 0 && <p className="lugares-nomes">{emptyDay}</p>}
               </li>
             );
           })}
@@ -139,7 +141,6 @@ export function Lugares({ data, onChanged }: { data: TurmasDay; onChanged: (msg:
             )}
           </div>
         </div>
-        {hotel.pets.length === 0 && <p className="lugares-nomes">{emptyDay}</p>}
       </div>
     </section>
   );

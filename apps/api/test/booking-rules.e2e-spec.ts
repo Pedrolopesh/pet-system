@@ -126,7 +126,7 @@ describe('mensal de 3 dias', () => {
         ).body as VagasDayDetail
       ).rows.find((r) => r.petId === petId)?.packageLabel;
     expect(await label('2026-11-19')).toBe('Diária avulsa');
-    expect(await label('2026-11-18')).toBe('Mensal');
+    expect(await label('2026-11-18')).toMatch(/^Mensal · vale até \d{2}\/\d{2}$/);
 
     const monday = await ctx.prisma.appointment.findFirstOrThrow({
       where: { petId, planCoverage: true },

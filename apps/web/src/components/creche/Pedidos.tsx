@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { FaixaServico, servicoDoTitulo } from "@/components/CardServico";
+import { PetPortrait } from "@/components/design";
+import { Icon } from "@/components/Icon";
 import { Skeletons } from "@/components/ui";
 import { accountApi, crecheApi } from "@/lib/api";
 import { brl } from "@/lib/format";
@@ -101,99 +103,139 @@ export function PedidosCreche() {
       {data && (
         <div className="cr-grid-2">
           <div className="tq-stack">
-            {data.pending.map((it) => (
+            {data.pending.map((it) => {
+              const servico = servicoDoTitulo(it.title);
+              const quando =
+                it.kind === "hotel"
+                  ? `${dm(it.startDay)} a ${dm(it.endDay)}`
+                  : it.startDay === it.endDay
+                    ? dm(it.startDay)
+                    : `${dm(it.startDay)} a ${dm(it.endDay)}`;
+              const duracao =
+                it.kind === "hotel"
+                  ? `${Math.max(1, Math.round((new Date(`${it.endDay}T12:00:00Z`).getTime() - new Date(`${it.startDay}T12:00:00Z`).getTime()) / 86_400_000))} ${Math.round((new Date(`${it.endDay}T12:00:00Z`).getTime() - new Date(`${it.startDay}T12:00:00Z`).getTime()) / 86_400_000) === 1 ? "noite" : "noites"}`
+                  : it.lines.length > 1
+                    ? `${it.lines.length} itens`
+                    : "";
+              return (
               <article
                 key={it.id}
-                className={`cr-card${it.overdue ? " overdue" : ""}${servicoDoTitulo(it.title) ? " cs-pedido" : ""}`}
-                {...(servicoDoTitulo(it.title) ? { "data-servico": servicoDoTitulo(it.title)! } : {})}
+                className={`cr-card${it.overdue ? " overdue" : ""}${servico ? " cs-pedido" : ""}`}
+                {...(servico ? { "data-servico": servico } : {})}
               >
-                {servicoDoTitulo(it.title) && <FaixaServico servico={servicoDoTitulo(it.title)!} />}
-                {it.overdue && <span className="cr-pill danger">Fora do prazo de resposta</span>}
-                <header>
-                  <div>
-                    <h3>
-                      {it.petName} · {it.title}
-                    </h3>
-                    <p className="cr-sub">
-                      {it.breed || "Sem raça"} · {it.tutorName} · enviado {ago(it.createdAt)}
-                    </p>
+                {servico && (
+                  <FaixaServico servico={servico} titulo={servico === "hotel" ? "Hotel" : servico === "banho" ? "Banho" : "Creche"}>
+                    <span className="cs-pedido-quando">{ago(it.createdAt)}</span>
+                  </FaixaServico>
+                )}
+                <header className="cs-pedido-topo">
+                  <div className="cs-pedido-who">
+                    <strong>{it.petName}</strong>
+                    <small>{it.tutorName}</small>
                   </div>
-                  <b>{brl(it.total)}</b>
+                  {servico && (
+                    <PetPortrait name={it.petName} id={it.petId} breed={it.breed} {...(it.species ? { species: it.species } : {})} size={48} />
+                  )}
                 </header>
-                <ul className="tq-prices">
-                  {it.lines.map((l, i) => (
-                    <li key={`${l.productId}-${i}`}>
-                      <span>{l.label}</span>
-                      <b>{brl(l.total)}</b>
-                    </li>
-                  ))}
-                </ul>
+                <div className="cs-pedido-miolo">
+                  <div className="cs-pedido-quando-linha">
+                    <span>{quando}</span>
+                    {duracao && <small>{duracao}</small>}
+                  </div>
+                  <ul className="tq-prices">
+                    {it.lines.map((l, i) => (
+                      <li key={`${l.productId}-${i}`}>
+                        <span>{l.label}</span>
+                        <b>{brl(l.total)}</b>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="tq-total">
+                    <span>Total</span>
+                    <b>{brl(it.total)}</b>
+                  </div>
+                </div>
                 <div className="tq-checks">
+                  {it.overdue && (
+                    <span className="cr-pill danger">
+                      <Icon name="clock" size={14} /> Fora do prazo de resposta
+                    </span>
+                  )}
                   {it.checks.map((c) => (
-                    <span key={c.text} className={`cr-pill ${c.tone}`}>
+                    <span key={c.text} className={`cr-pill ${c.tone === "ok" ? "ok" : c.tone === "danger" ? "danger" : "warn"}`}>
+                      <Icon name={c.tone === "ok" ? "check" : c.tone === "danger" ? "close" : "alert"} size={14} />
                       {c.text}
                     </span>
                   ))}
+                  {it.changed.map((t) => (
+                    <span key={t} className="cr-pill warn">
+                      <Icon name="alert" size={14} /> O que mudou: {t}
+                    </span>
+                  ))}
                 </div>
-                {it.changed.map((t) => (
-                  <div key={t} className="cr-alert warn">
-                    <div>
-                      <strong>O que mudou desde o envio</strong>
-                      <p>{t}</p>
-                    </div>
-                  </div>
-                ))}
                 {!it.fits && (
-                  <div className="cr-alert danger">
-                    <div>
-                      <strong>Sem vaga nos dias pedidos</strong>
-                      <p>
-                        {it.canOverbook
-                          ? "Dono e gerente podem encaixar acima do limite, dentro do teto da creche."
-                          : "Recuse ou proponha outras datas."}
-                      </p>
+                  <p className="cs-pedido-sem-vaga">
+                    <Icon name="close" size={14} /> Sem vaga nos dias pedidos
+                  </p>
+                )}
+                {allowed ? (
+                  <div className="tq-actions">
+                    {it.fits ? (
+                      <ActionButton
+                        busy={busy === it.id}
+                        disabled={it.vanIdaFull || it.vanVoltaFull || it.noVanDay}
+                        onClick={() =>
+                          void run(it.id, () => crecheApi.confirmarPedido(it.id), "Pedido confirmado e reserva criada.")
+                        }
+                      >
+                        Confirmar pedido
+                      </ActionButton>
+                    ) : (
+                      <ActionButton busy={busy === it.id} onClick={() => setPanel({ kind: "mudanca", item: it })}>
+                        Propor outra data
+                      </ActionButton>
+                    )}
+                    <div className="tq-actions-sec">
+                      {it.fits && (
+                        <button type="button" className="btn ghost" onClick={() => setPanel({ kind: "mudanca", item: it })}>
+                          Mudar
+                        </button>
+                      )}
+                      {!it.fits && it.canOverbook && (
+                        <button
+                          type="button"
+                          className="btn ghost"
+                          disabled={busy === it.id}
+                          onClick={() =>
+                            void run(
+                              it.id,
+                              () => crecheApi.confirmarPedido(it.id, true),
+                              "Pedido encaixado acima do limite.",
+                            )
+                          }
+                        >
+                          Encaixar
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn ghost danger-text"
+                        onClick={() => setPanel({ kind: "recusar", item: it })}
+                      >
+                        Recusar
+                      </button>
                     </div>
                   </div>
+                ) : (
+                  access && (
+                    <p className="cs-pedido-sem-permissao">
+                      Para confirmar, chame {access.approvers.join(" ou ")}.
+                    </p>
+                  )
                 )}
-                {allowed && <div className="tq-actions">
-                  <ActionButton
-                    busy={busy === it.id}
-                    disabled={!it.fits || it.vanIdaFull || it.vanVoltaFull || it.noVanDay}
-                    onClick={() =>
-                      void run(it.id, () => crecheApi.confirmarPedido(it.id), "Pedido confirmado e reserva criada.")
-                    }
-                  >
-                    Confirmar como pedido
-                  </ActionButton>
-                  <button type="button" className="btn ghost" onClick={() => setPanel({ kind: "mudanca", item: it })}>
-                    Confirmar com mudança
-                  </button>
-                  {!it.fits && it.canOverbook && (
-                    <button
-                      type="button"
-                      className="btn ghost"
-                      disabled={busy === it.id}
-                      onClick={() =>
-                        void run(
-                          it.id,
-                          () => crecheApi.confirmarPedido(it.id, true),
-                          "Pedido encaixado acima do limite.",
-                        )
-                      }
-                    >
-                      Encaixar
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="btn ghost danger-text"
-                    onClick={() => setPanel({ kind: "recusar", item: it })}
-                  >
-                    Recusar
-                  </button>
-                </div>}
               </article>
-            ))}
+              );
+            })}
           </div>
           <aside className="tq-stack">
             <section className="cr-card">

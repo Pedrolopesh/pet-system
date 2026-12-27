@@ -31,7 +31,10 @@ export function AgendaBoard() {
   const params = useSearchParams();
   const router = useRouter();
   const [view, setView] = useState<"dia" | "semana">("dia");
-  const [day, setDay] = useState(toDay(new Date()));
+  const [day, setDay] = useState(() => {
+    const dia = params.get("dia");
+    return dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : toDay(new Date());
+  });
   // Atendimentos do período carregado; trocar de dia mostra o carregamento até a resposta chegar.
   const [loaded, setLoaded] = useState<{ key: string; items: Appointment[] } | null>(null);
   const [tick, setTick] = useState(0);
@@ -99,6 +102,13 @@ export function AgendaBoard() {
       (err) => toast(friendly(err), "error"),
     );
   }, [from, view, tick, toast]);
+
+  // O cartão de "Próximos dias" abre a agenda já no dia pedido (?dia=AAAA-MM-DD).
+  useEffect(() => {
+    const dia = params.get("dia");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (dia && /^\d{4}-\d{2}-\d{2}$/.test(dia)) setDay(dia);
+  }, [params]);
 
   // Atalho "Agendar" do topo abre o formulário já no horário mais próximo.
   useEffect(() => {

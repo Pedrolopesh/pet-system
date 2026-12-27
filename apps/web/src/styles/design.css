@@ -771,6 +771,13 @@
   .quadro > :first-child { order: 1; }
   .quadro > .quadro-lado { order: 2; }
   .quadro > :not(:first-child):not(.quadro-lado) { order: 3; }
+  /* Cada coluna rola por dentro, com a barra visível, em vez de cortar o fim da lista. */
+  .quadro-col, .quadro-lado {
+    max-height: max(320px, calc(100dvh - 260px));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 4px;
+  }
 }
 .quadro-col h2,
 .quadro-lado > h2,
@@ -941,20 +948,80 @@
   padding-top: 8px;
 }
 .quadro-dias {
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  /* 4 colunas: com 7, cada cartão ficava estreito demais para as três etiquetas lado a lado. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
-.quadro-dias li {
-  display: grid;
-  gap: 4px;
-  font-size: 14px;
-  color: var(--ink);
-}
-.quadro-dia-linha {
-  display: inline-flex;
-  align-items: center;
+.quadro-dia-item { min-width: 0; }
+.quadro-dia-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   gap: 6px;
+  min-height: 72px;
+  padding: 8px 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  text-decoration: none;
+  min-width: 0;
 }
+.quadro-dia-card:hover { border-color: var(--brand); }
+.quadro-dia-data { display: grid; justify-items: start; width: auto; }
+.quadro-dia-data small { color: var(--muted); font-size: 14px; font-weight: 700; }
+.quadro-dia-data strong { font-size: 24px; font-weight: 800; line-height: 1.1; }
+.quadro-dia-servicos { display: grid; gap: 6px; width: 100%; min-width: 0; }
+.quadro-dia-chip {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 2px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.quadro-dia-chip b { font-size: 20px; font-weight: 800; line-height: 1.1; }
+.quadro-dia-chip small { font-size: 14px; font-weight: 700; }
+.quadro-dia-chip.svc-creche { background: var(--svc-creche-soft); color: var(--svc-creche); }
+.quadro-dia-chip.svc-hotel { background: var(--svc-hotel-soft); color: var(--svc-hotel); }
+.quadro-dia-chip.svc-banho { background: var(--svc-banho-soft); color: var(--svc-banho); }
+.quadro-dia-chip.vazio { background: var(--surface); color: var(--muted); }
+.quadro-dia-chip.vazio b { font-size: 16px; }
+.quadro-prox-sub { margin: 4px 0 12px; color: var(--muted); font-size: 16px; }
+.quadro-vac-sub { margin: 4px 0 12px; color: var(--muted); font-size: 16px; }
+.quadro-vac-avisar { width: 100%; min-height: 44px; justify-content: center; margin-bottom: 12px; }
+.quadro-vac-mais { width: 100%; min-height: 44px; margin-top: 12px; }
+.vacina-vazia {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 14px;
+  border-radius: 99px; background: var(--ok-soft, #dcebfd); color: var(--ok, #23633e);
+  border: 1px solid var(--ok, #23633e); font-weight: 700; font-size: 15px;
+}
+.quadro-renovar { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 10px; }
+.vacina-card {
+  display: flex; align-items: center; gap: 12px; min-height: 92px; padding: 8px 12px 8px 8px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  color: var(--ink); text-decoration: none; min-width: 0;
+}
+.vacina-card:hover { border-color: var(--brand); }
+.vacina-card > .pet-portrait { flex: none; }
+.vacina-txt { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.vacina-txt strong { font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+.vacina-txt small { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.vacina-etiqueta {
+  display: inline-flex; align-items: center; gap: 6px; width: fit-content; max-width: 100%;
+  min-height: 30px; padding: 4px 10px; border-radius: 99px; font-size: 15px; font-weight: 700;
+  border: 1px solid; overflow-wrap: anywhere;
+}
+.vacina-etiqueta.erro { background: #f9e1de; color: #b3261e; border-color: #b3261e; }
+.vacina-etiqueta.atencao { background: #f8e8cf; color: #8a4f00; border-color: #8a4f00; }
 .quadro-link {
   display: inline-flex;
   align-items: center;
@@ -982,8 +1049,14 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .quadro-dias {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+@media (max-width: 360px) {
+  /* A data vai para cima das etiquetas, que dividem a largura inteira. */
+  .quadro-dia-card { flex-direction: column; align-items: stretch; gap: 6px; }
+  .quadro-dia-data { justify-items: start; width: auto; }
+  .quadro-dia-servicos { width: 100%; }
 }
 .quadro-erro {
   background: var(--surface);
@@ -1236,10 +1309,16 @@
 @media (max-width: 720px) {
   .quadro-abas {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    /* Sombra na borda direita: sinal de que há mais abas para o lado. */
+    box-shadow: inset -18px 0 12px -12px rgba(0, 0, 0, 0.35);
   }
   .quadro-aba {
+    flex: 0 0 auto;
+    white-space: nowrap;
     min-height: 44px;
     padding: 0 12px;
     background: var(--surface);

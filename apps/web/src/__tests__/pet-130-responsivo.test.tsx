@@ -101,8 +101,9 @@ describe("etapas e abas em 320 px (PET-130)", () => {
 describe("Hoje e Pets e tutores no celular (PET-130, revisão de experiência)", () => {
   const planta = readFileSync(join(process.cwd(), "src/styles/planta.css"), "utf8");
   const rev = planta.slice(planta.indexOf("PET-130 (revisão de experiência)"));
-  it("as colunas do quadro quebram em linhas e o título do dia fica em uma linha", () => {
-    expect(rev).toMatch(/\.quadro-pagina \.quadro-abas \{\s*flex-wrap: wrap;\s*overflow: visible;/);
+  it("as abas do quadro rolam de lado sem cortar chip e o título do dia fica em uma linha", () => {
+    expect(rev).toMatch(/\.quadro-pagina \.quadro-abas \{\s*flex-wrap: nowrap;\s*overflow-x: auto;/);
+    expect(rev).toMatch(/\.quadro-pagina \.quadro-aba \{\s*flex: 0 0 auto;\s*white-space: nowrap;/);
     expect(rev).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{[^}]*white-space: normal;/);
   });
   it("a ficha do pet põe o retrato pequeno ao lado do nome", () => {

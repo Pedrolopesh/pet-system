@@ -23,12 +23,27 @@ describe('vaccineStatus', () => {
     expect(expiredText(s)).toBe('Antirrábica vencida desde 02/12 (há 13 dias)');
   });
 
-  it('vence em até 7 dias: vence em breve', () => {
+  it('vence em até 30 dias: vence em breve', () => {
     const s = vaccineStatus(
       [{ vaccine: 'V10', appliedAt: d('2025-12-20'), nextDoseAt: d('2026-12-20') }],
       '2026-12-15',
     );
     expect(s).toMatchObject({ state: 'vence_em_breve', days: 5, label: 'V10 vence em 5 dias' });
+  });
+
+  it('vence em 15 dias entra como vence em breve e em 31 dias fica em dia', () => {
+    expect(
+      vaccineStatus(
+        [{ vaccine: 'V10', appliedAt: d('2025-12-20'), nextDoseAt: d('2026-12-30') }],
+        '2026-12-15',
+      ),
+    ).toMatchObject({ state: 'vence_em_breve', days: 15, label: 'V10 vence em 15 dias' });
+    expect(
+      vaccineStatus(
+        [{ vaccine: 'V10', appliedAt: d('2025-12-20'), nextDoseAt: d('2027-01-15') }],
+        '2026-12-15',
+      ).state,
+    ).toBe('em_dia');
   });
 
   it('vence hoje e amanhã: texto de pessoa, sem "em 0 dias"', () => {
