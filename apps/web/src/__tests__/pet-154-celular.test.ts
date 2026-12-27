@@ -66,9 +66,9 @@ describe("PET-154 · telas que quebravam no celular e texto ilegível", () => {
   it("texto escuro sobre faixa escura (Atendimento, Marketing, Configurações): o .who do menu lateral não vaza", () => {
     // a causa: .who é a placa escura do menu lateral
     expect(css("app.css")).toMatch(/\.shell\.creche \.who \{\s*background: var\(--theme-dark-soft\);/);
-    expect(pet154).toMatch(/\.shell\.creche \.content \.who \{\s*background: transparent;/);
-    expect(pet154).toMatch(/\.shell\.creche \.content \.who strong \{ color: var\(--ink\);/);
-    expect(pet154).toMatch(/\.shell\.creche \.content \.who small \{ color: var\(--muted\); opacity: 1;/);
+    expect(pet154).toMatch(/\.shell\.creche \.members \.who,\s*\.shell\.creche \.support-item \.who \{\s*background: transparent;/);
+    expect(pet154).toMatch(/\.shell\.creche \.support-item \.who strong \{ color: var\(--ink\);/);
+    expect(pet154).toMatch(/\.shell\.creche \.support-item \.who small \{ color: var\(--muted\); opacity: 1;/);
     const t = themeVars(["creche"])!;
     expect(contrast(t["--ink"], t["--surface"])).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t["--muted"], t["--surface"])).toBeGreaterThanOrEqual(4.5);
@@ -94,6 +94,42 @@ describe("PET-154 · telas que quebravam no celular e texto ilegível", () => {
   it("menu do topo no computador: o ícone não encolhe com nome de creche comprido", () => {
     expect(pet154).toMatch(/\.shell \.top-nav a \{ flex: none; \}/);
     expect(pet154).toMatch(/\.shell \.top-nav a svg \{ flex: none; width: 20px; height: 20px; min-width: 20px; \}/);
+  });
+
+  it("o .who corrigido não alcança o Hoje: nenhuma regra do celular.css toca .next-list nem .sales-list (reticências do PET-90/94)", () => {
+    const seletores = [...celular.replace(/\/\*[^]*?\*\//g, "").matchAll(/([^{}]+)\{/g)].map((m) => m[1]!).join("\n");
+    expect(seletores).not.toMatch(/next-list/);
+    expect(seletores).not.toMatch(/sales-list/);
+    expect(seletores).not.toMatch(/\.content \.who/);
+    expect(css("app.css")).toMatch(/\.dash \.next-list \.who strong,\s*\.dash \.next-list \.who small \{[^}]*text-overflow: ellipsis;/);
+  });
+
+  it("agenda no celular: pet e hora na 1ª linha, tutor, serviço e profissional embaixo, tudo em 15 px, status em etiqueta", () => {
+    expect(pet154).toMatch(/\.list-appt \.cs-linha-nome \{ order: 1; flex-wrap: nowrap;/);
+    expect(pet154).toMatch(/\.list-appt \.cs-tutor \{ order: 2; \}/);
+    expect(pet154).toMatch(/\.list-appt \.cs-situacao \{ order: 3;/);
+    expect(pet154).toMatch(/\.list-appt \.list-appt-pro \{ order: 4; \}/);
+    expect(pet154).toMatch(/\.list-appt \.cs-nome small \{ font-size: 15px;/);
+    expect(pet154).toMatch(/\.list-appt \.cs-nota \{[^}]*border: 1px solid var\(--line-strong\);[^}]*font-size: 15px;/);
+    expect(tsx("components/app/AgendaBoard.tsx")).toContain('<small className="cs-tutor">Tutor: {a.client.name}</small>');
+  });
+
+  it("Atendimento: prévia e subtítulo em 15 px, hora em 14 px", () => {
+    expect(pet154).toMatch(/\.support-item \.support-item-preview \{ color: var\(--muted\); font-size: 15px; \}/);
+    expect(pet154).toMatch(/\.support-item \.support-item-when \{ color: var\(--muted\); font-size: 14px; \}/);
+    expect(pet154).toMatch(/\.shell \.page-head p \{ font-size: 15px; \}/);
+  });
+
+  it("alvos de toque de 40 px: nome da creche, selo Demo, sair e ações das listas (Vacinas)", () => {
+    expect(pet154).toMatch(/\.shell \.topbar \.brand \{ min-height: 44px; \}/);
+    expect(pet154).toMatch(/\.shell \.topbar \.demo \{ min-width: 40px; min-height: 40px;/);
+    expect(pet154).toMatch(/\.shell \.topbar \.topbar-user \.icon-btn \{ min-width: 44px; min-height: 44px; \}/);
+    expect(pet154).toMatch(/\.cr-open,\s*\.cr-link,\s*\.cr-chip,\s*\.cr-pager \.btn \{ min-height: 44px; \}/);
+  });
+
+  it("Hoje: etiqueta de grupo e abas em 15 px, e a faixa de abas esmaece na borda com folga no fim", () => {
+    expect(pet154).toMatch(/\.turma-plate-name,[^}]*\.quadro-aba \{ font-size: 15px; \}/);
+    expect(pet154).toMatch(/\.quadro-abas \{\s*padding-right: 28px;[^}]*mask-image: linear-gradient\(to right, #000 calc\(100% - 28px\), transparent\);/);
   });
 
   it("Pets e Vacinas no celular: o cartão tem fundo próprio e nenhum texto branco sobre branco", () => {
