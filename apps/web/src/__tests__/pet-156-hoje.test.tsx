@@ -51,5 +51,6 @@ describe("PET-156 · Hoje (A3 02 e 03, A4 03)", () => {
     expect(q).toContain('className="quadro-vac-resumo"');
     expect(q).toContain("entre eles ${nomes(");
     expect(src("styles/hoje-156.css")).toMatch(/\.quadro-vac-cartao \{ display: none; \}/);
+    expect(src("styles/hoje-156.css")).toMatch(/\.quadro-vac-avisar \{ width: auto;/);
   });
 });

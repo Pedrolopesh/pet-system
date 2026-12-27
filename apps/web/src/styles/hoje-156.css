@@ -45,4 +45,5 @@
   .quadro-vac-resumo { display: grid; gap: 4px; margin-top: 12px; }
   .quadro-vac-resumo p { margin: 0; font-size: 16px; color: var(--muted); }
   .quadro-vac-cartao { display: none; }
+  .quadro-vac-avisar { width: auto; justify-content: flex-start; background: none; border: 0; padding: 0; min-height: 44px; color: var(--acao); font-weight: 600; box-shadow: none; }
 }

@@ -216,7 +216,6 @@ function Coluna({
                         : { situacao: lineOf(p, id) })}
                       {...(bathNote(p) ? { nota: bathNote(p)!, ...(g.service !== "banho" ? { outro: "banho" as ServiceKind } : {}) } : {})}
                       selecionado={selected === p.appointmentId}
-                      feito={id === "foi"}
                       abrirClasse="quadro-item"
                       abrirRotulo={nomeAcessivel(p.petName, g.service, lineOf(p, id))}
                       onAbrir={() => onSelect(p)}
@@ -868,14 +867,12 @@ export function Quadro({
                         {data.vaccinesToRenew.total} {data.vaccinesToRenew.total === 1 ? "pet" : "pets"}
                         {items.length ? `, entre eles ${nomes(items.slice(0, 3).map((i) => i.name))}` : ""}.
                       </p>
-                      <Link className="quadro-link" href="/app/vacinas/">
-                        Avisar os {data.vaccinesToRenew.total} tutores
-                      </Link>
                     </div>
                     <p className="quadro-vac-sub quadro-vac-cartao">
                       {vencidas.length} {vencidas.length === 1 ? "vencida" : "vencidas"} e {proximas.length} {proximas.length === 1 ? "perto de vencer" : "perto de vencer"}
                     </p>
-                    <Link className="btn quadro-vac-avisar quadro-vac-cartao" href="/app/vacinas/">
+                    {/* Um só link: botão no celular, link simples no computador (CSS). */}
+                    <Link className="btn quadro-vac-avisar" href="/app/vacinas/">
                       Avisar os {data.vaccinesToRenew.total} tutores
                     </Link>
                     <div className="quadro-vac-cartao">

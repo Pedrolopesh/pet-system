@@ -104,7 +104,7 @@ describe("Hoje e Pets e tutores no celular (PET-130, revisão de experiência)",
   it("as abas do quadro rolam de lado sem cortar chip e o título do dia fica em uma linha", () => {
     expect(rev).toMatch(/\.quadro-pagina \.quadro-abas \{\s*flex-wrap: nowrap;\s*overflow-x: auto;/);
     expect(rev).toMatch(/\.quadro-pagina \.quadro-aba \{\s*flex: 0 0 auto;\s*white-space: nowrap;/);
-    expect(rev).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{[^}]*white-space: normal;/);
+    expect(rev).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{[^}]*white-space: nowrap;/);
   });
   it("a ficha do pet põe o retrato pequeno ao lado do nome", () => {
     expect(rev).toMatch(/\.quadro-ficha \{\s*grid-template-columns: 56px minmax\(0, 1fr\);/);

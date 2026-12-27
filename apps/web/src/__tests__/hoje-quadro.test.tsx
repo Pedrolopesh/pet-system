@@ -169,7 +169,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     // o motivo vem escrito, não só pela cor
     expect(within(coluna("A caminho")).getByText("falta termo")).toBeTruthy();
     expect(within(coluna("A caminho")).queryByText("Fred")).toBeNull();
-    expect(within(coluna("Já foi")).getByText("saiu às 11:50")).toBeTruthy();
+    expect(within(coluna("Já foi")).getByText("Creche, 11:50")).toBeTruthy();
   });
 
   it("a ficha mostra vacinas, termo, pertences e alergia do que já existe", async () => {

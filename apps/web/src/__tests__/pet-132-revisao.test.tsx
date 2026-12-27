@@ -93,7 +93,7 @@ describe("PET-132 · revisão: demais itens", () => {
     const design = lerSrc("styles/design.css");
     const bloco = design.slice(design.indexOf("PET-132: cartão de produto no caixa"));
     expect(bloco.slice(0, bloco.indexOf(".tile .cat"))).not.toContain("overflow: hidden");
-    expect(lerSrc("styles/planta.css")).toContain("grid-template-columns: 44px minmax(0, 1fr) auto 44px;");
+    expect(lerSrc("styles/planta.css")).toContain('"visao visao visao"');
   });
 
   it("revisão de experiência: filtros curtos, busca curta, Equipe, Mensagens e Produtos", () => {
