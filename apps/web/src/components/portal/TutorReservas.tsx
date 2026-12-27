@@ -13,8 +13,11 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Icon } from "@/components/Icon";
+import { PetPortrait, ServiceIcon, type ServiceKind } from "@/components/design";
 import { EmptyState, Skeletons } from "@/components/ui";
 import { lojaLink, useLoja } from "@/lib/loja";
+import { hasCreche } from "@/lib/theme";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { publicApi, requestsApi, tutorApi, tutorToken } from "@/lib/tutor";
@@ -28,6 +31,9 @@ const wd = (day: string) =>
   isDay(day) ? `${WEEK[new Date(`${day}T12:00:00Z`).getUTCDay()]} ${day.slice(8, 10)}/${day.slice(5, 7)}` : "";
 const wdFull = (day: string) => `${wd(day)}/${day.slice(0, 4)}`;
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+/** "Sex 25": dia da semana curto e dia do mês, como nos botões do desenho. */
+export const diaCurto = (day: string) =>
+  isDay(day) ? `${WEEK[new Date(`${day}T12:00:00Z`).getUTCDay()]!.replace(/^./, (c) => c.toUpperCase())} ${day.slice(8, 10)}` : "";
 const today = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
 const addDays = (day: string, n: number) =>
   isDay(day) ? new Date(new Date(`${day}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10) : "";
@@ -177,7 +183,7 @@ export function TutorReservas() {
             className={view === "orcamento" || view === "revisar" ? "on" : ""}
             onClick={() => setView("orcamento")}
           >
-            Pedir reserva
+            Novo pedido
           </button>
           <button
             type="button"
@@ -250,6 +256,22 @@ export function TutorReservas() {
           <p className="muted">Cadastre um pet na sua área para pedir reserva.</p>
         )}
       </div>
+      {hasCreche(shop.businessTypes) && (
+        <nav className="tutor-bottom" aria-label="Portal do tutor">
+          <Link href={lojaLink({ ...loja, slug }, "portal")}>
+            <Icon name="hoje" size={22} /> Hoje
+          </Link>
+          <Link href={lojaLink({ ...loja, slug }, "portal/reservas")} aria-current="page">
+            <Icon name="reservas" size={22} /> Reservar
+          </Link>
+          <Link href={lojaLink({ ...loja, slug }, "portal", "tab=avisos")}>
+            <Icon name="chat" size={22} /> Mensagens
+          </Link>
+          <Link href={lojaLink({ ...loja, slug }, "portal", "tab=pets")}>
+            <Icon name="paw" size={22} /> Meus pets
+          </Link>
+        </nav>
+      )}
     </PortalFrame>
   );
 }
@@ -279,6 +301,22 @@ function Orcamento({
   const off = vanOff(f, options.noVanDays);
   const offDays = [...new Set([...off.ida, ...off.volta])].sort();
 
+  const [busca, setBusca] = useState("");
+  const pets = options.pets.filter((p) => p.name.toLowerCase().includes(busca.trim().toLowerCase()));
+  // A saída só acompanha quando a entrada já é uma data que vale.
+  const pickStart = (start: string) => {
+    if (hotel) {
+      const move = isDay(start) && start >= minDay && !(f.endDay && f.endDay > start);
+      set({ startDay: start, ...(move ? { endDay: addDays(start, 1) } : {}) });
+    } else {
+      set({ startDay: start, days: [start, ...days.filter((d) => d !== f.startDay && d !== start)] });
+    }
+  };
+  const escolherServico = (kind: "creche" | "hotel") =>
+    kind === "creche"
+      ? set({ kind: "creche", days: [f.startDay], endDay: undefined })
+      : set({ kind: "hotel", days: [], endDay: f.endDay ?? addDays(f.startDay, 7) });
+
   const toggleTransport = (leg: "ida" | "volta", on: boolean) =>
     set({
       [leg]: on,
@@ -290,8 +328,21 @@ function Orcamento({
       <h1>Pedir reserva</h1>
       <p className="muted">Escolha o pet, o dia e o serviço. O valor aparece na hora, com vaga e lugar na van.</p>
       <h2 className="tq-h2">Qual pet?</h2>
+      {options.pets.length > 1 && (
+        <label className="tq-busca">
+          <Icon name="search" size={20} />
+          <input
+            className="input"
+            type="search"
+            placeholder="Buscar pet"
+            aria-label="Buscar pet"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+          />
+        </label>
+      )}
       <div className="tq-pets" role="radiogroup" aria-label="Pet">
-        {options.pets.map((p) => (
+        {pets.map((p) => (
           <button
             key={p.id}
             type="button"
@@ -300,40 +351,29 @@ function Orcamento({
             className={f.petId === p.id ? "on" : ""}
             onClick={() => set({ petId: p.id })}
           >
-            <span className="tq-av">{p.name.slice(0, 2).toUpperCase()}</span>
+            <PetPortrait name={p.name} id={p.id} breed={p.breed} size={48} />
             <span>
               <strong>{p.name}</strong>
               <small>{p.breed || "Sem raça"}</small>
             </span>
           </button>
         ))}
+        {pets.length === 0 && <p className="cr-sub">Nenhum pet com esse nome.</p>}
       </div>
 
       <div className="tq-grid">
         <div className="tq-stack">
-          <section className="cr-card">
+          <section className="tq-bloco">
             <h3>Qual dia?</h3>
-            <div className="tq-kind" role="radiogroup" aria-label="Tipo de reserva">
-              <button
-                type="button"
-                role="radio"
-                aria-checked={!hotel}
-                className={!hotel ? "on" : ""}
-                onClick={() => set({ kind: "creche", days: [f.startDay], endDay: undefined })}
-              >
-                Creche
-              </button>
-              {options.hotel && (
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={hotel}
-                  className={hotel ? "on" : ""}
-                  onClick={() => set({ kind: "hotel", days: [], endDay: f.endDay ?? addDays(f.startDay, 7) })}
-                >
-                  Hotel
-                </button>
-              )}
+            <div className="tq-dias" role="group" aria-label="Próximos dias">
+              {[0, 1, 2, 3].map((n) => {
+                const d = addDays(minDay, n);
+                return (
+                  <button key={d} type="button" className={f.startDay === d ? "on" : ""} aria-pressed={f.startDay === d} onClick={() => pickStart(d)}>
+                    {diaCurto(d)}
+                  </button>
+                );
+              })}
             </div>
             {hotel ? (
               <div className="cr-two">
@@ -436,8 +476,20 @@ function Orcamento({
             </small>
           </section>
 
-          <section className="cr-card">
+          <section className="tq-bloco">
             <h3>Qual serviço?</h3>
+            <div className="tq-linhas" role="radiogroup" aria-label="Tipo de reserva">
+              {(["creche", ...(options.hotel ? ["hotel"] : [])] as ("creche" | "hotel")[]).map((k) => {
+                const on = (k === "hotel") === hotel;
+                return (
+                  <button key={k} type="button" role="radio" aria-checked={on} className={on ? "on" : ""} data-servico={k} onClick={() => escolherServico(k)}>
+                    <ServiceIcon service={k satisfies ServiceKind} size={24} color={on ? "currentColor" : undefined} accent={on ? "var(--barra, var(--theme-dark))" : "#fff"} />
+                    <span>{k === "hotel" ? "Hotel" : "Creche"}</span>
+                    {on && <Icon name="check" size={20} />}
+                  </button>
+                );
+              })}
+            </div>
             {hotel ? (
               options.hotel && (
                 <div className="tq-svc on">
@@ -627,14 +679,16 @@ function Orcamento({
               <p className="cr-sub">O valor aparece aqui.</p>
             )}
             <p className="cr-sub">Pagamento: combinado com a creche na confirmação.</p>
-            <button
-              type="button"
-              className="btn"
-              disabled={!quote || !!quote.blocked || (!!quote.plan?.singleDays.length && !f.single)}
-              onClick={onNext}
-            >
-              Enviar pedido de reserva
-            </button>
+            <div className="tq-cta">
+              <button
+                type="button"
+                className="btn"
+                disabled={!quote || !!quote.blocked || (!!quote.plan?.singleDays.length && !f.single)}
+                onClick={onNext}
+              >
+                <Icon name="plus" size={20} /> Pedir reserva
+              </button>
+            </div>
             <p className="cr-sub">O pedido nasce pendente e não garante vaga até a creche confirmar.</p>
           </section>
         </aside>
