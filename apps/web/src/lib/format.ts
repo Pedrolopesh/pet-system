@@ -31,7 +31,9 @@ export function when(iso: string, now = new Date()): string {
   const yesterday = new Date(now.getTime() - 86_400_000);
   if (day(d) === day(now)) return `hoje, ${TIME.format(d)}`;
   if (day(d) === day(yesterday)) return `ontem, ${TIME.format(d)}`;
-  return DATETIME.format(d).replace(" ", ", ");
+  // Monta pelas partes: alguns navegadores põem ponto ou vírgula a mais no texto pronto ("25/12., 15:51").
+  const p = Object.fromEntries(DATETIME.formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month}, ${TIME.format(d)}`;
 }
 
 /** "Hoje, 12h30", "Ontem, 18h" ou "12/11, 18h" (Mensagens, ESTILO-A2 · 09). */

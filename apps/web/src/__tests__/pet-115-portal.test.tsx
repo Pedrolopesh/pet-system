@@ -55,7 +55,7 @@ describe("PET-115 portal do tutor, datas do hotel", () => {
     render(<TutorReservas />);
     const input = await entrada();
     for (const value of [START, "", "0002-03-10", "0020-03-10", "0209-03-10", "275760-01-01", ""]) type(input, value);
-    expect(screen.getByRole("heading", { name: "Monte o orçamento" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Pedir reserva" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Enviar pedido de reserva" }) as HTMLButtonElement).disabled).toBe(true);
 
     type(input, START);

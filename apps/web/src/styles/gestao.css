@@ -278,7 +278,17 @@
   justify-content: center;
 }
 .auth.creche .auth-box .tabs {
-  width: fit-content;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  padding: 4px;
+}
+.auth.creche .auth-box .tabs button {
+  min-height: 44px;
+  padding-inline: 12px;
+}
+.auth.creche .auth-box .tabs .pill {
+  width: calc(50% - 4px);
 }
 @media (max-width: 900px) {
   .auth-pets {

@@ -287,9 +287,9 @@ function Orcamento({
 
   return (
     <>
-      <h1>Monte o orçamento</h1>
-      <p className="muted">Escolha o pet, as datas e os serviços. O valor aparece na hora, com vaga e lugar na van.</p>
-      <h2 className="tq-h2">Para qual pet é o pedido?</h2>
+      <h1>Pedir reserva</h1>
+      <p className="muted">Escolha o pet, o dia e o serviço. O valor aparece na hora, com vaga e lugar na van.</p>
+      <h2 className="tq-h2">Qual pet?</h2>
       <div className="tq-pets" role="radiogroup" aria-label="Pet">
         {options.pets.map((p) => (
           <button
@@ -312,7 +312,7 @@ function Orcamento({
       <div className="tq-grid">
         <div className="tq-stack">
           <section className="cr-card">
-            <h3>Datas</h3>
+            <h3>Qual dia?</h3>
             <div className="tq-kind" role="radiogroup" aria-label="Tipo de reserva">
               <button
                 type="button"
@@ -437,7 +437,7 @@ function Orcamento({
           </section>
 
           <section className="cr-card">
-            <h3>Serviços</h3>
+            <h3>Qual serviço?</h3>
             {hotel ? (
               options.hotel && (
                 <div className="tq-svc on">

@@ -162,7 +162,8 @@ export function RulesSettingsCard({
   });
   useEffect(() => {
     if (!tela) return;
-    const today = new Date().toISOString().slice(0, 10);
+    // Dia de hoje no horário de Brasília (em UTC, à noite o dia já seria o de amanhã).
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
     Promise.all([accountApi.get().catch(() => null), calendarApi.list().catch(() => [] as CalendarItem[])]).then(([a, closed]) =>
       setExtras({ members: a?.members ?? [], closed, today }),
     );

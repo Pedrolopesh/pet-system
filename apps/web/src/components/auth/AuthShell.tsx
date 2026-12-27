@@ -109,7 +109,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
           <div className="quote">
             <h2>Entrar no Pet System</h2>
             <p>Painel da creche, agenda e portal do tutor.</p>
-            <small>O código chega por e-mail. Sem senha para lembrar.</small>
+            <small>Entre com e-mail e senha ou com um código enviado por e-mail.</small>
           </div>
           <div className="auth-pets">
             <PetPortrait name="Bolinha" id="auth-1" size={120} />
