@@ -1,4 +1,41 @@
 import type { Route } from "@playwright/test";
+import type {
+  Account,
+  AuthResponse,
+  Appointment,
+  ClientDetail,
+  ClientSupportCount,
+  ClinicalFile,
+  ClinicalPet,
+  InstagramSettings,
+  InstagramStatus,
+  QuoteOptions,
+  CrechePainel,
+  Dashboard,
+  Financial,
+  Hoje,
+  HojePet,
+  MarketingList,
+  MarketingTips,
+  MedicalRecord,
+  Me,
+  Pacotes,
+  PetFicha,
+  PetList,
+  PetListItem,
+  PrescriptionDoc,
+  PublicShop,
+  Report,
+  Shop,
+  ShopRules,
+  SupportConversation,
+  SupportMessage,
+  SupportThread,
+  TutorConversation,
+  TutorMe,
+  VaccineStatus,
+  VagasWeek,
+} from "@petsystem/contracts";
 
 /**
  * PET-152: dados de teste da medição de layout. A API é respondida no navegador, sem banco:
@@ -14,7 +51,7 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")
 const HOJE = "2026-12-26";
 const AGORA = "2026-12-26T12:00:00.000Z";
 
-const shop = {
+const shop: Shop = {
   id: id(1),
   name: NOME_CRECHE,
   isDemo: false,
@@ -35,12 +72,12 @@ const shop = {
   brandAccentColor: null,
 };
 
-const me = {
+const me: Me = {
   user: { id: id(2), name: "Dona Teste", email: "dona@exemplo.test", role: "dono" },
   shop,
 };
 
-const auth = { accessToken: "acesso-teste", refreshToken: "refresh-teste", expiresIn: 900, ...me };
+const auth: AuthResponse = { accessToken: "acesso-teste", refreshToken: "refresh-teste", expiresIn: 900, ...me };
 
 const servico = (n: number, nome: string, preco: number) => ({
   id: id(n),
@@ -49,7 +86,7 @@ const servico = (n: number, nome: string, preco: number) => ({
   durationMinutes: 540,
 });
 
-const publicShop = {
+const publicShop: PublicShop = {
   name: NOME_CRECHE,
   slug: SLUG,
   businessTypes: ["creche"],
@@ -70,7 +107,7 @@ const publicShop = {
   brandAccentColor: null,
 };
 
-const pet = {
+const pet: ClinicalPet = {
   id: id(21),
   name: PET_LONGO,
   species: "cao",
@@ -82,9 +119,9 @@ const pet = {
   client: { id: id(22), name: TUTOR_LONGO, phone: "48999990000", email: "tutor@exemplo.test" },
 };
 
-const vacinaOk = { state: "em_dia", label: "Em dia", vaccine: null, dueDay: null, days: null };
+const vacinaOk: VaccineStatus = { state: "em_dia", label: "Em dia", vaccine: null, dueDay: null, days: null };
 
-const hojePet = {
+const hojePet: HojePet = {
   appointmentId: id(31),
   petId: id(21),
   petName: PET_LONGO,
@@ -100,9 +137,17 @@ const hojePet = {
   readyAt: null,
   departedAt: null,
   tutorPhone: "48999990000",
+  allergies: "Pólen",
+  notes: "",
+  belongings: "Coleira azul e um brinquedo",
+  termSignedOn: "2026-06-01",
+  vaccineOverride: null,
+  turma: "grandes",
+  weightKg: 28,
+  size: null,
 };
 
-const hoje = {
+const hoje: Hoje = {
   today: HOJE,
   now: AGORA,
   inside: 1,
@@ -120,13 +165,36 @@ const hoje = {
   left: 0,
   boardingSlots: { used: 1, limit: 4 },
   nextDays: [],
-  vaccinesToRenew: { total: 1, names: ["Mel de Almas de Ouro"], items: [{ name: "Mel de Almas de Ouro", text: "Vacina vencida · banho 10h55" }] },
-  turmas: { day: HOJE, groups: [], rooms: [] },
+  vaccinesToRenew: {
+    total: 1,
+    names: ["Mel de Almas de Ouro"],
+    items: [
+      {
+        petId: id(26),
+        name: "Mel de Almas de Ouro",
+        tutorName: TUTOR_LONGO,
+        species: "cao",
+        breed: "Labrador",
+        state: "vencida",
+        vaccine: "Antirrábica",
+        dueDay: "2026-12-13",
+        days: -13,
+        text: "Vacina vencida · banho 10h55",
+      },
+    ],
+  },
+  turmas: {
+    day: HOJE,
+    daycare: { used: 2, limit: 10 },
+    turmas: [{ turma: "grandes", used: 1, limit: 5, pets: [{ petId: id(21), petName: PET_LONGO, species: "cao", breed: "Golden retriever" }] }],
+    semTurma: [],
+    hotel: { used: 1, limit: 4, pets: [] },
+  },
   van: { pets: 1, seats: 6, names: [PET_LONGO] },
   isToday: true,
 };
 
-const painel = {
+const painel: CrechePainel = {
   today: HOJE,
   daycare: { used: 2, limit: 10 },
   boarding: { used: 1, limit: 4 },
@@ -137,7 +205,7 @@ const painel = {
   birthdays: [],
 };
 
-const petListItem = {
+const petListItem: PetListItem = {
   petId: id(21),
   name: PET_LONGO,
   breed: "Golden retriever",
@@ -150,7 +218,7 @@ const petListItem = {
   lastVisit: HOJE,
 };
 
-const petList = {
+const petList: PetList = {
   today: HOJE,
   now: AGORA,
   allPets: 1,
@@ -158,11 +226,11 @@ const petList = {
   page: 1,
   pageSize: 20,
   total: 1,
-  counts: { todos: 1, na_creche: 0, sem_pacote: 0, vacina: 0 },
+  counts: { todos: 1, vacina_vencida: 0, vacina_30: 0, saldo_acabando: 0, sem_pacote: 0 },
   items: [petListItem],
 };
 
-const ficha = {
+const ficha: PetFicha = {
   petId: id(21),
   name: PET_LONGO,
   breed: "Golden retriever",
@@ -172,12 +240,12 @@ const ficha = {
   tutor: { id: id(22), name: TUTOR_LONGO, phone: "48999990000", email: "tutor@exemplo.test" },
   authorized: [{ id: id(23), name: "João das Dores de Souza", phone: "48999990001" }],
   pack: { name: "Pacote de 8 diárias com transporte", left: 3, total: 8, expiresAt: "2027-03-26", mensal: false },
-  vaccines: [{ id: id(24), vaccine: "Antirrábica", appliedAt: "2026-06-01", nextDoseAt: "2027-06-01", state: "em_dia" }],
+  vaccines: [{ id: id(24), vaccine: "Antirrábica", appliedAt: "2026-06-01", nextDoseAt: "2027-06-01", state: "em_dia", label: "Em dia" }],
   visits: [{ day: HOJE, arrived: "08:30", arrivedBy: TUTOR_LONGO, departed: null, departedBy: null }],
-  history: [],
+  visitsSummary: "1 visita neste mês",
 };
 
-const tutorMe = {
+const tutorMe: TutorMe = {
   shop: publicShop,
   client: { id: id(22), name: TUTOR_LONGO, phone: "48999990000", email: "tutor@exemplo.test" },
   pets: [
@@ -195,14 +263,14 @@ const tutorMe = {
   notices: [{ id: id(25), text: "Amanhã não tem transporte", day: "2026-12-27", author: "Dona Teste", sentAt: AGORA }],
 };
 
-const vagas = {
+const vagas: VagasWeek = {
   from: HOJE,
   today: HOJE,
   limit: 10,
   days: [{ day: HOJE, situation: "aberta", used: 2, limit: 10, waiting: 0, isToday: true, note: "", canOverbook: true }],
 };
 
-const pacotes = {
+const pacotes: Pacotes = {
   today: HOJE,
   now: AGORA,
   activeCount: 1,
@@ -223,7 +291,7 @@ const pacotes = {
   ],
 };
 
-const dashboard = {
+const dashboard: Dashboard = {
   today: { revenue: 16000, sales: 2 },
   month: { revenue: 320000, sales: 40, averageTicket: 8000 },
   clients: 1,
@@ -232,7 +300,7 @@ const dashboard = {
   recentSales: [],
 };
 
-const report = {
+const report: Report = {
   days: 30,
   from: "2026-11-26",
   to: HOJE,
@@ -248,7 +316,7 @@ const report = {
   byEmployee: [],
 };
 
-const financial = {
+const financial: Financial = {
   period: "30",
   from: "2026-11-26",
   to: HOJE,
@@ -259,28 +327,46 @@ const financial = {
   byDay: [],
 };
 
-const clinicalFile = {
+const clinicalFile: ClinicalFile = {
   pet,
   records: [],
-  vaccinations: [{ id: id(51), vaccine: "Antirrábica", appliedAt: "2026-06-01", nextDoseAt: "2027-06-01", overdue: false }],
+  vaccinations: [
+    { id: id(51), vaccine: "Antirrábica", appliedAt: "2026-06-01", nextDoseAt: "2027-06-01", batch: "L123", vet: null, removable: false },
+  ],
   weights: [],
 };
 
-const prescription = {
-  shop: { name: NOME_CRECHE },
-  record: { id: id(52), petName: PET_LONGO, tutorName: TUTOR_LONGO, complaint: "Revisão de rotina", diagnosis: "Saudável", conduct: "Manter rotina", createdAt: AGORA },
-  pet: { name: PET_LONGO, breed: "Golden retriever" },
-  tutor: { name: TUTOR_LONGO },
+const registro: MedicalRecord = {
+  id: id(52),
+  kind: "consulta",
+  at: AGORA,
+  weightKg: 28,
+  temperatureC: 38.5,
+  complaint: "Revisão de rotina",
+  exam: "Sem alterações",
+  diagnosis: "Saudável",
+  treatment: "Manter a rotina",
+  prescription: [],
+  vet: null,
+  author: null,
+  appointmentId: null,
+  editable: false,
 };
 
-const account = {
+const prescription: PrescriptionDoc = {
+  shop: { name: NOME_CRECHE },
+  record: registro,
+  pet,
+};
+
+const account: Account = {
   shop,
   members: [{ id: id(2), name: "Dona Teste", email: "dona@exemplo.test", role: "dono", lastLoginAt: null }],
   invites: [],
   usage: { users: 1, professionals: 1 },
 };
 
-const rules = {
+const rules: ShopRules = {
   daycareSlots: 10,
   boardingSlots: 4,
   vanSeats: 6,
@@ -289,11 +375,19 @@ const rules = {
   responseHours: 24,
   vanWeekdays: [1, 2, 3, 4, 5],
   overbookOnVagas: true,
+  blockExpiredVaccine: false,
+  puppyMaxMonths: 12,
+  smallMaxKg: 10,
+  mediumMaxKg: 20,
+  turmaSlotsFilhotes: null,
+  turmaSlotsPequenos: null,
+  turmaSlotsMedios: null,
+  turmaSlotsGrandes: null,
 };
 
-const marketingList = { posts: [], total: 0, page: 1, pageSize: 20 };
+const marketingList: MarketingList = { posts: [], scheduled: [], readyCount: 0 };
 
-const tips = {
+const tips: MarketingTips = {
   segment: "creche",
   segments: ["creche"],
   current: { title: "Dica da semana", text: "Fotografe o pet na entrada e mande para o tutor.", week: 1 },
@@ -302,21 +396,29 @@ const tips = {
   links: { instagram: "https://instagram.com/", adsManager: "https://business.facebook.com/" },
 };
 
-const supportThread = {
-  id: id(61),
-  channel: "portal",
-  messages: [{ id: id(62), author: "tutor", body: "Obrigado pelo cuidado com o Thor!", createdAt: AGORA }],
+const mensagem: SupportMessage = {
+  id: id(62),
+  sender: "tutor",
+  body: "Obrigado pelo cuidado com o Thor!",
+  createdAt: AGORA,
+  needsReply: true,
 };
 
-const supportConversation = {
+/** Conversa vista pelo tutor no portal. */
+const tutorConversation: TutorConversation = { id: id(61), channel: "portal", messages: [mensagem] };
+
+const supportConversation: SupportConversation = {
   id: id(61),
   channel: "portal",
   clientName: TUTOR_LONGO,
-  petName: PET_LONGO,
-  lastMessage: "Obrigado pelo cuidado com o Thor!",
-  lastAt: AGORA,
-  unread: 1,
+  tutorEmail: "tutor@exemplo.test",
+  lastMessageAt: AGORA,
+  pending: 1,
+  lastMessage: { sender: "tutor", body: mensagem.body, createdAt: AGORA },
 };
+
+/** Conversa aberta no painel da creche. */
+const supportThread: SupportThread = { ...supportConversation, messages: [mensagem] };
 
 /** Responde a API inteira com dados de teste; rota nova cai no padrão (lista vazia ou objeto vazio). */
 export async function responderApi(route: Route): Promise<void> {
@@ -343,8 +445,8 @@ export async function responderApi(route: Route): Promise<void> {
   if (path === "/capacity/exceptions") return json([]);
   if (path === "/diary/settings") return json({ limits: { maxPhotoBytes: 10485760, maxVideoBytes: 104857600, maxPerPost: 5 }, available: true });
   if (path === "/diary") return json([]);
-  if (path === "/instagram/status") return json({ state: "desconectado", intervalMinutes: 120, canEdit: true, lastSyncAt: null, lastSyncError: null, queue: [] });
-  if (path === "/instagram/settings") return json({ connection: { state: "desconectado", intervalMinutes: 120, canEdit: true } });
+  if (path === "/instagram/status") return json({ state: "desconectada", intervalMinutes: 120, canEdit: true, lastSyncAt: null, lastSyncError: null, queue: [] } satisfies InstagramStatus);
+  if (path === "/instagram/settings") return json({ connection: { state: "desconectada", intervalMinutes: 120, canEdit: true } } satisfies InstagramSettings);
   if (path === "/vaccine-reminders") return json({ enabled: false, daysBefore: 30, repeatDays: 7 });
   if (path === "/notices") return json([]);
   if (path === "/marketing/posts") return json(marketingList);
@@ -368,19 +470,30 @@ export async function responderApi(route: Route): Promise<void> {
       client: { id: id(22), name: TUTOR_LONGO, phone: "48999990000" },
       pet: { id: id(21), name: PET_LONGO, species: "cao", breed: "Golden retriever" },
       service: { id: id(11), name: "Creche diária com transporte de ida e volta", serviceLine: "creche", occupiesSlot: true, serviceKind: "creche" },
-    });
+      employee: null,
+      saleId: null,
+      source: "balcao",
+      withTransport: false,
+      transportPrice: null,
+      overCapacity: false,
+      overCapacityBy: null,
+      overCapacityAt: null,
+    } satisfies Appointment);
   }
   if (path === "/clients") return json([]);
-  if (path.startsWith("/clients/") && path.endsWith("/support-count")) return json({ conversations: 0 });
+  if (path.startsWith("/clients/") && path.endsWith("/support-count")) return json({ conversations: 0 } satisfies ClientSupportCount);
   if (path.startsWith("/clients/")) {
     return json({
       id: id(22),
       name: TUTOR_LONGO,
       phone: "48999990000",
       email: "tutor@exemplo.test",
+      notes: "",
       pets: [{ id: id(21), name: PET_LONGO, species: "cao", breed: "Golden retriever", photoUrl: null }],
+      createdAt: AGORA,
+      balance: 0,
       stats: { purchases: 0, spent: 0, lastPurchaseAt: null },
-    });
+    } satisfies ClientDetail);
   }
   if (path === "/employees") return json([]);
   if (path === "/products") return json([]);
@@ -401,18 +514,18 @@ export async function responderApi(route: Route): Promise<void> {
     return json({
       shopName: NOME_CRECHE,
       pets: [{ id: id(21), name: PET_LONGO, breed: "Golden retriever" }],
-      daycare: { id: id(11), name: "Creche diária com transporte de ida e volta", price: 8000, durationMinutes: 540 },
+      daycare: { productId: id(11), name: "Creche diária com transporte de ida e volta", price: 8000, note: "Das 8h às 17h" },
       half: null,
-      hotel: { id: id(12), name: "Hospedagem completa com banho e tosa", price: 12000, durationMinutes: 540 },
+      hotel: { productId: id(12), name: "Hospedagem completa com banho e tosa", price: 12000, note: "Por noite" },
       extras: [],
       transport: [],
       prices: [{ label: "Creche diária", price: 8000 }],
       closedDays: [],
       noVanDays: [],
       customerSince: null,
-    });
-  if (path === "/tutor/support") return json(supportThread);
-  if (path === "/tutor/support/messages") return json(supportThread);
+    } satisfies QuoteOptions);
+  if (path === "/tutor/support") return json(tutorConversation);
+  if (path === "/tutor/support/messages") return json(tutorConversation);
 
   if (metodo === "GET") return json([]);
   return json({});
