@@ -14,6 +14,7 @@ import "@/styles/design.css";
 import "@/styles/card-servico.css";
 import "@/styles/planta.css";
 import "@/styles/hoje-156.css";
+import "@/styles/planta-157.css";
 import "@/styles/gestao.css";
 import "@/styles/celular.css";
 
