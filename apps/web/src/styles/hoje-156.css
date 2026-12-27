@@ -1,0 +1,48 @@
+/* PET-156: Hoje como no desenho (A3 02 computador, A3 03 e A4 03 celular). Vem depois de planta.css. */
+
+/* Já foi: linha do tempo com ponto na cor do serviço, nome e "Serviço, hora". */
+.quadro-linha-tempo { list-style: none; margin: 8px 0 0; padding: 0; position: relative; display: grid; gap: 4px; }
+.quadro-linha-tempo::before { content: ""; position: absolute; left: 15px; top: 16px; bottom: 16px; width: 2px; background: var(--line-strong); }
+.quadro-linha-item { position: relative; }
+.quadro-linha-botao {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; align-items: center;
+  min-height: 48px; padding: 2px 4px 2px 0; width: 100%; background: none; border: 0; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+}
+.quadro-linha-botao strong { grid-column: 2; font-size: 16px; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
+.quadro-linha-botao small { grid-column: 2; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.quadro-linha-ponto { grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 99px; background: var(--surface); position: relative; }
+.quadro-linha-item.svc-creche .quadro-linha-ponto, .quadro-linha-item.svc-creche small { color: var(--svc-creche); }
+.quadro-linha-item.svc-hotel .quadro-linha-ponto, .quadro-linha-item.svc-hotel small { color: var(--svc-hotel); }
+.quadro-linha-item.svc-banho .quadro-linha-ponto, .quadro-linha-item.svc-banho small { color: var(--svc-banho); }
+.quadro-linha-botao.selecionado strong { text-decoration: underline; }
+
+/* Ficha fixa na coluna da direita (só computador). */
+.quadro-ficha-fixa {
+  display: grid; gap: 12px; padding: 16px; background: var(--surface); border: 2px solid var(--brand); border-radius: 12px; min-width: 0;
+}
+.quadro-ficha-fixa .quadro-ficha-corpo { display: grid; gap: 12px; }
+.quadro-ficha-acoes { display: grid; gap: 8px; }
+.quadro-ficha-acoes .btn { width: 100%; min-height: 48px; justify-content: center; }
+@media (min-width: 1101px) {
+  .quadro-lado { position: sticky; top: 12px; align-self: start; }
+}
+
+/* Próximos dias e Vacinas: o celular usa cartões (A4 03); o computador, colunas com a linha escrita (A3 02). */
+.quadro-dia-rotulo, .quadro-vac-resumo { display: none; }
+@media (min-width: 1101px) {
+  .quadro-prox-sub { display: none; }
+  .quadro-baixo > section > h2 { padding-bottom: 8px; border-bottom: 2px solid var(--line-strong); }
+  .quadro-dias { grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 8px 16px; }
+  .quadro-dia-card { background: none; border: 0; border-radius: 0; padding: 4px 0; min-height: 0; }
+  .quadro-dia-data { display: flex; align-items: baseline; gap: 6px; }
+  .quadro-dia-data small { font-size: 16px; color: var(--ink); }
+  .quadro-dia-data strong { font-size: 16px; font-weight: 700; }
+  .quadro-dia-servicos { display: grid; grid-template-columns: minmax(0, 1fr) !important; gap: 4px; }
+  .quadro-dia-chip { display: flex; align-items: center; justify-items: start; gap: 8px; padding: 0; background: none !important; border: 0; text-align: left; font-size: 15px; font-weight: 600; }
+  .quadro-dia-chip .quadro-dia-numero { display: none; }
+  .quadro-dia-chip .quadro-dia-rotulo { display: inline; font-size: 15px; overflow-wrap: anywhere; }
+  .quadro-dia-chip.vazio { color: var(--muted); }
+  .quadro-vac-resumo { display: grid; gap: 4px; margin-top: 12px; }
+  .quadro-vac-resumo p { margin: 0; font-size: 16px; color: var(--muted); }
+  .quadro-vac-cartao { display: none; }
+}

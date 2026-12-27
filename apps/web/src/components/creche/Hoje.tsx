@@ -230,7 +230,7 @@ export function HojeCreche() {
             <input
               className="input"
               type="search"
-              placeholder="Buscar pet"
+              placeholder="Buscar pet ou tutor"
               aria-label="Buscar pet ou tutor"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

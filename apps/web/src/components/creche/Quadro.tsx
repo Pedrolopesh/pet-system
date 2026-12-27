@@ -1,12 +1,12 @@
 "use client";
 
 import { TURMAS as TURMAS_ID, TURMA_LABEL, type Hoje, type HojePet } from "@petsystem/contracts";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Folha } from "./Folha";
 import Link from "next/link";
 import { TurmaFix } from "./TurmaFix";
 import { CardServico, nomeAcessivel } from "@/components/CardServico";
-import { GuideRail, PetPortrait, ServiceIcon, TurmaPlate, type ServiceKind, type Turma } from "@/components/design";
+import { GuideRail, PetPortrait, SERVICE_LABEL, ServiceIcon, TurmaPlate, type ServiceKind, type Turma } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { toDay } from "@/lib/dates";
 import { crecheApi } from "@/lib/api";
@@ -19,6 +19,8 @@ const dayLabel = (day: string) => {
   const t = SHORT.format(new Date(`${day}T12:00:00Z`)).replace(".", "");
   return t.charAt(0).toUpperCase() + t.slice(1).replace(",", "");
 };
+/** "Fred, Bob e Nick" */
+const nomes = (l: string[]) => (l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} e ${l[l.length - 1]}`);
 const fmtDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 /** "Seg 28" → ["Seg", "28"] para o cartão de dia (data à esquerda, etiquetas à direita). */
@@ -45,7 +47,29 @@ function prazoVacina(i: { vaccine: string | null; state: string; days: number | 
 const serviceOf = (p: HojePet): ServiceKind =>
   p.line === "hospedagem" ? "hotel" : p.line === "banho" ? "banho" : "creche";
 
-export type Column = "caminho" | "porta" | "casa" | "pronto" | "foi";
+/** Computador (A3 02): a partir daqui a ficha fica fixa na coluna da direita, em vez de abrir em folha. */
+export const DESKTOP_QUERY = "(min-width: 1101px)";
+function useDesktop(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
+      const m = window.matchMedia(DESKTOP_QUERY);
+      m.addEventListener?.("change", cb);
+      return () => m.removeEventListener?.("change", cb);
+    },
+    () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(DESKTOP_QUERY).matches,
+    () => false,
+  );
+}
+
+/** Rótulo do dia no computador: "5 na creche", "Creche fechada", "Sem banho" (A3 02). */
+export function rotuloDia(s: ServiceKind, vazio: boolean, n: number): string {
+  if (s === "creche") return vazio ? "Creche fechada" : `${n} na creche`;
+  if (s === "hotel") return vazio ? "Hotel fechado" : `${n} no hotel`;
+  return n === 0 ? "Sem banho" : `${n} ${n === 1 ? "banho" : "banhos"}`;
+}
+
+export type Column ="caminho" | "porta" | "casa" | "pronto" | "foi";
 
 /** Hora da loja (a API manda p.time no fuso da loja): o fuso do aparelho não entra na conta. */
 export const SHOP_TZ = "America/Sao_Paulo";
@@ -144,6 +168,29 @@ function Coluna({
       <GuideRail />
       {pets.length === 0 ? (
         <p className="quadro-vazio">{empty}</p>
+      ) : id === "foi" ? (
+        // Já foi é uma linha do tempo (A3 02): ponto na cor do serviço, nome e "Serviço, hora".
+        <ol className="quadro-linha-tempo">
+          {pets.map((p) => {
+            const s = serviceOf(p);
+            return (
+              <li key={p.appointmentId} className={`quadro-linha-item svc-${s}`}>
+                <button
+                  type="button"
+                  className={`quadro-item quadro-linha-botao${selected === p.appointmentId ? " selecionado" : ""}`}
+                  aria-label={nomeAcessivel(p.petName, s, lineOf(p, id))}
+                  onClick={() => onSelect(p)}
+                >
+                  <span className="quadro-linha-ponto" aria-hidden="true">
+                    <ServiceIcon service={s} size={16} />
+                  </span>
+                  <strong>{p.petName}</strong>
+                  <small>{p.departedAt ? `${SERVICE_LABEL[s]}, ${p.departedAt}` : `${SERVICE_LABEL[s]}, saída sem horário`}</small>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       ) : (
         groups
           .filter((g) => g.items.length)
@@ -570,6 +617,10 @@ export function Quadro({
     const pet = porta.find((p) => p.appointmentId === sel);
     if (pet) current = { pet, col: "porta" };
   }
+  const desktop = useDesktop();
+  // Computador: a ficha fica sempre na coluna da direita; sem escolha, mostra o primeiro que está na porta.
+  const dock: { pet: HojePet; col: Column } | null =
+    desktop ? (current ?? (porta[0] ? { pet: porta[0], col: "porta" } : null)) : null;
   const van = data.van ?? null;
   const tabs: { id: Column; title: string; n: number }[] = [
     // Mesma ordem do caminho do pet nos dois tamanhos: a caminho, na porta, na casa, pronto, já foi.
@@ -583,6 +634,17 @@ export function Quadro({
   };
   // Em outro dia o quadro só mostra: entrada, pronto, saída e desfazer valem para o dia de hoje.
   const readOnly = data.isToday === false;
+  const acoesFicha = (pet: HojePet) => ({
+    onEntry: closeAnd(onEntry),
+    onExit: closeAnd(onExit),
+    onPronta: () => {
+      setSel(null);
+      crecheApi.ready(pet.appointmentId).then(
+        () => onChanged(`${pet.petName} está pronto para sair.`),
+        (e) => toast(friendly(e), "error"),
+      );
+    },
+  });
   const coluna = (c: (typeof cols)[number]) => (
     <Coluna
       key={c.id}
@@ -686,11 +748,26 @@ export function Quadro({
               </ul>
             )}
           </section>
+          {dock && (
+            <div className="quadro-ficha-fixa" data-testid="ficha-fixa">
+              <Ficha
+                key={dock.pet.appointmentId + dock.col}
+                pet={dock.pet}
+                col={dock.col}
+                readOnly={readOnly}
+                onDirtyChange={setFolhaSujo}
+                onEntry={closeAnd(onEntry)}
+                onExit={closeAnd(onExit)}
+                onChanged={closeAnd(onChanged)}
+              />
+              {!readOnly && <div className="quadro-ficha-acoes">{rodapeDaEtapa(dock.pet, dock.col, acoesFicha(dock.pet))}</div>}
+            </div>
+          )}
         </div>
       </div>
       {/* A ficha abre em folha por cima do quadro; sem seleção não há nada na tela. */}
       <Folha
-        open={!!current}
+        open={!!current && !desktop}
         titulo="Ficha do pet"
         onClose={() => setSel(null)}
         servico={current ? serviceOf(current.pet) : undefined}
@@ -698,22 +775,10 @@ export function Quadro({
         nome={current?.pet.petName}
         dirty={folhaSujo}
         footer={
-          current && !readOnly
-            ? rodapeDaEtapa(current.pet, current.col, {
-                onEntry: closeAnd(onEntry),
-                onExit: closeAnd(onExit),
-                onPronta: () => {
-                  setSel(null);
-                  crecheApi.ready(current.pet.appointmentId).then(
-                    () => onChanged(`${current.pet.petName} está pronto para sair.`),
-                    (e) => toast(friendly(e), "error"),
-                  );
-                },
-              })
-            : undefined
+          current && !readOnly && !desktop ? rodapeDaEtapa(current.pet, current.col, acoesFicha(current.pet)) : undefined
         }
       >
-        {current && (
+        {current && !desktop && (
           <Ficha
             key={current.pet.appointmentId + current.col}
             pet={current.pet}
@@ -741,8 +806,10 @@ export function Quadro({
                   return (
                     <span key={s} className={`quadro-dia-chip svc-${s}${vazio ? " vazio" : ""}`}>
                       <ServiceIcon service={s} size={16} />
-                      <b>{vazio && (s === "creche" || s === "hotel") ? "Fechada" : String(valor)}</b>
-                      <small>{s === "creche" ? "Creche" : s === "hotel" ? "Hotel" : "Banho"}</small>
+                      <b className="quadro-dia-numero">{vazio && (s === "creche" || s === "hotel") ? "Fechada" : String(valor)}</b>
+                      <small className="quadro-dia-numero">{s === "creche" ? "Creche" : s === "hotel" ? "Hotel" : "Banho"}</small>
+                      {/* Computador: a linha escrita por extenso, com o ícone do serviço (A3 02). */}
+                      <span className="quadro-dia-rotulo">{rotuloDia(s, vazio, valor)}</span>
                     </span>
                   );
                 });
@@ -795,29 +862,41 @@ export function Quadro({
                 );
                 return (
                   <>
-                    <p className="quadro-vac-sub">
+                    {/* Computador (A3 02): uma frase e um link; os cartões abaixo são do celular (A4 03). */}
+                    <div className="quadro-vac-resumo">
+                      <p>
+                        {data.vaccinesToRenew.total} {data.vaccinesToRenew.total === 1 ? "pet" : "pets"}
+                        {items.length ? `, entre eles ${nomes(items.slice(0, 3).map((i) => i.name))}` : ""}.
+                      </p>
+                      <Link className="quadro-link" href="/app/vacinas/">
+                        Avisar os {data.vaccinesToRenew.total} tutores
+                      </Link>
+                    </div>
+                    <p className="quadro-vac-sub quadro-vac-cartao">
                       {vencidas.length} {vencidas.length === 1 ? "vencida" : "vencidas"} e {proximas.length} {proximas.length === 1 ? "perto de vencer" : "perto de vencer"}
                     </p>
-                    <Link className="btn quadro-vac-avisar" href="/app/vacinas/">
+                    <Link className="btn quadro-vac-avisar quadro-vac-cartao" href="/app/vacinas/">
                       Avisar os {data.vaccinesToRenew.total} tutores
                     </Link>
-                    {visVencidas.length > 0 && (
-                      <>
-                        <h3>Vencidas</h3>
-                        <ul className="quadro-renovar">{visVencidas.map(card)}</ul>
-                      </>
-                    )}
-                    {visProximas.length > 0 && (
-                      <>
-                        <h3>Vencem em até 30 dias</h3>
-                        <ul className="quadro-renovar">{visProximas.map(card)}</ul>
-                      </>
-                    )}
-                    {escondidos > 0 && !vacAll && (
-                      <button type="button" className="btn ghost quadro-vac-mais" onClick={() => setVacAll(true)}>
-                        Ver os outros {escondidos}
-                      </button>
-                    )}
+                    <div className="quadro-vac-cartao">
+                      {visVencidas.length > 0 && (
+                        <>
+                          <h3>Vencidas</h3>
+                          <ul className="quadro-renovar">{visVencidas.map(card)}</ul>
+                        </>
+                      )}
+                      {visProximas.length > 0 && (
+                        <>
+                          <h3>Vencem em até 30 dias</h3>
+                          <ul className="quadro-renovar">{visProximas.map(card)}</ul>
+                        </>
+                      )}
+                      {escondidos > 0 && !vacAll && (
+                        <button type="button" className="btn ghost quadro-vac-mais" onClick={() => setVacAll(true)}>
+                          Ver os outros {escondidos}
+                        </button>
+                      )}
+                    </div>
                   </>
                 );
               })()}
