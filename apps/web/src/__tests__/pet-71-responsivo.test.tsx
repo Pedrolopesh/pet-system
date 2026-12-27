@@ -54,7 +54,9 @@ describe("alvos de toque de 44 px em toda a interface (PET-71)", () => {
     // stepper do carrinho herda o .icon-btn de 44 px (sem encolhimento de 28 px)
     expect(app).not.toMatch(/\.stepper \.icon-btn/);
     // elementos densos mantêm o desenho e ampliam a área clicável para 44 px
-    expect(app).toMatch(/\.diary-pets \.icon-btn::after \{\s*content: "";\s*position: absolute;\s*inset: -11px;/);
+    // (PET-148: o X do pet saiu do cartão; os três pontos têm 44 px e o X da miniatura tem 40 px de toque)
+    expect(app).toMatch(/\.diary-mais \{\s*width: 44px;\s*height: 44px;/);
+    expect(app).toMatch(/\.diary-thumb-x \{[^}]*width: 40px;\s*height: 40px;/);
     expect(app).toMatch(/\.swatch::after \{\s*content: "";\s*position: absolute;\s*inset: -4px;/);
     const comp = css("components.css");
     expect(comp).toMatch(/\.check-row \{\s*display: flex;\s*align-items: center;\s*gap: 10px;\s*min-height: 44px;/);
@@ -72,7 +74,7 @@ describe("alvos de toque de 44 px em toda a interface (PET-71)", () => {
         // olha as 6 linhas acima para saber a que seletor pertence; ignora elementos decorativos
         // (logo, ícones de cartão, avatar, marca) que não são alvo de toque
         const bloco = linhas.slice(Math.max(0, i - 8), i + 1).join("\n");
-        const decorativo = /\.logo svg|\.stat-ic|\.swatch|\.portal-mark|\.portal-logo|\.creche-mark|\.avatar|\.pet-ic|\.mark\b|\.g-ic|\.tl-dot/.test(bloco);
+        const decorativo = /\.logo svg|\.stat-ic|\.swatch|\.portal-mark|\.portal-logo|\.creche-mark|\.avatar|\.pet-ic|\.mark\b|\.g-ic|\.tl-dot|\.diary-pet \{|\.diary-thumb-x \{/.test(bloco); // o X da miniatura tem 40 px de toque, como no desenho (ESTILO-A4, seção 7)
         expect(decorativo, `${arq}:${i + 1} alvo pequeno fora de elemento decorativo: ${linha.trim()}`).toBe(true);
       });
     }

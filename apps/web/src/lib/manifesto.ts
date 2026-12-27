@@ -5,11 +5,11 @@ import type { Area } from "./install";
  * armazenamento do Safari, então a área (e a creche do tutor) viajam no próprio endereço de
  * abertura (start_url), sem depender de nada guardado.
  */
-export function manifestoDaArea(origin: string, area: Area, portalPath = "/portal/") {
+export function manifestoDaArea(origin: string, area: Area, portalPath = "/portal/", nome?: { name: string; short: string }) {
   const inicio = area === "app" ? "/app/" : portalPath;
   return {
-    name: "Pet System",
-    short_name: "Pet System",
+    name: nome?.name ?? "Pet System",
+    short_name: nome?.short ?? "Pet System",
     description: "Pet System: a equipe abre o painel e o tutor abre o portal.",
     id: inicio,
     start_url: `${origin}${inicio}`,

@@ -397,7 +397,7 @@ describe('tirar pet do post', () => {
     expect(await tutorDiary(tokenAna)).toHaveLength(0);
     expect(await tutorDiary(tokenBeto)).toHaveLength(1);
     expect(ctx.media.list(`${folder()}${post.id}/`)).toHaveLength(2);
-    expect(await listDiary(owner).then((r) => r.body[0].pets)).toEqual([{ id: beto.mel, name: 'Mel' }]);
+    expect(await listDiary(owner).then((r) => r.body[0].pets)).toEqual([{ id: beto.mel, name: 'Mel', species: 'cao', breed: '' }]);
 
     const last = await ctx
       .http()

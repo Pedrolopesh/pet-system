@@ -13,16 +13,18 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
   this.removeAttribute("open");
 };
 
-import { InstallSheet, IOS_PASSOS, telaDeUso } from "@/components/InstallSheet";
+import { ANDROID_VANTAGENS, InstallSheet, IOS_PASSOS, telaDeUso } from "@/components/InstallSheet";
+import { nomeCurto, usePublicarMarca } from "@/lib/marca";
 import { destinoDoIcone } from "@/app/inicio/Abrir";
 import { manifestoDaArea, portalPath } from "@/lib/manifesto";
 import { Abrir } from "@/app/inicio/Abrir";
-import { dispensado, DISMISS_DAYS, plataforma } from "@/lib/install";
+import { dentroDeOutroApp, dispensado, DISMISS_DAYS, plataforma } from "@/lib/install";
 
 const UA = window.navigator.userAgent;
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari";
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/120 Mobile";
-const setUa = (ua: string) => Object.defineProperty(window.navigator, "userAgent", { value: ua, configurable: true });
+const IPHONE_INSTAGRAM = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605 Mobile/15E148 Instagram 320.0";
+const setUa =(ua: string) => Object.defineProperty(window.navigator, "userAgent", { value: ua, configurable: true });
 let standalone = false;
 
 beforeEach(() => {
@@ -77,49 +79,122 @@ describe("regras puras", () => {
 });
 
 describe("folha de instalação", () => {
-  it("no iPhone mostra o convite e o botão Instalar abre o passo a passo", () => {
+  const entrar = () => localStorage.setItem("petsystem.refresh", "tok");
+  const Marca = ({ nome }: { nome: string }) => (usePublicarMarca(nome, null), null);
+
+  it("iPhone, depois do login: três passos, nome curto da creche e Entendi só fecha", () => {
     setUa(IPHONE);
-    render(<InstallSheet />);
-    expect(screen.getByText(/abre como um aplicativo/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /Instalar/ }));
-    expect(screen.getByText(/Toque em Compartilhar/)).toBeTruthy();
-    expect(screen.getByText(/Adicionar à Tela de Início/)).toBeTruthy();
+    entrar();
+    render(
+      <>
+        <Marca nome="CTD - Centro de Treinamento Canino" />
+        <InstallSheet />
+      </>,
+    );
+    expect(screen.getByText("Coloque CTD na tela do iPhone")).toBeTruthy();
+    expect(screen.getByText("São três toques, aqui mesmo no Safari.")).toBeTruthy();
+    expect(screen.getByText("Toque em Compartilhar")).toBeTruthy();
+    expect(screen.getByText("Não achou? Toque antes nos três pontos.")).toBeTruthy();
+    expect(screen.getByText("Escolha na lista")).toBeTruthy();
+    expect(screen.getByText("Adicionar à Tela de Início")).toBeTruthy();
+    expect(screen.getByText("Toque em Adicionar")).toBeTruthy();
+    expect(screen.getByText("No alto da tela, à direita.")).toBeTruthy();
+    expect(screen.getByText("Depois, abra pelo ícone novo na tela de início.")).toBeTruthy();
     expect(IOS_PASSOS).toHaveLength(3);
+    // Folha: dialog com a cabeça própria, o X e o rodapé com os dois botões.
+    expect(document.querySelector("dialog.folha .folha-rodape")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Fechar" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Entendi" }));
+    expect(document.querySelector("dialog.folha[open]")).toBeNull();
+    expect(localStorage.getItem("ps.install.dismissedAt")).toBeNull();
   });
 
-  it("no Android o botão dispara a janela nativa e a folha some", async () => {
-    setUa(ANDROID);
+  it("Agora não e o X guardam a data e o aviso não volta", () => {
+    setUa(IPHONE);
+    entrar();
+    const a = render(<InstallSheet />);
+    fireEvent.click(screen.getByRole("button", { name: "Agora não" }));
+    expect(localStorage.getItem("ps.install.dismissedAt")).toBeTruthy();
+    a.unmount();
+    expect(render(<InstallSheet />).queryByTestId("install-sheet")).toBeNull();
+    cleanup();
+    localStorage.removeItem("ps.install.dismissedAt");
     render(<InstallSheet />);
-    // Sem o gatilho do Chrome, a folha já aparece, com o caminho pelo menu.
-    expect(screen.getByTestId("install-sheet")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    expect(localStorage.getItem("ps.install.dismissedAt")).toBeTruthy();
+  });
+
+  it("Android: só depois que o Chrome libera a instalação; o botão abre a janela do sistema", async () => {
+    setUa(ANDROID);
+    entrar();
+    render(<InstallSheet />);
+    expect(screen.queryByTestId("install-sheet")).toBeNull();
     const e = promptEvent();
     act(() => void window.dispatchEvent(e));
-    fireEvent.click(screen.getByRole("button", { name: /Instalar/ }));
+    expect(screen.getByText("Instale o aplicativo Pet System")).toBeTruthy();
+    expect(screen.getByText("Ele fica na tela inicial do celular, com o ícone da creche.")).toBeTruthy();
+    for (const v of ANDROID_VANTAGENS) expect(screen.getByText(v)).toBeTruthy();
+    expect(ANDROID_VANTAGENS).toHaveLength(3);
+    fireEvent.click(screen.getByRole("button", { name: "Instalar aplicativo" }));
     await act(async () => {});
     expect(e.prompt).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId("install-sheet")).toBeNull();
+    expect(document.querySelector("dialog.folha[open]")).toBeNull();
   });
 
-  it("Android sem o gatilho do Chrome: Instalar mostra o passo a passo pelo menu", () => {
-    setUa(ANDROID);
+  it("aberto dentro de outro aplicativo (Instagram), pede para abrir no Safari", () => {
+    setUa(IPHONE_INSTAGRAM);
+    entrar();
+    expect(dentroDeOutroApp(IPHONE_INSTAGRAM)).toBe(true);
+    expect(dentroDeOutroApp("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605 Mobile/15E148")).toBe(true);
+    expect(dentroDeOutroApp(IPHONE)).toBe(false);
+    expect(dentroDeOutroApp(ANDROID)).toBe(false);
     render(<InstallSheet />);
-    fireEvent.click(screen.getByRole("button", { name: /Instalar/ }));
-    expect(screen.getByText(/menu do Chrome/)).toBeTruthy();
-    expect(screen.getByText(/Como instalar no Android/)).toBeTruthy();
+    expect(screen.getByText("Abra no Safari")).toBeTruthy();
+    expect(screen.getByText("Escolha Abrir no Safari")).toBeTruthy();
+    expect(screen.queryByText("Toque em Compartilhar")).toBeNull();
+    expect(screen.getByRole("button", { name: "Copiar endereço" })).toBeTruthy();
   });
 
-  it("fechar guarda a data e o aviso não volta", () => {
+  it("não abre por cima de outra folha nem de algo sendo digitado; abre quando liberar", async () => {
     setUa(IPHONE);
-    const { unmount } = render(<InstallSheet />);
-    fireEvent.click(screen.getByRole("button", { name: "Agora não" }));
-    expect(screen.queryByTestId("install-sheet")).toBeNull();
-    expect(localStorage.getItem("ps.install.dismissedAt")).toBeTruthy();
-    unmount();
+    entrar();
+    const outra = document.createElement("dialog");
+    outra.setAttribute("open", "");
+    document.body.appendChild(outra);
     render(<InstallSheet />);
     expect(screen.queryByTestId("install-sheet")).toBeNull();
+    outra.remove();
+    await act(async () => void (await new Promise((r) => setTimeout(r, 10))));
+    expect(screen.getByTestId("install-sheet")).toBeTruthy();
+    cleanup();
+
+    const campo = document.createElement("textarea");
+    document.body.appendChild(campo);
+    campo.focus();
+    render(<InstallSheet />);
+    expect(screen.queryByTestId("install-sheet")).toBeNull();
+    act(() => campo.blur());
+    await act(async () => void (await new Promise((r) => setTimeout(r, 10))));
+    expect(screen.queryByTestId("install-sheet")).toBeTruthy();
+    campo.remove();
+  });
+
+  it("só depois do login", () => {
+    setUa(IPHONE);
+    render(<InstallSheet />);
+    expect(screen.queryByTestId("install-sheet")).toBeNull();
+    pathname = "/ctd/portal/";
+    cleanup();
+    render(<InstallSheet />);
+    expect(screen.queryByTestId("install-sheet")).toBeNull();
+    localStorage.setItem("petsystem.tutor.ctd", "jwt");
+    cleanup();
+    render(<InstallSheet />);
+    expect(screen.getByTestId("install-sheet")).toBeTruthy();
   });
 
   it("não aparece no computador, já instalado ou fora do painel e do portal", () => {
+    entrar();
     render(<InstallSheet />);
     expect(screen.queryByTestId("install-sheet")).toBeNull();
     setUa(IPHONE);
@@ -132,6 +207,26 @@ describe("folha de instalação", () => {
     cleanup();
     render(<InstallSheet />);
     expect(screen.queryByTestId("install-sheet")).toBeNull();
+  });
+
+  it("nome curto da creche", () => {
+    expect(nomeCurto("CTD - Centro de Treinamento Canino")).toBe("CTD");
+    expect(nomeCurto("Creche Feliz")).toBe("Creche Feliz");
+    expect(nomeCurto("Centro de Treinamento Canino Brasil")).toBe("Centro");
+  });
+
+  it("o manifesto leva o nome da creche", () => {
+    expect(manifestoDaArea("https://x.app", "portal", "/ctd/portal/", { name: "CTD - Centro de Treinamento Canino", short: "CTD" })).toMatchObject({
+      name: "CTD - Centro de Treinamento Canino",
+      short_name: "CTD",
+    });
+  });
+
+  it("o rodapé segue a folha: botões de 52 px e a cabeça cresce com o nome", () => {
+    const css = readFileSync(resolve(__dirname, "../styles/celular.css"), "utf8");
+    expect(css).toMatch(/\.install-acoes \.btn \{[^}]*min-height: 52px/);
+    const folha = readFileSync(resolve(__dirname, "../styles/folha.css"), "utf8");
+    expect(folha).toMatch(/\.folha-cabeca\.livre \{[^}]*height: auto/);
   });
 
   it("com armazenamento vazio (iPhone), o manifest da página já leva a área: equipe e tutor", async () => {

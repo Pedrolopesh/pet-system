@@ -51,7 +51,7 @@ const POST_SELECT = {
   createdAt: true,
   origin: true,
   author: { select: { name: true } },
-  pets: { select: { pet: { select: { id: true, name: true } } }, orderBy: { pet: { name: 'asc' } } },
+  pets: { select: { pet: { select: { id: true, name: true, species: true, breed: true } } }, orderBy: { pet: { name: 'asc' } } },
   media: {
     select: { id: true, kind: true, url: true, contentType: true, sizeBytes: true },
     orderBy: { position: 'asc' },

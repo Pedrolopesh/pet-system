@@ -21,8 +21,12 @@ export function Folha({
   nome,
   dirty = false,
   footer,
+  cabeca,
+  dataFolha,
   children,
 }: {
+  /** Marca a folha (ex.: "instalar") para quem precisa reconhecê-la no documento. */
+  dataFolha?: string;
   open: boolean;
   titulo: string;
   onClose: () => void;
@@ -35,6 +39,8 @@ export function Folha({
   /** Há algo digitado: fechar pede confirmação. */
   dirty?: boolean;
   footer?: ReactNode;
+  /** Cabeça própria (ícone do aplicativo e título em duas linhas) no lugar do nome do serviço. */
+  cabeca?: ReactNode;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -51,7 +57,14 @@ export function Folha({
         window.history.pushState({ folha: true }, "");
         pushedRef.current = true;
       }
-    } else if (!open && el.open) el.close();
+    } else if (!open && el.open) {
+      el.close();
+      // Fechada por quem a abriu (ex.: depois de salvar): devolve o estado empurrado ao histórico.
+      if (pushedRef.current) {
+        pushedRef.current = false;
+        window.history.back();
+      }
+    }
   }, [open]);
   useEffect(() => {
     const onPop = () => {
@@ -80,6 +93,7 @@ export function Folha({
       ref={ref}
       className="folha"
       aria-label={titulo}
+      data-folha={dataFolha}
       onCancel={(e) => {
         e.preventDefault();
         fechar();
@@ -89,12 +103,15 @@ export function Folha({
       {open && (
         <div className="folha-caixa">
           <span className="folha-puxador" aria-hidden="true" />
-          <header className={`folha-cabeca${rolada ? " rolada" : ""}`} data-servico={servico}>
-            {servico && <ServiceIcon service={servico} size={34} color="var(--cs-icone)" accent="var(--cs-icone-fundo)" />}
-            <span className="folha-cabeca-txt">
-              <span className="folha-servico">{servico ? SERVICE_LABEL[servico] : titulo}</span>
-              {subtitulo && <small className="folha-sub">{subtitulo}</small>}
-            </span>
+          <header className={`folha-cabeca${rolada ? " rolada" : ""}${cabeca ? " livre" : ""}`} data-servico={servico}>
+            {cabeca}
+            {!cabeca && servico && <ServiceIcon service={servico} size={34} color="var(--cs-icone)" accent="var(--cs-icone-fundo)" />}
+            {!cabeca && (
+              <span className="folha-cabeca-txt">
+                <span className="folha-servico">{servico ? SERVICE_LABEL[servico] : titulo}</span>
+                {subtitulo && <small className="folha-sub">{subtitulo}</small>}
+              </span>
+            )}
             {nome && <span className="folha-nome">{nome}</span>}
             <button type="button" className="icon-btn folha-fechar" aria-label="Fechar" onClick={fechar}>
               <Icon name="close" />
