@@ -227,3 +227,61 @@
 .reg-grid .input {
   min-height: 44px;
 }
+
+/* Entrar (ESTILO-A2 · 10): lado escuro com texto e os três pets sobre a costura. */
+.auth.creche .auth-side {
+  background: var(--barra, var(--theme-dark));
+  padding: 48px 48px 0;
+}
+.auth.creche .quote {
+  gap: 8px;
+  max-width: 460px;
+  margin-block: auto;
+}
+.auth.creche .quote h2 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--on-barra, #fff);
+}
+.auth.creche .quote p {
+  font-size: 17px;
+  line-height: 1.4;
+  font-family: inherit;
+  margin: 0;
+}
+.auth.creche .quote small {
+  font-size: 15px;
+  opacity: 1;
+  color: var(--on-barra, #fff);
+}
+.auth-pets {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 0 0 12px;
+  border-bottom: 10px solid var(--destaque);
+  margin: 0 -48px;
+  padding-inline: 48px;
+}
+.auth-pets .pet-portrait {
+  width: 120px;
+  height: auto;
+  flex: none;
+}
+.auth.creche .auth-box {
+  width: min(560px, 100%);
+}
+.auth.creche .auth-box .btn.lg {
+  min-height: 52px;
+  justify-content: center;
+}
+.auth.creche .auth-box .tabs {
+  width: fit-content;
+}
+@media (max-width: 900px) {
+  .auth-pets {
+    display: none;
+  }
+}

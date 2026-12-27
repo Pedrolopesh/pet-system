@@ -36,7 +36,7 @@ describe("login por código do e-mail", () => {
     const campo = await screen.findByLabelText(/Código recebido/);
     fireEvent.change(campo, { target: { value: "12a3456" } });
     expect((campo as HTMLInputElement).value).toBe("123456");
-    fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Entrar com código" }));
     await waitFor(() => expect(verifyCode).toHaveBeenCalledWith("dona@exemplo.com", "123456"));
     expect(start).toHaveBeenCalled();
   });

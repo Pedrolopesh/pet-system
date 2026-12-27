@@ -123,7 +123,7 @@ describe("PET-123: /<loja>/entrar", () => {
   it("nome reservado no caminho não vira loja: a entrada normal continua valendo", () => {
     at("/app/entrar/");
     render(<EntrarPage />);
-    expect(screen.getByRole("heading", { name: "Entrar no Pet System" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Entrar" })).toBeTruthy();
     expect(entryFor).not.toHaveBeenCalled();
   });
 

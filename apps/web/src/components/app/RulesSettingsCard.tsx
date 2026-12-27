@@ -336,10 +336,10 @@ export function RulesSettingsCard({
                 <span>Prazo de resposta (horas)</span>
                 <input className="input" inputMode="numeric" disabled={locked} value={form.hours} aria-invalid={badHours}
                   onChange={(e) => setForm({ ...form, hours: e.target.value })} />
-                <small className={badHours ? "error" : "muted"}>
-                  {badHours ? RULES_TEXTS.invalid(RESPONSE_HOURS_RANGE.min, RESPONSE_HOURS_RANGE.max) : BOOKING_TEXTS.hoursHint}
-                </small>
               </label>
+              <small className={badHours ? "error" : "muted"}>
+                {badHours ? RULES_TEXTS.invalid(RESPONSE_HOURS_RANGE.min, RESPONSE_HOURS_RANGE.max) : BOOKING_TEXTS.hoursHint}
+              </small>
               <h4 className="reg-sub">Quem confirma pedidos</h4>
               <ul className="reg-lista">
                 {quemConfirma.map((m) => (
