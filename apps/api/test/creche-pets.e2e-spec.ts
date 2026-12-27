@@ -89,6 +89,12 @@ describe('Pets e tutores, ficha e pacotes (PET-23)', () => {
     expect(
       (await get<PetList>('/creche/pets?filter=vacina_vencida')).items.map((i) => i.name),
     ).toEqual(['Thor']);
+    // PET-155: filtros de vacina da tela Vacinas
+    expect(all.counts).toMatchObject({ vacina_em_dia: 0, vacina_sem_registro: 1 });
+    expect(
+      (await get<PetList>('/creche/pets?filter=vacina_sem_registro')).items.map((i) => i.name),
+    ).toEqual(['Mel']);
+    expect((await get<PetList>('/creche/pets?filter=vacina_em_dia')).total).toBe(0);
     expect((await get<PetList>('/creche/pets?q=marina')).items.map((i) => i.name)).toEqual(['Mel']);
     expect((await get<PetList>('/creche/pets?q=99120')).items.map((i) => i.name)).toEqual(['Thor']);
     expect((await get<PetList>('/creche/pets?q=zzz')).total).toBe(0);
