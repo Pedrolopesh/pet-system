@@ -1,0 +1,53 @@
+/* PET-157: Planta do dia como no desenho (A2 04). Vem depois de planta.css e vale sobre ele. Cores só por token. */
+
+/* Computador: o título "Cômodo aberto" fica na linha de "Onde está cada pet", acima da guia, e a ficha na coluna ao lado. */
+@media (min-width: 1101px) {
+  .planta {
+    grid-template-columns: minmax(0, 1fr) 356px;
+    column-gap: 24px;
+    grid-auto-flow: row;
+  }
+  .planta > * { grid-column: 1 / -1; }
+  .planta > .planta-cab { grid-column: 1; }
+  .planta > .planta-ficha-t { grid-column: 2; align-self: center; }
+  .planta > .planta-corpo { display: contents; }
+  .planta-corpo > .planta-casa { grid-column: 1; }
+  .planta-corpo > .planta-ficha { grid-column: 2; align-self: start; }
+}
+.planta-ficha-t { font-size: 18px; }
+
+/* Cômodo aberto: placa escura no canto, com ícone, nome e contagem dentro (cantos chanfrados). */
+.planta-comodo.aberto { outline: 4px solid var(--barra); outline-offset: -4px; }
+.planta-comodo.aberto > header.placa {
+  align-self: flex-start;
+  flex-wrap: nowrap;
+  gap: 10px;
+  min-height: 38px;
+  margin: -6px 0 0 -1.5px;
+  padding: 0 16px 0 10px;
+  background: var(--barra);
+  color: var(--on-barra);
+  border-radius: 0 0 12px 0;
+  position: relative;
+  z-index: 1;
+}
+.planta-comodo.aberto > header.placa .planta-nome { background: none; min-height: 38px; padding: 0; color: var(--on-barra); }
+.planta-comodo.aberto > header.placa .planta-conta { margin-left: 0; color: var(--on-barra); }
+
+/* Ficha: título grande, "Cabem mais" embaixo e os cachorros do porte ao lado. */
+.planta-papel-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.planta-papel-topo h3 { font-size: 28px; line-height: 1.15; overflow-wrap: anywhere; }
+.planta-papel-caes { display: inline-flex; align-items: flex-end; gap: 4px; flex: none; border-bottom: 1.5px solid var(--line-strong); }
+.planta-papel-caes svg { max-width: 64px; }
+
+/* Rua: a van desenhada ao lado do texto, e os dois blocos lado a lado. */
+.planta-van { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+.planta-van-img { max-width: 100%; height: auto; }
+.planta-rua { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+.planta-rua .quadro-link { min-height: 40px; display: inline-flex; align-items: center; color: var(--acao); }
+
+@media (max-width: 720px) {
+  .planta-van { grid-template-columns: minmax(0, 1fr); }
+  .planta-van-img { width: 120px; }
+  .planta-papel-topo h3 { font-size: 24px; }
+}

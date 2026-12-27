@@ -188,7 +188,7 @@ function Comodo({
   const here = !!mover && view.pets.some((p) => p.appointmentId === mover.appointmentId);
   return (
     <section className={`planta-comodo k-${room.kind}${open ? " aberto" : ""}`} aria-label={room.name}>
-      <header>
+      <header className={open ? "placa" : undefined}>
         <button type="button" className="planta-nome" aria-pressed={open} onClick={onOpen}>
           {svc && <ServiceIcon service={svc} size={20} />}
           <span>{room.name}</span>
@@ -372,6 +372,7 @@ export function Planta({
           {mover.petName} escolhido. Toque no cômodo de destino. <button type="button" className="quadro-link" onClick={() => setPicked(null)}>Cancelar</button>
         </p>
       )}
+      {openView && <h2 className="planta-ficha-t">Cômodo aberto</h2>}
       <GuideRail />
       <div className="planta-corpo">
         <div className="planta-casa">
@@ -409,14 +410,23 @@ export function Planta({
 
         {openView && (
           <aside className="planta-ficha" aria-label={`Cômodo aberto: ${openView.room.name}`}>
-            <h2 className="planta-ficha-t">Cômodo aberto</h2>
             <div className="planta-papel">
-              <h3>{openView.room.name}</h3>
-              {free !== null && (
-                <p className="planta-cabem">
-                  {free === 0 ? "Lotado" : `Cabem mais ${free}`}
-                </p>
-              )}
+              <div className="planta-papel-topo">
+                <div>
+                  <h3>{openView.room.name}</h3>
+                  {free !== null && (
+                    <p className="planta-cabem">{free === 0 ? "Lotado" : `Cabem mais ${free}`}</p>
+                  )}
+                </div>
+                {STAY_KINDS.includes(openView.room.kind) && (
+                  <span className="planta-papel-caes" aria-hidden="true">
+                    {(openView.room.turmas.length ? openView.room.turmas : ["medios" as const]).slice(0, 2).map((t) => {
+                      const turma = TURMA_LABEL[t] as Turma;
+                      return <DogBySize key={t} turma={turma} height={Math.round(58 * TURMA_SCALE[turma])} />;
+                    })}
+                  </span>
+                )}
+              </div>
               <p className="planta-sub">{turmasText(openView.room)}</p>
               {openView.pets.length === 0 ? (
                 <p className="planta-vazio">Ninguém no {openView.room.name} agora.</p>
@@ -449,13 +459,22 @@ export function Planta({
 
       <div className="planta-rua">
         {data.van && (
-          <section aria-labelledby="pl-van">
-            <h3 id="pl-van">Van do dia</h3>
-            <p>
-              {data.van.pets} {data.van.pets === 1 ? "pet" : "pets"}
-              {data.van.seats !== null ? ` de ${data.van.seats} lugares` : ""}
-            </p>
-            {data.van.names.length > 0 && <p>{data.van.names.join(", ")}</p>}
+          <section aria-labelledby="pl-van" className="planta-van">
+            <svg className="planta-van-img" width="150" height="70" viewBox="0 0 150 70" aria-hidden="true">
+              <path d="M4 8 H98 V54 H4 Z" fill="var(--surface)" stroke="var(--ink)" strokeWidth="3" />
+              <path d="M98 20 H120 L146 40 V54 H98 Z" fill="var(--surface)" stroke="var(--ink)" strokeWidth="3" />
+              <rect x="14" y="16" width="64" height="22" rx="4" fill="var(--line)" stroke="var(--ink)" strokeWidth="2.5" />
+              <circle cx="36" cy="58" r="9" fill="var(--ink)" />
+              <circle cx="118" cy="58" r="9" fill="var(--ink)" />
+            </svg>
+            <div>
+              <h3 id="pl-van">Van do dia</h3>
+              <p>
+                {data.van.pets} {data.van.pets === 1 ? "pet" : "pets"}
+                {data.van.seats !== null ? ` de ${data.van.seats} lugares` : ""}
+              </p>
+              {data.van.names.length > 0 && <p>{data.van.names.join(", ")}</p>}
+            </div>
           </section>
         )}
         <section aria-labelledby="pl-cam">
