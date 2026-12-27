@@ -143,7 +143,7 @@ describe("Pets e tutores (FigCraft PET-23, tela 05)", () => {
 
   it("Cadastrar pet avisa o que falta antes de salvar", async () => {
     render(<PetsTutores />);
-    fireEvent.click(await screen.findByRole("button", { name: "Cadastrar pet" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Novo pet" }));
     const drawer = await screen.findByRole("dialog", { name: "Cadastrar pet" });
     fireEvent.click(within(drawer).getByRole("button", { name: "Salvar pet" }));
     expect(await within(drawer).findByText("Faltam 3 itens para salvar")).toBeTruthy();
@@ -152,7 +152,7 @@ describe("Pets e tutores (FigCraft PET-23, tela 05)", () => {
   it("PET-153: nascimento em mês futuro é recusado antes de criar tutor e pet", async () => {
     const { clientsApi } = await import("@/lib/api");
     render(<PetsTutores />);
-    fireEvent.click(await screen.findByRole("button", { name: "Cadastrar pet" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Novo pet" }));
     const drawer = await screen.findByRole("dialog", { name: "Cadastrar pet" });
     const box = (label: RegExp) => within(drawer).getByText(label).closest("label")!.querySelector("input")!;
     fireEvent.change(box(/Nome do pet/), { target: { value: "Pipoca" } });

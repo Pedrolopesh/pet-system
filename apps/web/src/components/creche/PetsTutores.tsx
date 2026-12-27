@@ -1,6 +1,6 @@
 "use client";
 
-import type { PetFilter, PetList, PetListItem } from "@petsystem/contracts";
+import type { PetFicha, PetFilter, PetList, PetListItem } from "@petsystem/contracts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { PetPortrait } from "@/components/design";
 import { Skeletons } from "@/components/ui";
 import { clientsApi, clinicApi, crecheApi } from "@/lib/api";
+import { brDate } from "@/lib/clinic";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
@@ -51,6 +52,8 @@ export function PetsTutores({
   const [data, setData] = useState<PetList | null>(null);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
+  const [aberto, setAberto] = useState("");
+  const computador = useComputador();
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -72,19 +75,22 @@ export function PetsTutores({
     void load();
   }, [load]);
 
+  // No computador a ficha abre ao lado da lista; sem escolha, a primeira da lista.
+  const fichaId = data?.items.some((i) => i.petId === aberto) ? aberto : (data?.items[0]?.petId ?? "");
+  const fichaItem = data?.items.find((i) => i.petId === fichaId) ?? null;
+
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const from = data && data.total ? (data.page - 1) * data.pageSize + 1 : 0;
   const to = data ? Math.min(data.total, data.page * data.pageSize) : 0;
-  const now = data ? new Date(data.now).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
 
   return (
     <div className="cr">
       <PageHeader
         title={title}
-        subtitle={data ? `${data.allPets} pets de ${data.tutors} tutores · saldos de agora, ${now}` : undefined}
+        subtitle={data ? `${data.allPets} pets de ${data.tutors} tutores. Toque num pet para ver a ficha.` : undefined}
       >
         <button type="button" className="btn" onClick={() => setCreating(true)}>
-          Cadastrar pet
+          Novo pet
         </button>
       </PageHeader>
 
@@ -122,6 +128,18 @@ export function PetsTutores({
         ))}
       </div>
 
+      {data && computador && (
+        <div className="pets-titulos">
+          <h3>
+            Todos os pets{" "}
+            <small>
+              {data.counts.vacina_vencida} com vacina vencida, {data.counts.vacina_30} vencem em 30 dias.
+            </small>
+          </h3>
+          <h3>Ficha aberta</h3>
+        </div>
+      )}
+      <div className="pets-split">
       {!data && !error ? (
         <Skeletons count={4} height={56} />
       ) : data && data.items.length === 0 ? (
@@ -143,9 +161,9 @@ export function PetsTutores({
             {data.items.map((p) => (
               <div
                 key={p.petId}
-                className="cr-row pt pet-card"
+                className={`cr-row pt pet-card${p.petId === fichaId ? " aberto" : ""}`}
                 role="row"
-                onClick={() => router.push(`/app/clientes/ficha/?id=${p.petId}`)}
+                onClick={() => (computador ? setAberto(p.petId) : router.push(`/app/clientes/ficha/?id=${p.petId}`))}
               >
                 <span className="cr-who">
                   <span className="pet-card-retrato">
@@ -183,6 +201,8 @@ export function PetsTutores({
           </div>
         )
       )}
+      {fichaItem && computador && <FichaAberta key={fichaItem.petId} item={fichaItem} />}
+      </div>
 
       {data && data.total > 0 && (
         <footer className="cr-pager">
@@ -213,6 +233,88 @@ export function PetsTutores({
         }}
       />
     </div>
+  );
+}
+
+/* ---------- Ficha aberta (computador, ao lado da lista) ---------- */
+
+const COMPUTADOR = "(min-width: 961px)";
+/** A ficha ao lado da lista só existe no computador; no celular o cartão abre a ficha em folha. */
+function useComputador() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia?.(COMPUTADOR);
+    if (!mq) return;
+    const ler = () => setOn(mq.matches);
+    ler();
+    mq.addEventListener("change", ler);
+    return () => mq.removeEventListener("change", ler);
+  }, []);
+  return on;
+}
+
+function FichaAberta({ item }: { item: PetListItem }) {
+  const [f, setF] = useState<PetFicha | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    crecheApi.ficha(item.petId).then(
+      (d) => vivo && setF(d),
+      () => undefined,
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [item.petId]);
+  const pacote = f?.pack
+    ? `${f.pack.name}${f.pack.total != null ? `, ${f.pack.total - f.pack.left} de ${f.pack.total} usadas` : ""}`
+    : (item.packageLabel ?? "Sem pacote");
+  const vacina = f?.vaccine ?? item.vaccine;
+  const digits = item.tutorPhone.replace(/\D/g, "");
+  return (
+    <aside className="pet-aberta" aria-label="Ficha aberta" data-testid="ficha-aberta">
+      <div className="pet-aberta-topo">
+        <div>
+          <h4>{item.name}</h4>
+          <p>{f?.summary || [item.breed || "Sem raça", item.ageText].filter(Boolean).join(", ")}</p>
+          <p>
+            Tutor: {item.tutorName}
+            {item.tutorPhone ? `, ${item.tutorPhone}` : ""}
+          </p>
+        </div>
+        <PetPortrait name={item.name} id={item.petId} species={item.species} breed={item.breed} size={84} />
+      </div>
+      <ul className="pet-aberta-lista">
+        <li>
+          <span>
+            {vacina.state === "vencida" ? "Vacina vencida" : vacina.state === "vence_em_breve" ? "Vacina perto de vencer" : "Vacinas em dia"}
+          </span>
+          <span>{vacina.label.replace(/\s*\([^)]*\)/g, "")}</span>
+        </li>
+        <li>
+          <span>Pacote</span>
+          <span>{pacote}</span>
+        </li>
+        {item.lastVisit && (
+          <li>
+            <span>Última visita</span>
+            <span>{brDate(item.lastVisit)}</span>
+          </li>
+        )}
+      </ul>
+      {f?.allergies && (
+        <p className="pet-aberta-aviso">
+          <Icon name="alert" size={16} /> Alergia: {f.allergies}
+        </p>
+      )}
+      {digits.length >= 10 && (
+        <a className="btn" href={`https://wa.me/55${digits}`} target="_blank" rel="noopener noreferrer">
+          Avisar o tutor
+        </a>
+      )}
+      <Link className="pet-aberta-editar" href={`/app/clientes/ficha/?id=${item.petId}`}>
+        Editar ficha
+      </Link>
+    </aside>
   );
 }
 
