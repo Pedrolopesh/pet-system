@@ -4957,3 +4957,105 @@ button.nav-title[aria-expanded="true"] svg {
 .diary .empty-ic { width: 88px; height: 88px; border-radius: 24px; }
 .diary .empty p { max-width: 30ch; text-wrap: balance; }
 .diary-aviso { align-self: start; justify-self: start; max-width: 100%; }
+
+/* PET-158: Semana em grade, os 7 dias em colunas e as horas em linhas (ESTILO-A3, quadro 04). */
+.week-pros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.week-pros .chip {
+  min-height: 44px;
+}
+.week-grid {
+  position: relative;
+  padding: 0 0 12px;
+  overflow-x: auto;
+}
+.week-grid .week-grid-head,
+.week-grid .week-grid-body {
+  grid-template-columns: 56px repeat(7, minmax(120px, 1fr));
+}
+.week-grid-dia {
+  display: grid;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+}
+.week-grid-dia small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.week-grid-dia.today strong {
+  color: var(--brand);
+}
+.week-grid .slot:hover::after {
+  content: none;
+}
+.wk-appt {
+  position: absolute;
+  z-index: 1;
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-height: 44px;
+  padding: 4px 8px;
+  overflow: hidden;
+  text-align: left;
+  border: 1px solid var(--st);
+  border-left-width: 4px;
+  border-radius: 8px;
+  background: var(--st-bg);
+  color: inherit;
+  cursor: pointer;
+}
+.wk-appt strong,
+.wk-appt small,
+.wk-appt .num {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.wk-appt small {
+  color: var(--muted);
+}
+/* Bloco curto: só nome e hora, nunca texto cortado pela borda. */
+.wk-appt[data-compacto="1"] small {
+  display: none;
+}
+.wk-creche { --st: var(--svc-creche); --st-bg: var(--svc-creche-soft); }
+.wk-hotel { --st: var(--svc-hotel); --st-bg: var(--svc-hotel-soft); }
+.wk-banho { --st: var(--svc-banho); --st-bg: var(--svc-banho-soft); }
+/* Computador: grade. Celular e tablet: lista por dia em cartões de uma coluna. */
+@media (min-width: 961px) {
+  .week {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  .week-grid {
+    display: none;
+  }
+}
+
+/* PET-158: o bloco Creche e Hotel do topo da Agenda não fica espremido; as turmas quebram em vez de encolher. */
+.lugares {
+  grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr);
+}
+.lugares-turmas {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+.lugares-turma-cab {
+  flex-wrap: wrap;
+}
+.grid-empty span {
+  max-width: 36ch;
+}
