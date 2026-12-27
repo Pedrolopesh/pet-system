@@ -43,6 +43,11 @@ describe("PET-157 · Planta do dia (A2 04)", () => {
     expect(titulo).toBeGreaterThan(-1);
     expect(titulo).toBeLessThan(guia);
     const ficha = screen.getByRole("complementary", { name: /Cômodo aberto: Pátio/ });
+    // Abaixo de 1101 px o título que vale é o de dentro da ficha; o do topo fica escondido por CSS.
+    expect(ficha.querySelector("h2.planta-ficha-t-lado")?.textContent).toBe("Cômodo aberto");
+    const c = css("planta-157.css");
+    expect(c).toMatch(/\.planta-ficha-t-topo \{ display: none; \}/);
+    expect(c).toMatch(/@media \(min-width: 1101px\) \{\s*\.planta-ficha-t-topo \{ display: block; \}\s*\.planta-ficha-t-lado \{ display: none; \}/);
     expect(ficha.querySelectorAll(".planta-papel-caes svg")).toHaveLength(2);
     expect(within(ficha).getByText("Cabem mais 10")).toBeTruthy();
     expect(container.querySelector(".planta-comodo.aberto > header.placa")?.textContent).toContain("2 de 12 lugares");

@@ -15,6 +15,12 @@
   .planta-corpo > .planta-ficha { grid-column: 2; align-self: start; }
 }
 .planta-ficha-t { font-size: 18px; }
+/* Um só título aparece por vez: na linha do topo no computador, e junto da ficha abaixo de 1101 px. */
+.planta-ficha-t-topo { display: none; }
+@media (min-width: 1101px) {
+  .planta-ficha-t-topo { display: block; }
+  .planta-ficha-t-lado { display: none; }
+}
 
 /* Cômodo aberto: placa escura no canto, com ícone, nome e contagem dentro (cantos chanfrados). */
 .planta-comodo.aberto { outline: 4px solid var(--barra); outline-offset: -4px; }

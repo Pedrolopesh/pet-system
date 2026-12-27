@@ -372,7 +372,7 @@ export function Planta({
           {mover.petName} escolhido. Toque no cômodo de destino. <button type="button" className="quadro-link" onClick={() => setPicked(null)}>Cancelar</button>
         </p>
       )}
-      {openView && <h2 className="planta-ficha-t">Cômodo aberto</h2>}
+      {openView && <h2 className="planta-ficha-t planta-ficha-t-topo">Cômodo aberto</h2>}
       <GuideRail />
       <div className="planta-corpo">
         <div className="planta-casa">
@@ -410,6 +410,7 @@ export function Planta({
 
         {openView && (
           <aside className="planta-ficha" aria-label={`Cômodo aberto: ${openView.room.name}`}>
+            <h2 className="planta-ficha-t planta-ficha-t-lado">Cômodo aberto</h2>
             <div className="planta-papel">
               <div className="planta-papel-topo">
                 <div>

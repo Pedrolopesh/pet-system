@@ -180,7 +180,7 @@ describe("PET-122 · tela Hoje, visão Planta (desenho 04)", () => {
     expect(screen.getByText("1 de 6")).toBeTruthy();
     expect(screen.getByText("Prontos para sair")).toBeTruthy();
     expect(screen.getByText("Na porta, esperando")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Cômodo aberto" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Cômodo aberto" }).length).toBeGreaterThan(0);
     expect(screen.getByText("Cabem mais 9")).toBeTruthy();
     expect(screen.getByText("Médios e Grandes")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Mover pets do pátio/ })).toBeTruthy();
