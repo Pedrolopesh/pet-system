@@ -27,6 +27,9 @@ type AuthorizedBody = z.output<typeof authorizedSchema>;
 const PAGE_SIZE = 10;
 const LOW_BALANCE = 2;
 
+/** "dd/mm" a partir de AAAA-MM-DD. */
+const dm = (iso: string): string => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+
 const phoneText = (p: string): string =>
   p.length === 11
     ? `(${p.slice(0, 2)}) ${p.slice(2, 7)}-${p.slice(7)}`
@@ -99,7 +102,10 @@ export class CrechePetsService {
       const label = !first
         ? null
         : first.kind === 'mensal'
-          ? 'Mensal'
+          ? // O mensal não tem número de diárias: mostra a validade, sem inventar saldo.
+            first.expiresAt
+            ? `Mensal · vale até ${dm(first.expiresAt.toISOString().slice(0, 10))}`
+            : 'Mensal'
           : `${first.daysBought} diárias · saldo ${left}`;
       const last = lastBy.get(p.id);
       return {

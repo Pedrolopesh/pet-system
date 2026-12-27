@@ -472,6 +472,48 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(screen.getByRole("heading", { name: "Vencem em até 30 dias" })).toBeTruthy();
   });
 
+  it("PET-147 revisão: o corte de vacinas é por grupo, então as próximas não somem atrás das vencidas", async () => {
+    const vencidas = Array.from({ length: 6 }, (_, i) => ({
+      petId: `v${i}`,
+      name: `Vencida ${i}`,
+      tutorName: "Tutor",
+      species: "cao" as const,
+      breed: "SRD",
+      state: "vencida" as const,
+      vaccine: "V10",
+      dueDay: "2026-11-01",
+      days: -20 + i,
+      text: "V10 venceu em 01/11",
+    }));
+    const proximas = [
+      { petId: "n1", name: "Proxima Um", tutorName: "Tutor", species: "cao" as const, breed: "SRD", state: "vence_em_breve" as const, vaccine: "V10", dueDay: "2027-01-10", days: 15, text: "V10 vence em 10/01" },
+      { petId: "n2", name: "Proxima Dois", tutorName: "Tutor", species: "cao" as const, breed: "SRD", state: "vence_em_breve" as const, vaccine: "V10", dueDay: "2027-01-12", days: 17, text: "V10 vence em 12/01" },
+    ];
+    api.hoje.mockResolvedValue({
+      ...data,
+      vaccinesToRenew: { total: 8, names: ["Vencida 0"], items: [...vencidas, ...proximas] },
+    });
+    render(<HojeCreche />);
+    await screen.findAllByText("Kiko");
+    expect(screen.getByRole("heading", { name: "Vencem em até 30 dias" })).toBeTruthy();
+    expect(screen.getByText("Proxima Um")).toBeTruthy();
+    expect(screen.getByText("Proxima Dois")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ver os outros 1" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Ver os outros 1" }));
+    expect(screen.getByText("Vencida 5")).toBeTruthy();
+  });
+
+  it("PET-147 revisão: cartões de dia empilham as etiquetas e as colunas rolam por dentro", () => {
+    const css = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
+    expect(css).toContain(".quadro-dias {");
+    expect(css).toMatch(/\.quadro-dias \{[^}]*grid-template-columns: repeat\(4/);
+    expect(css).toMatch(/\.quadro-dia-card \{[^}]*flex-direction: column/);
+    expect(css).toMatch(/@media \(min-width: 1101px\)[\s\S]*?\.quadro-col, \.quadro-lado \{[^}]*overflow-y: auto/);
+    const planta = readFileSync(join(process.cwd(), "src/styles/planta.css"), "utf8");
+    expect(planta).toMatch(/\.quadro-pagina \.quadro-abas \{[^}]*flex-wrap: nowrap[^}]*overflow-x: auto/);
+    expect(planta).toMatch(/\.quadro-pagina \.quadro-aba \{[^}]*flex: 0 0 auto/);
+  });
+
   it("sem dado não inventa: sem limite de hotel o resumo só fala da creche", async () => {
     api.hoje.mockResolvedValue({ ...data, boardingSlots: { used: 0, limit: null } });
     render(<HojeCreche />);

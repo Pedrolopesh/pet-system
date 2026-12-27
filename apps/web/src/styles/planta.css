@@ -522,14 +522,16 @@
   color: inherit;
 }
 @media (max-width: 720px) {
-  /* Hoje: as colunas do quadro quebram em linhas, sem chip cortado nem rolagem escondida. */
+  /* Hoje: as abas rolam de lado, sem chip cortado nem rolagem escondida. */
   .quadro-pagina .quadro-abas {
-    flex-wrap: wrap;
-    overflow: visible;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    box-shadow: inset -18px 0 12px -12px rgba(0, 0, 0, 0.35);
   }
   .quadro-pagina .quadro-aba {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 0 0 auto;
+    white-space: nowrap;
   }
   /* Título do dia em uma linha. */
   .quadro-pagina .quadro-titulo h1 {

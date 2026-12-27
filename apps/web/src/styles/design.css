@@ -771,6 +771,13 @@
   .quadro > :first-child { order: 1; }
   .quadro > .quadro-lado { order: 2; }
   .quadro > :not(:first-child):not(.quadro-lado) { order: 3; }
+  /* Cada coluna rola por dentro, com a barra visível, em vez de cortar o fim da lista. */
+  .quadro-col, .quadro-lado {
+    max-height: max(320px, calc(100dvh - 260px));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 4px;
+  }
 }
 .quadro-col h2,
 .quadro-lado > h2,
@@ -945,14 +952,16 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  /* 4 colunas: com 7, cada cartão ficava estreito demais para as três etiquetas lado a lado. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
 .quadro-dia-item { min-width: 0; }
 .quadro-dia-card {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
   min-height: 72px;
   padding: 8px 10px;
   background: var(--surface);
@@ -963,10 +972,10 @@
   min-width: 0;
 }
 .quadro-dia-card:hover { border-color: var(--brand); }
-.quadro-dia-data { display: grid; justify-items: center; flex: none; width: 44px; }
+.quadro-dia-data { display: grid; justify-items: start; width: auto; }
 .quadro-dia-data small { color: var(--muted); font-size: 14px; font-weight: 700; }
 .quadro-dia-data strong { font-size: 24px; font-weight: 800; line-height: 1.1; }
-.quadro-dia-servicos { display: grid; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.quadro-dia-servicos { display: grid; gap: 6px; width: 100%; min-width: 0; }
 .quadro-dia-chip {
   display: grid;
   justify-items: center;
@@ -1300,10 +1309,16 @@
 @media (max-width: 720px) {
   .quadro-abas {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    /* Sombra na borda direita: sinal de que há mais abas para o lado. */
+    box-shadow: inset -18px 0 12px -12px rgba(0, 0, 0, 0.35);
   }
   .quadro-aba {
+    flex: 0 0 auto;
+    white-space: nowrap;
     min-height: 44px;
     padding: 0 12px;
     background: var(--surface);

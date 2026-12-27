@@ -154,6 +154,10 @@ function Coluna({
               <ul>
                 {g.items.map((p) => (
                   <li key={p.appointmentId} className="quadro-card">
+                    {/* Só agrupa por porte com 2 pets ou mais; com um só, o porte vira rótulo acima do cartão. */}
+                    {g.items.length < 2 && (g.key !== "sem" || turmasEmUso) && (
+                      <small className="quadro-porte">{g.label}</small>
+                    )}
                     <CardServico
                       servico={g.service}
                       tamanho="coluna"
@@ -180,9 +184,6 @@ function Coluna({
                         </button>
                       )}
                     </CardServico>
-                    {g.items.length < 2 && (g.key !== "sem" || turmasEmUso) && (
-                      <small className="quadro-porte">{g.label}</small>
-                    )}
                   </li>
                 ))}
               </ul>
@@ -766,9 +767,10 @@ export function Quadro({
                 const items = data.vaccinesToRenew.items!;
                 const vencidas = items.filter((i) => i.state === "vencida");
                 const proximas = items.filter((i) => i.state !== "vencida");
-                const visiveis = vacAll ? items : items.slice(0, 5);
-                const visVencidas = visiveis.filter((i) => i.state === "vencida");
-                const visProximas = visiveis.filter((i) => i.state !== "vencida");
+                // O corte é por grupo: até 5 vencidas e até 5 próximas, para um grupo não esconder o outro.
+                const visVencidas = vacAll ? vencidas : vencidas.slice(0, 5);
+                const visProximas = vacAll ? proximas : proximas.slice(0, 5);
+                const escondidos = vencidas.length - visVencidas.length + (proximas.length - visProximas.length);
                 const card = (i: (typeof items)[number]) => (
                   <li key={i.petId}>
                     <Link className="vacina-card" href={`/app/clientes/ficha/?id=${i.petId}`}>
@@ -805,9 +807,9 @@ export function Quadro({
                         <ul className="quadro-renovar">{visProximas.map(card)}</ul>
                       </>
                     )}
-                    {items.length > 5 && !vacAll && (
+                    {escondidos > 0 && !vacAll && (
                       <button type="button" className="btn ghost quadro-vac-mais" onClick={() => setVacAll(true)}>
-                        Ver os outros {items.length - 5}
+                        Ver os outros {escondidos}
                       </button>
                     )}
                   </>

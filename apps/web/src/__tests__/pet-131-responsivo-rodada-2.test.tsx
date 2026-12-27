@@ -95,6 +95,21 @@ describe("Lugares em outro dia (PET-131)", () => {
     render(<Lugares data={{ ...base, day: toDay(new Date()) }} onChanged={() => {}} />);
     expect(screen.getByText("Ninguém hoje")).toBeTruthy();
   });
+  it("com turmas vazias, 'Ninguém hoje' aparece uma vez só, não uma por turma", () => {
+    const turmas = ["filhotes", "pequenos", "medios", "grandes"].map((turma) => ({
+      turma: turma as TurmasDay["turmas"][number]["turma"],
+      used: 0,
+      limit: 5,
+      pets: [],
+    }));
+    render(
+      <Lugares
+        data={{ ...base, day: toDay(new Date()), daycare: { used: 0, limit: 25 }, turmas }}
+        onChanged={() => {}}
+      />,
+    );
+    expect(screen.getAllByText("Ninguém hoje")).toHaveLength(1);
+  });
 });
 
 describe("revisão de experiência (PET-131)", () => {

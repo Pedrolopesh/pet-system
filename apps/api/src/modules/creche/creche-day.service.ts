@@ -220,11 +220,16 @@ export class CrecheDayService {
     const b = await this.packages.petBalance(shopId, petId);
     if (!b || !b.purchases.length) return 'Diária avulsa';
     const first = b.purchases[0]!;
-    if (first.kind === 'mensal') return 'Mensal';
     const bought = await this.prisma.packagePurchase.findUnique({
       where: { id: first.id },
-      select: { daysBought: true },
+      select: { daysBought: true, expiresAt: true },
     });
+    if (first.kind === 'mensal') {
+      // O mensal não tem número de diárias (saldo ilimitado no mês): mostra a validade.
+      return bought?.expiresAt
+        ? `Mensal · vale até ${bought.expiresAt.toISOString().slice(8, 10)}/${bought.expiresAt.toISOString().slice(5, 7)}`
+        : 'Mensal';
+    }
     return `Pacote ${bought?.daysBought ?? ''} · saldo ${b.available}`.replace(
       'Pacote  ·',
       'Pacote ·',

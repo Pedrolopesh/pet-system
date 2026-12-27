@@ -4,8 +4,8 @@ import type { VaccineStatus } from '@petsystem/contracts';
 export type VaccineRow = { vaccine: string; appliedAt: Date; nextDoseAt: Date | null };
 
 const DAY_MS = 86_400_000;
-/** Vence "em breve" se faltam até 7 dias. */
-export const SOON_DAYS = 7;
+/** Vence "em breve" se faltam até 30 dias (o desenho pede 30, não 7). */
+export const SOON_DAYS = 30;
 
 const day = (d: Date): string => d.toISOString().slice(0, 10);
 const diffDays = (to: string, from: string): number =>
