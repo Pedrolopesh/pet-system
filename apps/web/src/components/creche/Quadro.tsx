@@ -83,6 +83,8 @@ const bathNote = (p: HojePet): string | undefined => (p.bath ? `Banho ${p.bath.r
 
 function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho" || col === "casa") {
+    // Virada do dia: segue na casa até alguém registrar a saída; o aviso leva ao botão de saída.
+    if (col === "casa" && p.carriedOver) return `Entrou ontem${p.arrivedAt ? ` ${p.arrivedAt}` : ""} · falta a saída`;
     if (p.vaccine.state === "vencida") return "Vacina vencida";
     if (!p.termSignedOn) return "falta termo";
     return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;

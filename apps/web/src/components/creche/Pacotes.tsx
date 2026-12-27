@@ -223,6 +223,7 @@ function SellDrawer({
   const [price, setPrice] = useState<string | null>(null);
   const [payment, setPayment] = useState<"pix" | "credito" | "debito" | "dinheiro">("pix");
   const [busy, setBusy] = useState(false);
+  const [courtesy, setCourtesy] = useState(false);
 
   const open = state !== null;
   const activePet = petId ?? state?.petId ?? null;
@@ -237,8 +238,11 @@ function SellDrawer({
   const type = types.find((t) => t.productId === typeId) ?? types[0] ?? null;
   const charged = price === null ? (type ? type.price : 0) : (parseReais(price) ?? 0);
   const tooMuch = !!type && charged > type.price;
+  // Valor apagado ou R$ 0,00 só passa como cortesia confirmada.
+  const zeroed = !!type && !courtesy && charged === 0;
 
   const reset = () => {
+    setCourtesy(false);
     setPetId(null);
     setPetName("");
     setTypeId(null);
@@ -251,13 +255,14 @@ function SellDrawer({
   };
 
   async function submit() {
-    if (!activePet || !type || busy || tooMuch) return;
+    if (!activePet || !type || busy || tooMuch || zeroed) return;
     setBusy(true);
     try {
       const r = await crecheApi.sellPackage({
         petId: activePet,
         productId: type.productId,
-        price: price === null ? null : charged,
+        price: courtesy || price === null ? null : charged,
+        courtesy,
         payment,
       });
       reset();
@@ -287,7 +292,7 @@ function SellDrawer({
           </button>
           <ActionButton
             busy={busy}
-            disabled={!activePet || !type || tooMuch}
+            disabled={!activePet || !type || tooMuch || zeroed}
             onClick={submit}
           >{`Confirmar venda · ${brl(charged)}`}</ActionButton>
         </>
@@ -356,12 +361,22 @@ function SellDrawer({
           <input
             className="input"
             inputMode="decimal"
-            value={price ?? (type ? reais(type.price) : "")}
+            value={courtesy ? "0,00" : (price ?? (type ? reais(type.price) : ""))}
+            disabled={courtesy}
+            aria-invalid={tooMuch || zeroed}
             onChange={(e) => setPrice(e.target.value)}
           />
-          <small className={tooMuch ? "err" : ""}>
-            {tooMuch ? "Não pode passar do preço do pacote" : "Mude aqui se houver desconto"}
+          <small className={tooMuch || zeroed ? "err" : ""} role={zeroed ? "alert" : undefined}>
+            {tooMuch
+              ? "Não pode passar do preço do pacote"
+              : zeroed
+                ? "O valor está zerado. Digite o valor cobrado ou marque Cortesia para vender sem cobrar."
+                : "Mude aqui se houver desconto"}
           </small>
+        </label>
+        <label className="cr-check">
+          <input type="checkbox" checked={courtesy} onChange={(e) => setCourtesy(e.target.checked)} />
+          <span>Cortesia (vender sem cobrar)</span>
         </label>
       </div>
       <fieldset className="cr-choices">

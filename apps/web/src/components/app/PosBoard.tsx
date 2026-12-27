@@ -289,6 +289,12 @@ export function PosBoard() {
                 <li key={i.productId}><span>{i.qty}× {i.name}</span><span className="num">{brl(i.unitPrice * i.qty)}</span></li>
               ))}
             </ul>
+            {done.discount > 0 && (
+              <ul>
+                <li><span>Subtotal</span><span className="num">{brl(done.total + done.discount)}</span></li>
+                <li><span>Desconto</span><span className="num">− {brl(done.discount)}</span></li>
+              </ul>
+            )}
             {done.client && <p className="muted">Cliente: {done.client.name}</p>}
           </div>
         )}

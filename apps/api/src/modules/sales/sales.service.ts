@@ -12,6 +12,8 @@ import type { z } from 'zod';
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
 import { notFound } from '../../common/not-found.js';
+import { startOfLocalDay } from '../../common/time.js';
+import { ENV, type Env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PackageBalanceService } from '../packages/package-balance.service.js';
@@ -70,6 +72,7 @@ export class SalesService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(Clock) private readonly clock: Clock,
+    @Inject(ENV) private readonly env: Env,
     @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
   ) {}
 
@@ -264,7 +267,11 @@ export class SalesService {
   }
 
   async list(shopId: string, query: z.infer<typeof saleQuerySchema>): Promise<Page<Sale>> {
-    const since = new Date(this.clock.now().getTime() - query.days * 86_400_000);
+    // "Hoje" (days = 1) começa à meia-noite do fuso da loja; 7 dias = hoje e os 6 anteriores.
+    const since = startOfLocalDay(
+      new Date(this.clock.now().getTime() - (query.days - 1) * 86_400_000),
+      this.env.SHOP_TIMEZONE,
+    );
     const where: Prisma.SaleWhereInput = {
       shopId,
       at: { gte: since },
