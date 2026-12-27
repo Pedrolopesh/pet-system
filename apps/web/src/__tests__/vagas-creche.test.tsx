@@ -87,7 +87,7 @@ describe("Agenda de vagas (FigCraft PET-23, tela 04)", () => {
     expect(await screen.findByText("Limite da creche: 30 pets por dia")).toBeTruthy();
     const tabs = screen.getAllByRole("tab");
     expect(tabs).toHaveLength(4);
-    expect(within(tabs[0]!).getByText("3 livres")).toBeTruthy();
+    expect(within(tabs[0]!).getByText("3 livres · 27/30")).toBeTruthy();
     expect(within(tabs[1]!).getByText("Hoje")).toBeTruthy();
     expect(within(tabs[2]!).getByText("Lotado")).toBeTruthy();
     expect(within(tabs[2]!).getByText("2 na espera")).toBeTruthy();

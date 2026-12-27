@@ -231,7 +231,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
-      {activeKey !== "hoje" && screens.length > 1 && (
+      {activeKey !== "hoje" && !(menu.creche && activeKey === "reservas") && screens.length > 1 && (
         <nav className="sub-nav" aria-label={`Telas de ${destinations.find((d) => d.key === activeKey)?.label}`}>
           {porAssunto(activeKey, screens, soCrecheLoja).map((a) => (
             <div key={a.title ?? "todas"} className="sub-nav-assunto" role={a.title ? "group" : undefined} aria-label={a.title ?? undefined}>

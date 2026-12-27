@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { confirmavel } from "@/components/creche/Pedidos";
 import { ABAS_RESERVAS } from "@/components/creche/Reservas";
 import { diaCurto, diaLongo, diasFechados, linhaDoDia } from "@/components/creche/ReservasVagas";
-import { destOf } from "@/lib/menu";
+import { destOf, menuFor, visibleNav } from "@/lib/menu";
 
 const src = (f: string) => readFileSync(join(process.cwd(), "src", f), "utf8");
 const occ = (daycare: [number, number | null], boarding: [number, number | null], van: [number, number | null]) =>
@@ -22,9 +22,40 @@ describe("PET-159 · Reservas (ESTILO-A2 05, A3 04, A4 04)", () => {
     expect(ABAS_RESERVAS.map((a) => a.rotulo)).toEqual(["Pedidos", "Vagas por dia", "Calendário"]);
   });
 
-  it("o destino Reservas abre a tela nova e as rotas antigas caem na mesma tela", () => {
+  it("o item Reservas está no menu da creche: o topo e a barra de baixo não caem na Agenda de vagas", () => {
+    const itens = visibleNav(["creche"], () => true).map((i) => i.href);
+    expect(itens).toContain("/app/reservas/");
+    // o AppShell só troca o destino por firstOf quando o padrão não está no menu
+    expect(itens.find((h) => destOf(h, true) === "reservas")).toBe("/app/reservas/");
+    const menu = menuFor(["creche"], () => true);
+    expect([...menu.top, ...menu.groups.flatMap((g) => g.items)].map((i) => i.href)).toContain("/app/reservas/");
+  });
+
+  it("Serviços e pacotes saem de Reservas e a faixa de telas não repete as abas", () => {
+    for (const h of ["/app/servicos/", "/app/pacotes-e-transporte/", "/app/pacotes/"]) expect(destOf(h, true)).toBe("gestao");
+    expect(src("components/app/AppShell.tsx")).toContain('!(menu.creche && activeKey === "reservas")');
+  });
+
+  it("a aba Vagas por dia junta a agenda de vagas, a faixa começa em hoje e o cabeçalho tem só uma ação em destaque", () => {
+    expect(src("components/creche/Reservas.tsx")).toMatch(/<VagasCreche \/>\s*<VagasPorDia \/>/);
+    const v = src("components/creche/Vagas.tsx");
+    expect(v).toContain("void loadWeek(hojeBr())");
+    expect(v).toContain('className="btn ghost vg-hoje"');
+    expect(v).toContain('className="cr-link vg-alterar"');
+    expect(v).toContain("livres · ${d.used}/${d.limit}");
+    expect(v).not.toContain("Próxima semana ›");
+    expect(src("app/app/vagas/page.tsx")).toContain('aba="vagas"');
+  });
+
+  it("no computador o gerente ainda encaixa o pedido sem vaga (Encaixar, com a confirmação acima do limite)", () => {
+    const p = src("components/creche/Pedidos.tsx");
+    const fila = p.slice(p.indexOf("function FilaPedidos"));
+    expect(fila).toMatch(/!it\.fits && it\.canOverbook && \(\s*<button[^>]*onClick=\{\(\) => onEncaixar\(it\)\}/);
+    expect(p).toContain("crecheApi.confirmarPedido(it.id, true), \"Pedido encaixado acima do limite.\"");
+  });
+
+  it("as rotas antigas caem na mesma tela", () => {
     expect(destOf("/app/reservas/", true)).toBe("reservas");
-    expect(src("components/app/AppShell.tsx")).toContain('"/app/reservas/"');
     expect(src("app/app/pedidos/page.tsx")).toContain('aba="pedidos"');
     expect(src("app/app/vagas-por-dia/page.tsx")).toContain('aba="vagas"');
     expect(src("app/app/calendario/page.tsx")).toContain('aba="calendario"');

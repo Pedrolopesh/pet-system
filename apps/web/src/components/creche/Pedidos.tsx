@@ -112,6 +112,9 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
           onConfirm={(it) => void run(it.id, () => crecheApi.confirmarPedido(it.id), "Pedido confirmado e reserva criada.")}
           onMudar={(it) => setPanel({ kind: "mudanca", item: it })}
           onRecusar={(it) => setPanel({ kind: "recusar", item: it })}
+          onEncaixar={(it) =>
+            void run(it.id, () => crecheApi.confirmarPedido(it.id, true), "Pedido encaixado acima do limite.")
+          }
           onConfirmAll={async (items) => {
             setBusy("todos");
             let ok = 0;
@@ -353,11 +356,13 @@ function FilaPedidos({
   onConfirm,
   onMudar,
   onRecusar,
+  onEncaixar,
   onConfirmAll,
 }: {
   pending: QueueItem[];
   allowed: boolean;
   busy: string;
+  onEncaixar: (it: QueueItem) => void;
   onConfirm: (it: QueueItem) => void;
   onMudar: (it: QueueItem) => void;
   onRecusar: (it: QueueItem) => void;
@@ -420,6 +425,11 @@ function FilaPedidos({
                     <button type="button" className="btn ghost sm" onClick={() => onMudar(it)}>
                       Mudar
                     </button>
+                    {!it.fits && it.canOverbook && (
+                      <button type="button" className="btn ghost sm" disabled={busy === it.id} onClick={() => onEncaixar(it)}>
+                        Encaixar
+                      </button>
+                    )}
                     <button type="button" className="btn ghost sm danger-text" onClick={() => onRecusar(it)}>
                       Recusar
                     </button>

@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { CalendarioCreche } from "./Calendario";
 import { PedidosCreche } from "./Pedidos";
 import { VagasDaSemana } from "./ReservasVagas";
+import { VagasCreche } from "./Vagas";
 import { VagasPorDia } from "./VagasPorDia";
 
 export type AbaReservas = "pedidos" | "vagas" | "calendario";
@@ -72,6 +73,7 @@ export function ReservasCreche({ aba: inicial = "pedidos" }: { aba?: AbaReservas
           ))}
         {aba === "vagas" && (
           <div className="rv-embutido">
+            <VagasCreche />
             <VagasPorDia />
           </div>
         )}
