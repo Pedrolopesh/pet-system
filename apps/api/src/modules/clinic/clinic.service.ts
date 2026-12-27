@@ -194,6 +194,12 @@ export class ClinicService {
   async updateHealth(shopId: string, petId: string, input: PetHealth): Promise<ClinicalPet> {
     await this.petOf(shopId, petId);
     const data: Prisma.PetUpdateInput = {};
+    if (input.birthDate && input.birthDate > localDay(this.clock.now(), this.env.SHOP_TIMEZONE))
+      throw new AppError(
+        400,
+        ERROR_CODES.VALIDATION_ERROR,
+        'A data de nascimento ainda não chegou. Informe uma data de hoje ou anterior, ou deixe em branco.',
+      );
     if (input.birthDate !== undefined)
       data.birthDate = input.birthDate ? asDate(input.birthDate) : null;
     if (input.sex !== undefined) data.sex = input.sex;

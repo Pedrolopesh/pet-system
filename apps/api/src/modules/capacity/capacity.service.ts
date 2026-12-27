@@ -142,11 +142,22 @@ export class CapacityService {
     shopId: string,
     input: z.infer<typeof capacitySettingsSchema>,
   ): Promise<CapacitySettings> {
-    await this.shopLimits(shopId);
+    const before = await this.shopLimits(shopId);
     const data: Partial<Record<LimitField, number | null>> = {};
     for (const field of LIMIT_FIELDS) {
       if (input[field] !== undefined) data[field] = input[field] ?? null;
     }
+    // Tirar um limite que existe, ou zerar, muda o dia de todo mundo: pede confirmação.
+    const risky = LIMIT_FIELDS.filter(
+      (f) => f in data && (data[f] === null ? before[f] !== null : data[f] === 0 && before[f] !== 0),
+    );
+    if (risky.length && !input.confirm)
+      throw new AppError(
+        409,
+        ERROR_CODES.CONFIRM_REQUIRED,
+        'Isto tira o limite ou deixa 0 vaga: todos os dias passam a ficar sem controle ou lotados. Confirme para salvar, ou digite o número de vagas.',
+        { fields: risky },
+      );
     if (!Object.keys(data).length) return this.limits(shopId);
     const updated = await this.prisma.shop.update({
       where: { id: shopId },

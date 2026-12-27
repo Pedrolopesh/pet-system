@@ -6,9 +6,11 @@ import { useCallback, useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Modal } from "@/components/Modal";
 import { Avatar, Skeletons } from "@/components/ui";
-import { capacityApi, crecheApi } from "@/lib/api";
+import { crecheApi } from "@/lib/api";
 import { ApiError } from "@/lib/http";
+import { parseLimit, saveLimits } from "@/lib/limit";
 import { friendly } from "@/lib/messages";
+import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
 import { PetPicker } from "./PetPicker";
@@ -51,6 +53,7 @@ export function VagasCreche() {
   const [reserving, setReserving] = useState(false);
   const [waitOpen, setWaitOpen] = useState(false);
   const [release, setRelease] = useState<string | null>(null);
+  const { can } = useSession();
   const [limitOpen, setLimitOpen] = useState(false);
 
   const loadWeek = useCallback(
@@ -99,9 +102,11 @@ export function VagasCreche() {
             : undefined
         }
       >
-        <button type="button" className="btn ghost" onClick={() => setLimitOpen(true)}>
-          Alterar limite
-        </button>
+        {can("manageShop") && (
+          <button type="button" className="btn ghost" onClick={() => setLimitOpen(true)}>
+            Alterar limite
+          </button>
+        )}
         <button
           type="button"
           className="btn ghost"
@@ -797,12 +802,19 @@ function LimitDialog({
   const toast = useToast();
   const [typed, setValue] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
   const value = typed ?? (current === null ? "" : String(current));
 
   async function submit() {
+    const parsed = parseLimit(value, "Pets por dia");
+    if (!parsed.ok) {
+      setProblem(parsed.message);
+      return;
+    }
+    setProblem("");
     setBusy(true);
     try {
-      await capacityApi.setSettings({ daycareCapacity: value.trim() === "" ? null : Number(value) });
+      if (!(await saveLimits({ daycareCapacity: parsed.value }))) return;
       setValue(null);
       onDone();
     } catch (e) {
@@ -834,13 +846,18 @@ function LimitDialog({
         <span>Pets por dia</span>
         <input
           className="input"
-          type="number"
-          min={0}
-          max={999}
+          type="text"
+          inputMode="numeric"
           value={value}
+          aria-invalid={!!problem}
           onChange={(e) => setValue(e.target.value)}
           placeholder="Sem limite"
         />
+        {problem && (
+          <small className="field-error" role="alert">
+            {problem}
+          </small>
+        )}
         <small>Vale para todos os dias, menos os que têm limite próprio em Vagas por dia.</small>
       </label>
     </Modal>

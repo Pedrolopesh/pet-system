@@ -448,6 +448,14 @@ export class CrecheDayService {
     return { total: due.length, names: due.slice(0, 3).map((x) => x.pet.name), items };
   }
 
+  /** Hora digitada não pode ser depois de agora: a mensagem diz que horas são e o que fazer. */
+  private notFuture(at: Date, now: Date): void {
+    if (at.getTime() > now.getTime() + 60_000) {
+      const h = hhmmOf(now, this.tz);
+      throw validation(`Essa hora ainda não chegou (agora são ${h}). Informe uma hora até ${h}.`);
+    }
+  }
+
   /** Pronto para sair: só quem está na casa e ainda não saiu. */
   async ready(
     shopId: string,
@@ -465,6 +473,7 @@ export class CrecheDayService {
     if (a.departedAt) throw validation('A saída deste pet já foi registrada');
     if (a.readyAt) throw validation('Este pet já está marcado como pronto para sair');
     const readyAt = body.time ? atLocalTime(from, body.time) : now;
+    this.notFuture(readyAt, now);
     if (readyAt < arrivedAt) throw validation('A hora não pode ser antes da entrada');
     // Condicional no estado lido: dois atendentes ao mesmo tempo não se atropelam.
     const { count } = await this.prisma.appointment.updateMany({
@@ -770,6 +779,7 @@ export class CrecheDayService {
     }
 
     const arrivedAt = body.time ? atLocalTime(from, body.time) : now;
+    this.notFuture(arrivedAt, now);
 
     return this.prisma.$transaction(async (tx) => {
       let appt = body.appointmentId
@@ -978,6 +988,7 @@ export class CrecheDayService {
     if (!arrivedAt) throw validation('Este pet ainda não deu entrada');
     if (a.departedAt) throw validation('A saída deste pet já foi registrada');
     const departedAt = body.time ? atLocalTime(from, body.time) : now;
+    this.notFuture(departedAt, now);
     if (departedAt < arrivedAt) throw validation('A saída não pode ser antes da entrada');
     const { count } = await this.prisma.appointment.updateMany({
       where: { id: a.id, shopId, departedAt: null, status: { in: [...IN_SERVICE, 'concluido'] } },
