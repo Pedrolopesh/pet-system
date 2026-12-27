@@ -25,11 +25,12 @@ const post: DiaryPost = {
 const remove = vi.fn((_id: string) => Promise.resolve());
 const removePet = vi.fn((_id: string, _petId: string) => Promise.resolve({ postDeleted: false }));
 const list = vi.fn(() => Promise.resolve([post]));
+let envioLigado = true;
 const clientsList = vi.fn((): Promise<unknown[]> => Promise.resolve([]));
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/api")>()),
   diaryApi: {
-    settings: () => Promise.resolve({ limits: { maxPhotoBytes: 10485760, maxVideoBytes: 104857600, maxPerPost: 5 }, available: true }),
+    settings: () => Promise.resolve({ limits: { maxPhotoBytes: 10485760, maxVideoBytes: 104857600, maxPerPost: 5 }, available: envioLigado }),
     list: () => list(),
     create: vi.fn(),
     remove: (id: string) => remove(id),
@@ -229,6 +230,57 @@ describe("novo post em folha", () => {
     expect(arquivos).toHaveLength(1);
     expect(pets).toEqual(["p3"]);
     expect(legenda).toBe("Manhã no pátio");
+  });
+});
+
+describe("revisão do PET-148", () => {
+  it("depois de publicar, a folha devolve o estado do Voltar ao histórico", async () => {
+    clientsList.mockResolvedValue([{ id: "c1", name: "Ana", pets: [{ id: "p1", name: "Bidu", species: "cao", breed: "" }] }]);
+    vi.mocked(realDiaryApi.create).mockResolvedValueOnce(undefined as never);
+    const voltar = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
+    render(<ToastProvider><DiaryBoard /></ToastProvider>);
+    await screen.findByText("Dia de piscina");
+    fireEvent.click(screen.getByRole("button", { name: /Novo post/ }));
+    await screen.findByText("Quem aparece");
+    fireEvent.change(screen.getByLabelText("Fotos e vídeos", { selector: "input" }), { target: { files: [new File(["a"], "a.jpg", { type: "image/jpeg" })] } });
+    fireEvent.click(screen.getByLabelText("Bidu, de Ana"));
+    fireEvent.click(screen.getByRole("button", { name: "Publicar para 1 tutor" }));
+    await waitFor(() => expect(voltar).toHaveBeenCalledTimes(1));
+    expect(document.querySelector("dialog.folha[open]")).toBeNull();
+    voltar.mockRestore();
+  });
+
+  it("o formulário volta limpo na próxima abertura", async () => {
+    clientsList.mockResolvedValue([]);
+    render(<ToastProvider><DiaryBoard /></ToastProvider>);
+    await screen.findByText("Dia de piscina");
+    fireEvent.click(screen.getByRole("button", { name: /Novo post/ }));
+    fireEvent.change(await screen.findByLabelText("Legenda"), { target: { value: "oi" } });
+    window.confirm = () => true;
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    await waitFor(() => expect(document.querySelector("dialog.folha[open]")).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: /Novo post/ }));
+    expect((await screen.findByLabelText("Legenda") as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it("envio desligado: um aviso só, sem botão Novo post e com estado vazio curto", async () => {
+    envioLigado = false;
+    list.mockResolvedValueOnce([]);
+    try {
+      render(<ToastProvider><DiaryBoard /></ToastProvider>);
+      expect(await screen.findByText("Os posts dos pets aparecem aqui.")).toBeTruthy();
+      expect(screen.getAllByText(/Envio de fotos desligado/)).toHaveLength(1);
+      expect(document.querySelector(".diary-aviso svg")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Novo post/ })).toBeNull();
+    } finally {
+      envioLigado = true;
+    }
+  });
+
+  it("test-results do Playwright fica fora do git", () => {
+    const ignore = readFileSync(resolve(__dirname, "../../../../.gitignore"), "utf8");
+    expect(ignore).toMatch(/^test-results\/$/m);
+    expect(ignore).toMatch(/^playwright-report\/$/m);
   });
 });
 

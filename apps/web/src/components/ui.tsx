@@ -32,11 +32,11 @@ export function StatCard({
   );
 }
 
-export function EmptyState({ icon = "paw", title, text, children }: { icon?: IconName; title: string; text?: string; children?: ReactNode }) {
+export function EmptyState({ icon = "paw", title, text, children, iconSize = 26 }: { icon?: IconName; title: string; text?: string; children?: ReactNode; iconSize?: number }) {
   return (
     <div className="empty">
       <span className="empty-ic">
-        <Icon name={icon} size={26} />
+        <Icon name={icon} size={iconSize} />
       </span>
       <strong>{title}</strong>
       {text && <p>{text}</p>}

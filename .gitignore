@@ -20,3 +20,7 @@ apps/api/src/generated
 
 # medidor de UX local (PET-100)
 .uxmed/
+
+# restos do Playwright local
+test-results/
+playwright-report/

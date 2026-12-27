@@ -141,10 +141,14 @@ export function DiaryBoard() {
 
   const groups = posts ? groupByDay(posts) : [];
   const limits = settings?.limits;
-  const fecharNovo = useCallback(() => {
-    setNewOpen(false);
+  const fecharNovo = useCallback(() => setNewOpen(false), []);
+  // O formulário começa limpo a cada abertura. Trocar a chave ao abrir (e não ao fechar) deixa a
+  // folha fechar com open=false, e o estado do Voltar volta ao histórico.
+  const abrirNovo = () => {
     setNewKey((k) => k + 1);
-  }, []);
+    setNewOpen(true);
+  };
+  const envioDesligado = settings?.available === false;
 
   return (
     <div className="diary">
@@ -153,12 +157,17 @@ export function DiaryBoard() {
           <h2>Diário</h2>
           <p className="muted">Os tutores veem os posts dos pets deles.</p>
         </div>
-        <button className="btn" onClick={() => setNewOpen(true)} disabled={settings?.available === false} title={settings?.available === false ? "O envio será liberado pela We Tech" : undefined}>
-          <Icon name="plus" size={16} /> Novo post
-        </button>
+        {!envioDesligado && (
+          <button className="btn" onClick={abrirNovo}>
+            <Icon name="plus" size={16} /> Novo post
+          </button>
+        )}
       </header>
-      {settings?.available === false && (
-        <p className="notice-inline" role="status">O envio de fotos e vídeos ainda não está ligado nesta creche. Fale com a We Tech.</p>
+      {envioDesligado && (
+        <p className="ficha-aviso atencao diary-aviso" role="status">
+          <Icon name="alert" size={18} />
+          <span>Envio de fotos desligado nesta creche. Fale com a We Tech para ligar.</span>
+        </p>
       )}
 
       {!posts && loadError && (
@@ -168,8 +177,8 @@ export function DiaryBoard() {
       )}
       {!posts && !loadError && <Skeletons count={3} height={160} />}
       {posts && groups.length === 0 && (
-        <EmptyState icon="camera" title="Nenhum post ainda" text={settings?.available === false ? "O envio de fotos e vídeos será liberado pela We Tech. Depois disso, os posts dos pets aparecem aqui." : "Suba as fotos e vídeos do dia e marque os pets."}>
-          {settings?.available !== false && <button className="btn sm" onClick={() => setNewOpen(true)}>Novo post</button>}
+        <EmptyState icon="camera" iconSize={48} title="Nenhum post ainda" text={envioDesligado ? "Os posts dos pets aparecem aqui." : "Suba as fotos e vídeos do dia e marque os pets."}>
+          {!envioDesligado && <button className="btn sm" onClick={abrirNovo}>Novo post</button>}
         </EmptyState>
       )}
       {groups.map((g) => (

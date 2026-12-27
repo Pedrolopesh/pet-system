@@ -134,10 +134,10 @@ describe("PET-139: revisão de experiência", () => {
     expect(q).toContain("g.items.length >= 2");
   });
 
-  it("Diário desligado tem um só botão Novo post e Produtos usa o nome da aba", () => {
+  it("Diário desligado não mostra botão Novo post e Produtos usa o nome da aba", () => {
     const d = lerSrc("components/app/DiaryBoard.tsx");
-    expect(d).toContain("será liberado pela We Tech");
-    expect(d).toContain('settings?.available !== false && <button className="btn sm"');
+    expect(d).toContain("Envio de fotos desligado");
+    expect(d).toContain("!envioDesligado && <button className=\"btn sm\"");
     const p = lerSrc("components/app/ProductsBoard.tsx");
     expect(p).toContain('title="Produtos e serviços"');
     expect(p).toContain("Repor estoque");
