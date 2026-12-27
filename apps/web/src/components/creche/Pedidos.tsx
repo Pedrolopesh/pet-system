@@ -23,7 +23,17 @@ const ago = (iso: string) => {
 
 type Panel = { kind: "mudanca" | "recusar"; item: QueueItem } | null;
 
-export function PedidosCreche() {
+/** Pedido que o botão "Confirmar os N pedidos" pode confirmar de uma vez: cabe e a van não está cheia. */
+export const confirmavel = (it: QueueItem) => it.fits && !it.vanIdaFull && !it.vanVoltaFull && !it.noVanDay;
+
+const GRUPOS: { servico: "creche" | "hotel" | "banho"; rotulo: string }[] = [
+  { servico: "creche", rotulo: "Creche" },
+  { servico: "hotel", rotulo: "Hotel" },
+  { servico: "banho", rotulo: "Só banho" },
+];
+
+/** `fila`: só a fila compacta do desenho de computador (ESTILO-A2 05), sem cabeçalho nem a lista completa. */
+export function PedidosCreche({ fila = false }: { fila?: boolean }) {
   const toast = useToast();
   const [data, setData] = useState<Queue | null>(null);
   const [error, setError] = useState("");
@@ -66,7 +76,7 @@ export function PedidosCreche() {
 
   return (
     <div className="cr">
-      <PageHeader
+      {!fila && <PageHeader
         title="Pedidos de reserva"
         subtitle={
           data
@@ -79,7 +89,7 @@ export function PedidosCreche() {
             Regras da creche
           </Link>
         )}
-      </PageHeader>
+      </PageHeader>}
       {access && !access.canConfirm && (
         <div className="cr-alert warn" role="status">
           <div>
@@ -94,13 +104,39 @@ export function PedidosCreche() {
         </p>
       )}
       {!data && !error && <Skeletons count={3} height={140} />}
-      {data && data.pending.length === 0 && (
+      {data && fila && (
+        <FilaPedidos
+          pending={data.pending}
+          allowed={allowed}
+          busy={busy}
+          onConfirm={(it) => void run(it.id, () => crecheApi.confirmarPedido(it.id), "Pedido confirmado e reserva criada.")}
+          onMudar={(it) => setPanel({ kind: "mudanca", item: it })}
+          onRecusar={(it) => setPanel({ kind: "recusar", item: it })}
+          onConfirmAll={async (items) => {
+            setBusy("todos");
+            let ok = 0;
+            try {
+              for (const it of items) {
+                await crecheApi.confirmarPedido(it.id);
+                ok++;
+              }
+              toast(ok === 1 ? "Pedido confirmado e reserva criada." : `${ok} pedidos confirmados.`, "ok");
+            } catch (e) {
+              toast(friendly(e), "error");
+            } finally {
+              setBusy("");
+              await load();
+            }
+          }}
+        />
+      )}
+      {data && !fila && data.pending.length === 0 && (
         <div className="cr-empty-box">
           <strong>Nenhum pedido pendente</strong>
           <p>Quando um tutor enviar um pedido de reserva, ele aparece aqui.</p>
         </div>
       )}
-      {data && (
+      {data && !fila && (
         <div className="cr-grid-2">
           <div className="tq-stack">
             {data.pending.map((it) => {
@@ -307,6 +343,99 @@ export function PedidosCreche() {
         onSend={(it, reason) => void run(it.id, () => crecheApi.recusarPedido(it.id, reason), "Pedido recusado.")}
       />
     </div>
+  );
+}
+
+function FilaPedidos({
+  pending,
+  allowed,
+  busy,
+  onConfirm,
+  onMudar,
+  onRecusar,
+  onConfirmAll,
+}: {
+  pending: QueueItem[];
+  allowed: boolean;
+  busy: string;
+  onConfirm: (it: QueueItem) => void;
+  onMudar: (it: QueueItem) => void;
+  onRecusar: (it: QueueItem) => void;
+  onConfirmAll: (items: QueueItem[]) => void;
+}) {
+  const ready = pending.filter(confirmavel);
+  const grupos = [
+    ...GRUPOS.map((g) => ({ ...g, itens: pending.filter((it) => servicoDoTitulo(it.title) === g.servico) })),
+    { servico: "outro" as const, rotulo: "Outros", itens: pending.filter((it) => !servicoDoTitulo(it.title)) },
+  ].filter((g) => g.itens.length > 0);
+  return (
+    <section className="rv-fila" aria-labelledby="rv-fila-t">
+      <div className="rv-titulo">
+        <h3 id="rv-fila-t">Pedidos para confirmar</h3>
+        <b className="rv-conta">{pending.length}</b>
+        <span>Um por um ou todos de uma vez.</span>
+      </div>
+      {pending.length === 0 && (
+        <div className="cr-empty-box">
+          <strong>Nenhum pedido pendente</strong>
+          <p>Quando um tutor enviar um pedido de reserva, ele aparece aqui.</p>
+        </div>
+      )}
+      {grupos.map((g) => (
+        <div key={g.servico} className="rv-grupo" data-servico={g.servico}>
+          <h4 className="rv-grupo-rotulo">
+            {g.rotulo} · {g.itens.length}
+          </h4>
+          {g.itens.map((it) => {
+            const dias = it.startDay === it.endDay ? dm(it.startDay) : `${dm(it.startDay)} a ${dm(it.endDay)}`;
+            return (
+              <article key={it.id} className={`rv-pedido${it.overdue ? " overdue" : ""}`}>
+                <div className="rv-pedido-linha">
+                  <div className="rv-pedido-quem">
+                    <strong>{it.petName}</strong>
+                    <small className="rv-pedido-info">
+                      {dias} · {it.title.split(",")[0]}
+                      {!it.fits && " · sem vaga"}
+                    </small>
+                  </div>
+                  {allowed &&
+                    (it.fits ? (
+                      <ActionButton
+                        busy={busy === it.id}
+                        disabled={!confirmavel(it) || busy === "todos"}
+                        onClick={() => onConfirm(it)}
+                      >
+                        Confirmar
+                      </ActionButton>
+                    ) : (
+                      <ActionButton busy={busy === it.id} onClick={() => onMudar(it)}>
+                        Propor outra data
+                      </ActionButton>
+                    ))}
+                  <PetPortrait name={it.petName} id={it.petId} breed={it.breed} {...(it.species ? { species: it.species } : {})} size={48} />
+                </div>
+                <p className="rv-pedido-tutor">Tutor: {it.tutorName}</p>
+                {allowed && (
+                  <div className="rv-pedido-mais">
+                    <button type="button" className="btn ghost sm" onClick={() => onMudar(it)}>
+                      Mudar
+                    </button>
+                    <button type="button" className="btn ghost sm danger-text" onClick={() => onRecusar(it)}>
+                      Recusar
+                    </button>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      ))}
+      {allowed && pending.length > 0 && (
+        <ActionButton busy={busy === "todos"} disabled={ready.length === 0} onClick={() => onConfirmAll(ready)}>
+          Confirmar {ready.length === 1 ? "o pedido" : `os ${ready.length} pedidos`}
+        </ActionButton>
+      )}
+    </section>
   );
 }
 

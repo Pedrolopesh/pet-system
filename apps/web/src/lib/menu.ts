@@ -96,6 +96,7 @@ const DEST_OF: Record<string, DestKey> = {
   "/app/": "hoje",
   "/app/hoje/": "hoje",
   "/app/agenda/": "agenda",
+  "/app/reservas/": "reservas",
   "/app/vagas/": "reservas",
   "/app/pedidos/": "reservas",
   "/app/calendario/": "reservas",

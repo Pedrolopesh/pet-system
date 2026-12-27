@@ -65,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const hrefOf: Record<DestKey, string> = {
     hoje: menu.creche ? "/app/hoje/" : "/app/",
     agenda: "/app/agenda/",
-    reservas: menu.creche ? "/app/vagas/" : "/app/agenda/?novo=1",
+    reservas: menu.creche ? "/app/reservas/" : "/app/agenda/?novo=1",
     pets: "/app/clientes/",
     vendas: "/app/vendas/",
     mensagens: menu.creche && !can("manageShop") ? "/app/avisos/" : "/app/atendimento/",
