@@ -184,7 +184,7 @@ export function ProductsBoard() {
         <span className="prod-margem num" data-hide-mobile>margem {margin(p)}%</span>
         <PriceTag value={brl(p.price)} />
         {manage && p.stock !== null && (
-          <button className={`btn ghost sm prod-repor${baixo ? "" : " discreto"}`} aria-label={`Ajustar estoque de ${p.name}`} title="Repor ou ajustar o estoque" onClick={() => (setAdjusting(p), setAdj({ qty: "1", reason: "entrada" }), setAdjError(""))}><Icon name="restock" size={16} /> {baixo ? "Repor estoque" : "Repor"}</button>
+          <button className={`btn ghost sm prod-repor${baixo ? "" : " discreto"}`} aria-label={`Ajustar estoque de ${p.name}`} title="Repor ou ajustar o estoque" onClick={() => (setAdjusting(p), setAdj({ qty: "1", reason: "entrada" }), setAdjError(""))}><Icon name="restock" size={16} /> Repor estoque</button>
         )}
       </li>
     );
@@ -196,6 +196,9 @@ export function ProductsBoard() {
         <Link className="btn ghost" href="/app/vender/">
           <Icon name="cart" size={18} /> Vender
         </Link>
+        {manage && (
+          <button type="button" className="btn prod-novo-top" onClick={() => openForm()}><Icon name="plus" size={18} /> Novo produto</button>
+        )}
       </PageHeader>
       <div className="toolbar">
         <div className="search">

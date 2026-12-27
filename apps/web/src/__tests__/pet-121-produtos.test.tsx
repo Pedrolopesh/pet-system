@@ -44,7 +44,15 @@ describe("PET-121 · Produtos no celular (desenho 03)", () => {
     expect(screen.getByRole("searchbox", { name: "Buscar produto" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tudo" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mais filtros" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Novo produto" })).toBeTruthy();
+    // Um no cabeçalho (computador) e um fixo embaixo (celular); o CSS mostra só um.
+    expect(screen.getAllByRole("button", { name: "Novo produto" }).length).toBe(2);
+  });
+
+  it("PET-161: o rótulo do Repor é o mesmo nas duas seções", async () => {
+    render(<ProductsBoard />);
+    await screen.findByText("Escova rasqueadeira");
+    const rotulos = screen.getAllByRole("button", { name: /^Ajustar estoque de/ }).map((b) => b.textContent?.trim());
+    expect(new Set(rotulos)).toEqual(new Set(["Repor estoque"]));
   });
 
   it("separa Acabando (com o mínimo do cadastro) de Em estoque, e o preço vem em etiqueta", async () => {
@@ -121,8 +129,14 @@ describe("PET-121 · Produtos no celular (desenho 03)", () => {
 
   it("PET-161: Novo produto fica à mão no computador e o Repor não aperta o nome no celular", () => {
     const css = readFileSync("src/styles/design.css", "utf8");
-    expect(css).toMatch(/@media \(min-width: 961px\) \{\s*\.products \.prod-novo \{\s*position: sticky;\s*bottom: 0/);
-    expect(css).toMatch(/\.products \.prod-row > \.prod-repor\.discreto \{\s*display: none/);
+    const creche = readFileSync("src/styles/creche.css", "utf8");
+    // A regra que vence é `.shell .products .prod-novo` (3 classes): no computador ela some, e o botão vai para o cabeçalho.
+    expect(creche).toMatch(/@media \(min-width: 961px\) \{[^}]*\.shell \.products \.prod-novo \{ display: none; \}/);
+    expect(css).toMatch(/\.products \.prod-novo-top \{\s*display: none/);
+    expect(css).toMatch(/@media \(min-width: 961px\) \{\s*\.products \.prod-novo-top \{\s*display: inline-flex/);
+    // Abaixo de 961 px nenhuma linha mostra o Repor; no computador a largura é a mesma nas duas seções.
+    expect(css).toMatch(/@media \(max-width: 960px\) \{\s*\.products \.prod-row > \.prod-repor \{\s*display: none/);
+    expect(css).toMatch(/\.products \.prod-row > \.prod-repor \{\s*width: 150px/);
     expect(css).toMatch(/\.products \.prod-grupo\.warn \{\s*color: #8a4f00/);
   });
 

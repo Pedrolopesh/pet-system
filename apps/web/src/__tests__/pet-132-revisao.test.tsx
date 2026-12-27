@@ -41,7 +41,7 @@ describe("PET-132 · revisão: Produtos", () => {
   it("cadastrar com nome vazio mostra a mensagem junto do campo e não chama a API", async () => {
     api.list.mockResolvedValue([]);
     render(<ProductsBoard />);
-    fireEvent.click(await screen.findByRole("button", { name: "Novo produto" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Novo produto" }))[0]!);
     fireEvent.change(screen.getByLabelText("Preço (R$)"), { target: { value: "10,00" } });
     fireEvent.change(screen.getByLabelText("Custo (R$)"), { target: { value: "5,00" } });
     fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "   " } });
@@ -110,7 +110,7 @@ describe("PET-132 · revisão: demais itens", () => {
     expect(sup.slice(sup.indexOf("support-item-head"), sup.indexOf("support-item-preview"))).toContain("badge danger");
     const prod = lerSrc("components/app/ProductsBoard.tsx");
     expect(prod).toContain('btn ghost sm prod-repor${baixo ? "" : " discreto"}');
-    expect(prod).toContain('{baixo ? "Repor estoque" : "Repor"}');
+    expect(prod).toContain("/> Repor estoque</button>");
   });
 
   it("Produtos: toda ação de repor tem rótulo e a mesma largura mínima nas duas seções", async () => {
@@ -120,8 +120,8 @@ describe("PET-132 · revisão: demais itens", () => {
     ]);
     render(<ProductsBoard />);
     await screen.findByText("Antipulgas");
-    expect(screen.getAllByText(/Repor estoque/).length).toBe(1);
-    expect(screen.getByRole("button", { name: "Ajustar estoque de Antipulgas" }).textContent?.trim()).toBe("Repor");
+    expect(screen.getAllByText(/Repor estoque/).length).toBe(2);
+    expect(screen.getByRole("button", { name: "Ajustar estoque de Antipulgas" }).textContent?.trim()).toBe("Repor estoque");
     expect(lerSrc("styles/design.css")).toMatch(/\.products \.prod-row > \.prod-repor \{\s*min-width: 140px;/);
   });
 
