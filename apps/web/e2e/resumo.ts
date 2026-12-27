@@ -7,7 +7,6 @@ import type { FullResult, Reporter, TestCase, TestResult } from "@playwright/tes
  */
 type Grupo = { tela: string; regra: string; elemento: string; larguras: Set<number>; medida: string };
 
-// eslint-disable-next-line no-control-regex
 const ANSI = /\u001b\[[0-9;]*m/g;
 const CABECALHO = /^(.+) em (\d+)px/;
 const ACHADO = /^- (largura|texto|campo|toque): (.+) \((.+)\)$/;
