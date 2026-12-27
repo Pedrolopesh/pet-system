@@ -766,11 +766,9 @@
   gap: 16px;
   align-items: start;
 }
-/* Mesma ordem do fluxo do pet nos dois tamanhos: a caminho, na porta, na casa, pronto, já foi. */
+/* Computador (quadro A3 02): A caminho, Na casa, Pronto para sair, Já foi e, na ponta direita, Na porta agora
+   com a van. No celular (A3 03) as abas começam por Na porta. */
 @media (min-width: 1101px) {
-  .quadro > :first-child { order: 1; }
-  .quadro > .quadro-lado { order: 2; }
-  .quadro > :not(:first-child):not(.quadro-lado) { order: 3; }
   /* Cada coluna rola por dentro, com a barra visível, em vez de cortar o fim da lista. */
   .quadro-col, .quadro-lado {
     max-height: max(320px, calc(100dvh - 260px));

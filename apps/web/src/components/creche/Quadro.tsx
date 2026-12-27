@@ -603,11 +603,10 @@ export function Quadro({
         className="quadro"
         data-testid="quadro"
         style={{
-          // A coluna "Na porta agora" (com a van) é a segunda na tela, depois de "A caminho".
+          // Computador (quadro A3 02): "Na porta agora" (com a van) fica na ponta direita, depois de "Já foi".
           ["--colunas" as string]: [
-            ...cols.slice(0, 1),
+            ...cols,
             null,
-            ...cols.slice(1),
           ]
             .map((c) => (c === null ? "minmax(280px, 1.3fr)" : c.pets.length ? "minmax(232px, 1fr)" : "minmax(200px, 0.6fr)"))
             .join(" "),
