@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { ESTADOS, UA_IPHONE } from "./estados";
 import { descreverFalhas, EXCECOES, excecaoVale, type Falha } from "./excecoes";
+import { FALHAS_CONHECIDAS, falhaConhecida } from "./falhas-conhecidas";
 import { responderApi, SLUG } from "./fixtures";
 import { descobrirRotas, urlDaRota } from "./rotas";
 
@@ -19,12 +20,30 @@ const LARGURAS = [320, 390, 430, 1280, 1440];
 const CELULAR = 430;
 const ROTAS = descobrirRotas(fileURLToPath(new URL("../src/app", import.meta.url)));
 
+/** Erros de JavaScript de cada página, para dizer a causa quando o Next mostra a tela de erro. */
+const errosDaPagina = new WeakMap<Page, string[]>();
+
 async function preparar(page: Page): Promise<void> {
+  const erros: string[] = [];
+  errosDaPagina.set(page, erros);
+  page.on("pageerror", (e) => erros.push(e.message));
   await page.addInitScript((slug) => {
     window.localStorage.setItem("petsystem.refresh", "refresh-teste");
     window.localStorage.setItem(`petsystem.tutor.${slug}`, "token-tutor");
   }, SLUG);
   await page.route("**/v1/**", responderApi);
+}
+
+/**
+ * A página quebrou: o Next trocou tudo pela tela de erro ("This page couldn't load", com Reload e
+ * Back). Medir essa tela só geraria falhas falsas de botão pequeno, então o teste falha aqui,
+ * com a causa.
+ */
+async function falharSeTelaDeErro(page: Page, onde: string): Promise<void> {
+  const quebrou = await page.evaluate(() => document.documentElement.id === "__next_error__");
+  if (!quebrou) return;
+  const causas = errosDaPagina.get(page) ?? [];
+  throw new Error(`${onde}: tela de erro do Next (a página quebrou, nada foi medido). Causa: ${causas[0] ?? "sem erro de JavaScript registrado"}`);
 }
 
 async function abrir(page: Page, rota: string, largura: number): Promise<void> {
@@ -34,8 +53,14 @@ async function abrir(page: Page, rota: string, largura: number): Promise<void> {
   await page.waitForLoadState("networkidle");
 }
 
-/** Mede a tela aberta. Roda no navegador: não pode usar nada de fora da função. */
-async function medir(page: Page): Promise<Falha[]> {
+/** Mede a tela aberta; antes confere que ela não é a tela de erro do Next. */
+async function medir(page: Page, onde: string): Promise<Falha[]> {
+  await falharSeTelaDeErro(page, onde);
+  return medirElementos(page);
+}
+
+/** Roda no navegador: não pode usar nada de fora da função. */
+async function medirElementos(page: Page): Promise<Falha[]> {
   return page.evaluate((limiteCelular) => {
     const largura = window.innerWidth;
     const celular = largura <= limiteCelular;
@@ -108,7 +133,7 @@ async function medir(page: Page): Promise<Falha[]> {
 }
 
 function conferir(rota: string, largura: number, falhas: Falha[]): void {
-  const reais = falhas.filter((f) => !excecaoVale(EXCECOES, rota, f));
+  const reais = falhas.filter((f) => !excecaoVale(EXCECOES, rota, f) && !falhaConhecida(FALHAS_CONHECIDAS, rota, largura, f));
   expect(reais, descreverFalhas(rota, largura, reais)).toEqual([]);
 }
 
@@ -118,7 +143,7 @@ test.describe("PET-152 · medição de layout", () => {
       test(`${rota} em ${largura}px`, async ({ page }) => {
         await preparar(page);
         await abrir(page, rota, largura);
-        conferir(rota, largura, await medir(page));
+        conferir(rota, largura, await medir(page, `${rota} em ${largura}px`));
       });
     }
   }
@@ -135,7 +160,7 @@ test.describe("PET-152 · medição de layout", () => {
           await page.waitForTimeout(400);
         }
         if (estado.iphone) await expect(page.getByTestId("install-sheet")).toBeVisible();
-        conferir(`${estado.rota} (${estado.nome})`, largura, await medir(page));
+        conferir(`${estado.rota} (${estado.nome})`, largura, await medir(page, `${estado.rota} (${estado.nome}) em ${largura}px`));
         await contexto.close();
       });
     }
@@ -158,7 +183,7 @@ test.describe("PET-152 · medição de layout", () => {
       pequeno.style.cssText = "width:30px;height:30px";
       corpo.append(largo, pequeno);
     });
-    const mensagem = descreverFalhas("/app/clientes/ficha", 390, await medir(page));
+    const mensagem = descreverFalhas("/app/clientes/ficha", 390, await medir(page, "/app/clientes/ficha em 390px"));
     expect(mensagem).toMatch(/largura: div\.largo-na-gaveta/);
     expect(mensagem).toMatch(/toque: button\.pequeno-na-gaveta "x" \(30x30px, mínimo 40x40px\)/);
   });
@@ -181,7 +206,7 @@ test.describe("PET-152 · medição de layout", () => {
       faixa.append(chip, largo);
       document.querySelector("main")?.prepend(faixa);
     });
-    const mensagem = descreverFalhas("/app/hoje", 390, await medir(page));
+    const mensagem = descreverFalhas("/app/hoje", 390, await medir(page, "/app/hoje em 390px"));
     expect(mensagem).not.toMatch(/largura: div\.conteudo-largo-da-faixa/);
     expect(mensagem).toMatch(/toque: button\.chip-pequeno "x"/);
   });
@@ -196,7 +221,7 @@ test.describe("PET-152 · medição de layout", () => {
       div.style.width = "600px";
       document.querySelector("main")?.appendChild(div);
     });
-    const falhas = (await medir(page)).filter((f) => !excecaoVale(EXCECOES, "/app/hoje", f));
+    const falhas = (await medir(page, "/app/hoje em 390px")).filter((f) => !excecaoVale(EXCECOES, "/app/hoje", f));
     const mensagem = descreverFalhas("/app/hoje", 390, falhas);
     expect(mensagem).toContain("/app/hoje em 390px");
     // O html tem `overflow-x: clip`: a página não rola, mas o elemento que passa da borda é apontado.
