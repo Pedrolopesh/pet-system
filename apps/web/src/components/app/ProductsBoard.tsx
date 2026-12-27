@@ -164,7 +164,7 @@ export function ProductsBoard() {
       p.stock === null
         ? `${p.serviceLine ? `${LABELS.category[p.category]} · ${LABELS.serviceLine[p.serviceLine]}` : LABELS.category[p.category]}, ${p.durationMinutes ?? 60} min`
         : baixo
-          ? `${p.stock === 0 ? "Acabou" : `${p.stock} un.`}, mínimo ${p.minStock}`
+          ? `${p.stock === 0 ? "Acabou" : `${p.stock} un.`}${p.minStock > 0 ? `, peça ${p.stock === 0 ? "" : "mais "}${p.minStock}` : ""}`
           : `${LABELS.category[p.category]}, ${p.stock} un.`;
     return (
       <li key={p.id} className={`prod-row${p.active ? "" : " off"}`}>
@@ -184,7 +184,7 @@ export function ProductsBoard() {
         <span className="prod-margem num" data-hide-mobile>margem {margin(p)}%</span>
         <PriceTag value={brl(p.price)} />
         {manage && p.stock !== null && (
-          <button className={`btn ghost sm prod-repor${baixo ? "" : " discreto"}`} aria-label={`Ajustar estoque de ${p.name}`} title="Repor ou ajustar o estoque" onClick={() => (setAdjusting(p), setAdj({ qty: "1", reason: "entrada" }), setAdjError(""))}><Icon name="restock" size={16} /> {baixo ? "Repor estoque" : "Repor"}</button>
+          <button className={`btn ghost sm prod-repor${baixo ? "" : " discreto"}`} aria-label={`Ajustar estoque de ${p.name}`} title="Repor ou ajustar o estoque" onClick={() => (setAdjusting(p), setAdj({ qty: "1", reason: "entrada" }), setAdjError(""))}><Icon name="restock" size={16} /> Repor estoque</button>
         )}
       </li>
     );
@@ -192,10 +192,13 @@ export function ProductsBoard() {
 
   return (
     <div className="stack-page products">
-      <PageHeader title="Produtos e serviços" subtitle={resumo}>
+      <PageHeader title="Produtos" subtitle={resumo}>
         <Link className="btn ghost" href="/app/vender/">
           <Icon name="cart" size={18} /> Vender
         </Link>
+        {manage && (
+          <button type="button" className="btn prod-novo-top" onClick={() => openForm()}><Icon name="plus" size={18} /> Novo produto</button>
+        )}
       </PageHeader>
       <div className="toolbar">
         <div className="search">
@@ -235,7 +238,7 @@ export function ProductsBoard() {
           <>
             {acabando.length > 0 && (
               <>
-                <h3 className="prod-grupo">Acabando</h3>
+                <h3 className="prod-grupo warn">Acabando</h3>
                 <ul className="prod-ul">{acabando.map(row)}</ul>
               </>
             )}
@@ -272,6 +275,7 @@ export function ProductsBoard() {
         onClose={() => setFormOpen(false)}
         footer={
           <>
+            {editing && editing.stock !== null && <button className="btn ghost prod-repor-modal" type="button" onClick={() => (setFormOpen(false), setAdjusting(editing), setAdj({ qty: "1", reason: "entrada" }), setAdjError(""))}>Repor estoque</button>}
             {editing && <button className="btn quiet" type="button" onClick={() => toggleActive(editing)}>{editing.active ? "Desativar" : "Reativar"}</button>}
             <button className="btn" form="product-form" disabled={saving}>{saving ? "Salvando..." : "Salvar"}</button>
           </>

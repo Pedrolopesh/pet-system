@@ -38,21 +38,29 @@ afterEach(() => {
 describe("PET-121 · Produtos no celular (desenho 03)", () => {
   it("título com a contagem, Vender, busca, filtros e o botão Novo produto", async () => {
     render(<ProductsBoard />);
-    expect(await screen.findByRole("heading", { name: "Produtos e serviços" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Produtos" })).toBeTruthy();
     expect(screen.getByText("4 itens, 2 acabando")).toBeTruthy();
     expect(screen.getByRole("link", { name: /Vender/ }).getAttribute("href")).toMatch(/^\/app\/vender\/?$/);
     expect(screen.getByRole("searchbox", { name: "Buscar produto" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Tudo" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mais filtros" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Novo produto" })).toBeTruthy();
+    // Um no cabeçalho (computador) e um fixo embaixo (celular); o CSS mostra só um.
+    expect(screen.getAllByRole("button", { name: "Novo produto" }).length).toBe(2);
+  });
+
+  it("PET-161: o rótulo do Repor é o mesmo nas duas seções", async () => {
+    render(<ProductsBoard />);
+    await screen.findByText("Escova rasqueadeira");
+    const rotulos = screen.getAllByRole("button", { name: /^Ajustar estoque de/ }).map((b) => b.textContent?.trim());
+    expect(new Set(rotulos)).toEqual(new Set(["Repor estoque"]));
   });
 
   it("separa Acabando (com o mínimo do cadastro) de Em estoque, e o preço vem em etiqueta", async () => {
     render(<ProductsBoard />);
     await screen.findByText("Escova rasqueadeira");
     const acabando = screen.getByRole("heading", { name: "Acabando" }).nextElementSibling as HTMLElement;
-    expect(within(acabando).getByText("3 un., mínimo 5")).toBeTruthy();
-    expect(within(acabando).getByText("Acabou, mínimo 10")).toBeTruthy();
+    expect(within(acabando).getByText("3 un., peça mais 5")).toBeTruthy();
+    expect(within(acabando).getByText("Acabou, peça 10")).toBeTruthy();
     const estoque = screen.getByRole("heading", { name: "Em estoque" }).nextElementSibling as HTMLElement;
     expect(within(estoque).getByText("Antipulgas 10 a 25 kg")).toBeTruthy();
     expect(estoque.querySelectorAll(".price-tag").length).toBe(2);
@@ -101,7 +109,8 @@ describe("PET-121 · Produtos no celular (desenho 03)", () => {
     const { container } = render(<ProductsBoard />);
     await screen.findByText("Escova rasqueadeira");
     expect(container.querySelector(".guide-rail")).toBeNull();
-    expect(container.querySelectorAll("h3.prod-grupo.warn").length).toBe(0);
+    expect(container.querySelectorAll("h3.prod-grupo.warn").length).toBe(1);
+    expect(screen.getByRole("heading", { name: "Acabando" }).className).toContain("warn");
     const css = readFileSync("src/styles/design.css", "utf8");
     expect(css).not.toMatch(/\.products \.prod-list \{\s*max-width/);
     expect(css).toMatch(/\.products \.price-tag \{\s*padding-left: 12px;\s*clip-path: none/);
@@ -116,5 +125,27 @@ describe("PET-121 · Produtos no celular (desenho 03)", () => {
     expect(css).toMatch(/\.products \.prod-filtro \{[^}]*min-height: 44px/);
     expect(css).toMatch(/\.products \.price-tag \{[^}]*white-space: nowrap/);
     expect(css).toMatch(/\.products \.prod-novo \{\s*position: sticky/);
+  });
+
+  it("PET-161: Novo produto fica à mão no computador e o Repor não aperta o nome no celular", () => {
+    const css = readFileSync("src/styles/design.css", "utf8");
+    const creche = readFileSync("src/styles/creche.css", "utf8");
+    // A regra que vence é `.shell .products .prod-novo` (3 classes): no computador ela some, e o botão vai para o cabeçalho.
+    expect(creche).toMatch(/@media \(min-width: 961px\) \{[^}]*\.shell \.products \.prod-novo \{ display: none; \}/);
+    expect(css).toMatch(/\.products \.prod-novo-top \{\s*display: none/);
+    expect(css).toMatch(/@media \(min-width: 961px\) \{\s*\.products \.prod-novo-top \{\s*display: inline-flex/);
+    // Abaixo de 961 px nenhuma linha mostra o Repor; no computador a largura é a mesma nas duas seções.
+    expect(css).toMatch(/@media \(max-width: 960px\) \{\s*\.products \.prod-row > \.prod-repor \{\s*display: none/);
+    expect(css).toMatch(/\.products \.prod-row > \.prod-repor \{\s*width: 150px/);
+    expect(css).toMatch(/\.products \.prod-grupo\.warn \{\s*color: #8a4f00/);
+  });
+
+  it("PET-161: item em estoque pede Repor pela ficha de edição", async () => {
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+    render(<ProductsBoard />);
+    await screen.findByText("Antipulgas 10 a 25 kg");
+    fireEvent.click(screen.getByRole("button", { name: "Editar Antipulgas 10 a 25 kg" }));
+    expect(screen.getAllByRole("button", { name: /Repor estoque/ }).length).toBeGreaterThan(0);
   });
 });

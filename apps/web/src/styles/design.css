@@ -1971,3 +1971,37 @@
     font-size: 14px;
   }
 }
+
+/* PET-161: Produtos como no quadro 03: grupo Acabando em âmbar, Repor sem apertar o nome no celular, Novo produto sempre à mão. */
+.products .prod-grupo.warn {
+  color: #8a4f00;
+}
+.products .prod-repor-modal {
+  min-height: 44px;
+}
+.products .prod-nome {
+  overflow: visible;
+  max-width: 100%;
+}
+.products .prod-novo-top {
+  display: none;
+}
+@media (max-width: 960px) {
+  .products .prod-row > .prod-repor {
+    display: none;
+  }
+}
+@media (min-width: 961px) {
+  .products .prod-novo-top {
+    display: inline-flex;
+  }
+  .products .prod-row > .prod-repor {
+    width: 150px;
+    min-width: 150px;
+    justify-content: center;
+  }
+  .products .prod-row > .price-tag {
+    min-width: 96px;
+    justify-content: flex-end;
+  }
+}

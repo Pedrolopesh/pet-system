@@ -514,7 +514,8 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
   background: var(--bg);
 }
 @media (min-width: 961px) {
-  .shell .products .prod-novo { background: transparent; padding: 8px 0 0; }
+  /* PET-161: no computador o Novo produto fica no cabeçalho; o botão fixo de baixo é só do celular. */
+  .shell .products .prod-novo { display: none; }
 }
 .products .prod-row { min-width: 0; }
 .products .prod-info { min-width: 0; flex: 1 1 auto; }

@@ -139,7 +139,7 @@ describe("PET-139: revisão de experiência", () => {
     expect(d).toContain("Envio de fotos desligado");
     expect(d).toContain("!envioDesligado && <button className=\"btn sm\"");
     const p = lerSrc("components/app/ProductsBoard.tsx");
-    expect(p).toContain('title="Produtos e serviços"');
+    expect(p).toContain('title="Produtos"');
     expect(p).toContain("Repor estoque");
     expect(designCss).toMatch(/\.products \.price-tag \{\s*background: none;\s*border: 0;/);
   });
