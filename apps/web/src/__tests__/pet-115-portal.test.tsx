@@ -56,7 +56,7 @@ describe("PET-115 portal do tutor, datas do hotel", () => {
     const input = await entrada();
     for (const value of [START, "", "0002-03-10", "0020-03-10", "0209-03-10", "275760-01-01", ""]) type(input, value);
     expect(screen.getByRole("heading", { name: "Pedir reserva" })).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Enviar pedido de reserva" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Pedir reserva" }) as HTMLButtonElement).disabled).toBe(true);
 
     type(input, START);
     expect((screen.getByLabelText("Saída") as HTMLInputElement).value).toBe("2099-03-11");

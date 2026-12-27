@@ -751,3 +751,34 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 @media (max-width: 380px) {
   .rv-abas button { white-space: normal; line-height: 1.15; padding: 4px; }
 }
+
+/* PET-162 · Portal do tutor, Pedir reserva (ESTILO-A2 11, A3 05): pets em linhas, dias em botões, serviço em linhas. */
+.tq-busca { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
+.tq-busca .input { border: 0; background: transparent; min-height: 44px; flex: 1 1 0; min-width: 0; padding: 0; }
+.tq-pets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.tq-pets button { min-height: 64px; min-width: 0; font-size: 16px; }
+.tq-pets button.on { background: var(--barra, var(--theme-dark)); color: var(--on-barra, #fff); border: 1px solid var(--barra, var(--theme-dark)); padding: 10px 14px; }
+.tq-pets button.on small { color: inherit; opacity: .85; }
+.tq-pets small { font-size: 15px; }
+.tq-pets strong { font-size: 18px; overflow-wrap: anywhere; }
+.tq-pets .pet-portrait { flex: none; }
+.tq-bloco { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.tq-bloco h3 { margin: 0; font-size: 18px; }
+.tq-dias { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.tq-dias button { min-height: 48px; min-width: 0; padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tq-dias button.on { background: var(--barra, var(--theme-dark)); color: var(--on-barra, #fff); border-color: var(--barra, var(--theme-dark)); }
+.tq-linhas { display: grid; gap: 10px; }
+.tq-linhas button { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: inherit; font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; }
+.tq-linhas button > span { flex: 1 1 auto; min-width: 0; }
+.tq-linhas button.on { background: var(--barra, var(--theme-dark)); color: var(--on-barra, #fff); border-color: var(--barra, var(--theme-dark)); }
+.tq-cta .btn { width: 100%; min-height: 48px; justify-content: center; gap: 8px; }
+@media (min-width: 701px) {
+  .tq-bloco { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .tq-cta .btn { width: auto; }
+}
+@media (max-width: 700px) {
+  .tq-pets { grid-template-columns: minmax(0, 1fr); }
+  .tq { padding-bottom: 150px; }
+  .portal.creche .tq-cta { bottom: 68px; }
+  .tq-cta { position: fixed; inset: auto 0 0 0; z-index: 19; padding: 10px 16px; background: var(--surface); border-top: 1px solid var(--line); }
+}

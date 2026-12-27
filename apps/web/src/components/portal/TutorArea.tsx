@@ -50,6 +50,12 @@ function TutorShop({ slug }: { slug: string }) {
   const [tab, setTab] = useState<"proximos" | "diario" | "avisos" | "pets" | "historico" | "atendimento">("proximos");
   const [newPet, setNewPet] = useState<{ name: string; species: "cao" | "gato" | "outro"; breed: string } | null>(null);
 
+  // O menu de baixo da tela de reservas volta para a aba pedida (?tab=avisos ou ?tab=pets).
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t === "avisos" || t === "pets") setTab(t);
+  }, []);
+
   const load = useCallback(async () => {
     try {
       setMe(await tutorApi.me(slug));
