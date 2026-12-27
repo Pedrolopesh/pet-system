@@ -93,13 +93,26 @@ textarea { font-size: 16px; }
 }
 
 /* PET-144: aviso de instalação como aplicativo e área segura do iPhone (app aberto pelo ícone) */
-.install-sheet { display: grid; gap: 14px; justify-items: start; font-size: 16px; line-height: 1.5; }
+.install-sheet { display: grid; gap: 14px; justify-items: stretch; font-size: 16px; line-height: 24px; min-width: 0; }
 .install-sheet p { margin: 0; overflow-wrap: anywhere; }
-.install-icon img { display: block; border-radius: 14px; }
-.install-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; width: 100%; }
-.install-steps li { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); min-width: 0; }
-.install-steps li > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.install-step-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-mist); color: var(--brand); }
+.install-icon { flex: none; display: block; width: 64px; height: 64px; border-radius: 16px; overflow: hidden; background: var(--dark, #17313b); }
+.install-icon img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.install-titulo { flex: 1; min-width: 0; align-self: center; font-family: var(--display); font-size: 20px; line-height: 26px; font-weight: 800; overflow-wrap: anywhere; }
+.install-vantagens { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.install-vantagens li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; color: var(--brand); }
+.install-vantagens li span { color: var(--ink); min-width: 0; overflow-wrap: anywhere; }
+.install-vantagens svg { flex: none; margin-top: 2px; }
+.install-steps { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; width: 100%; }
+.install-steps li { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-width: 0; }
+.install-num { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 15px; font-weight: 800; }
+.install-passo { flex: 1; display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.install-passo small { font-size: 15px; line-height: 20px; color: var(--muted); }
+.install-exemplo { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; min-height: 44px; padding: 0 12px; border-radius: 8px; background: var(--brand-mist, #e6ecee); font-weight: 400; }
+.install-pilula { flex: none; align-self: center; display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 8px; background: var(--brand-mist, #e6ecee); color: var(--brand); font-weight: 700; font-size: 15px; }
+.install-step-icon { flex: none; align-self: center; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--brand-mist); color: var(--brand); }
+.install-acoes { flex: 1; display: grid; gap: 4px; min-width: 0; }
+.install-acoes .btn { min-height: 52px; justify-content: center; width: 100%; }
+.install-acoes .btn.quiet { min-height: 44px; color: var(--brand); font-weight: 700; }
 .modal-box > footer .btn { min-height: 44px; }
 .modal-box > footer { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
 .shell .topbar { padding-top: env(safe-area-inset-top, 0px); height: auto; min-height: calc(68px + env(safe-area-inset-top, 0px)); }

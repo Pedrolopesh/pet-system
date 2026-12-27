@@ -47,7 +47,8 @@ export type DiaryMedia = {
   sizeBytes: number;
 };
 
-export type DiaryPostPet = { id: string; name: string };
+/** `species` e `breed` servem ao rosto do pet na etiqueta (PET-148). */
+export type DiaryPostPet = { id: string; name: string; species?: string; breed?: string };
 
 /**
  * Post como a creche vê: com todos os pets marcados e quem subiu. `origin` é a origem do post

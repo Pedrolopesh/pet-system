@@ -105,3 +105,35 @@ export function areaLembrada(): Area | null {
     return null;
   }
 }
+
+/**
+ * Aberto dentro de outro aplicativo (Instagram, Facebook, TikTok...): ali não dá para instalar.
+ * No iPhone, navegador de verdade traz "Safari" no agente; o que vem sem ele é janela embutida.
+ */
+export function dentroDeOutroApp(ua: string): boolean {
+  if (/Instagram|FBAN|FBAV|FB_IAB|FBIOS|TikTok|musical_ly|Bytedance|Snapchat|LinkedInApp|Twitter|Line\/|MicroMessenger|; wv\)/i.test(ua)) return true;
+  return /iphone|ipad|ipod/i.test(ua) && !/Safari/i.test(ua);
+}
+
+/** Nada aberto por cima e nada sendo digitado: só então o aviso pode subir. */
+export function telaOcupada(doc: Document = document): boolean {
+  if (doc.querySelector('dialog[open]:not([data-folha="instalar"])')) return true;
+  const a = doc.activeElement as HTMLElement | null;
+  if (!a) return false;
+  if (a.isContentEditable || a.tagName === "TEXTAREA") return true;
+  return a.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "file"].includes((a as HTMLInputElement).type);
+}
+
+/** Há login neste aparelho: equipe (painel) ou tutor (portal, de qualquer creche). */
+export function temLogin(area: Area, equipe: boolean): boolean {
+  if (area === "app") return equipe;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k?.startsWith("petsystem.tutor.") && localStorage.getItem(k)) return true;
+    }
+  } catch {
+    /* sem armazenamento: trata como sem login */
+  }
+  return false;
+}

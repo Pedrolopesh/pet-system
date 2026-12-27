@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
+import { usePublicarMarca } from "@/lib/marca";
 import { initials } from "@/lib/format";
 import { destinosFor, destOf, menuFor, menuPath, NAV, porAssunto, visibleNav, type DestKey, type NavItem } from "@/lib/menu";
 import { CTD_THEME, soCreche } from "@/lib/theme";
@@ -47,6 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [now] = useState(() => Date.now());
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   useBrandTheme(me?.shop, me?.shop.businessTypes);
+  usePublicarMarca(me?.shop.name, me?.shop.logoUrl);
 
   // Ao trocar de rota, o painel "Mais" fecha (ajuste na renderização, sem efeito).
   if (maisPath !== path) {

@@ -7,6 +7,7 @@ import { Icon } from "@/components/Icon";
 import { Logo } from "@/components/Logo";
 import { Avatar } from "@/components/ui";
 import { useBrandTheme } from "@/lib/brand";
+import { usePublicarMarca } from "@/lib/marca";
 import { initials } from "@/lib/format";
 import { lojaLink, useLoja } from "@/lib/loja";
 import { CTD_THEME, hasCreche } from "@/lib/theme";
@@ -33,6 +34,7 @@ function CrecheLogo({ name, src }: { name: string; src: string }) {
 export function PortalFrame({ shop, slug, tutorName, children }: { shop?: PortalShop; slug: string; tutorName?: string; children: ReactNode }) {
   const loja = useLoja();
   useBrandTheme(shop, shop?.businessTypes);
+  usePublicarMarca(shop?.name, shop?.logoUrl);
   const creche = hasCreche(shop?.businessTypes);
   return (
     <div className={`portal${creche ? " creche" : ""}`}>
