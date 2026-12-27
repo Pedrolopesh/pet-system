@@ -49,7 +49,7 @@ const list: PetList = {
   page: 1,
   pageSize: 10,
   total: 21,
-  counts: { todos: 21, vacina_vencida: 12, vacina_30: 3, saldo_acabando: 0, sem_pacote: 0 },
+  counts: { todos: 21, vacina_vencida: 12, vacina_30: 3, vacina_em_dia: 0, vacina_sem_registro: 0, saldo_acabando: 0, sem_pacote: 0 },
   items: [item("p1", "Nina", "Ana Beatriz Lima", "em_dia", "Vacinas em dia"), item("p2", "Fred", "Carlos Menezes", "vencida", "Vacina vencida")],
 };
 

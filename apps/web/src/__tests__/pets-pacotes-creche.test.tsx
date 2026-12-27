@@ -53,7 +53,7 @@ const list: PetList = {
   page: 1,
   pageSize: 10,
   total: 48,
-  counts: { todos: 48, vacina_vencida: 1, vacina_30: 5, saldo_acabando: 4, sem_pacote: 3 },
+  counts: { todos: 48, vacina_vencida: 1, vacina_30: 5, vacina_em_dia: 0, vacina_sem_registro: 0, saldo_acabando: 4, sem_pacote: 3 },
   items: [
     {
       petId: "p1",

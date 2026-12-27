@@ -445,6 +445,8 @@ export const PET_FILTERS = [
   'todos',
   'vacina_vencida',
   'vacina_30',
+  'vacina_em_dia',
+  'vacina_sem_registro',
   'saldo_acabando',
   'sem_pacote',
 ] as const;

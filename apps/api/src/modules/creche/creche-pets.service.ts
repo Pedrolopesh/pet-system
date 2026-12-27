@@ -129,6 +129,8 @@ export class CrechePetsService {
       vacina_30: (r) =>
         r.vaccine.state === 'vence_em_breve' ||
         (r.vaccine.days !== null && r.vaccine.days >= 0 && r.vaccine.days <= 30),
+      vacina_em_dia: (r) => r.vaccine.state === 'em_dia',
+      vacina_sem_registro: (r) => r.vaccine.state === 'sem_registro',
       saldo_acabando: (r) => r.left !== null && r.left <= LOW_BALANCE,
       sem_pacote: (r) => r.packageLabel === null,
     };

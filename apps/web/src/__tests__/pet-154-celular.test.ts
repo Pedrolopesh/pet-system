@@ -60,7 +60,7 @@ describe("PET-154 · telas que quebravam no celular e texto ilegível", () => {
     expect(pet154).toMatch(/\.cats li > \.track \{ grid-column: 1 \/ -1; grid-row: 2; \}/);
     // a causa: a coluna do valor tinha 42 px
     expect(css("app.css")).toMatch(/\.cats li \{[^}]*grid-template-columns: 90px 1fr 42px;/);
-    expect(tsx("app/app/relatorios/financeiro/page.tsx")).toContain('<ul className="cats">');
+    expect(tsx("components/app/FinanceiroPorServico.tsx")).toContain('<ul className="cats">');
   });
 
   it("texto escuro sobre faixa escura (Atendimento, Marketing, Configurações): o .who do menu lateral não vaza", () => {
