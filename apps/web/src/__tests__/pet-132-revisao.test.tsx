@@ -93,14 +93,14 @@ describe("PET-132 · revisão: demais itens", () => {
     const design = lerSrc("styles/design.css");
     const bloco = design.slice(design.indexOf("PET-132: cartão de produto no caixa"));
     expect(bloco.slice(0, bloco.indexOf(".tile .cat"))).not.toContain("overflow: hidden");
-    expect(lerSrc("styles/planta.css")).toContain("grid-template-columns: 44px minmax(0, 1fr) auto 44px;");
+    expect(lerSrc("styles/planta.css")).toContain('"visao visao visao"');
   });
 
   it("revisão de experiência: filtros curtos, busca curta, Equipe, Mensagens e Produtos", () => {
     const pets = lerSrc("components/creche/PetsTutores.tsx");
     expect(pets).toContain('["vacina_vencida", "Vencidas"]');
     expect(pets).toContain('["vacina_30", "Vencem em 30 d."]');
-    expect(lerSrc("components/creche/Hoje.tsx")).toContain('placeholder="Buscar pet"');
+    expect(lerSrc("components/creche/Hoje.tsx")).toContain('placeholder="Buscar pet ou tutor"');
     const equipe = lerSrc("app/app/equipe/page.tsx");
     expect(equipe.match(/ranking de/g)?.length).toBe(1);
     expect(equipe).toContain("Convidar para o sistema");

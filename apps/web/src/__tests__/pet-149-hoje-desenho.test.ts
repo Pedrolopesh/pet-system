@@ -27,17 +27,18 @@ describe("PET-149 · Hoje no computador (ESTILO-A2 01 e A3 02)", () => {
     const q = src("components/creche/Quadro.tsx");
     const ordem = ["A caminho", "Na casa", "Pronto para sair", "Já foi"].map((t) => q.indexOf(`title: "${t}"`));
     expect([...ordem].sort((a, b) => a - b)).toEqual(ordem);
-    expect(q).toMatch(/\.\.\.cols,\s*null,/);
+    // PET-156: a mesma ordem do celular nas colunas; a ficha fixa vem depois delas.
+    expect(q).toMatch(/\{coluna\(cols\[0\]!\)\}\s*\{portaCol\}\s*\{coluna\(cols\[1\]!\)\}/);
     expect(src("styles/design.css")).not.toMatch(/\.quadro > \.quadro-lado \{ order:/);
   });
 
   it("a van fica embaixo de Pronto para sair e Já foi no computador e segue a aba Na porta no celular", () => {
     const q = src("components/creche/Quadro.tsx");
-    const saida = q.slice(q.indexOf('className="quadro-saida"'), q.indexOf('className={`quadro-lado'));
+    const saida = q.slice(q.indexOf('className="quadro-saida"'), q.indexOf('className="quadro-ficha-lado"'));
     expect(saida).toContain('"pronto"');
     expect(saida).toContain('"foi"');
     expect(saida).toContain("quadro-van");
-    expect(q.slice(q.indexOf('className={`quadro-lado'))).not.toMatch(/<section className=\{?[`"]quadro-van/);
+    expect(q.slice(q.indexOf('className="quadro-ficha-lado"'))).not.toMatch(/<section className=\{?[`"]quadro-van/);
     const css = src("styles/design.css");
     expect(css).toMatch(/\.quadro-saida \{[^}]*grid-template-columns: subgrid;/);
     expect(css).toMatch(/\.quadro \.quadro-van:not\(\.is-active\)/);
@@ -47,7 +48,7 @@ describe("PET-149 · Hoje no computador (ESTILO-A2 01 e A3 02)", () => {
     expect(src("components/CardServico.tsx")).not.toMatch(/"close"/);
     expect(src("components/CardServico.tsx")).toContain('<Icon name="alert"');
     expect(src("styles/design.css")).toMatch(/\.cs-aviso \{ white-space: nowrap; \}/);
-    expect(src("components/creche/Quadro.tsx")).toContain("`Ontem${");
+    expect(src("components/creche/Quadro.tsx")).toContain("`Na casa desde ontem${");
   });
 
   it("menu do topo: Hoje, Agenda, Reservas, Pets e tutores, Vendas, Mensagens e Gestão, os mesmos para todas as telas", () => {

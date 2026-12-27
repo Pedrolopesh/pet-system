@@ -18,7 +18,7 @@ describe("limite de vagas (PET-153)", () => {
 describe("virada do dia no quadro (PET-153)", () => {
   const pet = { carriedOver: true, arrivedAt: "14:34", vaccine: { state: "em_dia" }, termSignedOn: "2026-01-01" } as HojePet;
   it("quem entrou ontem e não saiu segue na casa com o aviso", () => {
-    expect(baseLine(pet, "casa")).toBe("Ontem 14:34");
+    expect(baseLine(pet, "casa")).toBe("Na casa desde ontem 14:34");
   });
   it("quem entrou hoje mostra o horário normal", () => {
     expect(baseLine({ ...pet, carriedOver: false }, "casa")).toBe("chegou 14:34");

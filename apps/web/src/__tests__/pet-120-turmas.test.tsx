@@ -140,7 +140,8 @@ describe("PET-120 · placas de turma no quadro Hoje", () => {
     expect(portes).toContain("Pequenos");
     expect(portes).toContain("Grandes");
     expect(portes).toContain("Sem turma");
-    expect(portes).toContain("Hotel");
+    // PET-156: o serviço aparece só na faixa do cartão; o grupo de hotel não ganha rótulo de porte.
+    expect(portes).not.toContain("Hotel");
     expect(container.querySelector(".turma-plate")).toBeNull();
   });
 

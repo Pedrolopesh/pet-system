@@ -131,7 +131,8 @@ describe("Hoje · correções da revisão", () => {
     expect(screen.getByText("Lola")).toBeTruthy();
     // Um pet só por grupo: o porte vira texto no cartão (PET-139), sem placa.
     const portes = [...container.querySelectorAll(".quadro-porte")].map((e) => e.textContent);
-    expect(portes.filter((t) => t === "Banho")).toHaveLength(2);
+    // PET-156: o serviço aparece só na faixa do cartão, sem rótulo de grupo "Banho".
+    expect(portes.filter((t) => t === "Banho")).toHaveLength(0);
   });
 
   it("banho do mesmo dia vira informação da etiqueta e 'Dar entrada' leva o atendimento tocado", async () => {

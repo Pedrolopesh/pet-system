@@ -1,0 +1,100 @@
+/* PET-156: Hoje como no desenho (A3 02 computador, A3 03 e A4 03 celular). Vem depois de planta.css e vale sobre ele. */
+
+/* Já foi: linha do tempo com ponto na cor do serviço, nome e "Serviço, hora". */
+.quadro-linha-tempo { list-style: none; margin: 8px 0 0; padding: 0; position: relative; display: grid; gap: 4px; }
+.quadro-linha-tempo::before { content: ""; position: absolute; left: 15px; top: 16px; bottom: 16px; width: 2px; background: var(--line-strong); }
+.quadro-linha-item { position: relative; }
+.quadro-linha-botao {
+  display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 8px; align-items: center;
+  min-height: 48px; padding: 2px 4px 2px 0; width: 100%; background: none; border: 0; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+}
+.quadro-linha-botao strong { grid-column: 2; font-size: 16px; font-weight: 800; color: var(--ink); overflow-wrap: anywhere; }
+.quadro-linha-botao small { grid-column: 2; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.quadro-linha-ponto { grid-column: 1; grid-row: 1 / span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 99px; background: var(--surface); position: relative; }
+.quadro-linha-item.svc-creche .quadro-linha-ponto, .quadro-linha-item.svc-creche small { color: var(--svc-creche); }
+.quadro-linha-item.svc-hotel .quadro-linha-ponto, .quadro-linha-item.svc-hotel small { color: var(--svc-hotel); }
+.quadro-linha-item.svc-banho .quadro-linha-ponto, .quadro-linha-item.svc-banho small { color: var(--svc-banho); }
+.quadro-linha-botao.selecionado strong { text-decoration: underline; }
+
+/* Ficha fixa na coluna da direita (só computador). */
+.quadro-ficha-fixa {
+  display: grid; gap: 12px; padding: 16px; background: var(--surface); border: 2px solid var(--brand); border-radius: 12px; min-width: 0;
+}
+.quadro-ficha-fixa .quadro-ficha-corpo { display: grid; gap: 12px; }
+.quadro-ficha-acoes { display: grid; gap: 8px; }
+.quadro-ficha-acoes .btn { width: 100%; min-height: 48px; justify-content: center; }
+
+/* Aviso de vacinas: ícone, etiqueta com o total e pets citados com a ilustração. */
+.quadro-vac-aviso { display: grid; gap: 10px; margin-bottom: 12px; }
+.quadro-vac-topo { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink); }
+.quadro-vac-pets { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.quadro-vac-pet {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px 4px 6px; border-radius: 99px;
+  background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink); font-size: 15px; font-weight: 700; text-decoration: none;
+}
+.quadro-vac-resumo { display: none; }
+
+/* Próximos dias: o celular usa o cartão do A4 03; o computador mostra os 7 dias numa linha. */
+.quadro-dia-rotulo, .quadro-dia-total { display: none; }
+.quadro-busca-abrir { display: none; }
+.quadro-col.is-vazia .quadro-vazio { font-size: 14px; }
+
+@media (min-width: 1101px) {
+  /* Título e resumo numa linha só: a busca encurta e o título ganha o que sobra. */
+  .quadro-topo { grid-template-columns: minmax(180px, 240px) auto minmax(0, 1fr) auto auto; }
+  .quadro-titulo p { white-space: nowrap; }
+  .quadro { gap: 12px; }
+  .quadro-ficha-lado { position: sticky; top: 12px; align-self: start; min-width: 0; }
+  .quadro-col.is-vazia h2 { white-space: normal; font-size: 16px; }
+  .quadro-col.is-vazia h2 small { display: block; }
+  .quadro-prox-sub { display: none; }
+  .quadro-baixo { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .quadro-baixo > section > h2 { margin-bottom: 10px; }
+  .quadro-dias { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+  .quadro-dia-card { display: grid; align-content: start; gap: 8px; padding: 10px; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .quadro-dia-card.dia-vazio { opacity: 0.7; background: transparent; border-style: dashed; }
+  .quadro-dia-data { display: flex; align-items: baseline; gap: 6px; }
+  .quadro-dia-data small { font-size: 15px; color: var(--ink); }
+  .quadro-dia-data strong { font-size: 18px; font-weight: 800; }
+  .quadro-dia-total { display: grid; line-height: 1.15; }
+  .quadro-dia-total b { font-size: 26px; font-weight: 800; color: var(--ink); }
+  .quadro-dia-total small { font-size: 14px; font-weight: 700; color: var(--muted); }
+  .quadro-dia-servicos { display: grid; grid-template-columns: minmax(0, 1fr) !important; gap: 4px; }
+  .quadro-dia-chip { display: flex; align-items: center; justify-items: start; gap: 6px; padding: 3px 8px; border-radius: 99px; text-align: left; font-size: 14px; font-weight: 700; border: 0; }
+  .quadro-dia-chip .quadro-dia-numero { display: none; }
+  .quadro-dia-chip .quadro-dia-rotulo { display: inline; font-size: 14px; overflow-wrap: anywhere; }
+  .quadro-dia-chip.vazio { background: transparent; color: var(--muted); }
+  /* Vacinas: a seção vira o cartão de aviso, com o botão dentro. */
+  .quadro-vac-sec { display: grid; gap: 4px; justify-items: start; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+  .quadro-vac-sec:has(.quadro-vac-aviso) { border-left: 6px solid #b3261e; }
+  .quadro-vac-sec > h2 { margin: 0 0 4px; }
+  .quadro-vac-resumo { display: grid; }
+  .quadro-vac-cartao { display: none; }
+  .quadro-vac-avisar { width: auto; min-height: 44px; padding: 0 20px; margin: 0; }
+}
+
+/* Celular: busca recolhida num ícone, Quadro/Planta na mesma linha e Escrever no diário flutuante com texto. */
+@media (max-width: 720px) {
+  .quadro-pagina { padding-bottom: 88px; }
+  .quadro-pagina .quadro-topo {
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "ant titulo prox"
+      "busca visao visao";
+    gap: 8px;
+  }
+  .quadro-pagina .quadro-topo.busca-aberta {
+    grid-template-areas:
+      "ant titulo prox"
+      "busca busca busca"
+      "visao visao visao";
+  }
+  .quadro-busca-abrir { display: inline-flex; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; align-items: center; }
+  .quadro-topo:not(.busca-aberta) .quadro-busca { display: none; }
+  .quadro-topo.busca-aberta .quadro-busca-abrir { display: none; }
+  .quadro-pagina .quadro-topo .quadro-diario {
+    position: fixed; grid-area: auto; right: 12px; z-index: 30; width: auto; min-height: 48px; padding: 0 18px; border-radius: 99px;
+    bottom: calc(72px + env(safe-area-inset-bottom, 0px) + 12px);
+    background: var(--surface); border: 2px solid var(--brand); color: var(--ink); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  }
+}

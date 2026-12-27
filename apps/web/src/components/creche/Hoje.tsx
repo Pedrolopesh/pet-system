@@ -169,6 +169,7 @@ export function HojeCreche() {
   const [data, setData] = useState<Hoje | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [buscaAberta, setBuscaAberta] = useState(false);
   const [day, setDay] = useState<string | null>(null);
   const [hits, setHits] = useState<HojeSearchHit[] | null>(null);
   const searchParams = useSearchParams();
@@ -223,14 +224,24 @@ export function HojeCreche() {
 
   return (
     <div className="cr quadro-pagina">
-      <div className="quadro-topo">
+      <div className={`quadro-topo${buscaAberta || query ? " busca-aberta" : ""}`}>
         <div className="cr-search">
+          {/* Celular: a busca fica recolhida num ícone para o primeiro pet aparecer logo (PET-156). */}
+          <button
+            type="button"
+            className="btn ghost quadro-busca-abrir"
+            aria-label="Abrir a busca"
+            aria-expanded={buscaAberta || !!query}
+            onClick={() => setBuscaAberta((v) => !v)}
+          >
+            <Icon name="search" size={20} />
+          </button>
           <label className="quadro-busca">
             <Icon name="search" size={18} />
             <input
               className="input"
               type="search"
-              placeholder="Buscar pet"
+              placeholder="Buscar pet ou tutor"
               aria-label="Buscar pet ou tutor"
               value={query}
               onChange={(e) => setQuery(e.target.value)}

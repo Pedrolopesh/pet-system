@@ -73,8 +73,8 @@ describe("PET-145: Nunito Sans, escala de texto e topo", () => {
   it("título de tela em 24 (linha de 30 px) no celular, sem nowrap que estoure a largura", () => {
     expect(css("app.css")).toMatch(/\.page-head h2 \{\s*font-size: 24px;\s*line-height: 1\.25;/);
     const pl = css("planta.css");
-    expect(pl).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{\s*font-size: 24px;\s*line-height: 1\.25;\s*white-space: normal;/);
-    expect(pl).not.toMatch(/\.quadro-titulo h1 \{\s*font-size: 1[0-9]px/);
+    // PET-156: o título do Hoje encolhe com a largura (clamp) e fica em uma linha, entre as setas do dia.
+    expect(pl).toMatch(/\.quadro-pagina \.quadro-titulo h1 \{\s*font-size: clamp\(16px, 5\.2vw, 22px\);\s*line-height: 1\.25;\s*white-space: nowrap;/);
   });
 
   it("Hoje no celular: data curta e fileira de chips com indicador de mais conteúdo", () => {
