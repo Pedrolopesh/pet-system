@@ -234,7 +234,7 @@ describe('quem confirma', () => {
     const id = '00000000-0000-4000-8000-000000000000';
     await post(attendant, `/creche/pedidos/${id}/confirmar`).expect(403);
     await post(attendant, `/creche/pedidos/${id}/mudanca`).expect(403);
-    await post(attendant, `/creche/pedidos/${id}/recusar`).expect(403);
+    await post(attendant, `/creche/pedidos/${id}/recusar`, { reason: 'Sem vaga' }).expect(403);
     await post(owner, `/appointments/${appt.id}/status`, { status: 'confirmado' }).expect(201);
   });
 });

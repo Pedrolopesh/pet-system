@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Icon } from "@/components/Icon";
+import { SaleReceipt } from "@/components/app/SaleReceipt";
 import { Modal } from "@/components/Modal";
 import { EmptyState, Skeletons } from "@/components/ui";
 import { agendaApi, clientsApi, employeesApi, productsApi, salesApi } from "@/lib/api";
@@ -279,19 +280,7 @@ export function PosBoard() {
           </>
         }
       >
-        {done && (
-          <div className="receipt">
-            <span className="ok-ic"><Icon name="check" size={30} /></span>
-            <p className="muted">Venda #{done.number} · {LABELS.payment[done.payment]}</p>
-            <p className="big num">{brl(done.total)}</p>
-            <ul>
-              {done.items.map((i) => (
-                <li key={i.productId}><span>{i.qty}× {i.name}</span><span className="num">{brl(i.unitPrice * i.qty)}</span></li>
-              ))}
-            </ul>
-            {done.client && <p className="muted">Cliente: {done.client.name}</p>}
-          </div>
-        )}
+        {done && <SaleReceipt sale={done} />}
       </Modal>
     </div>
   );

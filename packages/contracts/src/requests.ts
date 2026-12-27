@@ -102,7 +102,14 @@ export const proposalSchema = z.object({
 });
 export type ProposalInput = z.input<typeof proposalSchema>;
 
-export const refuseSchema = z.object({ reason: z.string().trim().max(300).default('') });
+/** O tutor lê o motivo da recusa: sem ele a recusa não vale. */
+export const refuseSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(1, 'Escreva o motivo da recusa: o tutor vai ler. Ex.: "Sem vaga nesses dias".')
+    .max(300),
+});
 export type RefuseInput = z.input<typeof refuseSchema>;
 
 export type RequestProposal = {

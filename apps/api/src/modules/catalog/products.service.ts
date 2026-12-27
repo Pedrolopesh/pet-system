@@ -6,7 +6,7 @@ import type {
   ProductUpdate,
   StockAdjust,
 } from '@petsystem/contracts';
-import { ERROR_CODES, serviceBillingIssues, validityDaysOf } from '@petsystem/contracts';
+import { ERROR_CODES, PRICE_ZERO_MESSAGE, serviceBillingIssues, validityDaysOf } from '@petsystem/contracts';
 import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
@@ -113,6 +113,8 @@ export class ProductsService {
       where: { id, shopId },
       select: {
         category: true,
+        price: true,
+        active: true,
         stock: true,
         billingType: true,
         serviceLine: true,
@@ -137,6 +139,17 @@ export class ProductsService {
       occupiesSlot: pick('occupiesSlot'),
     });
     if (issues.length) throw billingError(issues);
+    // Serviço e pacote ativos não ficam em R$ 0,00 (o que já está gravado só é conferido se mexerem).
+    const touched = [input.price, input.active, input.category].some((v) => v !== undefined);
+    if (
+      touched &&
+      category === 'servico' &&
+      (input.active ?? current.active) &&
+      (input.price ?? current.price) === 0
+    )
+      throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, PRICE_ZERO_MESSAGE, {
+        issues: [{ path: 'price', message: PRICE_ZERO_MESSAGE }],
+      });
     // Produto vira serviço só se não tiver estoque, e vice-versa: a categoria muda o controle de estoque.
     const toService = input.category === 'servico' && current.category !== 'servico';
     const fromService =

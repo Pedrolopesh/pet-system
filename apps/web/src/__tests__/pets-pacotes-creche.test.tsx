@@ -148,6 +148,22 @@ describe("Pets e tutores (FigCraft PET-23, tela 05)", () => {
     fireEvent.click(within(drawer).getByRole("button", { name: "Salvar pet" }));
     expect(await within(drawer).findByText("Faltam 3 itens para salvar")).toBeTruthy();
   });
+
+  it("PET-153: nascimento em mês futuro é recusado antes de criar tutor e pet", async () => {
+    const { clientsApi } = await import("@/lib/api");
+    render(<PetsTutores />);
+    fireEvent.click(await screen.findByRole("button", { name: "Cadastrar pet" }));
+    const drawer = await screen.findByRole("dialog", { name: "Cadastrar pet" });
+    const box = (label: RegExp) => within(drawer).getByText(label).closest("label")!.querySelector("input")!;
+    fireEvent.change(box(/Nome do pet/), { target: { value: "Pipoca" } });
+    fireEvent.change(box(/Nome do tutor/), { target: { value: "Cris" } });
+    fireEvent.change(box(/Telefone/), { target: { value: "(48) 99999-1111" } });
+    fireEvent.change(box(/Nascimento/), { target: { value: "2099-05" } });
+    expect(within(drawer).getByRole("alert").textContent).toMatch(/nascimento ainda não chegou/);
+    fireEvent.click(within(drawer).getByRole("button", { name: "Salvar pet" }));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/ainda não chegou/), "error"));
+    expect(clientsApi.create).not.toHaveBeenCalled();
+  });
 });
 
 describe("Pacotes (FigCraft PET-23, tela 07)", () => {
@@ -210,8 +226,26 @@ describe("Pacotes (FigCraft PET-23, tela 07)", () => {
     expect(await within(drawer).findByText(/Fred · Beagle/)).toBeTruthy();
     fireEvent.click(within(drawer).getByRole("button", { name: /Confirmar venda · R\$\s?340,00/ }));
     await waitFor(() =>
-      expect(api.sellPackage).toHaveBeenCalledWith({ petId: "p3", productId: "a", price: null, payment: "pix" }),
+      expect(api.sellPackage).toHaveBeenCalledWith({ petId: "p3", productId: "a", price: null, courtesy: false, payment: "pix" }),
     );
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Pacote vendido. Fred agora tem saldo de 4 diárias.", "ok"));
+  });
+
+  it("valor apagado ou zerado não vende: pede o valor ou a cortesia (PET-153)", async () => {
+    api.pacotes.mockResolvedValue(pk);
+    api.vagasPet.mockResolvedValue({ petId: "p3", petName: "Fred", breed: "Beagle", tutorName: "Carlos Melo", packageLabel: "" });
+    api.sellPackage.mockResolvedValue({ saleId: "s1", petName: "Fred", available: 4 });
+    render(<PacotesCreche />);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Renovar pacote" }))[0]!);
+    const drawer = await screen.findByRole("dialog", { name: "Vender ou renovar pacote" });
+    await within(drawer).findByText(/Fred · Beagle/);
+    fireEvent.change(within(drawer).getByDisplayValue("340,00"), { target: { value: "" } });
+    expect(within(drawer).getByRole("alert").textContent).toMatch(/zerado.*Cortesia/);
+    expect(api.sellPackage).not.toHaveBeenCalled();
+    fireEvent.click(within(drawer).getByRole("checkbox"));
+    fireEvent.click(within(drawer).getByRole("button", { name: /Confirmar venda/ }));
+    await waitFor(() =>
+      expect(api.sellPackage).toHaveBeenCalledWith({ petId: "p3", productId: "a", price: null, courtesy: true, payment: "pix" }),
+    );
   });
 });

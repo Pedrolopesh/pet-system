@@ -171,13 +171,25 @@ export class CrechePacotesService {
         data: { shopId, name: 'Recepção', role: 'atendente' },
         select: { id: true },
       }));
+    if (body.price === 0 && !body.courtesy)
+      throw new AppError(
+        400,
+        ERROR_CODES.VALIDATION_ERROR,
+        'O valor cobrado está zerado. Informe o valor, ou marque "Cortesia" para vender sem cobrar.',
+      );
+    if (body.courtesy && body.price !== null && body.price !== 0)
+      throw new AppError(
+        400,
+        ERROR_CODES.VALIDATION_ERROR,
+        'Cortesia não tem valor. Apague o valor cobrado ou desmarque "Cortesia".',
+      );
     if (body.price !== null && body.price > product.price)
       throw new AppError(
         400,
         ERROR_CODES.VALIDATION_ERROR,
         'O valor cobrado não pode passar do preço do pacote.',
       );
-    const discount = body.price === null ? 0 : product.price - body.price;
+    const discount = body.courtesy ? product.price : body.price === null ? 0 : product.price - body.price;
     const sale = await this.sales.create(shopId, {
       clientId: pet.clientId,
       petId: pet.id,

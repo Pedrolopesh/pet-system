@@ -35,6 +35,8 @@ export const capacitySettingsSchema = z
     daycareCapacity: capacityLimitSchema,
     boardingCapacity: capacityLimitSchema,
     transportSeats: capacityLimitSchema,
+    /** Tirar o limite (vazio) ou zerar fecha ou abre a casa de vez: só vale com a confirmação. */
+    confirm: z.boolean(),
   })
   .partial();
 export type CapacitySettingsInput = z.infer<typeof capacitySettingsSchema>;

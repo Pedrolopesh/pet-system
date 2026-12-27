@@ -260,7 +260,7 @@ export const capacityApi = {
     request<CapacityException>(`/capacity/exceptions/${id}`, json("PATCH", body)),
   deleteException: (id: string) => request<void>(`/capacity/exceptions/${id}`, json("DELETE")),
   settings: () => request<CapacitySettings>("/capacity/settings"),
-  setSettings: (body: Partial<CapacitySettings>) =>
+  setSettings: (body: Partial<CapacitySettings> & { confirm?: boolean }) =>
     request<CapacitySettings>("/capacity/settings", json("PATCH", body)),
 };
 

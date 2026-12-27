@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { Skeletons } from "@/components/ui";
 import { capacityApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
+import { parseLimit, saveLimits } from "@/lib/limit";
 import { RULES_TEXTS } from "@/lib/rules-texts";
 import { useSession } from "@/lib/session";
 import { hasCreche } from "@/lib/theme";
@@ -14,7 +15,19 @@ import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
 
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
-const num = (v: string): number | null => (v.trim() === "" ? null : Math.max(0, Math.floor(Number(v))) || 0);
+/** Vazio = sem limite; texto não vira 0 (devolve undefined e o aviso é mostrado antes de salvar). */
+const num = (v: string): number | null | undefined => {
+  const p = parseLimit(v, "");
+  return p.ok ? p.value : undefined;
+};
+const LIMIT_LABELS = ["Vagas de creche", "Vagas de hotel", "Lugares da van"];
+function firstLimitProblem(values: string[]): string | null {
+  for (const [i, v] of values.entries()) {
+    const p = parseLimit(v, LIMIT_LABELS[i] ?? "Campo");
+    if (!p.ok) return p.message;
+  }
+  return null;
+}
 const show = (n: number | null) => (n === null ? "" : String(n));
 
 type Ex = { id: string | null; day: string; daycare: string; boarding: string; van: string; note: string };
@@ -52,13 +65,19 @@ export function VagasPorDia() {
   }, [load]);
 
   async function saveSettings() {
+    const problem = firstLimitProblem([form.daycare, form.boarding, form.van]);
+    if (problem) {
+      toast(problem, "error");
+      return;
+    }
     setBusy(true);
     try {
-      await capacityApi.setSettings({
-        daycareCapacity: num(form.daycare),
-        boardingCapacity: num(form.boarding),
-        transportSeats: num(form.van),
+      const saved = await saveLimits({
+        daycareCapacity: num(form.daycare) ?? null,
+        boardingCapacity: num(form.boarding) ?? null,
+        transportSeats: num(form.van) ?? null,
       });
+      if (!saved) return;
       toast("Limites salvos.", "ok");
       await load();
     } catch (e) {
@@ -69,12 +88,17 @@ export function VagasPorDia() {
   }
   async function saveEx() {
     if (!ex) return;
+    const problem = firstLimitProblem([ex.daycare, ex.boarding, ex.van]);
+    if (problem) {
+      toast(problem, "error");
+      return;
+    }
     setBusy(true);
     try {
       const body = {
-        daycareCapacity: num(ex.daycare),
-        boardingCapacity: num(ex.boarding),
-        transportSeats: num(ex.van),
+        daycareCapacity: num(ex.daycare) ?? null,
+        boardingCapacity: num(ex.boarding) ?? null,
+        transportSeats: num(ex.van) ?? null,
         note: ex.note,
       };
       if (ex.id) await capacityApi.updateException(ex.id, body);

@@ -105,6 +105,10 @@ export function serviceBillingIssues(p: ServiceBilling): BillingIssue[] {
   return issues;
 }
 
+/** Serviço e pacote ativos não podem custar R$ 0,00: o tutor veria e pagaria nada. */
+export const PRICE_ZERO_MESSAGE =
+  'Serviço e pacote precisam ter preço maior que R$ 0,00. Informe o valor cobrado antes de salvar.';
+
 export const productInputSchema = z
   .object({
     name: requiredText(80),
@@ -141,6 +145,10 @@ export const productInputSchema = z
     for (const issue of serviceBillingIssues(p)) {
       ctx.addIssue({ code: 'custom', path: [issue.path], message: issue.message });
     }
+  })
+  .refine((p) => p.category !== 'servico' || p.price > 0, {
+    path: ['price'],
+    message: PRICE_ZERO_MESSAGE,
   })
   .refine((p) => p.category !== 'servico' || p.stock === null, {
     path: ['stock'],

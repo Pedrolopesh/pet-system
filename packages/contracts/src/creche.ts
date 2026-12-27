@@ -574,6 +574,8 @@ export const sellPackageSchema = z.object({
   productId: z.uuid(),
   /** Valor cobrado em centavos; vazio usa o preço do pacote (só desconto, nunca acréscimo). */
   price: z.number().int().min(0).nullable().default(null),
+  /** Cortesia confirmada: só com ela o valor cobrado pode ser R$ 0,00. */
+  courtesy: z.boolean().default(false),
   payment: z.enum(['pix', 'credito', 'debito', 'dinheiro']).default('pix'),
 });
 export type SellPackageInput = z.input<typeof sellPackageSchema>;

@@ -24,7 +24,7 @@ import {
   overCapacityStamp,
 } from '../capacity/capacity.rules.js';
 import { CapacityService } from '../capacity/capacity.service.js';
-import { vaccineStatus } from '../creche/creche.rules.js';
+import { hhmmOf, vaccineStatus } from '../creche/creche.rules.js';
 import { PackageBalanceService, weeklyLimitError } from '../packages/package-balance.service.js';
 
 export const APPOINTMENT_SELECT = {
@@ -167,6 +167,7 @@ export class AgendaService {
         confirmed: input.confirmOverCapacity,
         ...(actor.ceilingPercent === undefined ? {} : { ceilingPercent: actor.ceilingPercent }),
       });
+      if (isDaycareSlot(service)) await this.assertOneDaycarePerDay(tx, shopId, input.petId, startsAt);
       // Depois da trava de vagas, a mesma ordem da entrada na creche (dia, depois pet).
       const planCoverage = isDaycareSlot(service)
         ? await this.packages.coverDay(tx, shopId, input.petId, startsAt)
@@ -220,6 +221,8 @@ export class AgendaService {
       select: { serviceLine: true, occupiesSlot: true },
     });
     if (!service) throw notFound('Serviço');
+    if ((input.startsAt || input.endsAt) && service.serviceLine !== 'hospedagem')
+      await this.assertOpenHours(shopId, startsAt, endsAt);
     const withTransport = input.withTransport ?? current.withTransport;
     const transportPrice =
       withTransport && !current.withTransport
@@ -243,6 +246,8 @@ export class AgendaService {
         ignoreId: id,
       });
       const stamp = overCapacityStamp(conflicts, actor.allow ? actor.id : null, new Date());
+      if (isDaycareSlot(service) && localDay(startsAt, this.env.SHOP_TIMEZONE) !== localDay(current.startsAt, this.env.SHOP_TIMEZONE))
+        await this.assertOneDaycarePerDay(tx, shopId, current.petId, startsAt, id);
       // Remarcado para outro dia: conta de novo na semana de destino. Só trocar a hora não muda.
       const tz = this.env.SHOP_TIMEZONE;
       const coverage =
@@ -345,6 +350,50 @@ export class AgendaService {
         select: APPOINTMENT_SELECT,
       }),
     );
+  }
+
+  /** Remarcar respeita o horário de funcionamento da loja (começo e fim dentro do mesmo dia). */
+  private async assertOpenHours(shopId: string, startsAt: Date, endsAt: Date): Promise<void> {
+    const shop = await this.prisma.shop.findUnique({
+      where: { id: shopId },
+      select: { opensAt: true, closesAt: true },
+    });
+    if (!shop) return;
+    const tz = this.env.SHOP_TIMEZONE;
+    const start = hhmmOf(startsAt, tz);
+    const sameDay = localDay(startsAt, tz) === localDay(endsAt, tz);
+    if (start < shop.opensAt || start >= shop.closesAt || !sameDay || hhmmOf(endsAt, tz) > shop.closesAt)
+      throw invalid(
+        `A loja funciona das ${shop.opensAt} às ${shop.closesAt}. Escolha um horário em que o atendimento comece e termine dentro desse período.`,
+      );
+  }
+
+  /** Uma diária de creche por pet por dia: a segunda é recusada e a mensagem diz o que fazer. */
+  private async assertOneDaycarePerDay(
+    tx: Prisma.TransactionClient,
+    shopId: string,
+    petId: string,
+    startsAt: Date,
+    ignoreId?: string,
+  ): Promise<void> {
+    const from = startOfLocalDay(startsAt, this.env.SHOP_TIMEZONE);
+    const dup = await tx.appointment.findFirst({
+      where: {
+        shopId,
+        petId,
+        ...(ignoreId ? { id: { not: ignoreId } } : {}),
+        startsAt: { gte: from, lt: new Date(from.getTime() + 86_400_000) },
+        status: { notIn: ['cancelado', 'faltou'] },
+        service: { occupiesSlot: true, serviceLine: 'creche' },
+      },
+      select: { id: true },
+    });
+    if (dup)
+      throw new AppError(
+        409,
+        ERROR_CODES.VALIDATION_ERROR,
+        'O pet já tem diária de creche nesse dia. Abra a que existe na Agenda ou escolha outro dia.',
+      );
   }
 
   private async assertEmployee(shopId: string, employeeId: string | null): Promise<void> {
