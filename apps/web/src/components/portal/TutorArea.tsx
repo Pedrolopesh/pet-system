@@ -47,14 +47,12 @@ function TutorShop({ slug }: { slug: string }) {
   const [failure, setFailure] = useState("");
   // "Agora" compara com a hora da abertura da tela; o portal recarrega os dados ao voltar para ele.
   const [nowMs] = useState(() => Date.now());
-  const [tab, setTab] = useState<"proximos" | "diario" | "avisos" | "pets" | "historico" | "atendimento">("proximos");
+  // O menu de baixo da tela de reservas volta para a aba pedida (?tab=avisos ou ?tab=pets); a área só aparece depois do login.
+  const [tab, setTab] = useState<"proximos" | "diario" | "avisos" | "pets" | "historico" | "atendimento">(() => {
+    const t = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
+    return t === "avisos" || t === "pets" ? t : "proximos";
+  });
   const [newPet, setNewPet] = useState<{ name: string; species: "cao" | "gato" | "outro"; breed: string } | null>(null);
-
-  // O menu de baixo da tela de reservas volta para a aba pedida (?tab=avisos ou ?tab=pets).
-  useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get("tab");
-    if (t === "avisos" || t === "pets") setTab(t);
-  }, []);
 
   const load = useCallback(async () => {
     try {
