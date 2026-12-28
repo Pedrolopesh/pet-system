@@ -7,9 +7,9 @@ const css = readFileSync(join(raiz, "src/styles/divida-164.css"), "utf8");
 const layout = readFileSync(join(raiz, "src/app/layout.tsx"), "utf8");
 
 describe("PET-164 · dívida de layout corrigida", () => {
-  it("o CSS da correção é o último a ser carregado", () => {
+  it("o CSS da correção vem logo antes do celular.css, que continua sendo o último", () => {
     const imports = [...layout.matchAll(/import "@\/styles\/([\w-]+\.css)"/g)].map((m) => m[1]);
-    expect(imports[imports.length - 1]).toBe("divida-164.css");
+    expect(imports.slice(-2)).toEqual(["divida-164.css", "celular.css"]);
   });
 
   it("menu e rodapé do site, logo, migalhas e caixas de marcar têm 40 px", () => {
