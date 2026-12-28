@@ -15,7 +15,7 @@ a:has(> .shop-logo),
 /* Caixas de marcar: o Chrome ignora padding em caixa com aparência nativa, então a área de toque de 40x40 é o
    próprio input (appearance: none) e a caixa visível é desenhada no ::before, com o tamanho de hoje (--caixa: 13 px
    sem tamanho próprio; cada contexto diz o seu). O :not(#caixa) dá peso de id só para ganhar das regras de tamanho
-   espalhadas pelos estilos, sem !important. */
+   espalhadas pelos estilos, sem forçar com prioridade máxima. */
 :is(input[type="checkbox"], input[type="radio"]):not(#caixa) {
   -webkit-appearance: none;
   appearance: none;
