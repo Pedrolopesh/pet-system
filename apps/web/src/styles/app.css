@@ -5095,3 +5095,9 @@ button.nav-title[aria-expanded="true"] svg {
 .grid-body .slot:nth-child(2n + 1) {
   border-top: 1px solid var(--line);
 }
+
+/* PET-167: Atendimento no computador. A lista de conversas ganha largura e o nome do tutor aparece inteiro (quebra linha em vez de reticências). */
+@media (min-width: 901px) {
+  .support-layout { grid-template-columns: minmax(340px, 30%) minmax(0, 1fr); gap: 24px; }
+  .support-item-head strong { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
+}

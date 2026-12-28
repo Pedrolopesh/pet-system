@@ -725,7 +725,7 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .rv-rec.van { color: var(--svc-banho); }
 .rv-rec.off { color: var(--muted); font-weight: 600; }
 .rv-etiqueta { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 6px; background: #f8e8c8; color: #7a4a00; font-size: 14px; font-weight: 700; white-space: nowrap; }
-.rv-sub { margin: 28px 0 12px; font-size: 20px; font-weight: 800; }
+.cr .rv-sub, .rv-sub { margin: 28px 0 12px; font-size: 20px; font-weight: 800; }
 .rv-fechados li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 15px; color: #7a4a00; }
 .rv-fechados li strong { color: var(--ink); }
 .rv-fechados li span { margin-left: auto; color: var(--muted); }
