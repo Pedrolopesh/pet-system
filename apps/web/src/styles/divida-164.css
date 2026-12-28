@@ -12,21 +12,24 @@ a:has(> .shop-logo),
 }
 .site-foot nav a { min-width: 40px; }
 
-/* Caixas de marcar: a caixa desenhada mantém o tamanho de hoje (13 px; --caixa muda onde já era outro) e só a
-   área de toque chega a 40x40, com padding em content-box e margem negativa, como no PET-100. O :where tira a
-   especificidade: regra que já dimensiona a caixa (.dash .notes input) continua valendo. */
-:where(input[type="checkbox"], input[type="radio"]) {
+/* Caixas de marcar: a caixa desenhada mantém o tamanho de hoje (13 px sem tamanho próprio; --caixa diz o tamanho
+   de quem tem) e só a área de toque chega a 40x40, com padding em content-box e margem negativa, como no PET-100.
+   Não mexe em width nem height: o tamanho de cada caixa continua vindo da regra dela. Regra mais específica que
+   já dimensiona a caixa (.dash .notes input) continua valendo. */
+input[type="checkbox"],
+input[type="radio"] {
   flex: none;
   box-sizing: content-box;
-  width: var(--caixa, 13px);
-  height: var(--caixa, 13px);
   padding: calc((40px - var(--caixa, 13px)) / 2);
   margin: calc((var(--caixa, 13px) - 40px) / 2 + 3px);
 }
 @media (max-width: 960px) {
-  /* design.css dá 24 px de caixa às telas do app no celular. */
+  /* design.css dá no mínimo 24 px de caixa às telas do app no celular. */
   .shell .content { --caixa: 24px; }
 }
+.check input, .notes input, .field-end input, .check-row input { --caixa: 18px; }
+.shell.settings-route .check-row input { --caixa: 20px; }
+.menu-linha input { --caixa: 22px; }
 .diary-pick { --caixa: 28px; }
 .diary-pick input[type="checkbox"] { margin: -6px -4px; }
 .vac .cr-check { --caixa: 40px; }

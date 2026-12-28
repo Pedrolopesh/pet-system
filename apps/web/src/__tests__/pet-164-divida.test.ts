@@ -16,7 +16,8 @@ describe("PET-164 · dívida de layout corrigida", () => {
     expect(css).toMatch(/\.site-foot a,[\s\S]*?a:has\(> \.logo\)[\s\S]*?\.cr-crumb a \{[^}]*min-height: 40px;/);
     expect(css).not.toContain("!important");
     // Área de toque de 40 px (padding em content-box) sem aumentar a caixa desenhada, e sem peso de seletor.
-    expect(css).toMatch(/:where\(input\[type="checkbox"\], input\[type="radio"\]\) \{[^}]*box-sizing: content-box;[^}]*width: var\(--caixa, 13px\);[^}]*padding: calc\(\(40px - var\(--caixa, 13px\)\) \/ 2\);/);
+    expect(css).toMatch(/input\[type="checkbox"\],\s*input\[type="radio"\] \{[^}]*box-sizing: content-box;[^}]*padding: calc\(\(40px - var\(--caixa, 13px\)\) \/ 2\);/);
+    expect(css).toMatch(/\.menu-linha input \{ --caixa: 22px; \}/);
     expect(css).toMatch(/\.shell \.content \{ --caixa: 24px; \}/);
     expect(css).toMatch(/\.diary-pick \{ --caixa: 28px; \}/);
     expect(css).toMatch(/\.vac \.cr-check \{ --caixa: 40px; \}/);
