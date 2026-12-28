@@ -1,0 +1,129 @@
+/* PET-164: correções da dívida de layout que a medição do PET-152 registrou. Vem logo antes do celular.css, só com piso de tamanho e quebra de linha. */
+
+/* Alvos de toque de 40 px ou mais: rodapé do site, logo, migalhas, caixas de marcar. */
+.site-foot a,
+a:has(> .logo):not(.mobile-logo),
+a:has(> .shop-logo),
+.crumb,
+.cr-crumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+.site-foot nav a { min-width: 40px; }
+
+/* Caixas de marcar: o Chrome ignora padding em caixa com aparência nativa, então a área de toque de 40x40 é o
+   próprio input (appearance: none) e a caixa visível é desenhada no ::before, com o tamanho de hoje (--caixa: 13 px
+   sem tamanho próprio; cada contexto diz o seu). O :not(#caixa) dá peso de id só para ganhar das regras de tamanho
+   espalhadas pelos estilos, sem forçar com prioridade máxima. */
+:is(input[type="checkbox"], input[type="radio"]):not(#caixa) {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  margin: calc((var(--caixa, 13px) - 40px) / 2 + 3px);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+:is(input[type="checkbox"], input[type="radio"]):not(#caixa)::before {
+  content: "";
+  box-sizing: border-box;
+  width: var(--caixa, 13px);
+  height: var(--caixa, 13px);
+  border: 2px solid var(--line-strong, #767676);
+  border-radius: 4px;
+  background: var(--surface, #fff);
+}
+input[type="radio"]:not(#caixa)::before { border-radius: 50%; }
+input[type="checkbox"]:not(#caixa):checked::before {
+  border-color: var(--brand, #5b3fd1);
+  background: var(--brand, #5b3fd1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+}
+input[type="radio"]:not(#caixa):checked::before {
+  border-color: var(--brand, #5b3fd1);
+  background: var(--brand, #5b3fd1);
+  box-shadow: inset 0 0 0 3px var(--surface, #fff);
+}
+:is(input[type="checkbox"], input[type="radio"]):not(#caixa):disabled { cursor: not-allowed; }
+:is(input[type="checkbox"], input[type="radio"]):not(#caixa):disabled::before { opacity: 0.55; }
+:is(input[type="checkbox"], input[type="radio"]):not(#caixa):focus-visible {
+  outline: 2px solid var(--brand, #5b3fd1);
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+.check input, .notes input, .field-end input, .check-row input { --caixa: 18px; }
+.dash .notes input { --caixa: 20px; }
+.shell.settings-route .check-row input { --caixa: 20px; }
+.menu-linha input { --caixa: 22px; }
+.diary-pick input { --caixa: 28px; }
+.vac .cr-check input { --caixa: 40px; }
+@media (max-width: 960px) {
+  /* design.css dá no mínimo 24 px de caixa às telas do app no celular. */
+  .shell .content input[type="checkbox"], .shell .content input[type="radio"] { --caixa: 24px; }
+  .shell .content .diary-pick input[type="checkbox"] { --caixa: 28px; }
+  .shell .content .vac .cr-check input[type="checkbox"] { --caixa: 40px; }
+}
+
+/* Logo do topo da entrada no celular (o .mobile-logo é escondido ou mostrado pelo app.css) e do aviso "Agendamento online por". */
+.mobile-logo { min-height: 40px; }
+.portal-foot a { transform: none; }
+.portal-foot a .logo { transform: scale(0.75); }
+
+/* Dias do calendário: pelo menos 40 px de largura e de altura. */
+.cal-grid .cal-cell { min-height: 96px; min-width: 40px; }
+@media (max-width: 700px) {
+  .cal-grid .cal-cell { min-height: 70px; }
+}
+/* 320 px: sete colunas de 40 px só cabem com 1 px entre elas. */
+@media (max-width: 360px) {
+  .cal-grid { gap: 1px; }
+}
+
+/* "Corrigir data" e "Registrar data" do termo: ocupam as colunas do texto, não a coluna de 20 px do ícone. */
+.ficha-lista .quadro-termo-abrir {
+  grid-column: 2 / -1;
+  justify-self: start;
+  min-width: 40px;
+  white-space: nowrap;
+}
+
+/* Lista de pets no celular: o texto "Abrir" fica só para leitor de tela; a seta é o desenho. */
+@media (max-width: 720px) {
+  .cr-open .cr-open-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Ficha clínica: os botões de ação usam a linha toda e quebram em vez de passar da tela. */
+@media (max-width: 960px) {
+  .pet-head > .pet-actions { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; }
+  .pet-actions .btn { max-width: 100%; white-space: normal; }
+}
+
+/* Receita: a folha e a barra de cima cabem na tela de 320 px. */
+.rx-page { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
+.rx-toolbar { flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.rx-toolbar .btn { max-width: 100%; white-space: normal; }
+.rx-sheet { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.rx-sheet > * { min-width: 0; max-width: 100%; }
+
+/* Página inicial: a moldura do vídeo usa a largura da coluna (margem automática encolhia o bloco ao conteúdo). */
+@media (max-width: 960px) {
+  .media { width: 100%; }
+}
+@media (max-width: 400px) {
+  .frame { transform: none; max-width: 100%; }
+}

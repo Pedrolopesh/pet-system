@@ -44,7 +44,8 @@ describe("PET-152 · falhas conhecidas (dívida do card PET-164)", () => {
     expect(falhaConhecida(lista, "/app/equipe", 390, { ...caixa, medida: "13x20px, mínimo 40x40px" })).toBe(false);
   });
 
-  it("as falhas do log do CI passam pela lista real, e as parecidas mas novas não", () => {
+  it("PET-164: a lista real está vazia e nenhuma falha do log antigo passa por ela", () => {
+    expect(FALHAS_CONHECIDAS).toEqual([]);
     const toque = (elemento: string, medida: string): Falha => ({ regra: "toque", elemento, medida });
     const velhas: [string, number, Falha][] = [
       ["/", 390, toque('a "Pet shop"', "57x21px, mínimo 40x40px")],
@@ -63,7 +64,7 @@ describe("PET-152 · falhas conhecidas (dívida do card PET-164)", () => {
       ["/app/clinica/receita", 320, { regra: "largura", elemento: "strong", medida: "vai de 144px a 324px numa tela de 320px" }],
     ];
     for (const [rota, largura, falha] of velhas) {
-      expect(falhaConhecida(FALHAS_CONHECIDAS, rota, largura, falha), `${rota} ${largura} ${falha.elemento}`).toBe(true);
+      expect(falhaConhecida(FALHAS_CONHECIDAS, rota, largura, falha), `${rota} ${largura} ${falha.elemento}`).toBe(false);
     }
     const novas: [string, number, Falha][] = [
       ["/app/agenda", 390, toque('a "Pets e tutores"', "292x21px, mínimo 40x40px")],

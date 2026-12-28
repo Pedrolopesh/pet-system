@@ -221,7 +221,7 @@ export function PetsTutores({
                 <span>{p.lastVisit ? (p.lastVisit === data.today ? "Hoje" : dm(p.lastVisit)) : "—"}</span>
                 <span>
                   <Link className="btn ghost cr-open" href={`/app/clientes/ficha/?id=${p.petId}`} onClick={(e) => e.stopPropagation()}>
-                    Abrir
+                    <span className="cr-open-txt">Abrir</span>
                   </Link>
                 </span>
               </div>
