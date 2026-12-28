@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { descobrirRotas } from "../../e2e/rotas";
 
 const raiz = process.cwd();
 const css = (f: string) => readFileSync(join(raiz, "src/styles", f), "utf8");
@@ -10,61 +11,21 @@ const bloco = (texto: string, inicio: string) => {
   return texto.slice(i);
 };
 
-/** Toda rota de /app, /portal e /agendar. Rota nova entra aqui e precisa ser conferida em 320, 390, 402 e 430 px. */
-const ROTAS_CONFERIDAS = [
-  "/agendar",
-  "/app",
-  "/app/agenda",
-  "/app/atendimento",
-  "/app/avisos",
-  "/app/calendario",
-  "/app/clientes",
-  "/app/clientes/ficha",
-  "/app/clinica",
-  "/app/clinica/pet",
-  "/app/clinica/receita",
-  "/app/configuracoes",
-  "/app/diario",
-  "/app/equipe",
-  "/app/financeiro",
-  "/app/hoje",
-  "/app/instagram",
-  "/app/marca",
-  "/app/marketing",
-  "/app/pacotes",
-  "/app/pacotes-e-transporte",
-  "/app/pedidos",
-  "/app/permissoes",
-  "/app/produtos",
-  "/app/regras",
-  "/app/reservas",
-  "/app/relatorios",
-  "/app/relatorios/financeiro",
-  "/app/servicos",
-  "/app/vacinas",
-  "/app/vagas",
-  "/app/vagas-por-dia",
-  "/app/vendas",
-  "/app/vender",
-  "/portal",
-  "/portal/reservas",
-];
-
 describe("PET-141 · nenhuma tela passa da largura do celular", () => {
-  it("o inventário de rotas bate com as pastas de /app, /portal e /agendar", () => {
-    const achadas = ["app", "portal", "agendar"].flatMap((p) => {
-      const lista: string[] = [];
-      const anda = (dir: string, url: string) => {
-        for (const nome of readdirSync(join(raiz, "src/app", dir))) {
-          const caminho = join(raiz, "src/app", dir, nome);
-          if (statSync(caminho).isDirectory()) anda(join(dir, nome), `${url}/${nome}`);
-          else if (nome === "page.tsx") lista.push(url);
-        }
-      };
-      anda(p, `/${p}`);
-      return lista;
-    });
-    expect(achadas.sort()).toEqual([...ROTAS_CONFERIDAS].sort());
+  // PET-152: a lista escrita à mão saiu. As rotas vêm das pastas (e2e/rotas.ts) e a medição de
+  // layout (e2e/layout.spec.ts) abre cada uma em 320, 390, 430, 1280 e 1440 px.
+  it("toda pasta com page.tsx de /app, /portal e /agendar entra na medição de layout", () => {
+    const esperadas: string[] = [];
+    const anda = (dir: string, url: string) => {
+      for (const nome of readdirSync(dir)) {
+        const caminho = join(dir, nome);
+        if (statSync(caminho).isDirectory()) anda(caminho, `${url}/${nome}`);
+        else if (nome === "page.tsx") esperadas.push(url);
+      }
+    };
+    for (const p of ["app", "portal", "agendar"]) anda(join(raiz, "src/app", p), `/${p}`);
+    const medidas = descobrirRotas(join(raiz, "src/app")).map((r) => r.rota);
+    for (const rota of esperadas) expect(medidas).toContain(rota);
   });
 
   it("o celular.css é o último a carregar, depois do design.css que travava o topo", () => {
