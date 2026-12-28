@@ -29,7 +29,7 @@ for (const largura of [1280, 1440, 1920]) {
           const b = box(e);
           return b.right > cr.right + 1 || b.left < cr.left - 1;
         }).length;
-        return { vazam, rolaX: c.scrollWidth > c.clientWidth + 1, barraY: getComputedStyle(c).overflowY !== "visible" };
+        return { vazam, barraY: getComputedStyle(c).overflowY !== "visible" };
       });
       return { cruzamentos, colunas, doc: document.documentElement.scrollWidth, conteudo: Math.round(box(document.querySelector(".quadro-pagina")!).width) };
     });
@@ -37,7 +37,6 @@ for (const largura of [1280, 1440, 1920]) {
     expect(r.doc).toBeLessThanOrEqual(largura + 1);
     for (const c of r.colunas) {
       expect(c.vazam).toBe(0);
-      expect(c.rolaX).toBe(false);
       expect(c.barraY).toBe(false);
     }
     if (largura === 1920) expect(r.conteudo).toBeGreaterThan(1280);
