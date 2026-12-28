@@ -137,12 +137,12 @@ describe("PET-122 · layout e contraste", () => {
   it("título das colunas do Quadro em uma linha e coluna vazia larga o bastante para 'Pronto para sair 0'", () => {
     expect(css("design.css")).toMatch(/\.quadro-col h2 \{\s*white-space: nowrap;/);
     const src = readFileSync(join(process.cwd(), "src/components/creche/Quadro.tsx"), "utf8");
-    // PET-156: coluna vazia é faixa estreita; o título dela pode quebrar (16 px) em vez de empurrar a grade.
-    const min = Number(/"minmax\((\d+)px, 0\.35fr\)"/.exec(src)?.[1]);
+    // PET-166: as cinco colunas são iguais; o título da vazia pode quebrar (16 px) em vez de empurrar a grade.
+    const min = Number(/"minmax\((\d+)px, 1fr\)"/.exec(src)?.[1]);
     expect(min).toBeGreaterThanOrEqual(112);
     expect(css("hoje-156.css")).toMatch(/\.quadro-col\.is-vazia h2 \{ white-space: normal;/);
     // as cinco colunas cheias mais a ficha cabem nos 1216 px úteis de 1280 (com folga de 12 px entre elas)
-    expect(5 * 170 + 260 + 5 * 12).toBeLessThanOrEqual(1216);
+    expect(5 * 128 + 220 + 5 * 12).toBeLessThanOrEqual(1216);
   });
 
   it("o topo do Hoje tem arranjo em duas linhas entre 721 e 1200 px", () => {

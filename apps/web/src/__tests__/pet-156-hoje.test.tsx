@@ -85,7 +85,7 @@ describe("PET-156 · Hoje (A3 02 e 03, A4 03)", () => {
     expect(css).toMatch(/\.quadro-dias \{ grid-template-columns: repeat\(7, minmax\(0, 1fr\)\)/);
     expect(css).toMatch(/\.quadro-dia-card\.dia-vazio/);
     expect(src("components/creche/Quadro.tsx")).toContain('"Sem reservas"');
-    expect(src("components/creche/Quadro.tsx")).toContain('minmax(112px, 0.35fr)');
+    expect(src("components/creche/Quadro.tsx")).toContain('minmax(128px, 1fr)');
   });
 
   it("vacinas: aviso com ícone, etiqueta '19 vencendo' e pets com ilustração", () => {

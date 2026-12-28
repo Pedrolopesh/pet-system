@@ -98,3 +98,32 @@
     background: var(--surface); border: 2px solid var(--brand); color: var(--ink); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   }
 }
+
+/* PET-166: Hoje no computador usa a largura da tela, sem sobrepor busca, setas e data, e sem barra dentro das colunas. */
+@media (min-width: 1101px) {
+  .shell .content:has(.quadro-pagina) { max-width: none; }
+  .quadro-topo > * { min-width: 0; }
+  .quadro-topo .cr-search { min-width: 0; }
+  .quadro-titulo p { white-space: normal; }
+  .quadro-col, .quadro-lado { overflow: visible; max-height: none; }
+}
+
+/* PET-166 (revisão): nada passa para cima da coluna vizinha; texto longo quebra linha em vez de vazar. */
+@media (min-width: 1101px) {
+  .quadro-col h2, .quadro-col.is-vazia h2 { white-space: normal; font-size: 16px; }
+  .quadro-col h2 small { display: inline; }
+  .quadro-col .cs-aviso, .quadro-col .cs-nota { white-space: normal; max-width: 100%; }
+  .quadro-col .cs-aviso span { overflow-wrap: break-word; }
+  .quadro-col .cs-situacao { white-space: normal; overflow: visible; text-overflow: clip; }
+  .quadro-col .cs-acao > .btn, .quadro-col .quadro-passo { white-space: normal; padding-inline: 10px; text-align: center; line-height: 1.2; }
+  .quadro-porta-lista { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+  /* Ficha fixa: cabeçalho em duas linhas, atalhos 2x2 e tutor/telefone um sob o outro. */
+  .quadro-ficha-fixa .ficha-pet { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; }
+  .quadro-ficha-fixa .ficha-pet-txt { display: contents; }
+  .quadro-ficha-fixa .ficha-pet-txt h3 { grid-column: 2; }
+  .quadro-ficha-fixa .ficha-pet-txt p { grid-column: 1 / -1; margin: 0; }
+  .quadro-ficha-fixa .ficha-atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .quadro-ficha-fixa .ficha-atalho { grid-template-columns: auto auto; justify-content: center; min-height: 44px; white-space: nowrap; }
+  .quadro-ficha-fixa .ficha-resumo .linha { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .quadro-ficha-fixa .ficha-resumo dd { text-align: left; overflow-wrap: break-word; }
+}

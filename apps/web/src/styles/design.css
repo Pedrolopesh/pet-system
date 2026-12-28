@@ -818,12 +818,10 @@
 /* Computador (quadro A3 02): A caminho, Na casa, Pronto para sair, Já foi e, na ponta direita, Na porta agora
    com a van. No celular (A3 03) as abas começam por Na porta. */
 @media (min-width: 1101px) {
-  /* Cada coluna rola por dentro, com a barra visível, em vez de cortar o fim da lista. */
+  /* PET-166: a página rola, não a coluna; a coluna cresce com a lista e nunca ganha barra própria. */
   .quadro-col, .quadro-lado {
-    max-height: max(320px, calc(100dvh - 260px));
-    overflow-y: auto;
-    scrollbar-width: thin;
-    padding-right: 4px;
+    overflow: visible;
+    min-width: 0;
   }
 }
 .quadro-col h2,

@@ -113,6 +113,14 @@ function lineOf(p: HojePet, col: Column): string {
 /** O banho do dia é outro aviso: vai num selo neutro à parte, nunca dentro do selo de alerta. */
 const bathNote = (p: HojePet): string | undefined => (p.bath ? `Banho ${p.bath.replace(":", "h")}` : undefined);
 
+/** Telefone só com dígitos vira (48) 99111-8785; o que não tiver 10 ou 11 dígitos fica como veio. */
+export function fmtFone(v: string): string {
+  const d = v.replace(/\D/g, "");
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return v;
+}
+
 export function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho" || col === "casa") {
     // Virada do dia: segue na casa até alguém registrar a saída; o aviso leva ao botão de saída.
@@ -491,7 +499,7 @@ function Ficha({
             {pet.tutorPhone && (
               <div className="linha">
                 <dt>Telefone</dt>
-                <dd>{pet.tutorPhone}</dd>
+                <dd>{fmtFone(pet.tutorPhone)}</dd>
               </div>
             )}
           </dl>
@@ -771,7 +779,7 @@ export function Quadro({
         data-testid="quadro"
         style={{
           // Mesma ordem do celular: A caminho, Na porta, Na casa, Pronto para sair, Já foi; a ficha fixa vem depois.
-          // Coluna vazia vira faixa estreita e a largura vai para as que têm pets.
+          // PET-166: as cinco colunas têm a mesma largura, com pets ou vazias; só a ficha fixa é um pouco mais larga.
           ["--colunas" as string]: [
             cols[0]!.pets.length,
             porta.length,
@@ -780,7 +788,7 @@ export function Quadro({
             cols[3]!.pets.length,
             ...(dock ? [null] : []),
           ]
-            .map((n) => (n === null ? "minmax(260px, 1.2fr)" : n ? "minmax(170px, 1fr)" : "minmax(112px, 0.35fr)"))
+            .map((n) => (n === null ? "minmax(220px, 1fr)" : "minmax(128px, 1fr)"))
             .join(" "),
         }}
       >
