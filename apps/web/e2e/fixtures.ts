@@ -81,7 +81,10 @@ const me: Me = {
   shop,
 };
 
-const auth: AuthResponse = { accessToken: "acesso-teste", refreshToken: "refresh-teste", expiresIn: 900, ...me };
+const CHAVE_ACESSO = "acesso-teste";
+const CHAVE_RENOVACAO = "refresh-teste";
+const CHAVE_TUTOR = "tutor-teste";
+const auth: AuthResponse = { accessToken: CHAVE_ACESSO, refreshToken: CHAVE_RENOVACAO, expiresIn: 900, ...me };
 
 const servico = (n: number, nome: string, preco: number) => ({
   id: id(n),
@@ -540,7 +543,7 @@ export async function responderApi(route: Route): Promise<void> {
   if (path.startsWith("/pets/") && path.endsWith("/health")) return json(pet);
   if (path.startsWith("/records/") && path.endsWith("/prescription")) return json(prescription);
   if (path.startsWith("/public/shops/") && path.endsWith("/slots")) return json({ day: HOJE, slots: ["09:00", "10:00"] });
-  if (path.startsWith("/public/shops/") && path.endsWith("/demo")) return json({ token: "token-tutor", expiresIn: 900, registered: true });
+  if (path.startsWith("/public/shops/") && path.endsWith("/demo")) return json({ token: CHAVE_TUTOR, expiresIn: 900, registered: true });
   if (path.startsWith("/public/shops/") && path.endsWith("/entrada")) return json(publicShop);
   if (path.startsWith("/public/shops/")) return json(publicShop);
   if (path === "/tutor/me") return json(tutorMe);
