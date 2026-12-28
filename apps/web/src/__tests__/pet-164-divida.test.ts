@@ -13,12 +13,13 @@ describe("PET-164 · dívida de layout corrigida", () => {
   });
 
   it("menu e rodapé do site, logo, migalhas e caixas de marcar têm 40 px", () => {
-    expect(css).toMatch(/\.site-top nav a\.link,[\s\S]*?a:has\(> \.logo\)[\s\S]*?\.cr-crumb a \{[^}]*min-height: 40px;/);
+    expect(css).toMatch(/\.site-foot a,[\s\S]*?a:has\(> \.logo\)[\s\S]*?\.cr-crumb a \{[^}]*min-height: 40px;/);
     expect(css).toMatch(/input\[type="checkbox"\],\s*input\[type="radio"\] \{[^}]*min-width: 40px !important;[^}]*min-height: 40px !important;/);
   });
 
   it("os dias do calendário têm piso de altura acima de 40 px", () => {
-    expect(css).toMatch(/\.cal-grid \.cal-cell \{ min-height: 96px; \}/);
+    expect(css).toMatch(/\.cal-grid \.cal-cell \{ min-height: 96px; min-width: 40px; \}/);
+    expect(css).toMatch(/@media \(max-width: 360px\) \{\s*\.cal-grid \{ gap: 1px; \}/);
     expect(css).toMatch(/\.cal-grid \.cal-cell \{ min-height: 70px; \}/);
   });
 
@@ -36,7 +37,9 @@ describe("PET-164 · dívida de layout corrigida", () => {
     expect(css).toMatch(/\.pet-head > \.pet-actions \{ flex: 1 1 100%;/);
     expect(css).toMatch(/\.rx-toolbar \{ flex-wrap: wrap;/);
     expect(css).toMatch(/\.rx-sheet \{ min-width: 0; max-width: 100%;/);
-    expect(css).toMatch(/@media \(max-width: 400px\) \{\s*\.frame \{ transform: none; \}/);
+    expect(css).toMatch(/\.media \{ width: 100%; \}/);
+    expect(css).toMatch(/\.portal-foot a \{ transform: none; \}/);
+    expect(css).toMatch(/\.mobile-logo \{ min-height: 40px; \}/);
   });
 
   it("a lista de falhas conhecidas está vazia", async () => {

@@ -1,9 +1,8 @@
-/* PET-164: correções da dívida de layout que a medição do PET-152 registrou. Vem por último, só com piso de tamanho e quebra de linha. */
+/* PET-164: correções da dívida de layout que a medição do PET-152 registrou. Vem logo antes do celular.css, só com piso de tamanho e quebra de linha. */
 
-/* Alvos de toque de 40 px ou mais: menu e rodapé do site, logo, migalhas, caixas de marcar. */
-.site-top nav a.link,
+/* Alvos de toque de 40 px ou mais: rodapé do site, logo, migalhas, caixas de marcar. */
 .site-foot a,
-a:has(> .logo),
+a:has(> .logo):not(.mobile-logo),
 a:has(> .shop-logo),
 .crumb,
 .cr-crumb a {
@@ -19,10 +18,19 @@ input[type="radio"] {
   min-height: 40px !important;
 }
 
-/* Dias do calendário: nunca abaixo de 44 px de altura. */
-.cal-grid .cal-cell { min-height: 96px; }
+/* Logo do topo da entrada no celular (o .mobile-logo é escondido ou mostrado pelo app.css) e do aviso "Agendamento online por". */
+.mobile-logo { min-height: 40px; }
+.portal-foot a { transform: none; }
+.portal-foot a .logo { transform: scale(0.75); }
+
+/* Dias do calendário: pelo menos 40 px de largura e de altura. */
+.cal-grid .cal-cell { min-height: 96px; min-width: 40px; }
 @media (max-width: 700px) {
   .cal-grid .cal-cell { min-height: 70px; }
+}
+/* 320 px: sete colunas de 40 px só cabem com 1 px entre elas. */
+@media (max-width: 360px) {
+  .cal-grid { gap: 1px; }
 }
 
 /* "Corrigir data" e "Registrar data" do termo: ocupam as colunas do texto, não a coluna de 20 px do ícone. */
@@ -56,7 +64,10 @@ input[type="radio"] {
 .rx-sheet { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .rx-sheet > * { min-width: 0; max-width: 100%; }
 
-/* Página inicial: em tela estreita a moldura do vídeo não gira, para a quina não passar da borda. */
+/* Página inicial: a moldura do vídeo usa a largura da coluna (margem automática encolhia o bloco ao conteúdo). */
+@media (max-width: 960px) {
+  .media { width: 100%; }
+}
 @media (max-width: 400px) {
-  .frame { transform: none; }
+  .frame { transform: none; max-width: 100%; }
 }
