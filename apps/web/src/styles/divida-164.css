@@ -1,0 +1,62 @@
+/* PET-164: correções da dívida de layout que a medição do PET-152 registrou. Vem por último, só com piso de tamanho e quebra de linha. */
+
+/* Alvos de toque de 40 px ou mais: menu e rodapé do site, logo, migalhas, caixas de marcar. */
+.site-top nav a.link,
+.site-foot a,
+a:has(> .logo),
+a:has(> .shop-logo),
+.crumb,
+.cr-crumb a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+}
+.site-foot nav a { min-width: 40px; }
+input[type="checkbox"],
+input[type="radio"] {
+  flex: none;
+  min-width: 40px !important;
+  min-height: 40px !important;
+}
+
+/* Dias do calendário: nunca abaixo de 44 px de altura. */
+.cal-grid .cal-cell { min-height: 96px; }
+@media (max-width: 700px) {
+  .cal-grid .cal-cell { min-height: 70px; }
+}
+
+/* "Corrigir data" e "Registrar data" do termo: ocupam as colunas do texto, não a coluna de 20 px do ícone. */
+.ficha-lista .quadro-termo-abrir {
+  grid-column: 2 / -1;
+  justify-self: start;
+  min-width: 40px;
+  white-space: nowrap;
+}
+
+/* Lista de pets no celular: o texto "Abrir" fica só para leitor de tela; a seta é o desenho. */
+@media (max-width: 720px) {
+  .cr-open .cr-open-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Ficha clínica: os botões de ação usam a linha toda e quebram em vez de passar da tela. */
+.pet-head > .pet-actions { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; }
+.pet-actions .btn { max-width: 100%; white-space: normal; }
+
+/* Receita: a folha e a barra de cima cabem na tela de 320 px. */
+.rx-page { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
+.rx-toolbar { flex-wrap: wrap; gap: 8px; max-width: 100%; }
+.rx-toolbar .btn { max-width: 100%; white-space: normal; }
+.rx-sheet { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.rx-sheet > * { min-width: 0; max-width: 100%; }
+
+/* Página inicial: em tela estreita a moldura do vídeo não gira, para a quina não passar da borda. */
+@media (max-width: 400px) {
+  .frame { transform: none; }
+}

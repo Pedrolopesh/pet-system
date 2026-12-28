@@ -1,0 +1,46 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const raiz = process.cwd();
+const css = readFileSync(join(raiz, "src/styles/divida-164.css"), "utf8");
+const layout = readFileSync(join(raiz, "src/app/layout.tsx"), "utf8");
+
+describe("PET-164 · dívida de layout corrigida", () => {
+  it("o CSS da correção é o último a ser carregado", () => {
+    const imports = [...layout.matchAll(/import "@\/styles\/([\w-]+\.css)"/g)].map((m) => m[1]);
+    expect(imports[imports.length - 1]).toBe("divida-164.css");
+  });
+
+  it("menu e rodapé do site, logo, migalhas e caixas de marcar têm 40 px", () => {
+    expect(css).toMatch(/\.site-top nav a\.link,[\s\S]*?a:has\(> \.logo\)[\s\S]*?\.cr-crumb a \{[^}]*min-height: 40px;/);
+    expect(css).toMatch(/input\[type="checkbox"\],\s*input\[type="radio"\] \{[^}]*min-width: 40px !important;[^}]*min-height: 40px !important;/);
+  });
+
+  it("os dias do calendário têm piso de altura acima de 40 px", () => {
+    expect(css).toMatch(/\.cal-grid \.cal-cell \{ min-height: 96px; \}/);
+    expect(css).toMatch(/\.cal-grid \.cal-cell \{ min-height: 70px; \}/);
+  });
+
+  it('"Corrigir data" ocupa as colunas do texto da ficha, não a do ícone', () => {
+    expect(css).toMatch(/\.ficha-lista \.quadro-termo-abrir \{\s*grid-column: 2 \/ -1;/);
+  });
+
+  it('"Abrir" da lista de pets sai do texto do link e vira só leitura de tela no celular', () => {
+    const lista = readFileSync(join(raiz, "src/components/creche/PetsTutores.tsx"), "utf8");
+    expect(lista).toContain('<span className="cr-open-txt">Abrir</span>');
+    expect(css).toMatch(/\.cr-open \.cr-open-txt \{\s*position: absolute;\s*width: 1px;/);
+  });
+
+  it("ficha clínica, receita e página inicial não passam da largura", () => {
+    expect(css).toMatch(/\.pet-head > \.pet-actions \{ flex: 1 1 100%;/);
+    expect(css).toMatch(/\.rx-toolbar \{ flex-wrap: wrap;/);
+    expect(css).toMatch(/\.rx-sheet \{ min-width: 0; max-width: 100%;/);
+    expect(css).toMatch(/@media \(max-width: 400px\) \{\s*\.frame \{ transform: none; \}/);
+  });
+
+  it("a lista de falhas conhecidas está vazia", async () => {
+    const { FALHAS_CONHECIDAS } = await import("../../e2e/falhas-conhecidas");
+    expect(FALHAS_CONHECIDAS).toEqual([]);
+  });
+});
