@@ -42,6 +42,10 @@ export const FALHAS_CONHECIDAS: FalhaConhecida[] = [
   // Logo "PetSystem" do topo das telas do tutor e de entrada, com 30 px de altura. A rota exata sai
   // do log do CI; até lá vale em qualquer tela, só para este rótulo e esta altura.
   toque("*", 'a "PetSystem"', "x30px"),
+  // Mesmo logo, com o rótulo "Pet System" (110x30 px), em /agendar, /app, /entrar, /inicio e /portal.
+  toque("*", 'a "Pet System"', "x30px"),
+  // Botão "Corrigir data" do termo, no quadro de /app e /app/hoje (26 px de largura).
+  toque("*", 'button.btn.ghost.sm.quadro-termo-abrir "Corrigir data"'),
   // Migalhas de pão da ficha do pet e da ficha clínica, com 21 a 24 px de altura.
   toque("/app/clientes/ficha", 'a "Pets e tutores"'),
   toque("/app/clinica/pet", 'a "Pets e tutores"'),

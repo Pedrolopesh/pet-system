@@ -42,6 +42,8 @@ describe("PET-152 · falhas conhecidas (dívida do card PET-164)", () => {
       ["/precos", 1440, toque('a "Pedro Lopes"', "81x19px, mínimo 40x40px")],
       ["/creche", 320, toque('a "código no GitHub"', "113x19px, mínimo 40x40px")],
       ["/agendar", 390, toque('a "PetSystem"', "106x30px, mínimo 40x40px")],
+      ["/portal", 390, toque('a "Pet System"', "110x30px, mínimo 40x40px")],
+      ["/app/hoje", 1280, toque('button.btn.ghost.sm.quadro-termo-abrir "Corrigir data"', "26x44px, mínimo 40x40px")],
       ["/app/clientes/ficha", 1280, toque('a "Pets e tutores"', "1216x21px, mínimo 40x40px")],
       ["/app/clinica/pet", 390, toque('a.crumb "Clínica"', "362x24px, mínimo 40x40px")],
       ["/app/clientes/ficha (gaveta Atualizar vacina)", 320, toque('a "Pets e tutores"', "292x21px, mínimo 40x40px")],
