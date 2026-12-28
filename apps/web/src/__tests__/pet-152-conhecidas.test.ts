@@ -11,7 +11,7 @@ describe("PET-152 · falhas conhecidas (dívida do card PET-164)", () => {
   const lista: FalhaConhecida[] = [
     { rota: "/app/calendario", regra: "toque", elemento: "button.cal-cell", motivo: MOTIVO_DIVIDA },
     { rota: "/", regra: "largura", elemento: "frame", largura: 320, motivo: MOTIVO_DIVIDA },
-    { rota: "*", regra: "toque", elemento: "input", medida: "13x13", motivo: MOTIVO_DIVIDA },
+    { rota: "/app/equipe", regra: "toque", elemento: "input", medida: "13x13", motivo: MOTIVO_DIVIDA },
   ];
   const dia: Falha = { regra: "toque", elemento: 'button.cal-cell "12"', medida: "90x38px, mínimo 40x40px" };
 
@@ -24,6 +24,15 @@ describe("PET-152 · falhas conhecidas (dívida do card PET-164)", () => {
     expect(falhaConhecida(lista, "/app/agenda", 390, dia)).toBe(false);
     expect(falhaConhecida(lista, "/app/calendario", 390, { ...dia, regra: "largura" })).toBe(false);
     expect(falhaConhecida(lista, "/app/calendario", 390, { ...dia, elemento: "button.novo-botao" })).toBe(false);
+  });
+
+  it('rota "*" não vale, e a dívida não esconde falha em tela fora da lista', () => {
+    const curinga: FalhaConhecida[] = [{ rota: "*", regra: "toque", elemento: "input", motivo: MOTIVO_DIVIDA }];
+    const caixa: Falha = { regra: "toque", elemento: "input.check", medida: "24x24px, mínimo 40x40px" };
+    const logo: Falha = { regra: "toque", elemento: 'a "Pet System"', medida: "110x30px, mínimo 40x40px" };
+    expect(falhaConhecida(curinga, "/app/tela-nova", 390, caixa)).toBe(false);
+    expect(falhaConhecida(FALHAS_CONHECIDAS, "/app/tela-nova", 390, caixa)).toBe(false);
+    expect(falhaConhecida(FALHAS_CONHECIDAS, "/app/tela-nova", 390, logo)).toBe(false);
   });
 
   it("a largura e a medida limitam a dívida", () => {
@@ -73,7 +82,8 @@ describe("PET-152 · falhas conhecidas (dívida do card PET-164)", () => {
     const rotas = descobrirRotas(join(raiz, "src/app")).map((r) => r.rota);
     for (const c of FALHAS_CONHECIDAS) {
       expect(c.motivo).toBe(MOTIVO_DIVIDA);
-      if (c.rota !== "*") expect(rotas, c.rota).toContain(c.rota);
+      expect(c.rota, 'rota "*" não vale: a dívida é por rota exata').not.toBe("*");
+      expect(rotas, c.rota).toContain(c.rota);
     }
   });
 });
