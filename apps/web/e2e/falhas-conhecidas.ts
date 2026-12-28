@@ -51,8 +51,8 @@ export const FALHAS_CONHECIDAS: FalhaConhecida[] = [
   ...PUBLICAS.flatMap((rota) => LINKS_PUBLICOS.map((elemento) => toque(rota, elemento))),
   // Logo do topo das telas do tutor e de entrada, com 30 px de altura ("PetSystem" ou "Pet System").
   ...ROTAS_DO_LOGO.flatMap((rota) => [toque(rota, 'a "PetSystem"', "x30px"), toque(rota, 'a "Pet System"', "x30px")]),
-  // Botão "Corrigir data" do termo, no quadro de /app e /app/hoje (26 px de largura).
-  ...["/app", "/app/hoje"].map((rota) => toque(rota, 'button.btn.ghost.sm.quadro-termo-abrir "Corrigir data"')),
+  // Botão "Corrigir data" do termo, no quadro de /app, /app/hoje e das telas que entram nele, /entrar e /inicio (26 px de largura).
+  ...["/app", "/app/hoje", "/entrar", "/inicio"].map((rota) => toque(rota, 'button.btn.ghost.sm.quadro-termo-abrir "Corrigir data"')),
   // Migalhas de pão da ficha do pet e da ficha clínica, com 21 a 24 px de altura.
   toque("/app/clientes/ficha", 'a "Pets e tutores"'),
   toque("/app/clinica/pet", 'a "Pets e tutores"'),
