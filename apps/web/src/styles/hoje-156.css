@@ -98,3 +98,12 @@
     background: var(--surface); border: 2px solid var(--brand); color: var(--ink); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
   }
 }
+
+/* PET-166: Hoje no computador usa a largura da tela, sem sobrepor busca, setas e data, e sem barra dentro das colunas. */
+@media (min-width: 1101px) {
+  .shell .content:has(.quadro-pagina) { max-width: none; }
+  .quadro-topo > * { min-width: 0; }
+  .quadro-topo .cr-search { min-width: 0; }
+  .quadro-titulo p { white-space: normal; }
+  .quadro-col, .quadro-lado { overflow: visible; max-height: none; }
+}

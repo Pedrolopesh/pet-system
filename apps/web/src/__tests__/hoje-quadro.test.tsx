@@ -282,14 +282,14 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(coluna("A caminho").querySelector(".guide-rail")).toBeTruthy();
   });
 
-  it("PET-127: coluna com pets ganha largura mínima de 232 px e a vazia vira faixa estreita", async () => {
+  it("PET-166: as cinco colunas têm a mesma largura, com pets ou vazias", async () => {
     render(<HojeCreche />);
     await screen.findAllByText("Kiko");
     const cols = (screen.getByTestId("quadro").style.getPropertyValue("--colunas") || "").split(" minmax(").length;
     expect(cols).toBe(5);
     const valor = screen.getByTestId("quadro").getAttribute("style") ?? "";
-    // PET-156: coluna com pets 170 px (cabem as 5 + a ficha em 1280); a vazia vira faixa de 112 px.
-    expect(valor).toContain("minmax(170px, 1fr)");
+    expect(valor).toContain("minmax(128px, 1fr)");
+    expect(valor).not.toContain("0.35fr");
   });
 
   it("PET-127: o retrato fica na linha do nome e o motivo vem depois, na linha de baixo", async () => {
@@ -508,7 +508,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     expect(css).toContain(".quadro-dias {");
     expect(css).toMatch(/\.quadro-dias \{[^}]*grid-template-columns: repeat\(4/);
     expect(css).toMatch(/\.quadro-dia-card \{[^}]*flex-direction: column/);
-    expect(css).toMatch(/@media \(min-width: 1101px\)[\s\S]*?\.quadro-col, \.quadro-lado \{[^}]*overflow-y: auto/);
+    expect(css).toMatch(/@media \(min-width: 1101px\)[\s\S]*?\.quadro-col, \.quadro-lado \{[^}]*overflow: visible/);
     const planta = readFileSync(join(process.cwd(), "src/styles/planta.css"), "utf8");
     expect(planta).toMatch(/\.quadro-pagina \.quadro-abas \{[^}]*flex-wrap: nowrap[^}]*overflow-x: auto/);
     expect(planta).toMatch(/\.quadro-pagina \.quadro-aba \{[^}]*flex: 0 0 auto/);

@@ -771,7 +771,7 @@ export function Quadro({
         data-testid="quadro"
         style={{
           // Mesma ordem do celular: A caminho, Na porta, Na casa, Pronto para sair, Já foi; a ficha fixa vem depois.
-          // Coluna vazia vira faixa estreita e a largura vai para as que têm pets.
+          // PET-166: as cinco colunas têm a mesma largura, com pets ou vazias; só a ficha fixa é um pouco mais larga.
           ["--colunas" as string]: [
             cols[0]!.pets.length,
             porta.length,
@@ -780,7 +780,7 @@ export function Quadro({
             cols[3]!.pets.length,
             ...(dock ? [null] : []),
           ]
-            .map((n) => (n === null ? "minmax(260px, 1.2fr)" : n ? "minmax(170px, 1fr)" : "minmax(112px, 0.35fr)"))
+            .map((n) => (n === null ? "minmax(220px, 1fr)" : "minmax(128px, 1fr)"))
             .join(" "),
         }}
       >
