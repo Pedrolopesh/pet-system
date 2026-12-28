@@ -19,6 +19,20 @@ const senderLabel = (who: string, who2: { clientName: string | null; tutorEmail:
       ? "Assistente"
       : "Sua resposta";
 
+/** Computador (a partir de 901 px): lista e conversa lado a lado. Antes de montar, vale o celular. */
+function useComputador(): boolean {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const m = window.matchMedia("(min-width: 901px)");
+    const sync = () => setOn(m.matches);
+    sync();
+    m.addEventListener?.("change", sync);
+    return () => m.removeEventListener?.("change", sync);
+  }, []);
+  return on;
+}
+
 /**
  * Atendimento "Fale com a creche" no painel (PET-14): a caixa de entrada com os pendentes e a
  * conversa aberta, com a resposta da creche. Só dono e gerente veem a tela (a API bloqueia os
@@ -32,6 +46,7 @@ export function SupportBoard() {
   const [thread, setThread] = useState<SupportThread | null>(null);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const computador = useComputador();
 
   const load = () =>
     supportApi
@@ -44,6 +59,14 @@ export function SupportBoard() {
   useEffect(() => {
     void load();
   }, []);
+
+  // No computador a conversa fica ao lado da lista: a primeira com pendentes já vem aberta.
+  useEffect(() => {
+    if (!computador || !list || openId || !list.length) return;
+    const primeira = list.find((c) => c.pending > 0) ?? list[0];
+    if (primeira) void open(primeira);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [computador, list, openId]);
 
   async function open(c: SupportConversation) {
     setOpenId(c.id);
@@ -107,6 +130,11 @@ export function SupportBoard() {
         )}
       </section>
 
+      {!openId && computador && list && (
+        <section className="support-thread support-vazia card panel" aria-label="Conversa">
+          <EmptyState icon="chat" title="Escolha uma conversa" text="A conversa aparece aqui, com o campo para responder ao tutor." />
+        </section>
+      )}
       {openId && (
         <section className="support-thread card panel" aria-label="Conversa">
           <header className="support-thread-head">
