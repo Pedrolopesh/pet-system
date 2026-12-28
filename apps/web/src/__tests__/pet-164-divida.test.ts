@@ -14,7 +14,12 @@ describe("PET-164 · dívida de layout corrigida", () => {
 
   it("menu e rodapé do site, logo, migalhas e caixas de marcar têm 40 px", () => {
     expect(css).toMatch(/\.site-foot a,[\s\S]*?a:has\(> \.logo\)[\s\S]*?\.cr-crumb a \{[^}]*min-height: 40px;/);
-    expect(css).toMatch(/input\[type="checkbox"\],\s*input\[type="radio"\] \{[^}]*min-width: 40px !important;[^}]*min-height: 40px !important;/);
+    expect(css).not.toContain("!important");
+    // Área de toque de 40 px (padding em content-box) sem aumentar a caixa desenhada, e sem peso de seletor.
+    expect(css).toMatch(/:where\(input\[type="checkbox"\], input\[type="radio"\]\) \{[^}]*box-sizing: content-box;[^}]*width: var\(--caixa, 13px\);[^}]*padding: calc\(\(40px - var\(--caixa, 13px\)\) \/ 2\);/);
+    expect(css).toMatch(/\.shell \.content \{ --caixa: 24px; \}/);
+    expect(css).toMatch(/\.diary-pick \{ --caixa: 28px; \}/);
+    expect(css).toMatch(/\.vac \.cr-check \{ --caixa: 40px; \}/);
   });
 
   it("os dias do calendário têm piso de altura acima de 40 px", () => {
@@ -34,7 +39,8 @@ describe("PET-164 · dívida de layout corrigida", () => {
   });
 
   it("ficha clínica, receita e página inicial não passam da largura", () => {
-    expect(css).toMatch(/\.pet-head > \.pet-actions \{ flex: 1 1 100%;/);
+    // Só no celular e no tablet (até 960 px); no computador as ações ficam à direita do nome.
+    expect(css).toMatch(/@media \(max-width: 960px\) \{\s*\.pet-head > \.pet-actions \{ flex: 1 1 100%;/);
     expect(css).toMatch(/\.rx-toolbar \{ flex-wrap: wrap;/);
     expect(css).toMatch(/\.rx-sheet \{ min-width: 0; max-width: 100%;/);
     expect(css).toMatch(/\.media \{ width: 100%; \}/);

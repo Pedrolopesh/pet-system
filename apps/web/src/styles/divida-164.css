@@ -11,12 +11,25 @@ a:has(> .shop-logo),
   min-height: 40px;
 }
 .site-foot nav a { min-width: 40px; }
-input[type="checkbox"],
-input[type="radio"] {
+
+/* Caixas de marcar: a caixa desenhada mantém o tamanho de hoje (13 px; --caixa muda onde já era outro) e só a
+   área de toque chega a 40x40, com padding em content-box e margem negativa, como no PET-100. O :where tira a
+   especificidade: regra que já dimensiona a caixa (.dash .notes input) continua valendo. */
+:where(input[type="checkbox"], input[type="radio"]) {
   flex: none;
-  min-width: 40px !important;
-  min-height: 40px !important;
+  box-sizing: content-box;
+  width: var(--caixa, 13px);
+  height: var(--caixa, 13px);
+  padding: calc((40px - var(--caixa, 13px)) / 2);
+  margin: calc((var(--caixa, 13px) - 40px) / 2 + 3px);
 }
+@media (max-width: 960px) {
+  /* design.css dá 24 px de caixa às telas do app no celular. */
+  .shell .content { --caixa: 24px; }
+}
+.diary-pick { --caixa: 28px; }
+.diary-pick input[type="checkbox"] { margin: -6px -4px; }
+.vac .cr-check { --caixa: 40px; }
 
 /* Logo do topo da entrada no celular (o .mobile-logo é escondido ou mostrado pelo app.css) e do aviso "Agendamento online por". */
 .mobile-logo { min-height: 40px; }
@@ -54,8 +67,10 @@ input[type="radio"] {
 }
 
 /* Ficha clínica: os botões de ação usam a linha toda e quebram em vez de passar da tela. */
-.pet-head > .pet-actions { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; }
-.pet-actions .btn { max-width: 100%; white-space: normal; }
+@media (max-width: 960px) {
+  .pet-head > .pet-actions { flex: 1 1 100%; min-width: 0; display: flex; flex-wrap: wrap; }
+  .pet-actions .btn { max-width: 100%; white-space: normal; }
+}
 
 /* Receita: a folha e a barra de cima cabem na tela de 320 px. */
 .rx-page { grid-template-columns: minmax(0, 1fr); max-width: 100%; }
