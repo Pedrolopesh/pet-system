@@ -15,12 +15,15 @@ describe("PET-164 · dívida de layout corrigida", () => {
   it("menu e rodapé do site, logo, migalhas e caixas de marcar têm 40 px", () => {
     expect(css).toMatch(/\.site-foot a,[\s\S]*?a:has\(> \.logo\)[\s\S]*?\.cr-crumb a \{[^}]*min-height: 40px;/);
     expect(css).not.toContain("!important");
-    // Área de toque de 40 px (padding em content-box) sem aumentar a caixa desenhada, e sem peso de seletor.
-    expect(css).toMatch(/input\[type="checkbox"\],\s*input\[type="radio"\] \{[^}]*box-sizing: content-box;[^}]*padding: calc\(\(40px - var\(--caixa, 13px\)\) \/ 2\);/);
+    // O próprio input tem 40x40 (o Chrome ignora padding em caixa nativa) e a caixa visível, do tamanho de hoje, é o ::before.
+    expect(css).toMatch(/:not\(#caixa\) \{[^}]*appearance: none;[^}]*width: 40px;[^}]*height: 40px;[^}]*min-width: 40px;[^}]*min-height: 40px;/);
+    expect(css).toMatch(/:not\(#caixa\)::before \{[^}]*width: var\(--caixa, 13px\);[^}]*height: var\(--caixa, 13px\);/);
+    expect(css).toMatch(/input\[type="checkbox"\]:not\(#caixa\):checked::before/);
+    expect(css).toMatch(/input\[type="radio"\]:not\(#caixa\):checked::before/);
     expect(css).toMatch(/\.menu-linha input \{ --caixa: 22px; \}/);
-    expect(css).toMatch(/\.shell \.content \{ --caixa: 24px; \}/);
-    expect(css).toMatch(/\.diary-pick \{ --caixa: 28px; \}/);
-    expect(css).toMatch(/\.vac \.cr-check \{ --caixa: 40px; \}/);
+    expect(css).toMatch(/\.shell \.content input\[type="checkbox"\], \.shell \.content input\[type="radio"\] \{ --caixa: 24px; \}/);
+    expect(css).toMatch(/\.diary-pick input \{ --caixa: 28px; \}/);
+    expect(css).toMatch(/\.vac \.cr-check input \{ --caixa: 40px; \}/);
   });
 
   it("os dias do calendário têm piso de altura acima de 40 px", () => {

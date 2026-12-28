@@ -12,27 +12,65 @@ a:has(> .shop-logo),
 }
 .site-foot nav a { min-width: 40px; }
 
-/* Caixas de marcar: a caixa desenhada mantém o tamanho de hoje (13 px sem tamanho próprio; --caixa diz o tamanho
-   de quem tem) e só a área de toque chega a 40x40, com padding em content-box e margem negativa, como no PET-100.
-   Não mexe em width nem height: o tamanho de cada caixa continua vindo da regra dela. Regra mais específica que
-   já dimensiona a caixa (.dash .notes input) continua valendo. */
-input[type="checkbox"],
-input[type="radio"] {
+/* Caixas de marcar: o Chrome ignora padding em caixa com aparência nativa, então a área de toque de 40x40 é o
+   próprio input (appearance: none) e a caixa visível é desenhada no ::before, com o tamanho de hoje (--caixa: 13 px
+   sem tamanho próprio; cada contexto diz o seu). O :not(#caixa) dá peso de id só para ganhar das regras de tamanho
+   espalhadas pelos estilos, sem !important. */
+:is(input[type="checkbox"], input[type="radio"]):not(#caixa) {
+  -webkit-appearance: none;
+  appearance: none;
   flex: none;
-  box-sizing: content-box;
-  padding: calc((40px - var(--caixa, 13px)) / 2);
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
   margin: calc((var(--caixa, 13px) - 40px) / 2 + 3px);
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }
-@media (max-width: 960px) {
-  /* design.css dá no mínimo 24 px de caixa às telas do app no celular. */
-  .shell .content { --caixa: 24px; }
+:is(input[type="checkbox"], input[type="radio"]):not(#caixa)::before {
+  content: "";
+  box-sizing: border-box;
+  width: var(--caixa, 13px);
+  height: var(--caixa, 13px);
+  border: 2px solid var(--line-strong, #767676);
+  border-radius: 4px;
+  background: var(--surface, #fff);
+}
+input[type="radio"]:not(#caixa)::before { border-radius: 50%; }
+input[type="checkbox"]:not(#caixa):checked::before {
+  border-color: var(--brand, #5b3fd1);
+  background: var(--brand, #5b3fd1) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+}
+input[type="radio"]:not(#caixa):checked::before {
+  border-color: var(--brand, #5b3fd1);
+  background: var(--brand, #5b3fd1);
+  box-shadow: inset 0 0 0 3px var(--surface, #fff);
+}
+:is(input[type="checkbox"], input[type="radio"]):not(#caixa):disabled { cursor: not-allowed; }
+:is(input[type="checkbox"], input[type="radio"]):not(#caixa):disabled::before { opacity: 0.55; }
+:is(input[type="checkbox"], input[type="radio"]):not(#caixa):focus-visible {
+  outline: 2px solid var(--brand, #5b3fd1);
+  outline-offset: -2px;
+  border-radius: 10px;
 }
 .check input, .notes input, .field-end input, .check-row input { --caixa: 18px; }
+.dash .notes input { --caixa: 20px; }
 .shell.settings-route .check-row input { --caixa: 20px; }
 .menu-linha input { --caixa: 22px; }
-.diary-pick { --caixa: 28px; }
-.diary-pick input[type="checkbox"] { margin: -6px -4px; }
-.vac .cr-check { --caixa: 40px; }
+.diary-pick input { --caixa: 28px; }
+.vac .cr-check input { --caixa: 40px; }
+@media (max-width: 960px) {
+  /* design.css dá no mínimo 24 px de caixa às telas do app no celular. */
+  .shell .content input[type="checkbox"], .shell .content input[type="radio"] { --caixa: 24px; }
+  .shell .content .diary-pick input[type="checkbox"] { --caixa: 28px; }
+  .shell .content .vac .cr-check input[type="checkbox"] { --caixa: 40px; }
+}
 
 /* Logo do topo da entrada no celular (o .mobile-logo é escondido ou mostrado pelo app.css) e do aviso "Agendamento online por". */
 .mobile-logo { min-height: 40px; }
