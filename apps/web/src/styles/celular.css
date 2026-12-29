@@ -295,3 +295,36 @@ textarea { font-size: 16px; }
   /* Atendimento: subtítulo da página em 15 px. */
   .shell .page-head p { font-size: 15px; }
 }
+
+/* PET-168: texto cortado. Agenda do dia (computador): o cartão é uma caixa de altura fixa; cada linha que
+   não cabe some inteira (primeiro a etiqueta de status, depois o tutor), nunca fica cortada pela borda.
+   O resto continua no detalhe, que abre ao tocar no cartão. */
+.day-grid .appt.cs { container-type: size; container-name: agenda-card; }
+.day-grid .appt.cs .cs-tutor {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+@container agenda-card (max-height: 107px) {
+  .cs-nota { display: none; }
+}
+@container agenda-card (max-height: 83px) {
+  .cs-tutor { display: none; }
+}
+/* Produtos: o nome do item quebra por inteiro, em qualquer lista (Produtos, Vender, carrinho, Repor estoque). */
+.products .prod-nome,
+.pos .prod-info .name,
+.ln strong,
+.low .name {
+  min-width: 0;
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lines li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.low li > .name { flex: 1 1 0; min-width: 0; }

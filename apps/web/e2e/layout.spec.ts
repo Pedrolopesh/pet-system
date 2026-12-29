@@ -123,6 +123,34 @@ async function medirElementos(page: Page): Promise<Falha[]> {
       if (celular && !campo && temTexto && parseFloat(s.fontSize) < 14) {
         falhas.push({ regra: "texto", elemento: rotulo(el), medida: `fonte ${s.fontSize}, mínimo 14px` });
       }
+      // PET-168: texto cortado. Vale para o texto desenhado por qualquer elemento (não só o que passa da
+      // borda da tela): ele precisa caber inteiro no cartão e na caixa que esconde o que sobra. Reticências
+      // no fim de uma linha de uma linha só são o fim aceito do texto (a Agenda); cortar sem reticências, não.
+      if (temTexto && !campo && s.webkitLineClamp === "none") {
+        const cortes: string[] = [];
+        for (const no of el.childNodes) {
+          if (no.nodeType !== Node.TEXT_NODE || (no.textContent ?? "").trim() === "") continue;
+          const faixa = document.createRange();
+          faixa.selectNodeContents(no);
+          const t = faixa.getBoundingClientRect();
+          if (t.width === 0 || t.height === 0) continue;
+          const cartao = el.closest(".cs-forma");
+          if (cartao) {
+            const c = cartao.getBoundingClientRect();
+            if (t.bottom > c.bottom + 1 || t.right > c.right + 1) cortes.push(`passa da borda do cartão (texto até ${Math.round(t.bottom)}px de altura, cartão até ${Math.round(c.bottom)}px)`);
+          }
+          for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
+            const sa = getComputedStyle(a);
+            if (sa.overflowX !== "hidden" && sa.overflowX !== "clip" && sa.overflowY !== "hidden" && sa.overflowY !== "clip") continue;
+            const r2 = a.getBoundingClientRect();
+            if (r2.width <= 1 || r2.height <= 1) break;
+            const ellipsis = sa.textOverflow === "ellipsis" && sa.whiteSpace === "nowrap";
+            if (t.bottom > r2.bottom + 1 || t.top < r2.top - 1) cortes.push(`cortado na vertical por ${rotulo(a)}`);
+            else if (!ellipsis && (t.right > r2.right + 1 || t.left < r2.left - 1)) cortes.push(`cortado na horizontal por ${rotulo(a)}`);
+          }
+        }
+        if (cortes.length) falhas.push({ regra: "texto", elemento: rotulo(el), medida: `texto cortado: ${cortes[0]}` });
+      }
       // Alvo pequeno em faixa que rola de lado também falha: só a lista de exceções, com motivo, libera.
       if (alvo(el) && (r.width < 40 || r.height < 40)) {
         falhas.push({ regra: "toque", elemento: rotulo(el), medida: `${Math.round(r.width)}x${Math.round(r.height)}px, mínimo 40x40px` });
@@ -209,6 +237,31 @@ test.describe("PET-152 · medição de layout", () => {
     const mensagem = descreverFalhas("/app/hoje", 390, await medir(page, "/app/hoje em 390px"));
     expect(mensagem).not.toMatch(/largura: div\.conteudo-largo-da-faixa/);
     expect(mensagem).toMatch(/toque: button\.chip-pequeno "x"/);
+  });
+
+  test("PET-168: texto cortado pela borda de uma caixa falha, e o cartão da Agenda mostra linhas inteiras", async ({ page }) => {
+    await preparar(page);
+    await abrir(page, "/app/agenda", 1280);
+    await expect(page.getByTestId("card-servico").first()).toBeVisible();
+    // Cada linha do cartão que aparece cabe inteira: a que não cabe some (display: none).
+    const sobra = await page.evaluate(() =>
+      [...document.querySelectorAll(".day-grid .appt.cs")].flatMap((c) => {
+        const forma = c.querySelector(".cs-forma")!.getBoundingClientRect();
+        return [...c.querySelectorAll(".cs-nome, .cs-situacao, .cs-tutor, .cs-nota")]
+          .filter((l) => l.getBoundingClientRect().height > 0 && l.getBoundingClientRect().bottom > forma.bottom + 1)
+          .map((l) => l.className);
+      }),
+    );
+    expect(sobra).toEqual([]);
+    await page.evaluate(() => {
+      const caixa = document.createElement("div");
+      caixa.className = "caixa-que-corta";
+      caixa.style.cssText = "width:120px;height:20px;overflow:hidden;position:fixed;top:0;left:0;z-index:99;background:#fff";
+      caixa.innerHTML = "<p style='margin:0;padding-top:30px;font-size:16px'>texto cortado pela borda</p>";
+      document.body.appendChild(caixa);
+    });
+    const mensagem = descreverFalhas("/app/agenda", 1280, await medir(page, "/app/agenda em 1280px"));
+    expect(mensagem).toMatch(/texto: p "texto cortado pela borda" \(texto cortado: cortado na vertical/);
   });
 
   test("um elemento largo de propósito faz o teste falhar apontando rota e elemento", async ({ page }) => {
