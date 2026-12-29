@@ -93,7 +93,7 @@ async function conferirNome(page: Page, seletor: string, onde: string): Promise<
         faixa.selectNodeContents(no);
         const retangulos = [...faixa.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
         for (let i = 0; i < retangulos.length - 1; i++) {
-          const r = retangulos[i];
+          const r = retangulos[i]!;
           const caret = document.caretRangeFromPoint(r.right - 1, r.top + r.height / 2);
           if (!caret) continue;
           const texto = (no.textContent ?? "").slice(0, caret.startOffset);
