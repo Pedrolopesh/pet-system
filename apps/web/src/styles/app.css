@@ -332,6 +332,11 @@ h1 {
 .demo svg {
   color: var(--brand);
 }
+.demo-phrase {
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+}
 .swap-enter-active,
 .swap-leave-active {
   transition:

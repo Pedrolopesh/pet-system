@@ -94,7 +94,8 @@ describe("PET-123: /<loja>/entrar", () => {
     expect(await screen.findByRole("heading", { name: "Entrar em CTD Creche" })).toBeTruthy();
     await waitFor(() => expect(root().getPropertyValue("--brand")).toBe("#2563eb"));
     expect(entryFor).toHaveBeenCalledWith("ctd");
-    expect(screen.queryByRole("button", { name: /creche de demonstração/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /creche de demonstração/ })).toBeTruthy();
+    expect(screen.getByText("Quer ver o sistema com dados de exemplo?")).toBeTruthy();
   });
 
   it("maiúsculas no caminho valem como minúsculas", async () => {

@@ -1,17 +1,15 @@
 "use client";
 
-import { BUSINESS_TYPES, type BusinessType, LABELS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { Icon, type IconName } from "@/components/Icon";
+import { Icon } from "@/components/Icon";
 import { authApi } from "@/lib/api";
+import { ApiError } from "@/lib/http";
 import { lojaLink, useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 import { useEntrada } from "./AuthShell";
-
-const TYPE_ICON: Record<BusinessType, IconName> = { petshop: "scissors", creche: "home2", clinica: "stethoscope" };
 
 export function LoginForm() {
   const params = useSearchParams();
@@ -22,7 +20,6 @@ export function LoginForm() {
   // O endereço /<loja>/entrar/ só escolhe a marca: conta de outra loja não entra por ele.
   const lojaPedida = entrada.estado === "loja" ? entrada.slug : "";
   const deOutraLoja = (slug: string | null | undefined) => lojaPedida !== "" && slug !== lojaPedida;
-  const presetType = params.get("tipo");
   const [modeState, setMode] = useState<"login" | "signup" | "code">(params.get("criar") ? "signup" : "login");
   // Conta nova cria uma loja nova: no endereço de uma creche só existe entrar (e ?criar é ignorado).
   const mode = lojaPedida && modeState === "signup" ? "login" : modeState;
@@ -30,17 +27,25 @@ export function LoginForm() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState<"form" | "demo" | null>(null);
   const [error, setError] = useState("");
+  const [faltas, setFaltas] = useState<Record<string, string>>({});
   const [form, setForm] = useState({
     shopName: "",
     name: "",
     email: "",
     password: "",
-    withSampleData: true,
-    businessTypes: (BUSINESS_TYPES as readonly string[]).includes(presetType ?? "")
-      ? [presetType as BusinessType]
-      : (["petshop"] as BusinessType[]),
   });
-  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
+  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    // Digitar no campo limpa o aviso dele (e o do topo, se era o último).
+    const chave = k === "password" ? "senha" : k;
+    setFaltas((atual) => {
+      if (!atual[chave]) return atual;
+      const resto = { ...atual };
+      delete resto[chave];
+      if (Object.keys(resto).length === 0) setError("");
+      return resto;
+    });
+  };
 
   const next = () => {
     const target = params.get("next");
@@ -58,24 +63,36 @@ export function LoginForm() {
     if (me && livre && entrada.estado !== "carregando") router.replace("/app/");
   }, [me, router, entrada.estado, lojaPedida]);
 
-  function toggleType(t: BusinessType) {
-    const has = form.businessTypes.includes(t);
-    if (has && form.businessTypes.length === 1) return;
-    set("businessTypes", has ? form.businessTypes.filter((x) => x !== t) : [...form.businessTypes, t]);
-  }
-
-  const [faltas, setFaltas] = useState<Record<string, string>>({});
   const faltaEmail = (v: string) => (v.trim() ? "" : "Informe seu e-mail");
   // O foco vai para o primeiro campo com aviso.
   useEffect(() => {
     if (Object.keys(faltas).length) document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus();
   }, [faltas]);
-  const faltaSenha =(v: string, nova: boolean) =>
+  const faltaSenha = (v: string, nova: boolean) =>
     !v ? "Informe sua senha" : nova && v.length < 8 ? "A senha precisa ter pelo menos 8 caracteres" : "";
   function conferir(campos: Record<string, string>) {
     const f = Object.fromEntries(Object.entries(campos).filter(([, m]) => m));
     setFaltas(f);
+    // O mesmo texto aparece no topo e junto ao campo vazio.
+    setError(Object.values(f)[0] ?? "");
     return Object.keys(f).length === 0;
+  }
+  /** Erros da API que caem num campo: senha errada só sob a senha; os demais só no topo. */
+  function errosPorCampo(err: unknown): Record<string, string> {
+    if (!(err instanceof ApiError)) return {};
+    if (err.code === "INVALID_CREDENTIALS") return { senha: "E-mail ou senha incorretos." };
+    if (err.code !== "VALIDATION_ERROR") return {};
+    const issues = (err.details?.issues ?? []) as { path: string; message: string }[];
+    const campos: Record<string, string> = {};
+    for (const issue of issues) {
+      const campo = issue.path.split(".").pop()?.replace(/\[\d+\]/g, "") ?? "";
+      if (campo === "password") campos.senha = "A senha precisa ter pelo menos 8 caracteres";
+      else if (campo === "email") campos.email = "Informe um e-mail válido.";
+      else if (campo === "shopName") campos.shopName = "Informe o nome da creche";
+      else if (campo === "name") campos.name = "Informe seu nome";
+      else if (campo) campos[campo] = issue.message.endsWith(".") ? issue.message : `${issue.message}.`;
+    }
+    return campos;
   }
   const aviso = (campo: string) =>
     faltas[campo] ? (
@@ -95,7 +112,7 @@ export function LoginForm() {
     if (
       !conferir({
         ...(mode === "signup"
-          ? { shopName: form.shopName.trim() ? "" : "Informe o nome do negócio", name: form.name.trim() ? "" : "Informe seu nome" }
+          ? { shopName: form.shopName.trim() ? "" : "Informe o nome da creche", name: form.name.trim() ? "" : "Informe seu nome" }
           : {}),
         email: faltaEmail(form.email),
         senha: faltaSenha(form.password, mode === "signup"),
@@ -107,12 +124,20 @@ export function LoginForm() {
       const res =
         mode === "login"
           ? await authApi.login({ email: form.email, password: form.password })
-          : await authApi.signup(form);
+          : await authApi.signup({
+              shopName: form.shopName,
+              name: form.name,
+              email: form.email,
+              password: form.password,
+              businessTypes: ["creche"],
+              withSampleData: false,
+            });
       if (deOutraLoja(res.shop?.slug)) return recusar();
       start(res);
       next();
     } catch (err) {
       setError(friendly(err));
+      setFaltas(errosPorCampo(err));
       setBusy(null);
     }
   }
@@ -135,6 +160,7 @@ export function LoginForm() {
       next();
     } catch (err) {
       setError(friendly(err));
+      setFaltas(errosPorCampo(err));
       setBusy(null);
     }
   }
@@ -150,10 +176,12 @@ export function LoginForm() {
     setCodeSent(false);
     setCode("");
     setError("");
+    setFaltas({});
   }
 
   async function demo() {
     setError("");
+    setFaltas({});
     setBusy("demo");
     try {
       start(await authApi.demo());
@@ -217,11 +245,17 @@ export function LoginForm() {
           <button role="tab" aria-selected={mode !== "signup"} onClick={backToPassword}>
             Entrar
           </button>
-          <button role="tab" aria-selected={mode === "signup"} onClick={() => (setMode("signup"), setError(""))}>
+          <button role="tab" aria-selected={mode === "signup"} onClick={() => (setMode("signup"), setError(""), setFaltas({}))}>
             Criar conta
           </button>
           <span className={`pill ${mode === "signup" ? "signup" : "login"}`} />
         </div>
+      )}
+
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
       )}
 
       {mode === "code" ? (
@@ -270,11 +304,6 @@ export function LoginForm() {
               "Entre pelo portal, com o link que a sua creche enviou."
             )}
           </p>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
           <button className="btn lg" disabled={busy !== null}>
             {busy === "form" ? "Aguarde..." : codeSent ? "Entrar com código" : "Enviar código"}
           </button>
@@ -295,19 +324,9 @@ export function LoginForm() {
       ) : (
         <form className="form" onSubmit={submit} noValidate>
           {mode === "signup" && (
-            <div className="extra">
-              <fieldset className="types">
-                <legend>O que o seu negócio faz?</legend>
-                {BUSINESS_TYPES.map((t) => (
-                  <label key={t} className={`type${form.businessTypes.includes(t) ? " on" : ""}`}>
-                    <input type="checkbox" checked={form.businessTypes.includes(t)} onChange={() => toggleType(t)} />
-                    <Icon name={TYPE_ICON[t]} size={20} />
-                    <span>{LABELS.business[t]}</span>
-                  </label>
-                ))}
-              </fieldset>
+            <>
               <label className="field">
-                <span>Nome do negócio</span>
+                <span>Nome da creche</span>
                 <input
                   className="input"
                   required
@@ -332,7 +351,7 @@ export function LoginForm() {
                 />
                 {aviso("name")}
               </label>
-            </div>
+            </>
           )}
           <label className="field">
             <span>E-mail</span>
@@ -364,21 +383,6 @@ export function LoginForm() {
             {aviso("senha")}
             {mode === "signup" && <small className="muted">Pelo menos 8 caracteres.</small>}
           </label>
-          {mode === "signup" && (
-            <label className="check-row small">
-              <input
-                type="checkbox"
-                checked={form.withSampleData}
-                onChange={(e) => set("withSampleData", e.target.checked)}
-              />
-              Começar com serviços, clientes e agenda de exemplo
-            </label>
-          )}
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
           <button className="btn lg" disabled={busy !== null}>
             {busy === "form" ? "Aguarde..." : mode === "login" ? "Entrar" : "Criar conta e começar"}
           </button>
@@ -395,16 +399,13 @@ export function LoginForm() {
         </form>
       )}
 
-      {entrada.estado !== "loja" && (
-        <>
-          <div className="divider">
-            <span>ou</span>
-          </div>
-          <button className="btn lg ghost demo" disabled={busy !== null} onClick={demo}>
-            {busy === "demo" ? "Abrindo a demonstração..." : "Entrar na creche de demonstração"}
-          </button>
-        </>
-      )}
+      <div className="divider">
+        <span>ou</span>
+      </div>
+      <p className="muted demo-phrase">Quer ver o sistema com dados de exemplo?</p>
+      <button className="btn lg ghost demo" disabled={busy !== null} onClick={demo}>
+        {busy === "demo" ? "Abrindo a demonstração..." : "Entrar na creche de demonstração"}
+      </button>
     </>
   );
 }
