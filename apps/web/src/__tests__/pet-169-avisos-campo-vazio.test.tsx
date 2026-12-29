@@ -35,6 +35,7 @@ vi.mock("@/lib/loja", () => ({
 }));
 vi.mock("@/components/auth/AuthShell", () => ({ useEntrada: () => ({ estado: "nenhuma" }) }));
 
+import { calendarApi } from "@/lib/api";
 import { PosBoard } from "@/components/app/PosBoard";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { VagasDaSemana } from "@/components/creche/ReservasVagas";
@@ -108,12 +109,26 @@ describe("PET-169 · aviso do que falta", () => {
     api.occupancy.mockResolvedValue([]);
     api.calendar.mockResolvedValue([]);
     render(<VagasDaSemana today="2026-12-28" />);
+    const criar = vi.mocked(calendarApi.create);
     fireEvent.click(await screen.findByRole("button", { name: /Fechar um dia/ }));
+    const botao = screen.getByRole("button", { name: "Fechar o dia" }) as HTMLButtonElement;
+    expect(botao.disabled).toBe(false);
+    expect(screen.queryByText("Escolha o dia")).toBeNull();
+    fireEvent.click(botao);
     const msg = await screen.findByText("Escolha o dia");
+    expect(msg.getAttribute("role")).toBe("alert");
+    expect(msg.querySelector("svg")).toBeTruthy();
     const campo = screen.getByLabelText(/^Dia/);
     expect(campo.getAttribute("aria-invalid")).toBe("true");
     expect(campo.getAttribute("aria-describedby")).toBe(msg.id);
+    expect(document.activeElement).toBe(campo);
+    expect(criar).not.toHaveBeenCalled();
     fireEvent.change(campo, { target: { value: "2026-12-30" } });
     await waitFor(() => expect(screen.queryByText("Escolha o dia")).toBeNull());
+    expect(campo.getAttribute("aria-invalid")).toBeNull();
+    criar.mockResolvedValue({} as never);
+    fireEvent.click(screen.getByRole("button", { name: "Fechar o dia" }));
+    await waitFor(() => expect(criar).toHaveBeenCalledTimes(1));
+    expect(criar.mock.calls[0]![0]).toMatchObject({ kind: "sem_creche", startDay: "2026-12-30" });
   });
 });

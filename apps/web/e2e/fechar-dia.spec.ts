@@ -1,0 +1,28 @@
+import { expect, test } from "@playwright/test";
+import { responderApi, SLUG } from "./fixtures";
+
+/** PET-178: em Reservas > Fechar um dia, o clique sem data avisa "Escolha o dia" e não chama a API. */
+test("Fechar um dia sem data avisa, foca o campo e não chama a API", async ({ page }) => {
+  await page.addInitScript((slug) => {
+    window.localStorage.setItem("petsystem.refresh", "refresh-teste");
+    window.localStorage.setItem(`petsystem.tutor.${slug}`, "token-tutor");
+  }, SLUG);
+  const criacoes: string[] = [];
+  await page.route("**/v1/**", (rota) => {
+    const req = rota.request();
+    if (req.method() === "POST" && new URL(req.url()).pathname.endsWith("/calendario")) criacoes.push(req.url());
+    return responderApi(rota);
+  });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/app/reservas/", { waitUntil: "domcontentloaded" });
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /Fechar um dia/ }).first().click();
+  const botao = page.getByRole("button", { name: "Fechar o dia" });
+  await expect(botao).toBeEnabled();
+  await botao.click();
+  await expect(page.getByText("Escolha o dia")).toBeVisible();
+  const campo = page.getByLabel(/^Dia/);
+  await expect(campo).toHaveAttribute("aria-invalid", "true");
+  await expect(campo).toBeFocused();
+  expect(criacoes).toHaveLength(0);
+});
