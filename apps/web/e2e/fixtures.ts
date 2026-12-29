@@ -26,6 +26,7 @@ import type {
   PetList,
   PetListItem,
   PrescriptionDoc,
+  Product,
   PublicShop,
   Queue,
   Report,
@@ -456,6 +457,45 @@ const supportConversation: SupportConversation = {
 /** Conversa aberta no painel da creche. */
 const supportThread: SupportThread = { ...supportConversation, messages: [mensagem] };
 
+/** PET-168: produtos com nomes compridos, para a medição ver o nome inteiro. */
+const produto = (n: number, name: string, category: Product["category"], price: number, stock: number | null, minStock: number): Product => ({
+  id: id(n), name, category, price, cost: Math.round(price / 2), stock, minStock, durationMinutes: null, onlineBooking: false,
+  performerRole: null, billingType: null, serviceLine: null, packageDays: null, validityDays: null, daysPerWeek: null,
+  occupiesSlot: false, active: true,
+});
+const produtos: Product[] = [
+  produto(701, "Escova Rasqueadeira", "acessorio", 3990, 3, 5),
+  produto(702, "Tapete Higiênico Superabsorvente 30 un.", "higiene", 6490, 0, 10),
+  produto(703, "Antipulgas e Carrapatos 10 a 25 kg", "farmacia", 8990, 22, 5),
+];
+
+/** PET-168: um atendimento de 60 e um de 30 minutos no dia pedido, com pet e tutor de nome comprido. */
+function atendimentosDoDia(dia: string): Appointment[] {
+  const um = (n: number, inicio: string, fim: string, servico: string, kind: "creche" | "banho"): Appointment => ({
+    id: id(n),
+    startsAt: `${dia}T${inicio}:00.000Z`,
+    endsAt: `${dia}T${fim}:00.000Z`,
+    status: "agendado",
+    price: 8000,
+    notes: "",
+    client: { id: id(22), name: TUTOR_LONGO, phone: "48999990000" },
+    pet: { id: id(21), name: PET_LONGO, species: "cao", breed: "Golden retriever" },
+    service: { id: id(11), name: servico, serviceLine: "creche", occupiesSlot: kind === "creche", serviceKind: kind },
+    employee: null,
+    saleId: null,
+    source: "balcao",
+    withTransport: false,
+    transportPrice: null,
+    overCapacity: false,
+    overCapacityBy: null,
+    overCapacityAt: null,
+  });
+  return [
+    um(801, "13:00", "14:00", "Creche diária com transporte de ida e volta", "creche"),
+    um(802, "16:00", "16:30", "Banho e tosa higiênica completa", "banho"),
+  ];
+}
+
 /** Responde a API inteira com dados de teste; rota nova cai no padrão (lista vazia ou objeto vazio). */
 export async function responderApi(route: Route): Promise<void> {
   const url = new URL(route.request().url());
@@ -497,7 +537,7 @@ export async function responderApi(route: Route): Promise<void> {
   if (path === "/reports") return json(report);
   if (path === "/financial") return json(financial);
   if (path === "/sales") return json({ items: [], total: 0, page: 1, pageSize: 20 });
-  if (path === "/appointments") return json([]);
+  if (path === "/appointments") return json(atendimentosDoDia(url.searchParams.get("from") ?? HOJE));
   if (path.startsWith("/appointments/")) {
     return json({
       id: id(31),
@@ -535,7 +575,10 @@ export async function responderApi(route: Route): Promise<void> {
     } satisfies ClientDetail);
   }
   if (path === "/employees") return json([]);
-  if (path === "/products") return json([]);
+  if (path === "/products") {
+    const categoria = url.searchParams.get("category");
+    return json(produtos.filter((p) => (categoria ? p.category === categoria : true)));
+  }
   if (path === "/notes") return json([]);
   if (path === "/calendario") return json([]);
   if (path === "/vaccinations/due") return json([]);
