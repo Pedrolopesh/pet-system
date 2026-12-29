@@ -66,6 +66,8 @@ export function LoginForm() {
 
   const [faltas, setFaltas] = useState<Record<string, string>>({});
   const faltaEmail = (v: string) => (v.trim() ? "" : "Informe seu e-mail");
+  const faltaSenha = (v: string, nova: boolean) =>
+    !v ? "Informe sua senha" : nova && v.length < 8 ? "A senha precisa ter pelo menos 8 caracteres" : "";
   function conferir(campos: Record<string, string>) {
     const f = Object.fromEntries(Object.entries(campos).filter(([, m]) => m));
     setFaltas(f);
@@ -91,11 +93,7 @@ export function LoginForm() {
           ? { shopName: form.shopName.trim() ? "" : "Informe o nome do negócio", name: form.name.trim() ? "" : "Informe seu nome" }
           : {}),
         email: faltaEmail(form.email),
-        password: !form.password
-          ? "Informe sua senha"
-          : mode === "signup" && form.password.length < 8
-            ? "A senha precisa ter pelo menos 8 caracteres"
-            : "",
+        senha: faltaSenha(form.password, mode === "signup"),
       })
     )
       return;
@@ -355,10 +353,10 @@ export function LoginForm() {
               maxLength={128}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
               value={form.password}
-              {...ligacao("password")}
+              {...ligacao("senha")}
               onChange={(e) => set("password", e.target.value)}
             />
-            {aviso("password")}
+            {aviso("senha")}
             {mode === "signup" && <small className="muted">Pelo menos 8 caracteres.</small>}
           </label>
           {mode === "signup" && (
