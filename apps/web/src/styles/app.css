@@ -416,6 +416,7 @@ h1 {
 }
 .low .name {
   font-weight: 600;
+  overflow-wrap: break-word;
 }
 .sales-list li {
   display: flex;
@@ -656,6 +657,7 @@ h1 {
 .ln strong {
   font-size: 14px;
   line-height: 1.3;
+  overflow-wrap: break-word;
 }
 .ln small {
   font-size: 14px;

@@ -33,7 +33,7 @@
 .pos .prod-linha.picked { background: var(--brand-mist); }
 .pos .prod-linha.out { opacity: 0.6; }
 .pos .prod-info { grid-area: info; display: grid; gap: 2px; min-width: 0; }
-.pos .prod-info .name { font-size: 16px; overflow-wrap: anywhere; }
+.pos .prod-info .name { font-size: 16px; overflow-wrap: break-word; }
 .pos .prod-info small { font-size: 15px; overflow-wrap: anywhere; }
 .pos .prod-baixo { display: inline-flex; align-items: center; gap: 4px; color: #8a5a00; font-weight: 600; }
 .pos .prod-add {

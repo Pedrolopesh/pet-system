@@ -325,7 +325,7 @@ const dashboard: Dashboard = {
   today: { revenue: 16000, sales: 2 },
   month: { revenue: 320000, sales: 40, averageTicket: 8000 },
   clients: 1,
-  lowStock: [],
+  lowStock: [{ id: id(701), name: "Escova Rasqueadeira", stock: 3, minStock: 5 }],
   last14Days: [],
   recentSales: [],
 };
