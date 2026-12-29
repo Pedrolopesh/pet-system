@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { friendly } from "@/lib/messages";
 import { publicApi, tutorApi, tutorToken } from "@/lib/tutor";
@@ -17,6 +17,10 @@ export function TutorLogin({ slug, isDemo, onDone }: { slug: string; isDemo: boo
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [faltaEmail, setFaltaEmail] = useState("");
+
+  useEffect(() => {
+    if (faltaEmail) document.querySelector<HTMLElement>('.tutor-login [aria-invalid="true"]')?.focus();
+  }, [faltaEmail]);
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -72,7 +76,7 @@ export function TutorLogin({ slug, isDemo, onDone }: { slug: string; isDemo: boo
           <h3>Entre com seu e-mail</h3>
           <p className="muted small">Ao tocar em Receber código, enviamos 6 dígitos para o seu e-mail. Sem senha para lembrar.</p>
           <label className="field"><span>E-mail</span><input className="input" type="email" autoComplete="email" aria-invalid={faltaEmail ? true : undefined} aria-describedby={faltaEmail ? "tutor-email-msg" : undefined} value={email} onChange={(e) => setEmail(e.target.value)} />
-            {faltaEmail && <small id="tutor-email-msg" className="error" role="alert">{faltaEmail}</small>}
+            {faltaEmail && <small id="tutor-email-msg" className="error com-icone" role="alert"><Icon name="alert" size={16} />{faltaEmail}</small>}
           </label>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn lg" disabled={busy}>{busy ? "Enviando..." : "Receber código"}</button>

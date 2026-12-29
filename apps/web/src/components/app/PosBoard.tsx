@@ -294,7 +294,7 @@ export function PosBoard() {
           </dl>
           {error && <p className="error" role="alert">{error}</p>}
           {!cart.length && (
-            <p id="pos-vazio-msg" className="error" role="status">Adicione um item para fechar a venda</p>
+            <p id="pos-vazio-msg" className="error com-icone" role="status"><Icon name="alert" size={16} />Adicione um item para fechar a venda</p>
           )}
           <button className="btn lg finish" disabled={!cart.length || busy} aria-describedby={!cart.length ? "pos-vazio-msg" : undefined} onClick={finish}>
             {busy ? "Fechando..." : `Fechar venda · ${brl(total)}`}

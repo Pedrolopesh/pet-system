@@ -66,7 +66,11 @@ export function LoginForm() {
 
   const [faltas, setFaltas] = useState<Record<string, string>>({});
   const faltaEmail = (v: string) => (v.trim() ? "" : "Informe seu e-mail");
-  const faltaSenha = (v: string, nova: boolean) =>
+  // O foco vai para o primeiro campo com aviso.
+  useEffect(() => {
+    if (Object.keys(faltas).length) document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus();
+  }, [faltas]);
+  const faltaSenha =(v: string, nova: boolean) =>
     !v ? "Informe sua senha" : nova && v.length < 8 ? "A senha precisa ter pelo menos 8 caracteres" : "";
   function conferir(campos: Record<string, string>) {
     const f = Object.fromEntries(Object.entries(campos).filter(([, m]) => m));
@@ -75,7 +79,8 @@ export function LoginForm() {
   }
   const aviso = (campo: string) =>
     faltas[campo] ? (
-      <small id={`login-${campo}-msg`} className="error" role="alert">
+      <small id={`login-${campo}-msg`} className="error com-icone" role="alert">
+        <Icon name="alert" size={16} />
         {faltas[campo]}
       </small>
     ) : null;

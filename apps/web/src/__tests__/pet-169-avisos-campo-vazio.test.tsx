@@ -59,6 +59,8 @@ describe("PET-169 · aviso do que falta", () => {
     const campo = screen.getByLabelText(/E-mail/);
     expect(campo.getAttribute("aria-invalid")).toBe("true");
     expect(campo.getAttribute("aria-describedby")).toBe(msg.id);
+    expect(msg.querySelector("svg")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(campo));
     expect(api.login).not.toHaveBeenCalled();
   });
 
@@ -79,6 +81,8 @@ describe("PET-169 · aviso do que falta", () => {
     const campo = screen.getByLabelText(/E-mail/);
     expect(campo.getAttribute("aria-invalid")).toBe("true");
     expect(campo.getAttribute("aria-describedby")).toBe(msg.id);
+    expect(msg.querySelector("svg")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(campo));
     expect(api.requestCode).not.toHaveBeenCalled();
   });
 
