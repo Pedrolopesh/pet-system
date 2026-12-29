@@ -55,7 +55,9 @@ describe("PET-169 · aviso do que falta", () => {
   it("Entrar (equipe): sem e-mail diz 'Informe seu e-mail' junto do campo, ligado ao campo", async () => {
     const { container } = render(<LoginForm />);
     fireEvent.submit(container.querySelector("form")!);
-    const msg = await screen.findByText("Informe seu e-mail");
+    // PET-203: o mesmo texto aparece no topo e junto ao campo.
+    await waitFor(() => expect(screen.getAllByText("Informe seu e-mail")).toHaveLength(2));
+    const msg = document.getElementById("login-email-msg")!;
     expect(msg.getAttribute("role")).toBe("alert");
     const campo = screen.getByLabelText(/E-mail/);
     expect(campo.getAttribute("aria-invalid")).toBe("true");
@@ -69,7 +71,8 @@ describe("PET-169 · aviso do que falta", () => {
     const { container } = render(<LoginForm />);
     fireEvent.click(screen.getByRole("button", { name: "Entrar com código por e-mail" }));
     fireEvent.submit(container.querySelector("form")!);
-    const msg = await screen.findByText("Informe seu e-mail");
+    await waitFor(() => expect(screen.getAllByText("Informe seu e-mail")).toHaveLength(2));
+    const msg = document.getElementById("login-email-msg")!;
     expect(screen.getByLabelText(/E-mail/).getAttribute("aria-describedby")).toBe(msg.id);
     expect(api.requestCode).not.toHaveBeenCalled();
   });
