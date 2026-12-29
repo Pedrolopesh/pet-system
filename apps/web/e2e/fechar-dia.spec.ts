@@ -13,7 +13,7 @@ test("Fechar um dia sem data avisa, foca o campo e não chama a API", async ({ p
     if (req.method() === "POST" && new URL(req.url()).pathname.endsWith("/calendario")) criacoes.push(req.url());
     return responderApi(rota);
   });
-  await page.setViewportSize({ width: 390, height: 900 });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/app/reservas/", { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: /Fechar um dia/ }).first().click();
