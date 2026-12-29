@@ -14,8 +14,8 @@ describe("PET-168 · textos cortados", () => {
 
   it("cartão da Agenda do dia: a etiqueta e o tutor somem inteiros quando o cartão é baixo", () => {
     expect(bloco).toMatch(/\.day-grid \.appt\.cs \{ container-type: size;/);
-    expect(bloco).toMatch(/@container agenda-card \(max-height: 107px\) \{\s*\.cs-nota \{ display: none; \}/);
-    expect(bloco).toMatch(/@container agenda-card \(max-height: 83px\) \{\s*\.cs-tutor \{ display: none; \}/);
+    expect(bloco).toMatch(/@container agenda-card \(max-height: 107px\) \{\s*\.day-grid \.appt\.cs \.cs-nota \{ display: none; \}/);
+    expect(bloco).toMatch(/@container agenda-card \(max-height: 83px\) \{\s*\.day-grid \.appt\.cs \.cs-tutor \{ display: none; \}/);
   });
 
   it("o tutor do cartão é uma linha só, com reticências, quando aparece", () => {

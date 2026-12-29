@@ -309,10 +309,10 @@ textarea { font-size: 16px; }
   overflow-wrap: normal;
 }
 @container agenda-card (max-height: 107px) {
-  .cs-nota { display: none; }
+  .day-grid .appt.cs .cs-nota { display: none; }
 }
 @container agenda-card (max-height: 83px) {
-  .cs-tutor { display: none; }
+  .day-grid .appt.cs .cs-tutor { display: none; }
 }
 /* Produtos: o nome do item quebra por inteiro, em qualquer lista (Produtos, Vender, carrinho, Repor estoque). */
 .products .prod-nome,

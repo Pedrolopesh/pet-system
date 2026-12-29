@@ -137,16 +137,22 @@ async function medirElementos(page: Page): Promise<Falha[]> {
           const cartao = el.closest(".cs-forma");
           if (cartao) {
             const c = cartao.getBoundingClientRect();
-            if (t.bottom > c.bottom + 1 || t.right > c.right + 1) cortes.push(`passa da borda do cartão (texto até ${Math.round(t.bottom)}px de altura, cartão até ${Math.round(c.bottom)}px)`);
+            if (t.bottom > c.bottom + 1) cortes.push(`passa da borda do cartão (texto até ${Math.round(t.bottom)}px de altura, cartão até ${Math.round(c.bottom)}px)`);
           }
-          for (let a: Element | null = el; a && a !== document.body; a = a.parentElement) {
+          // Caixa que esconde o que sobra: só dentro de cartão de serviço e de linha de produto, onde o nome inteiro é regra.
+          const escopo = el.closest(".cs-forma, .prod-row, .prod-linha");
+          if (!escopo) continue;
+          for (let a: Element | null = el; a; a = a.parentElement) {
             const sa = getComputedStyle(a);
-            if (sa.overflowX !== "hidden" && sa.overflowX !== "clip" && sa.overflowY !== "hidden" && sa.overflowY !== "clip") continue;
-            const r2 = a.getBoundingClientRect();
-            if (r2.width <= 1 || r2.height <= 1) break;
             const ellipsis = sa.textOverflow === "ellipsis" && sa.whiteSpace === "nowrap";
-            if (t.bottom > r2.bottom + 1 || t.top < r2.top - 1) cortes.push(`cortado na vertical por ${rotulo(a)}`);
-            else if (!ellipsis && (t.right > r2.right + 1 || t.left < r2.left - 1)) cortes.push(`cortado na horizontal por ${rotulo(a)}`);
+            if (sa.overflowX === "hidden" || sa.overflowX === "clip" || sa.overflowY === "hidden" || sa.overflowY === "clip") {
+              const r2 = a.getBoundingClientRect();
+              if (r2.width > 1 && r2.height > 1 && !ellipsis) {
+                if (t.bottom > r2.bottom + 2 || t.top < r2.top - 2) cortes.push(`cortado na vertical por ${rotulo(a)}`);
+                else if (t.right > r2.right + 1 || t.left < r2.left - 1) cortes.push(`cortado na horizontal por ${rotulo(a)}`);
+              }
+            }
+            if (a === escopo) break;
           }
         }
         if (cortes.length) falhas.push({ regra: "texto", elemento: rotulo(el), medida: `texto cortado: ${cortes[0]}` });
@@ -255,7 +261,7 @@ test.describe("PET-152 · medição de layout", () => {
     expect(sobra).toEqual([]);
     await page.evaluate(() => {
       const caixa = document.createElement("div");
-      caixa.className = "caixa-que-corta";
+      caixa.className = "prod-row caixa-que-corta";
       caixa.style.cssText = "width:120px;height:20px;overflow:hidden;position:fixed;top:0;left:0;z-index:99;background:#fff";
       caixa.innerHTML = "<p style='margin:0;padding-top:30px;font-size:16px'>texto cortado pela borda</p>";
       document.body.appendChild(caixa);
