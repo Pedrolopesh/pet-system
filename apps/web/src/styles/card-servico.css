@@ -603,7 +603,7 @@ button.cs {
 }
 .cs-extra span {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* Quebra em duas linhas em vez de cortar "Banho 15h05" em "Banho 15". */
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

@@ -282,6 +282,25 @@ textarea { font-size: 16px; }
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
     mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   }
+  /* Seta fixa na borda: a fileira rola e há mais chips para o lado. */
+  .quadro-pagina .quadro-abas::after,
+  .quadro-abas::after {
+    content: "›";
+    position: sticky;
+    right: 0;
+    align-self: center;
+    flex: none;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--muted);
+    background: var(--surface);
+    padding: 0 4px;
+    pointer-events: none;
+  }
+  .cr-chips {
+    box-shadow: inset -18px 0 12px -12px rgba(0, 0, 0, 0.35);
+  }
 
   /* Alvos de toque de 40 px ou mais: nome da creche (link), selo Demo, sair e as ações das listas. */
   .shell .topbar .brand { min-height: 44px; }

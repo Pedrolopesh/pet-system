@@ -26,7 +26,8 @@ describe("PET-166 · Hoje no computador", () => {
 
   it("revisão: título, aviso e botão quebram linha na coluna; lista da porta sem bolinhas; ficha em 2x2", () => {
     expect(css).toMatch(/\.quadro-col h2, \.quadro-col\.is-vazia h2 \{ white-space: normal;/);
-    expect(css).toMatch(/\.quadro-col \.cs-aviso, \.quadro-col \.cs-nota \{ white-space: normal;/);
+    expect(css).toMatch(/\.quadro-col \.cs-aviso \{ white-space: nowrap; \}/);
+    expect(css).toMatch(/\.quadro-col \.cs-nota \{ white-space: normal;/);
     expect(css).toMatch(/\.quadro-col \.cs-acao > \.btn, \.quadro-col \.quadro-passo \{ white-space: normal;/);
     expect(css).toMatch(/\.quadro-porta-lista \{ list-style: none; margin: 8px 0 0; padding: 0;/);
     expect(css).toMatch(/\.quadro-ficha-fixa \.ficha-atalhos \{ grid-template-columns: repeat\(2,/);

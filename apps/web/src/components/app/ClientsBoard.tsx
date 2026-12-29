@@ -194,7 +194,10 @@ export function ClientsBoard() {
           ))}
         </section>
       ) : q ? (
-        <EmptyState icon="search" title="Ninguém encontrado" text={`Nenhum cliente ou pet com “${q}”.`} />
+        <EmptyState icon="search" title="Ninguém encontrado" text={`Nenhum cliente ou pet com “${q}”.`}>
+          {/* Abre o formulário direto: o ?novo=1 só vale na primeira abertura da página. */}
+          <button className="btn sm" onClick={() => openForm()}>Cadastrar pet novo</button>
+        </EmptyState>
       ) : (
         <EmptyState icon="paw" title="Nenhum cliente ainda" text="Cadastre o tutor e os pets para agendar e ver o histórico de cada um.">
           <button className="btn sm" onClick={() => openForm()}>Cadastrar cliente</button>
