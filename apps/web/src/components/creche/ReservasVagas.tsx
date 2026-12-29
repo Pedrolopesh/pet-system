@@ -1,7 +1,7 @@
 "use client";
 
 import type { CalendarItem, DayOccupancy } from "@petsystem/contracts";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { calendarApi, capacityApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
@@ -58,6 +58,8 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
   const [error, setError] = useState("");
   const [form, setForm] = useState<{ day: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tentou, setTentou] = useState(false);
+  const diaRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(
     () =>
@@ -72,9 +74,14 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
   }, [load]);
 
   const fechados = diasFechados(items, today);
+  const semDia = tentou && !form?.day;
 
   async function fechar() {
-    if (!form?.day) return;
+    if (!form?.day) {
+      setTentou(true);
+      diaRef.current?.focus();
+      return;
+    }
     setBusy(true);
     try {
       await calendarApi.create({
@@ -144,7 +151,7 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
         ))}
       </ul>
       {canEdit && (
-        <button type="button" className="btn ghost rv-fechar" onClick={() => setForm({ day: "" })}>
+        <button type="button" className="btn ghost rv-fechar" onClick={() => (setTentou(false), setForm({ day: "" }))}>
           <Icon name="plus" size={16} /> Fechar um dia
         </button>
       )}
@@ -157,7 +164,7 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
             <button type="button" className="btn ghost" onClick={() => setForm(null)}>
               Cancelar
             </button>
-            <ActionButton busy={busy} disabled={!form?.day} onClick={() => void fechar()}>
+            <ActionButton busy={busy} onClick={() => void fechar()}>
               Fechar o dia
             </ActionButton>
           </>
@@ -167,8 +174,8 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
           <div className="tq-stack">
             <label className="field">
               <span>Dia</span>
-              <input className="input" type="date" min={today} value={form.day} aria-invalid={!form.day ? true : undefined} aria-describedby={!form.day ? "rv-dia-msg" : undefined} onChange={(e) => setForm({ ...form, day: e.target.value })} />
-              {!form.day && <small id="rv-dia-msg" className="error com-icone" role="status"><Icon name="alert" size={16} />Escolha o dia</small>}
+              <input ref={diaRef} className="input" type="date" min={today} value={form.day} aria-invalid={semDia ? true : undefined} aria-describedby={semDia ? "rv-dia-msg" : undefined} onChange={(e) => setForm({ ...form, day: e.target.value })} />
+              {semDia && <small id="rv-dia-msg" className="error com-icone" role="alert"><Icon name="alert" size={16} />Escolha o dia</small>}
             </label>
             <p className="cr-sub">A creche não recebe reservas nesse dia e o tutor vê o aviso no calendário.</p>
           </div>
