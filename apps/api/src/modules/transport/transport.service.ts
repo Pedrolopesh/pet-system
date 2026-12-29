@@ -85,7 +85,15 @@ export class TransportService {
   /** Só dono e gerente editam (a rota exige manageShop); valida a janela já mesclada. */
   async setSettings(shopId: string, input: TransportSettingsInput): Promise<TransportSettings> {
     const current = await this.settings(shopId);
-    const merged: TransportSettings = { ...current, ...input };
+    const merged: TransportSettings = {
+      pickupStart: input.pickupStart ?? current.pickupStart,
+      pickupEnd: input.pickupEnd ?? current.pickupEnd,
+      returnStart: input.returnStart ?? current.returnStart,
+      returnEnd: input.returnEnd ?? current.returnEnd,
+      minutesPerStop: input.minutesPerStop ?? current.minutesPerStop,
+      warnStops: input.warnStops ?? current.warnStops,
+      lateMinutes: input.lateMinutes ?? current.lateMinutes,
+    };
     if (merged.pickupStart >= merged.pickupEnd)
       throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'O fim da ida precisa ser depois do início');
     if (merged.returnStart >= merged.returnEnd)
