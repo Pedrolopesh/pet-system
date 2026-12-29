@@ -267,6 +267,17 @@ small {
   font-weight: 700;
   font-size: 14px;
 }
+/* PET-169: aviso de campo vazio, com ícone, embaixo do campo */
+.error.com-icone {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 15px;
+}
+.error.com-icone svg {
+  flex: none;
+  margin-top: 2px;
+}
 
 /* ---------- blocos ---------- */
 .card {

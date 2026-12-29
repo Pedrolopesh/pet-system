@@ -167,7 +167,8 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
           <div className="tq-stack">
             <label className="field">
               <span>Dia</span>
-              <input className="input" type="date" min={today} value={form.day} onChange={(e) => setForm({ ...form, day: e.target.value })} />
+              <input className="input" type="date" min={today} value={form.day} aria-invalid={!form.day ? true : undefined} aria-describedby={!form.day ? "rv-dia-msg" : undefined} onChange={(e) => setForm({ ...form, day: e.target.value })} />
+              {!form.day && <small id="rv-dia-msg" className="error com-icone" role="status"><Icon name="alert" size={16} />Escolha o dia</small>}
             </label>
             <p className="cr-sub">A creche não recebe reservas nesse dia e o tutor vê o aviso no calendário.</p>
           </div>
