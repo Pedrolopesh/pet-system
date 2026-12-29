@@ -16,6 +16,7 @@ export function TutorLogin({ slug, isDemo, onDone }: { slug: string; isDemo: boo
   const [profile, setProfile] = useState({ name: "", phone: "", pet: { name: "", species: "cao" as "cao" | "gato" | "outro", breed: "" } });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [faltaEmail, setFaltaEmail] = useState("");
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -31,6 +32,11 @@ export function TutorLogin({ slug, isDemo, onDone }: { slug: string; isDemo: boo
 
   const sendCode = (e?: FormEvent) => {
     e?.preventDefault();
+    if (step === "email") {
+      const f = email.trim() ? "" : "Informe seu e-mail";
+      setFaltaEmail(f);
+      if (f) return;
+    }
     void run(async () => {
       await publicApi.requestCode(slug, email);
       setStep("code");
@@ -62,10 +68,12 @@ export function TutorLogin({ slug, isDemo, onDone }: { slug: string; isDemo: boo
   return (
     <div className="tutor-login card">
       {step === "email" && (
-        <form onSubmit={sendCode} className="form">
+        <form onSubmit={sendCode} className="form" noValidate>
           <h3>Entre com seu e-mail</h3>
           <p className="muted small">Ao tocar em Receber código, enviamos 6 dígitos para o seu e-mail. Sem senha para lembrar.</p>
-          <label className="field"><span>E-mail</span><input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label className="field"><span>E-mail</span><input className="input" type="email" autoComplete="email" aria-invalid={faltaEmail ? true : undefined} aria-describedby={faltaEmail ? "tutor-email-msg" : undefined} value={email} onChange={(e) => setEmail(e.target.value)} />
+            {faltaEmail && <small id="tutor-email-msg" className="error" role="alert">{faltaEmail}</small>}
+          </label>
           {error && <p className="error" role="alert">{error}</p>}
           <button className="btn lg" disabled={busy}>{busy ? "Enviando..." : "Receber código"}</button>
           {isDemo && (

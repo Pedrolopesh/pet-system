@@ -64,9 +64,41 @@ export function LoginForm() {
     set("businessTypes", has ? form.businessTypes.filter((x) => x !== t) : [...form.businessTypes, t]);
   }
 
+  const [faltas, setFaltas] = useState<Record<string, string>>({});
+  const faltaEmail = (v: string) => (v.trim() ? "" : "Informe seu e-mail");
+  function conferir(campos: Record<string, string>) {
+    const f = Object.fromEntries(Object.entries(campos).filter(([, m]) => m));
+    setFaltas(f);
+    return Object.keys(f).length === 0;
+  }
+  const aviso = (campo: string) =>
+    faltas[campo] ? (
+      <small id={`login-${campo}-msg`} className="error" role="alert">
+        {faltas[campo]}
+      </small>
+    ) : null;
+  const ligacao = (campo: string) => ({
+    "aria-invalid": faltas[campo] ? true : undefined,
+    "aria-describedby": faltas[campo] ? `login-${campo}-msg` : undefined,
+  });
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError("");
+    if (
+      !conferir({
+        ...(mode === "signup"
+          ? { shopName: form.shopName.trim() ? "" : "Informe o nome do negócio", name: form.name.trim() ? "" : "Informe seu nome" }
+          : {}),
+        email: faltaEmail(form.email),
+        password: !form.password
+          ? "Informe sua senha"
+          : mode === "signup" && form.password.length < 8
+            ? "A senha precisa ter pelo menos 8 caracteres"
+            : "",
+      })
+    )
+      return;
     setBusy("form");
     try {
       const res =
@@ -85,6 +117,7 @@ export function LoginForm() {
   async function submitCode(e: FormEvent) {
     e.preventDefault();
     setError("");
+    if (!conferir({ email: faltaEmail(form.email), ...(codeSent ? { code: code.trim().length === 6 ? "" : "Digite os 6 números do código" } : {}) })) return;
     setBusy("form");
     try {
       if (!codeSent) {
@@ -189,7 +222,7 @@ export function LoginForm() {
       )}
 
       {mode === "code" ? (
-        <form className="form" onSubmit={submitCode}>
+        <form className="form" onSubmit={submitCode} noValidate>
           <label className="field">
             <span>E-mail</span>
             <input
@@ -200,8 +233,10 @@ export function LoginForm() {
               autoComplete="email"
               readOnly={codeSent}
               value={form.email}
+              {...ligacao("email")}
               onChange={(e) => set("email", e.target.value)}
             />
+            {aviso("email")}
           </label>
           {codeSent && (
             <label className="field">
@@ -215,8 +250,10 @@ export function LoginForm() {
                 maxLength={6}
                 autoFocus
                 value={code}
+                {...ligacao("code")}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               />
+              {aviso("code")}
               <small className="muted">
                 Se o e-mail tiver conta, o código chega em instantes e vale 10 minutos. Veja também o spam.
               </small>
@@ -253,7 +290,7 @@ export function LoginForm() {
           </button>
         </form>
       ) : (
-        <form className="form" onSubmit={submit}>
+        <form className="form" onSubmit={submit} noValidate>
           {mode === "signup" && (
             <div className="extra">
               <fieldset className="types">
@@ -274,8 +311,10 @@ export function LoginForm() {
                   maxLength={80}
                   autoComplete="organization"
                   value={form.shopName}
+                  {...ligacao("shopName")}
                   onChange={(e) => set("shopName", e.target.value)}
                 />
+                {aviso("shopName")}
               </label>
               <label className="field">
                 <span>Seu nome</span>
@@ -285,8 +324,10 @@ export function LoginForm() {
                   maxLength={80}
                   autoComplete="name"
                   value={form.name}
+                  {...ligacao("name")}
                   onChange={(e) => set("name", e.target.value)}
                 />
+                {aviso("name")}
               </label>
             </div>
           )}
@@ -299,8 +340,10 @@ export function LoginForm() {
               maxLength={254}
               autoComplete="email"
               value={form.email}
+              {...ligacao("email")}
               onChange={(e) => set("email", e.target.value)}
             />
+            {aviso("email")}
           </label>
           <label className="field">
             <span>Senha</span>
@@ -312,8 +355,10 @@ export function LoginForm() {
               maxLength={128}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
               value={form.password}
+              {...ligacao("password")}
               onChange={(e) => set("password", e.target.value)}
             />
+            {aviso("password")}
             {mode === "signup" && <small className="muted">Pelo menos 8 caracteres.</small>}
           </label>
           {mode === "signup" && (
