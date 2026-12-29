@@ -64,7 +64,8 @@ export function forecastStops(
     }
     return count;
   });
-  let anchorPosition = 0;
+  // A primeira parada é o início da janela: a âncora virtual fica na posição 1.
+  let anchorPosition = 1;
   let anchorTime = windowStart;
   return ordered.map((stop, i) => {
     if (stop.status === 'peguei' || stop.status === 'entreguei') {

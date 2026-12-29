@@ -50,6 +50,7 @@ const pet = (id: string, name: string, species: "cao" | "gato" | "outro" = "cao"
   name,
   species,
   breed: "",
+  pickupAddress: null,
   photoUrl: null,
 });
 const client = (id: string, name: string, pets: Client["pets"]): Client => ({

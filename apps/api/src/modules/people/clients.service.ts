@@ -17,9 +17,10 @@ const SELECT = {
   phone: true,
   email: true,
   notes: true,
+  pickupAddress: true,
   createdAt: true,
   pets: {
-    select: { id: true, name: true, species: true, breed: true, photoKey: true },
+    select: { id: true, name: true, species: true, breed: true, photoKey: true, pickupAddress: true },
     orderBy: { name: 'asc' },
   },
 } satisfies Prisma.ClientSelect;
@@ -101,7 +102,7 @@ export class ClientsService {
       data: {
         ...data,
         shopId,
-        pets: { create: pets.map(({ name, species, breed }) => ({ name, species, breed })) },
+        pets: { create: pets.map(({ name, species, breed, pickupAddress }) => ({ name, species, breed, pickupAddress })) },
       },
       select: SELECT,
     });
@@ -132,11 +133,11 @@ export class ClientsService {
           // updateMany com clientId: um id de pet de outro cliente não é alterado.
           await tx.pet.updateMany({
             where: { id: pet.id, clientId: id },
-            data: { name: pet.name, species: pet.species, breed: pet.breed },
+            data: { name: pet.name, species: pet.species, breed: pet.breed, pickupAddress: pet.pickupAddress },
           });
         } else {
           await tx.pet.create({
-            data: { clientId: id, name: pet.name, species: pet.species, breed: pet.breed },
+            data: { clientId: id, name: pet.name, species: pet.species, breed: pet.breed, pickupAddress: pet.pickupAddress },
           });
         }
       }

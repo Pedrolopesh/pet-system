@@ -271,6 +271,16 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `GET` | `/vaccine-reminders` | nenhuma entrada | `VaccineReminderSettings` |
 | `PATCH` | `/vaccine-reminders` | `vaccineReminderSchema` | `VaccineReminderSettings` |
 
+## Transporte (`/transport`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/transport/settings` | nenhuma entrada | `TransportSettings` |
+| `PATCH` | `/transport/settings` | `transportSettingsSchema` | `TransportSettings` |
+| `GET` | `/transport/routes` | `transportRouteQuerySchema` | `TransportRoute` |
+| `POST` | `/transport/routes/reorder` | `transportRouteReorderSchema` | `TransportRoute` |
+| `PATCH` | `/transport/stops/:id` | `transportStopMarkSchema` | `TransportRoute` |
+
 ## Fora do contrato
 
 | Método | Caminho | Entrada | Saída |

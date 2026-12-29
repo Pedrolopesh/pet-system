@@ -73,14 +73,14 @@ describe('previsão da rota (PET-191)', () => {
 
   it('atraso quando a previsão corrigida passa do fim da janela em mais de 15 minutos', () => {
     const [, , carla] = forecastStops(
-      [stop(1, 'peguei', '2026-11-10T07:00:00Z'), stop(2, 'peguei', '2026-11-10T07:50:00Z'), stop(3, 'pendente')],
+      [stop(1, 'peguei', '2026-11-10T07:00:00Z'), stop(2, 'peguei', '2026-11-10T08:01:00Z'), stop(3, 'pendente')],
       start,
       end,
       15,
       15,
       2,
     );
-    expect(carla?.estimatedAt?.toISOString()).toBe('2026-11-10T08:05:00.000Z');
+    expect(carla?.estimatedAt?.toISOString()).toBe('2026-11-10T08:16:00.000Z');
     expect(carla?.late).toBe(true);
   });
 
