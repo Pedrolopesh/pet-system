@@ -38,6 +38,7 @@
 .quadro-dia-rotulo, .quadro-dia-total { display: none; }
 .quadro-busca-abrir { display: none; }
 .quadro-col.is-vazia .quadro-vazio { font-size: 14px; }
+.quadro-busca-txt { display: none; }
 
 @media (min-width: 1101px) {
   /* Título e resumo numa linha só: a busca encurta e o título ganha o que sobra. */
@@ -45,6 +46,8 @@
   .quadro-titulo p { white-space: nowrap; }
   .quadro { gap: 12px; }
   .quadro-ficha-lado { position: sticky; top: 12px; align-self: start; min-width: 0; }
+  /* O painel rola por dentro: o contato do tutor não fica fora da tela no notebook. */
+  .quadro-ficha-fixa { max-height: calc(100dvh - 24px); overflow-y: auto; }
   .quadro-col.is-vazia h2 { white-space: normal; font-size: 16px; }
   .quadro-col.is-vazia h2 small { display: block; }
   .quadro-prox-sub { display: none; }
@@ -75,7 +78,8 @@
 
 /* Celular: busca recolhida num ícone, Quadro/Planta na mesma linha e Escrever no diário flutuante com texto. */
 @media (max-width: 720px) {
-  .quadro-pagina { padding-bottom: 88px; }
+  /* Folga para o botão flutuante do diário não cobrir o último cartão. */
+  .quadro-pagina { padding-bottom: 160px; }
   .quadro-pagina .quadro-topo {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     grid-template-areas:
@@ -89,7 +93,8 @@
       "busca busca busca"
       "visao visao visao";
   }
-  .quadro-busca-abrir { display: inline-flex; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; align-items: center; }
+  .quadro-busca-abrir { display: inline-flex; min-width: 44px; min-height: 44px; padding: 0 12px; gap: 6px; justify-content: center; align-items: center; }
+  .quadro-busca-txt { display: inline; font-size: 15px; font-weight: 700; }
   .quadro-topo:not(.busca-aberta) .quadro-busca { display: none; }
   .quadro-topo.busca-aberta .quadro-busca-abrir { display: none; }
   .quadro-pagina .quadro-topo .quadro-diario {
@@ -112,7 +117,8 @@
 @media (min-width: 1101px) {
   .quadro-col h2, .quadro-col.is-vazia h2 { white-space: normal; font-size: 16px; }
   .quadro-col h2 small { display: inline; }
-  .quadro-col .cs-aviso, .quadro-col .cs-nota { white-space: normal; max-width: 100%; }
+  .quadro-col .cs-aviso { white-space: nowrap; }
+  .quadro-col .cs-nota { white-space: normal; max-width: 100%; }
   .quadro-col .cs-aviso span { overflow-wrap: break-word; }
   .quadro-col .cs-situacao { white-space: normal; overflow: visible; text-overflow: clip; }
   .quadro-col .cs-acao > .btn, .quadro-col .quadro-passo { white-space: normal; padding-inline: 10px; text-align: center; line-height: 1.2; }

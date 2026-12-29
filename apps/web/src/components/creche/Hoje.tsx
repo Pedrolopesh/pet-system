@@ -164,6 +164,53 @@ function ErroQuadro({ message, onRetry }: { message?: string; onRetry: () => voi
   );
 }
 
+/** Rótulo do serviço da visita, para a lista de esperados do estado vazio (01b). */
+const SERVICO_ESPERADO: Record<Hoje["arrivals"][number]["line"], string> = {
+  creche: "Creche",
+  hospedagem: "Hotel",
+  banho: "Banho",
+};
+
+/**
+ * PET-180 (01b): nenhum pet chegou ainda (nenhum em "Na casa" nem "Pronto para sair").
+ * Lista os esperados de hoje com hora, pet, tutor e serviço e destaca o Registrar entrada,
+ * que abre a entrada do PET-53 (com a conferência de vacina do PET-67).
+ */
+function EstadoVazio01b({ data, onEntry }: { data: Hoje; onEntry: (petId: string, appointmentId?: string) => void }) {
+  const primeiro = data.arrivals[0];
+  return (
+    <section className="quadro-vazio-01b" data-testid="estado-vazio-01b" aria-labelledby="vazio-01b-titulo">
+      <h2 id="vazio-01b-titulo">Nenhum pet chegou ainda</h2>
+      <p className="quadro-vazio-01b-sub">0 na casa agora. Os esperados de hoje:</p>
+      {data.arrivals.length ? (
+        <ul className="quadro-vazio-01b-lista">
+          {data.arrivals.map((p) => (
+            <li key={p.appointmentId}>
+              <span className="num quadro-vazio-01b-hora">{p.time}</span>
+              <span className="quadro-vazio-01b-quem">
+                <strong>{p.petName}</strong>
+                <small>
+                  {p.tutorName} · {SERVICO_ESPERADO[p.line]}
+                </small>
+              </span>
+              <button type="button" className="btn sm" aria-label={`Dar entrada de ${p.petName}`} onClick={() => onEntry(p.petId, p.appointmentId)}>
+                Dar entrada
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="quadro-vazio-01b-sub">Nenhum pet esperado para hoje.</p>
+      )}
+      {primeiro && (
+        <button type="button" className="btn quadro-vazio-01b-registrar" onClick={() => onEntry(primeiro.petId, primeiro.appointmentId)}>
+          Registrar entrada
+        </button>
+      )}
+    </section>
+  );
+}
+
 export function HojeCreche() {
   const toast = useToast();
   const [data, setData] = useState<Hoje | null>(null);
@@ -209,7 +256,8 @@ export function HojeCreche() {
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2) return;
-    const t = setTimeout(() => crecheApi.busca(q).then(setHits, () => setHits([])), 250);
+    // Falha não é "sem resultado": sem hits, o estado vazio 01d não aparece.
+    const t = setTimeout(() => crecheApi.busca(q).then(setHits, () => setHits(null)), 250);
     return () => clearTimeout(t);
   }, [query]);
   const shownHits = query.trim().length < 2 ? null : hits;
@@ -235,6 +283,7 @@ export function HojeCreche() {
             onClick={() => setBuscaAberta((v) => !v)}
           >
             <Icon name="search" size={20} />
+            <span className="quadro-busca-txt">Buscar</span>
           </button>
           <label className="quadro-busca">
             <Icon name="search" size={18} />
@@ -249,7 +298,14 @@ export function HojeCreche() {
           </label>
           {shownHits && (
             <ul className="cr-hits" role="listbox">
-              {shownHits.length === 0 && <li className="cr-hit-empty">Nenhum pet encontrado para “{query.trim()}”.</li>}
+              {shownHits.length === 0 && (
+                <li className="cr-hit-empty">
+                  <span>Nenhum pet encontrado para “{query.trim()}”.</span>
+                  <Link className="btn sm" href="/app/clientes/?novo=1">
+                    Cadastrar pet novo
+                  </Link>
+                </li>
+              )}
               {shownHits.map((h) => (
                 <li key={h.petId}>
                   <button
@@ -335,6 +391,9 @@ export function HojeCreche() {
         </p>
       )}
       {!data && !error && <Skeletons count={3} height={120} />}
+      {data && !error && data.isToday !== false && data.present.length === 0 && data.ready.length === 0 && (
+        <EstadoVazio01b data={data} onEntry={(petId, appointmentId) => setEntry({ petId, ...(appointmentId ? { appointmentId } : {}) })} />
+      )}
       {data && (
         <QuadroBoundary onRetry={() => void load()}>
           {visao === "planta" ? (

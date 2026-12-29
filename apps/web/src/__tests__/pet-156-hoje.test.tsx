@@ -76,7 +76,7 @@ describe("PET-156 · Hoje (A3 02 e 03, A4 03)", () => {
   it("a etiqueta de quem ficou desde ontem diz o que houve e não é vermelha", () => {
     const q = src("components/creche/Quadro.tsx");
     expect(q).toContain('if (col === "casa" && p.carriedOver) return { texto: baseLine(p, col), tom: "atencao" }');
-    expect(q).toContain("`Na casa desde ontem${");
+    expect(q).toContain("`Desde ontem${");
   });
 
   it("computador: resumo do topo em uma linha, 7 dias em cartões com total, colunas vazias estreitas", () => {

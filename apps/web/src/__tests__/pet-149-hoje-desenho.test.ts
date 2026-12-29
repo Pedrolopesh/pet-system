@@ -48,7 +48,7 @@ describe("PET-149 · Hoje no computador (ESTILO-A2 01 e A3 02)", () => {
     expect(src("components/CardServico.tsx")).not.toMatch(/"close"/);
     expect(src("components/CardServico.tsx")).toContain('<Icon name="alert"');
     expect(src("styles/design.css")).toMatch(/\.cs-aviso \{ white-space: nowrap; \}/);
-    expect(src("components/creche/Quadro.tsx")).toContain("`Na casa desde ontem${");
+    expect(src("components/creche/Quadro.tsx")).toContain("`Desde ontem${");
   });
 
   it("menu do topo: Hoje, Agenda, Reservas, Pets e tutores, Vendas, Mensagens e Gestão, os mesmos para todas as telas", () => {

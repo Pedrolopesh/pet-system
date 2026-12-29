@@ -48,7 +48,15 @@ export function FichaPet() {
     }
   }
 
-  if (!id) return <p className="cr-error">Escolha um pet em Pets e tutores.</p>;
+  if (!id)
+    return (
+      <div className="cr-ficha-sem-pet">
+        <p>Escolha um pet em Pets e tutores.</p>
+        <Link className="btn" href="/app/clientes/">
+          Ver lista de pets
+        </Link>
+      </div>
+    );
   if (error)
     return (
       <p className="cr-error" role="alert">
