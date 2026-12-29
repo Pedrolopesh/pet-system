@@ -97,7 +97,7 @@ describe("PET-145: Nunito Sans, escala de texto e topo", () => {
 
   it("nome do produto quebra em linhas e mostra o nome completo no title", () => {
     const d = css("design.css");
-    expect(d).toMatch(/\.products \.prod-nome \{[^}]*display: block;[^}]*white-space: normal;[^}]*overflow-wrap: anywhere;/);
+    expect(d).toMatch(/\.products \.prod-nome \{[^}]*display: block;[^}]*white-space: normal;[^}]*overflow-wrap: break-word;/);
     const board = readFileSync(join(__dirname, "../components/app/ProductsBoard.tsx"), "utf8");
     expect(board).toMatch(/className="prod-nome" title=\{p\.name\}/);
   });

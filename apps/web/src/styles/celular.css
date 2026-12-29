@@ -314,7 +314,8 @@ textarea { font-size: 16px; }
 @container agenda-card (max-height: 83px) {
   .day-grid .appt.cs .cs-tutor { display: none; }
 }
-/* Produtos: o nome do item quebra por inteiro, em qualquer lista (Produtos, Vender, carrinho, Repor estoque). */
+/* Produtos: o nome do item quebra só entre palavras, em qualquer lista (Produtos, Vender, carrinho, Repor estoque).
+   break-word (não anywhere): anywhere parte a palavra no meio, como "Escova Rasqueadeir". O cartão cresce na altura. */
 .products .prod-nome,
 .pos .prod-info .name,
 .ln strong,
@@ -324,7 +325,7 @@ textarea { font-size: 16px; }
   overflow: visible;
   text-overflow: clip;
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .lines li { grid-template-columns: minmax(0, 1fr) auto auto; }
 .low li > .name { flex: 1 1 0; min-width: 0; }

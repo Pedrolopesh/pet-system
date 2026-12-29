@@ -22,12 +22,19 @@ describe("PET-168 · textos cortados", () => {
     expect(bloco).toMatch(/\.appt\.cs \.cs-tutor \{\s*display: block;[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap/s);
   });
 
-  it("nome de produto quebra por inteiro nas listas de Produtos, Vender, carrinho e Repor estoque", () => {
+  it("nome de produto quebra só entre palavras nas listas de Produtos, Vender, carrinho e Repor estoque", () => {
     const regra = bloco.match(/\.products \.prod-nome,[^{]*\{([^}]*)\}/s)![0];
     for (const alvo of [".pos .prod-info .name", ".ln strong", ".low .name"]) expect(regra).toContain(alvo);
     expect(regra).toMatch(/overflow: visible/);
     expect(regra).toMatch(/white-space: normal/);
-    expect(regra).toMatch(/overflow-wrap: anywhere/);
+    // PET-179: anywhere partia a palavra ("Escova Rasqueadeir"); break-word quebra só entre palavras.
+    expect(regra).toMatch(/overflow-wrap: break-word/);
+    expect(regra).not.toContain("anywhere");
+    // As regras de base (design.css, vender.css, app.css) também quebram só entre palavras.
+    expect(lido("src/styles/design.css")).toMatch(/\.products \.prod-nome \{[^}]*overflow-wrap: break-word;/);
+    expect(lido("src/styles/vender.css")).toMatch(/\.pos \.prod-info \.name \{[^}]*overflow-wrap: break-word;/);
+    expect(lido("src/styles/app.css")).toMatch(/\.ln strong \{[^}]*overflow-wrap: break-word;/);
+    expect(lido("src/styles/app.css")).toMatch(/\.low \.name \{[^}]*overflow-wrap: break-word;/);
   });
 
   it("a medição conta texto cortado, o cenário tem cartões de 30 e 60 minutos e nome inteiro de produto, e sem exceção", () => {
