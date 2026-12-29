@@ -1,9 +1,9 @@
 import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import {
   type TransportRoute,
-  type TransportSettings,
   transportRouteQuerySchema,
   transportRouteReorderSchema,
+  type TransportSettings,
   transportSettingsSchema,
   transportStopMarkSchema,
 } from '@petsystem/contracts';

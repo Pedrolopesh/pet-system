@@ -115,6 +115,7 @@ const client: ClientDetail = {
   phone: "48999990000",
   email: "ana@exemplo.com",
   notes: "",
+  pickupAddress: "",
   createdAt: "2026-11-01T12:00:00.000Z",
   balance: 0,
   pets: [],

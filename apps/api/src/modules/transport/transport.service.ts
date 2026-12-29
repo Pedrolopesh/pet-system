@@ -5,7 +5,6 @@ import {
   type TransportRoute,
   type TransportSettings,
   type TransportSettingsInput,
-  type TransportStop,
   type TransportStopStatus,
 } from '@petsystem/contracts';
 

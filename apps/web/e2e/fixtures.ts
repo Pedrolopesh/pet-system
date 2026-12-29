@@ -568,9 +568,10 @@ export async function responderApi(route: Route): Promise<void> {
       phone: "48999990000",
       email: "tutor@exemplo.test",
       notes: "",
-      pets: [{ id: id(21), name: PET_LONGO, species: "cao", breed: "Golden retriever", photoUrl: null }],
+      pets: [{ id: id(21), name: PET_LONGO, species: "cao", breed: "Golden retriever", pickupAddress: null, photoUrl: null }],
       createdAt: AGORA,
       balance: 0,
+      pickupAddress: "",
       stats: { purchases: 0, spent: 0, lastPurchaseAt: null },
     } satisfies ClientDetail);
   }
