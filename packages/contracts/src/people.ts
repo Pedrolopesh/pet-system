@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { optionalText, requiredText } from './common.js';
 
 export const SPECIES = ['cao', 'gato', 'outro'] as const;
-export const ROLES = ['gerente', 'atendente', 'banho', 'veterinario', 'cuidador'] as const;
+export const ROLES = ['gerente', 'atendente', 'banho', 'veterinario', 'cuidador', 'motorista'] as const;
 
 /** Telefone brasileiro: só dígitos, 10 ou 11 (com DDD). Vazio é permitido. */
 const phone = z
@@ -31,6 +31,8 @@ export const petInputSchema = z.object({
   name: requiredText(40),
   species: z.enum(SPECIES),
   breed: optionalText(40),
+  /** Endereço de busca deste pet (PET-191); vazio usa o endereço do tutor. */
+  pickupAddress: optionalText(300),
 });
 
 export const clientInputSchema = z.object({
@@ -38,6 +40,8 @@ export const clientInputSchema = z.object({
   phone,
   email: optionalEmail,
   notes: optionalText(500),
+  /** Endereço de busca do tutor (PET-191): texto livre, usado quando o pet não tem o próprio. */
+  pickupAddress: optionalText(300),
   pets: z.array(petInputSchema).max(20).default([]),
 });
 export type ClientInput = z.input<typeof clientInputSchema>;
@@ -61,6 +65,8 @@ export type Pet = {
   name: string;
   species: (typeof SPECIES)[number];
   breed: string;
+  /** Endereço de busca do pet; null quando usa o endereço do tutor. */
+  pickupAddress: string | null;
   /** Link assinado e temporário da foto; null quando o pet não tem foto. */
   photoUrl: string | null;
 };
@@ -74,6 +80,8 @@ export type Client = {
   phone: string;
   email: string;
   notes: string;
+  /** Endereço de busca do tutor (PET-191). */
+  pickupAddress: string;
   pets: Pet[];
   createdAt: string;
   /** Soma dos saldos dos pets do tutor (compras válidas). */

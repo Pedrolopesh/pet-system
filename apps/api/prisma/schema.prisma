@@ -38,6 +38,7 @@ enum Role {
   banho
   veterinario
   cuidador
+  motorista
 }
 
 enum BusinessType {
@@ -203,6 +204,14 @@ model Shop {
   daycareCapacity    Int?           @map("daycare_capacity")
   boardingCapacity   Int?           @map("boarding_capacity")
   transportSeats     Int?           @map("transport_seats")
+  /// PET-191: janelas do transporte (HH:MM, fuso da loja) e ritmo da rota
+  transportPickupStart String @default("07:00") @map("transport_pickup_start") @db.VarChar(5)
+  transportPickupEnd   String @default("08:00") @map("transport_pickup_end") @db.VarChar(5)
+  transportReturnStart String @default("15:00") @map("transport_return_start") @db.VarChar(5)
+  transportReturnEnd    String @default("17:00") @map("transport_return_end") @db.VarChar(5)
+  transportMinutesPerStop Int @default(15) @map("transport_minutes_per_stop")
+  transportWarnStops     Int @default(2) @map("transport_warn_stops")
+  transportLateMinutes   Int @default(15) @map("transport_late_minutes")
   createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
 
   users                User[]
@@ -242,6 +251,7 @@ model Shop {
   instagramImports     InstagramImport[]
   supportConversations SupportConversation[]
   supportMessages      SupportMessage[]
+  transportStops       TransportStop[]
 
   @@map("shops")
 }
@@ -402,6 +412,8 @@ model Client {
   phone     String   @default("") @db.VarChar(11)
   email     String   @default("") @db.VarChar(254)
   notes     String   @default("") @db.VarChar(500)
+  /// PET-191: endereço de busca do tutor (texto livre); o pet usa o próprio quando preenchido
+  pickupAddress String @default("") @map("pickup_address") @db.VarChar(300)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   shop                 Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
@@ -439,6 +451,8 @@ model Pet {
   /// Peso em kg e porte escolhido à mão (PET-120); definem a turma da creche
   weightKg  Float?    @map("weight_kg")
   size      PetSize?
+  /// PET-191: endereço de busca do pet; null ou vazio usa o endereço do tutor
+  pickupAddress String? @map("pickup_address") @db.VarChar(300)
 
   client            Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
   appointments      Appointment[]
@@ -638,6 +652,7 @@ model Appointment {
 
   records       MedicalRecord[]
   packageUsages PackageUsage[]
+  transportStops TransportStop[]
 
   shop             Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
   client           Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
@@ -1340,4 +1355,43 @@ model BookingRequest {
   @@index([shopId, status, createdAt])
   @@index([clientId, createdAt])
   @@map("booking_requests")
+}
+
+/// Perna da rota do dia (PET-191): ida (busca) ou volta (entrega)
+enum TransportLeg {
+  ida
+  volta
+}
+
+/// Estado da parada: pendente, peguei (ida), entreguei (volta) ou pulada
+enum TransportStopStatus {
+  pendente
+  peguei
+  entreguei
+  pulada
+}
+
+/// Parada da rota do dia: um atendimento com transporte vira uma parada na ida e uma na volta.
+/// A posição é a ordem da rota; a previsão é calculada na leitura a partir da janela e da
+/// última parada concluída (pulada não é âncora e não tem hora real).
+model TransportStop {
+  id            String              @id @default(uuid()) @db.Uuid
+  shopId        String              @map("shop_id") @db.Uuid
+  /// Dia local da loja (AAAA-MM-DD)
+  day           String              @db.VarChar(10)
+  leg           TransportLeg
+  appointmentId String              @map("appointment_id") @db.Uuid
+  position      Int
+  status       TransportStopStatus @default(pendente)
+  /// Hora real gravada ao marcar peguei/entreguei; null nas pendentes e nas puladas
+  actualAt     DateTime?           @map("actual_at") @db.Timestamptz
+  createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop        Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, day, leg, appointmentId])
+  @@index([shopId, day, leg, position])
+  @@map("transport_stops")
 }
