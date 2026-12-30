@@ -60,7 +60,7 @@ const STOP_SELECT = {
       status: true,
       withTransport: true,
       client: { select: { id: true, name: true, createdAt: true, pickupAddress: true } },
-      pet: { select: { id: true, name: true, pickupAddress: true } },
+      pet: { select: { id: true, name: true, species: true, pickupAddress: true } },
     },
   },
 } satisfies Prisma.TransportStopSelect;
@@ -122,7 +122,8 @@ export class TransportService {
   async getRoute(shopId: string, day: string, leg: TransportLeg): Promise<TransportRoute> {
     const settings = await this.settings(shopId);
     const stops = await this.reconcileRoute(shopId, day, leg);
-    return this.toRoute(day, leg, settings, stops);
+    const suggested = await this.isSuggested(shopId, day, leg, stops);
+    return this.toRoute(day, leg, settings, stops, suggested);
   }
 
   /** Marca uma parada e grava a hora real (pulada não tem hora). Devolve a rota inteira. */
@@ -246,7 +247,28 @@ export class TransportService {
     return rows.filter((r) => r.day === firstDay).map((r) => r.appointmentId);
   }
 
-  private toRoute(day: string, leg: TransportLeg, settings: TransportSettings, stops: StopRow[]): TransportRoute {
+  /**
+   * A ordem atual é a sugerida quando bate com a que orderForRoute montaria agora
+   * (histórico do último dia com rota, senão cadastro do tutor). Arrastar muda a ordem
+   * e a etiqueta some; sem paradas, não há ordem para sugerir.
+   */
+  private async isSuggested(shopId: string, day: string, leg: TransportLeg, stops: StopRow[]): Promise<boolean> {
+    if (!stops.length) return false;
+    const history = await this.lastHistory(shopId, day, leg);
+    const expected = orderForRoute(
+      stops.map((s) => ({ appointmentId: s.appointmentId, clientCreatedAt: s.appointment.client.createdAt })),
+      history,
+    );
+    return expected.every((c, i) => c.appointmentId === stops[i]?.appointmentId);
+  }
+
+  private toRoute(
+    day: string,
+    leg: TransportLeg,
+    settings: TransportSettings,
+    stops: StopRow[],
+    suggested: boolean,
+  ): TransportRoute {
     const tz = this.env.SHOP_TIMEZONE;
     const window = legWindow(settings, leg);
     const forecasts = forecastStops(
@@ -260,12 +282,14 @@ export class TransportService {
     return {
       day,
       leg,
+      suggested,
       settings,
       stops: stops.map((s, i) => ({
         id: s.id,
         appointmentId: s.appointmentId,
         position: s.position,
         status: s.status,
+        species: s.appointment.pet.species,
         address: resolveAddress(s.appointment.pet.pickupAddress, s.appointment.client.pickupAddress),
         petName: s.appointment.pet.name,
         clientName: s.appointment.client.name,

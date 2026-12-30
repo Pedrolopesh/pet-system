@@ -150,6 +150,60 @@ describe('transporte (PET-191)', () => {
     expect(stops[2]?.address).toBe('Rua do Pet, 300');
   });
 
+  it('parada traz a espécie do pet e a ordem inicial é a sugerida', async () => {
+    const res = await ctx
+      .http()
+      .get(`/v1/transport/routes?day=${DAY}&leg=ida`)
+      .set(...bearer(owner))
+      .expect(200);
+    const route = res.body as TransportRoute;
+    expect(route.suggested).toBe(true);
+    expect(route.stops.map((s) => s.species)).toEqual(['cao', 'cao', 'cao']);
+  });
+
+  it('arrastar a ordem tira a etiqueta de ordem sugerida', async () => {
+    const route = (
+      await ctx
+        .http()
+        .get(`/v1/transport/routes?day=${DAY}&leg=ida`)
+        .set(...bearer(owner))
+        .expect(200)
+    ).body as TransportRoute;
+    const moved = [route.stops[1]!, route.stops[0]!, ...route.stops.slice(2)].map((s) => s.id);
+    const res = await ctx
+      .http()
+      .post('/v1/transport/routes/reorder')
+      .set(...bearer(owner))
+      .send({ day: DAY, leg: 'ida', stopIds: moved })
+      .expect(201);
+    expect((res.body as TransportRoute).suggested).toBe(false);
+    expect((res.body as TransportRoute).stops.map((s) => s.id)).toEqual(moved);
+    // Volta à ordem sugerida para os testes seguintes.
+    await ctx
+      .http()
+      .post('/v1/transport/routes/reorder')
+      .set(...bearer(owner))
+      .send({ day: DAY, leg: 'ida', stopIds: route.stops.map((s) => s.id) })
+      .expect(201);
+  });
+
+  it('pet e tutor sem endereço: a parada fica sem endereço e continua na rota', async () => {
+    const sem = await makeClient('Gabi', 'Nina', {});
+    await ctx
+      .http()
+      .post('/v1/appointments')
+      .set(...bearer(owner))
+      .send({ clientId: sem.clientId, petId: sem.petId, serviceId: service, startsAt: slot(18), withTransport: true })
+      .expect(201);
+    const res = await ctx
+      .http()
+      .get(`/v1/transport/routes?day=${DAY}&leg=ida`)
+      .set(...bearer(owner))
+      .expect(200);
+    const stop = (res.body as TransportRoute).stops.find((s) => s.clientName === 'Gabi');
+    expect(stop?.address).toBe('');
+  });
+
   it('qualquer usuário logado marca peguei, entreguei ou pulada e grava a hora real', async () => {
     const route = (
       await ctx
