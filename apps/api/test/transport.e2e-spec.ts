@@ -80,16 +80,18 @@ beforeAll(async () => {
 afterAll(async () => ctx.app.close());
 
 describe('transporte (PET-191)', () => {
-  it('configuração padrão: ida 7h-8h, volta 15h-17h, 15 min por parada, aviso com 2 e atraso de 15', async () => {
+  it('configuração padrão: ida 7h-8h, volta 15h-17h, 8 min por parada, aviso com 2 e atraso de 15', async () => {
     const res = await ctx.http().get('/v1/transport/settings').set(...bearer(owner)).expect(200);
     expect(res.body).toMatchObject({
       pickupStart: '07:00',
       pickupEnd: '08:00',
       returnStart: '15:00',
       returnEnd: '17:00',
-      minutesPerStop: 15,
+      minutesPerStop: 8,
       warnStops: 2,
       lateMinutes: 15,
+      orderRoles: ['dono', 'gerente', 'motorista'],
+      emailWithoutPush: true,
     });
   });
 
@@ -112,7 +114,7 @@ describe('transporte (PET-191)', () => {
       .http()
       .patch('/v1/transport/settings')
       .set(...bearer(owner))
-      .send({ minutesPerStop: 15 })
+      .send({ minutesPerStop: 8 })
       .expect(200);
   });
 
@@ -126,8 +128,8 @@ describe('transporte (PET-191)', () => {
     expect(route.stops).toHaveLength(3);
     expect(route.stops.map((s) => s.clientName)).toEqual(['Ana', 'Bruno', 'Carla']);
     expect(route.stops[0]?.estimatedAt).toBe('2026-11-11T10:00:00.000Z');
-    expect(route.stops[1]?.estimatedAt).toBe('2026-11-11T10:15:00.000Z');
-    expect(route.stops[2]?.estimatedAt).toBe('2026-11-11T10:30:00.000Z');
+    expect(route.stops[1]?.estimatedAt).toBe('2026-11-11T10:08:00.000Z');
+    expect(route.stops[2]?.estimatedAt).toBe('2026-11-11T10:16:00.000Z');
 
     const volta = await ctx
       .http()
@@ -247,7 +249,7 @@ describe('transporte (PET-191)', () => {
       .expect(422);
     const res = await ctx.http().get('/v1/transport/settings').set(...bearer(owner)).expect(200);
     expect(res.body.pickupEnd).toBe('08:00');
-    expect(res.body.minutesPerStop).toBe(15);
+    expect(res.body.minutesPerStop).toBe(8);
   });
 
   it('dois primeiros acessos simultâneos à rota não dão 500', async () => {

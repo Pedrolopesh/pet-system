@@ -31,6 +31,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `GET` | `/account` | nenhuma entrada | `Account` |
 | `PATCH` | `/account/shop` | `shopSettingsSchema` | `Shop` |
 | `PATCH` | `/account/booking` | `bookingSettingsSchema` | `Shop` |
+| `PATCH` | `/account/transport` | `transportSettingsSchema` | `Shop` |
 | `POST` | `/account/plan` | `planChangeSchema` | `Shop` |
 | `POST` | `/account/invites` | `inviteCreateSchema` | `InviteLink` |
 | `DELETE` | `/account/invites/:id` | nenhuma entrada | `void` |
