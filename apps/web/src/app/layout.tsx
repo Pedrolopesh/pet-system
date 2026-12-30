@@ -29,7 +29,7 @@ const nunito = Nunito_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://pet-sytem.netlify.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:8082"),
   title: { default: "Pet System · Gestão para pet shops, creches e clínicas", template: "%s · Pet System" },
   description:
     "Agenda, caixa, estoque, clientes e pets num lugar só. Feito para pet shops, creches e clínicas veterinárias. Teste grátis por 14 dias.",

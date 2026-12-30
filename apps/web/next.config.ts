@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 /**
  * Site estático (`next build` gera `out/`): as páginas de venda saem prontas no build e a área
- * logada roda no navegador falando com a API. Cabeçalhos de segurança em `public/_headers`.
+ * logada roda no navegador falando com a API. Cabeçalhos de segurança em `apps/infra/nginx/petsystem-web.conf.inc`.
  */
 const nextConfig: NextConfig = {
   output: "export",
