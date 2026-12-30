@@ -209,9 +209,12 @@ model Shop {
   transportPickupEnd   String @default("08:00") @map("transport_pickup_end") @db.VarChar(5)
   transportReturnStart String @default("15:00") @map("transport_return_start") @db.VarChar(5)
   transportReturnEnd    String @default("17:00") @map("transport_return_end") @db.VarChar(5)
-  transportMinutesPerStop Int @default(15) @map("transport_minutes_per_stop")
+  transportMinutesPerStop Int @default(8) @map("transport_minutes_per_stop")
   transportWarnStops     Int @default(2) @map("transport_warn_stops")
   transportLateMinutes   Int @default(15) @map("transport_late_minutes")
+  /// PET-192: quem pode mudar a ordem da rota (dono, gerente, motorista) e e-mail quando não há push
+  transportOrderRoles     String[] @default(["dono", "gerente", "motorista"]) @map("transport_order_roles")
+  transportEmailWithoutPush Boolean @default(true) @map("transport_email_without_push")
   createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
 
   users                User[]

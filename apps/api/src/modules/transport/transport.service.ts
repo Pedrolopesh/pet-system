@@ -31,6 +31,8 @@ const SETTINGS_SELECT = {
   transportMinutesPerStop: true,
   transportWarnStops: true,
   transportLateMinutes: true,
+  transportOrderRoles: true,
+  transportEmailWithoutPush: true,
 } satisfies Prisma.ShopSelect;
 
 type SettingsRow = Prisma.ShopGetPayload<{ select: typeof SETTINGS_SELECT }>;
@@ -43,6 +45,8 @@ const toSettings = (row: SettingsRow): TransportSettings => ({
   minutesPerStop: row.transportMinutesPerStop,
   warnStops: row.transportWarnStops,
   lateMinutes: row.transportLateMinutes,
+  orderRoles: row.transportOrderRoles as TransportSettings['orderRoles'],
+  emailWithoutPush: row.transportEmailWithoutPush,
 });
 
 const STOP_SELECT = {
@@ -92,6 +96,8 @@ export class TransportService {
       minutesPerStop: input.minutesPerStop ?? current.minutesPerStop,
       warnStops: input.warnStops ?? current.warnStops,
       lateMinutes: input.lateMinutes ?? current.lateMinutes,
+      orderRoles: input.orderRoles ?? current.orderRoles,
+      emailWithoutPush: input.emailWithoutPush ?? current.emailWithoutPush,
     };
     if (merged.pickupStart >= merged.pickupEnd)
       throw new AppError(422, ERROR_CODES.VALIDATION_ERROR, 'O fim da ida precisa ser depois do início');
@@ -105,6 +111,8 @@ export class TransportService {
     if (input.minutesPerStop !== undefined) data.transportMinutesPerStop = input.minutesPerStop;
     if (input.warnStops !== undefined) data.transportWarnStops = input.warnStops;
     if (input.lateMinutes !== undefined) data.transportLateMinutes = input.lateMinutes;
+    if (input.orderRoles !== undefined) data.transportOrderRoles = input.orderRoles;
+    if (input.emailWithoutPush !== undefined) data.transportEmailWithoutPush = input.emailWithoutPush;
     if (!Object.keys(data).length) return current;
     const row = await this.prisma.shop.update({ where: { id: shopId }, data, select: SETTINGS_SELECT });
     return toSettings(row);
