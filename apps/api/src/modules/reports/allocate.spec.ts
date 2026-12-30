@@ -13,6 +13,10 @@ describe('allocateProportionally', () => {
     expect(allocateProportionally([1000, 1000, 1000], 10001)).toEqual([3334, 3334, 3333]);
   });
 
+  it('desempata pela ordem dos itens mesmo com partes inteiras diferentes', () => {
+    expect(allocateProportionally([1, 4, 1], 4)).toEqual([1, 3, 0]);
+  });
+
   it('a soma das cotas é sempre igual ao total', () => {
     for (let total = 1; total <= 1000; total += 1) {
       const weights = [3, 5, 7, 11];

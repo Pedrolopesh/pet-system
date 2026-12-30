@@ -13,12 +13,14 @@ export function allocateProportionally(weights: number[], total: number): number
   const effectiveWeights = sumWeights === 0 ? weights.map(() => 1) : weights;
   const effectiveSum = sumWeights === 0 ? weights.length : sumWeights;
 
-  const quotas = effectiveWeights.map((w) => (w * total) / effectiveSum);
-  const floors = quotas.map((q) => Math.floor(q));
+  // Comparar restos inteiros evita que erros de ponto flutuante desfaçam um empate.
+  const divisor = BigInt(effectiveSum);
+  const numerators = effectiveWeights.map((w) => BigInt(w) * BigInt(total));
+  const floors = numerators.map((n) => Number(n / divisor));
   let remaining = total - floors.reduce((sum, f) => sum + f, 0);
 
-  const order = quotas
-    .map((q, index) => ({ index, remainder: q - Math.floor(q) }))
+  const order = numerators
+    .map((n, index) => ({ index, remainder: Number(n % divisor) }))
     .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
 
   for (const { index } of order) {
