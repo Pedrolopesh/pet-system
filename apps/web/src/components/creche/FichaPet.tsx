@@ -24,6 +24,8 @@ export function FichaPet() {
   const [error, setError] = useState("");
   const [vaccineOpen, setVaccineOpen] = useState(false);
   const [personOpen, setPersonOpen] = useState(false);
+  const [pickupDraft, setPickupDraft] = useState<string | null>(null);
+  const [pickupBusy, setPickupBusy] = useState(false);
 
   const load = useCallback(
     () =>
@@ -45,6 +47,20 @@ export function FichaPet() {
       toast("Pessoa tirada da lista.", "ok");
     } catch (e) {
       toast(friendly(e), "error");
+    }
+  }
+
+  async function savePickup() {
+    if (pickupDraft === null || pickupBusy) return;
+    setPickupBusy(true);
+    try {
+      setF(await crecheApi.setPickup(id, pickupDraft.trim()));
+      setPickupDraft(null);
+      toast("Endereço de busca salvo.", "ok");
+    } catch (e) {
+      toast(friendly(e), "error");
+    } finally {
+      setPickupBusy(false);
     }
   }
 
@@ -140,6 +156,34 @@ export function FichaPet() {
                 ))}
               </ul>
             )}
+          </section>
+
+          <section className="cr-card" aria-label="Endereço de busca">
+            <h3>Endereço de busca</h3>
+            {f.pickup.missing ? (
+              <p className="cr-alert warn" role="alert">
+                <Icon name="alert" size={16} /> Sem endereço de busca: cadastre o endereço do tutor ou um endereço só para {f.name}.
+              </p>
+            ) : (
+              <p className="cr-sub">
+                <strong>{f.pickup.effective}</strong>
+                {f.pickup.own ? " · endereço só deste pet" : " · endereço do tutor"}
+              </p>
+            )}
+            <label className="field">
+              <span>Endereço só deste pet (opcional)</span>
+              <input
+                className="input"
+                maxLength={200}
+                value={pickupDraft ?? f.pickup.own ?? ""}
+                onChange={(e) => setPickupDraft(e.target.value)}
+                placeholder="Ex.: Rua das Flores, 123"
+              />
+              <small className="cr-sub">Vazio usa o endereço do tutor: {f.pickup.tutor || "nenhum cadastrado"}.</small>
+            </label>
+            <button type="button" className="btn" disabled={pickupBusy || pickupDraft === null} onClick={() => void savePickup()}>
+              {pickupBusy ? "Salvando..." : "Salvar endereço"}
+            </button>
           </section>
 
           <section className="cr-card">

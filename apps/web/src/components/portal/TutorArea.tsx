@@ -53,6 +53,8 @@ function TutorShop({ slug }: { slug: string }) {
     return t === "avisos" || t === "pets" ? t : "proximos";
   });
   const [newPet, setNewPet] = useState<{ name: string; species: "cao" | "gato" | "outro"; breed: string } | null>(null);
+  const [pickupDraft, setPickupDraft] = useState<string | null>(null);
+  const [pickupBusy, setPickupBusy] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -112,6 +114,20 @@ function TutorShop({ slug }: { slug: string }) {
       toast("Pet cadastrado.");
     } catch (err) {
       toast(friendly(err), "error");
+    }
+  }
+
+  async function savePickup() {
+    if (pickupDraft === null || pickupBusy) return;
+    setPickupBusy(true);
+    try {
+      setMe(await tutorApi.pickupAddress(slug, pickupDraft.trim()));
+      setPickupDraft(null);
+      toast("Endereço de busca salvo.");
+    } catch (e) {
+      toast(friendly(e), "error");
+    } finally {
+      setPickupBusy(false);
     }
   }
 
@@ -260,6 +276,29 @@ function TutorShop({ slug }: { slug: string }) {
 
         {tab === "pets" && (
           <div className="tutor-pets">
+            <section className="card panel" aria-label="Endereço de busca">
+              <h3>Endereço de busca</h3>
+              {me.client.pickupAddress ? (
+                <p className="muted">Endereço usado para buscar seus pets: <strong>{me.client.pickupAddress}</strong></p>
+              ) : me.pets.some((p) => p.pickupAddress) ? (
+                <p className="muted">Alguns pets têm endereço próprio. Cadastre o seu para valer para os demais.</p>
+              ) : (
+                <p className="muted" role="alert">Sem endereço de busca: cadastre o seu para a creche buscar seus pets.</p>
+              )}
+              <label className="field">
+                <span>Seu endereço de busca</span>
+                <input
+                  className="input"
+                  maxLength={200}
+                  value={pickupDraft ?? me.client.pickupAddress}
+                  onChange={(e) => setPickupDraft(e.target.value)}
+                  placeholder="Ex.: Rua das Flores, 123"
+                />
+              </label>
+              <button type="button" className="btn" disabled={pickupBusy || pickupDraft === null} onClick={() => void savePickup()}>
+                {pickupBusy ? "Salvando..." : "Salvar endereço"}
+              </button>
+            </section>
             {me.pets.map((p) => (
               <article key={p.id} className="card panel">
                 <header className="pet-head">

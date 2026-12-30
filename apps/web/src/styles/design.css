@@ -1919,6 +1919,14 @@
     border-radius: 6px;
     font-weight: 600;
   }
+  .pet-aberta p.pet-aberta-endereco {
+    display: grid;
+    gap: 4px;
+    margin: 14px 0 0;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .pet-aberta p.pet-aberta-endereco > span { color: var(--muted); font-weight: 600; }
   .pet-aberta .btn {
     display: flex;
     justify-content: center;

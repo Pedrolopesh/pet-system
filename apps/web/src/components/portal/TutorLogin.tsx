@@ -13,7 +13,7 @@ export function TutorLogin({ slug, isDemo, onDone }: { slug: string; isDemo: boo
   const [step, setStep] = useState<"email" | "code" | "profile">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const [profile, setProfile] = useState({ name: "", phone: "", pet: { name: "", species: "cao" as "cao" | "gato" | "outro", breed: "" } });
+  const [profile, setProfile] = useState({ name: "", phone: "", pickupAddress: "", pet: { name: "", species: "cao" as "cao" | "gato" | "outro", breed: "" } });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [faltaEmail, setFaltaEmail] = useState("");
@@ -108,6 +108,7 @@ export function TutorLogin({ slug, isDemo, onDone }: { slug: string; isDemo: boo
           <p className="muted small">Só o básico para quem te atende te conhecer e saber quem é o seu pet.</p>
           <label className="field"><span>Seu nome</span><input className="input" required maxLength={80} autoComplete="name" value={profile.name} onChange={(e) => setProfile({ ...profile, name: e.target.value })} /></label>
           <label className="field"><span>Telefone com DDD</span><input className="input" required inputMode="tel" autoComplete="tel" placeholder="(48) 99999-0000" value={profile.phone} onChange={(e) => setProfile({ ...profile, phone: e.target.value })} /></label>{/* scan-allow: placeholder de telefone (dado falso) */}
+        <label className="field"><span>Endereço de busca (opcional)</span><input className="input" maxLength={200} placeholder="Ex.: Rua das Flores, 123" value={profile.pickupAddress} onChange={(e) => setProfile({ ...profile, pickupAddress: e.target.value })} /></label>
           <div className="form-grid">
             <label className="field"><span>Nome do pet</span><input className="input" required maxLength={40} value={profile.pet.name} onChange={(e) => setProfile({ ...profile, pet: { ...profile.pet, name: e.target.value } })} /></label>
             <label className="field"><span>Espécie</span>

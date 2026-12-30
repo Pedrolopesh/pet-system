@@ -96,6 +96,9 @@ export const tutorApi = {
   profile: (slug: string, body: TutorProfileInput) => call<TutorSession>("/tutor/profile", { ...post(body), slug }),
   addPet: (slug: string, body: { name: string; species: "cao" | "gato" | "outro"; breed: string }) =>
     call<TutorMe>("/tutor/pets", { ...post(body), slug }),
+  /** Edita só o endereço de busca do tutor (PET-193); sem campo por pet. */
+  pickupAddress: (slug: string, pickupAddress: string) =>
+    call<TutorMe>("/tutor/pickup-address", { ...post({ pickupAddress }), slug }),
   /** Envia ou troca a foto de um pet do tutor (PET-35). */
   petPhoto: (slug: string, petId: string, file: File) => {
     const body = new FormData();

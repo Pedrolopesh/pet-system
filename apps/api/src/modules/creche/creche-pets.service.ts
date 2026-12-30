@@ -7,6 +7,7 @@ import {
   type PetFilter,
   type PetList,
   type PetListItem,
+  type petPickupSchema,
   type petsQuerySchema,
   type VaccineStatus,
 } from '@petsystem/contracts';
@@ -264,6 +265,8 @@ export class CrechePetsService {
         .filter(Boolean)
         .join(', ') + castrado;
 
+    const own = pet.pickupAddress?.trim() ? pet.pickupAddress.trim() : null;
+    const tutorAddress = pet.client.pickupAddress.trim();
     return {
       petId: pet.id,
       name: pet.name,
@@ -277,12 +280,28 @@ export class CrechePetsService {
         phone: phoneText(pet.client.phone),
         email: pet.client.email,
       },
+      pickup: {
+        own,
+        tutor: tutorAddress,
+        effective: own ?? tutorAddress,
+        missing: !own && !tutorAddress,
+      },
       authorized: authorized.map((a) => ({ id: a.id, name: a.name, phone: phoneText(a.phone) })),
       pack,
       vaccines: rows,
       visits: fichaVisits.slice(0, 10),
       visitsSummary: `${thisMonth} ${thisMonth === 1 ? 'visita' : 'visitas'} neste mês`,
     };
+  }
+
+  /** Troca o endereço de busca do pet (PET-193): vazio volta a herdar o do tutor. */
+  async setPickup(shopId: string, petId: string, body: z.output<typeof petPickupSchema>): Promise<PetFicha> {
+    const { count } = await this.prisma.pet.updateMany({
+      where: { id: petId, client: { shopId } },
+      data: { pickupAddress: body.pickupAddress || null },
+    });
+    if (count !== 1) throw notFound('Pet');
+    return this.ficha(shopId, petId);
   }
 
   async addAuthorized(shopId: string, petId: string, body: AuthorizedBody): Promise<PetFicha> {

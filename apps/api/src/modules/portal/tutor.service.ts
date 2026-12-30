@@ -7,6 +7,7 @@ import {
   type TutorMe,
   type TutorNotice,
   type tutorPetSchema,
+  type tutorPickupSchema,
   type tutorProfileSchema,
   type TutorSession,
 } from '@petsystem/contracts';
@@ -94,6 +95,7 @@ export class TutorService {
           name: true,
           phone: true,
           email: true,
+          pickupAddress: true,
           pets: {
             orderBy: { name: 'asc' },
             select: {
@@ -102,6 +104,7 @@ export class TutorService {
               species: true,
               breed: true,
               photoKey: true,
+              pickupAddress: true,
               vaccinations: {
                 orderBy: { appliedAt: 'desc' },
                 select: { vaccine: true, appliedAt: true, nextDoseAt: true },
@@ -138,7 +141,13 @@ export class TutorService {
     const past = appointments.filter((a) => !upcoming.some((u) => u.id === a.id)).map(toAppt);
     return {
       shop: await this.availability.publicShop(shop),
-      client: { id: client.id, name: client.name, phone: client.phone, email: client.email },
+      client: {
+        id: client.id,
+        name: client.name,
+        phone: client.phone,
+        email: client.email,
+        pickupAddress: client.pickupAddress,
+      },
       pets: await Promise.all(client.pets.map(async (p) => {
         // Só a dose mais recente de cada vacina importa para o tutor.
         const latest = new Map<string, (typeof p.vaccinations)[number]>();
@@ -148,6 +157,7 @@ export class TutorService {
           name: p.name,
           species: p.species,
           breed: p.breed,
+          pickupAddress: p.pickupAddress?.trim() ? p.pickupAddress.trim() : null,
           photoUrl: await this.photos.urlFor(p.photoKey),
           vaccines: [...latest.values()].map((v) => {
             const next = v.nextDoseAt?.toISOString().slice(0, 10) ?? null;
@@ -177,6 +187,7 @@ export class TutorService {
         name: input.name,
         phone: input.phone,
         email: t.email,
+        pickupAddress: input.pickupAddress ?? '',
         notes: 'Cadastro feito pelo portal do tutor.',
         pets: {
           create: { name: input.pet.name, species: input.pet.species, breed: input.pet.breed },
@@ -184,6 +195,16 @@ export class TutorService {
       },
     });
     return this.auth.issue({ ...t, clientId: client.id });
+  }
+
+  /** Edita só o endereço de busca do tutor (PET-193): vale para todo pet sem troca própria. */
+  async updatePickup(t: TutorClaims, input: z.infer<typeof tutorPickupSchema>): Promise<TutorMe> {
+    const clientId = this.clientId(t);
+    await this.prisma.client.update({
+      where: { id: clientId, shopId: t.shopId },
+      data: { pickupAddress: input.pickupAddress },
+    });
+    return this.me(t);
   }
 
   async addPet(t: TutorClaims, input: z.infer<typeof tutorPetSchema>): Promise<TutorMe> {

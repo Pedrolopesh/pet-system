@@ -34,6 +34,7 @@ import {
   type PetList,
   type PetSizeResult,
   petSizeSchema,
+  petPickupSchema,
   petsQuerySchema,
   type PlantaConfig,
   plantaConfigSchema,
@@ -305,6 +306,16 @@ export class CrecheController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<PetFicha> {
     return this.pets.ficha(p.shopId, id);
+  }
+
+  /** Troca o endereço de busca do pet (PET-193): vazio volta a herdar o do tutor. */
+  @Patch('pets/:id/endereco')
+  setPickup(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(petPickupSchema)) body: z.output<typeof petPickupSchema>,
+  ): Promise<PetFicha> {
+    return this.pets.setPickup(p.shopId, id, body);
   }
 
   @Post('pets/:id/autorizados')

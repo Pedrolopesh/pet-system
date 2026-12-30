@@ -31,8 +31,8 @@ export const petInputSchema = z.object({
   name: requiredText(40),
   species: z.enum(SPECIES),
   breed: optionalText(40),
-  /** Endereço de busca deste pet (PET-191); vazio usa o endereço do tutor. */
-  pickupAddress: optionalText(300),
+  /** Endereço de busca deste pet (PET-193); vazio usa o endereço do tutor. */
+  pickupAddress: optionalText(200),
 });
 
 export const clientInputSchema = z.object({
@@ -40,8 +40,8 @@ export const clientInputSchema = z.object({
   phone,
   email: optionalEmail,
   notes: optionalText(500),
-  /** Endereço de busca do tutor (PET-191): texto livre, usado quando o pet não tem o próprio. */
-  pickupAddress: optionalText(300),
+  /** Endereço de busca do tutor (PET-193): texto livre, usado quando o pet não tem o próprio. */
+  pickupAddress: optionalText(200),
   pets: z.array(petInputSchema).max(20).default([]),
 });
 export type ClientInput = z.input<typeof clientInputSchema>;

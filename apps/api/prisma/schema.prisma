@@ -416,7 +416,7 @@ model Client {
   email     String   @default("") @db.VarChar(254)
   notes     String   @default("") @db.VarChar(500)
   /// PET-191: endereço de busca do tutor (texto livre); o pet usa o próprio quando preenchido
-  pickupAddress String @default("") @map("pickup_address") @db.VarChar(300)
+  pickupAddress String @default("") @map("pickup_address") @db.VarChar(200)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
   shop                 Shop                  @relation(fields: [shopId], references: [id], onDelete: Cascade)
@@ -455,7 +455,7 @@ model Pet {
   weightKg  Float?    @map("weight_kg")
   size      PetSize?
   /// PET-191: endereço de busca do pet; null ou vazio usa o endereço do tutor
-  pickupAddress String? @map("pickup_address") @db.VarChar(300)
+  pickupAddress String? @map("pickup_address") @db.VarChar(200)
 
   client            Client             @relation(fields: [clientId], references: [id], onDelete: Cascade)
   appointments      Appointment[]

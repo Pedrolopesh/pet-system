@@ -84,6 +84,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/creche/vagas/espera/:id/reservar` | `promoteSchema` | `ReserveResult` |
 | `GET` | `/creche/pets` | nenhuma entrada (`q`, `filter` e `page` na query) | `PetList` |
 | `GET` | `/creche/pets/:id` | nenhuma entrada | `PetFicha` |
+| `PATCH` | `/creche/pets/:id/endereco` | `petPickupSchema` | `PetFicha` |
 | `POST` | `/creche/pets/:id/autorizados` | `authorizedSchema` | `PetFicha` |
 | `DELETE` | `/creche/pets/:id/autorizados/:personId` | nenhuma entrada | `PetFicha` |
 | `GET` | `/creche/pacotes` | nenhuma entrada | `Pacotes` |
@@ -261,6 +262,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `GET` | `/tutor/calendar` | nenhuma entrada | `CalendarItem[]` |
 | `POST` | `/tutor/profile` | `tutorProfileSchema` | `TutorSession` |
 | `POST` | `/tutor/pets` | `tutorPetSchema` | `TutorMe` |
+| `PUT` | `/tutor/pickup-address` | `tutorPickupSchema` | `TutorMe` |
 | `PUT` | `/tutor/pets/:petId/photo` | multipart, campo `file` (JPEG, PNG ou WebP, até 5 MB) | `TutorMe` |
 | `POST` | `/tutor/appointments` | `tutorBookingSchema` | `TutorMe` |
 | `POST` | `/tutor/appointments/:id/cancel` | nenhuma entrada | `TutorMe` |
