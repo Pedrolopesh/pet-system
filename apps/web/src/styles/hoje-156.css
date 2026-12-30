@@ -94,8 +94,9 @@
       "visao visao visao"
       "diario diario diario";
   }
-  .quadro-busca-abrir { display: inline-flex; min-width: 44px; min-height: 44px; padding: 0 12px; gap: 6px; justify-content: center; align-items: center; }
-  .quadro-busca-txt { display: inline; font-size: 15px; font-weight: 700; }
+  /* Busca: só a lupa, num botão quadrado de 44 px, separado do seletor Quadro/Planta pelo espaço da grade. */
+  .quadro-busca-abrir { display: inline-flex; width: 44px; min-width: 44px; min-height: 44px; padding: 0; justify-content: center; align-items: center; }
+  .quadro-busca-txt { display: none; }
   .quadro-topo:not(.busca-aberta) .quadro-busca { display: none; }
   .quadro-topo.busca-aberta .quadro-busca-abrir { display: none; }
   .quadro-pagina .quadro-topo .quadro-diarios {
@@ -140,4 +141,16 @@
   .quadro-ficha-fixa .ficha-atalho { grid-template-columns: auto auto; justify-content: center; min-height: 44px; white-space: nowrap; }
   .quadro-ficha-fixa .ficha-resumo .linha { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .quadro-ficha-fixa .ficha-resumo dd { text-align: left; overflow-wrap: break-word; }
+}
+
+/* PET-177 (revisão): notebook (1101 a 1439 px). A data curta cabe numa linha, Rota do dia e diário descem para
+   uma segunda linha e os atalhos da ficha fixa ficam em uma coluna, com folga dos lados. */
+@media (min-width: 1101px) and (max-width: 1439px) {
+  .quadro-topo { grid-template-columns: minmax(180px, 240px) auto minmax(0, 1fr) auto; }
+  .quadro-topo .quadro-diarios { grid-column: 1 / -1; grid-row: 2; display: flex; gap: 8px; justify-content: flex-start; }
+  .quadro-pagina .quadro-data-long { display: none; }
+  .quadro-pagina .quadro-data-short { display: inline; }
+  .quadro-pagina .quadro-titulo h1 { white-space: nowrap; }
+  .quadro-ficha-fixa .ficha-atalhos { grid-template-columns: minmax(0, 1fr); }
+  .quadro-ficha-fixa .ficha-atalho { padding-inline: 12px; }
 }

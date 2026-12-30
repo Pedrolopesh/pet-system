@@ -115,3 +115,21 @@ describe("PET-177: ficha sem pet", () => {
     expect(container.querySelector(".cr-error")).toBeNull();
   });
 });
+
+describe("PET-177 (revisão): menu, topo e Hoje", () => {
+  const css = (n: string) => readFileSync(join(process.cwd(), "src/styles", n), "utf8");
+  it("Gestão: o topo não estica e os grupos ficam empilhados no alto, sem rolagem no notebook", () => {
+    const c = css("design.css");
+    expect(c).toMatch(/\.shell\.gestao-route \{[^}]*grid-template-rows: auto minmax\(0, 1fr\);[^}]*align-content: start;/);
+    expect(c).toMatch(/\.gestao-menu \{[^}]*align-content: start;[^}]*max-height: calc\(100svh - 76px\)/);
+  });
+  it("Hoje no celular: a lista da etapa Na porta fica visível quando a aba está ativa", () => {
+    const src = readFileSync(join(process.cwd(), "src/components/creche/Quadro.tsx"), "utf8");
+    expect(src).toContain('quadro-col quadro-porta${tab === "porta" ? " is-active" : ""}');
+  });
+  it("Hoje: Buscar vira só a lupa no celular e o notebook usa data curta numa linha", () => {
+    const c = css("hoje-156.css");
+    expect(c).toMatch(/\.quadro-busca-abrir \{[^}]*width: 44px/);
+    expect(c).toMatch(/max-width: 1439px\) \{[\s\S]*\.quadro-data-long \{ display: none; \}[\s\S]*white-space: nowrap/);
+  });
+});

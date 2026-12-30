@@ -714,7 +714,7 @@ export function Quadro({
   );
   const portaCol = (
     <div className={`quadro-lado${tab === "porta" ? " is-active" : ""}`}>
-      <section className={`quadro-col quadro-porta${porta.length === 0 ? " is-vazia" : ""}`} aria-labelledby="q-porta">
+      <section className={`quadro-col quadro-porta${tab === "porta" ? " is-active" : ""}${porta.length === 0 ? " is-vazia" : ""}`} aria-labelledby="q-porta">
         <h2 id="q-porta">
           Na porta agora <small>{porta.length}</small>
         </h2>
