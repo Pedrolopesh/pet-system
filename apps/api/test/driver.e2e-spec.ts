@@ -118,6 +118,9 @@ describe('convite de motorista (PET-208)', () => {
       .body as DriverInvite;
     const rows = await ctx.prisma.driverLoginCode.findMany({ where: { driverId: body.driverId } });
     expect(rows).toHaveLength(1);
+    expect(rows[0]!.shopId).toBe(
+      (await ctx.prisma.driver.findUniqueOrThrow({ where: { id: body.driverId } })).shopId,
+    );
     expect(rows[0]!.codeHash).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(rows)).not.toContain(body.code);
     expect(rows[0]!.codeHash).not.toBe(createHash('sha256').update(body.code).digest('hex'));
@@ -151,6 +154,7 @@ describe('convite de motorista (PET-208)', () => {
       .body as DriverInvite;
     const bad = await verify(slug, phone, wrong(code)).expect(400);
     expect(bad.body.code).toBe('INVALID_CODE');
+    expect(bad.body.message).toBe('Código inválido ou vencido. Peça um novo.');
     await verify(slug, phone, code).expect(200);
     expect((await verify(slug, phone, code).expect(400)).body.code).toBe('INVALID_CODE');
 
@@ -166,7 +170,8 @@ describe('convite de motorista (PET-208)', () => {
       'INVALID_CODE',
     );
     // loja inexistente
-    await verify('loja-que-nao-existe', phone, '123456').expect(400);
+    const missing = await verify('loja-que-nao-existe', phone, '123456').expect(404);
+    expect(missing.body.code).toBe('NOT_FOUND');
   });
 
   it('após 5 tentativas erradas o código é bloqueado, mesmo com o certo', async () => {

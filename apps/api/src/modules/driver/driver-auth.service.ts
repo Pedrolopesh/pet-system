@@ -24,7 +24,7 @@ const hash = (driverId: string, code: string): string =>
   createHash('sha256').update(`${driverId}:${code}`).digest('hex');
 
 const invalidCode = (): AppError =>
-  new AppError(400, ERROR_CODES.INVALID_CODE, 'Código inválido ou vencido. Peça um novo à creche.');
+  new AppError(400, ERROR_CODES.INVALID_CODE, 'Código inválido ou vencido. Peça um novo.');
 
 export type DriverClaims = { shopId: string; driverId: string };
 
@@ -58,7 +58,13 @@ export class DriverAuthService {
         data: { invalidatedAt: now },
       });
       await tx.driverLoginCode.create({
-        data: { driverId: found.id, codeHash: hash(found.id, code), expiresAt, createdAt: now },
+        data: {
+          shopId,
+          driverId: found.id,
+          codeHash: hash(found.id, code),
+          expiresAt,
+          createdAt: now,
+        },
       });
       return found;
     });
@@ -74,12 +80,23 @@ export class DriverAuthService {
 
   async verify(slug: string, phone: string, code: string): Promise<DriverSession> {
     const now = this.clock.now();
-    const driver = await this.prisma.driver.findFirst({
-      where: { phone, shop: { slug: slug.toLowerCase() } },
+    const shop = await this.prisma.shop.findUnique({
+      where: { slug: slug.toLowerCase() },
+      select: { id: true },
+    });
+    if (!shop) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Loja não encontrada');
+    const driver = await this.prisma.driver.findUnique({
+      where: { shopId_phone: { shopId: shop.id, phone } },
     });
     if (!driver) throw invalidCode();
     const stored = await this.prisma.driverLoginCode.findFirst({
-      where: { driverId: driver.id, usedAt: null, invalidatedAt: null, expiresAt: { gt: now } },
+      where: {
+        shopId: shop.id,
+        driverId: driver.id,
+        usedAt: null,
+        invalidatedAt: null,
+        expiresAt: { gt: now },
+      },
       orderBy: { createdAt: 'desc' },
     });
     if (!stored) throw invalidCode();

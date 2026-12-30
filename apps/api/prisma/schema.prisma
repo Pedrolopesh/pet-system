@@ -233,6 +233,7 @@ model Shop {
   vaccineReminderSends VaccineReminderSend[]
   tutorCodes          TutorLoginCode[]
   drivers             Driver[]
+  driverCodes         DriverLoginCode[]
   capacityExceptions   CapacityException[]
   rules                ShopRules?
   plantaConfig         CrechePlanta?
@@ -1022,8 +1023,9 @@ model Driver {
 /// Código de 6 dígitos do motorista. Só o hash fica salvo; vale 10 minutos, uso único e 5 tentativas
 model DriverLoginCode {
   id            String    @id @default(uuid()) @db.Uuid
+  shopId        String    @map("shop_id") @db.Uuid
   driverId      String    @map("driver_id") @db.Uuid
-  codeHash      String    @map("code_hash") @db.VarChar(64)
+  codeHash     String    @map("code_hash") @db.VarChar(64)
   expiresAt     DateTime  @map("expires_at") @db.Timestamptz
   attempts      Int       @default(0)
   usedAt        DateTime? @map("used_at") @db.Timestamptz
@@ -1031,9 +1033,10 @@ model DriverLoginCode {
   invalidatedAt DateTime? @map("invalidated_at") @db.Timestamptz
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
   driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
 
-  @@index([driverId, createdAt])
+  @@index([shopId, driverId, createdAt])
   @@map("driver_login_codes")
 }
 
