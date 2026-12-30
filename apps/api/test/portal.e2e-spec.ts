@@ -365,4 +365,27 @@ describe('agendamento pelo tutor', () => {
   it('demonstração: atalho de tutor só funciona na loja demo', async () => {
     await ctx.http().post(`/v1/public/shops/${slug}/demo`).expect(404);
   });
+
+  it('endereço de busca: o tutor edita só o dele e a equipe vê o novo valor (PET-193)', async () => {
+    const { token, me } = await tutorLogin();
+    expect(me.client.pickupAddress).toBe('');
+    expect(me.pets[0]).toMatchObject({ pickupAddress: null });
+
+    const updated = (
+      await ctx
+        .http()
+        .put('/v1/tutor/pickup-address')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ pickupAddress: '  Rua do Tutor, 200  ' })
+        .expect(200)
+    ).body as TutorMe;
+    expect(updated.client.pickupAddress).toBe('Rua do Tutor, 200');
+    // Sem rota por pet: o pet continua sem troca própria.
+    expect(updated.pets[0]).toMatchObject({ pickupAddress: null });
+
+    const again = (
+      await ctx.http().get('/v1/tutor/me').set('Authorization', `Bearer ${token}`).expect(200)
+    ).body as TutorMe;
+    expect(again.client.pickupAddress).toBe('Rua do Tutor, 200');
+  });
 });

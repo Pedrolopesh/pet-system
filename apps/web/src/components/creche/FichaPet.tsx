@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Avatar, Skeletons } from "@/components/ui";
+import { Icon } from "@/components/Icon";
 import { clinicApi, crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";

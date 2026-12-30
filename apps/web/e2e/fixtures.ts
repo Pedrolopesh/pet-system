@@ -257,6 +257,7 @@ const ficha: PetFicha = {
   allergies: "Pólen",
   vaccine: vacinaVencida,
   tutor: { id: id(22), name: TUTOR_LONGO, phone: "48999990000", email: "tutor@exemplo.test" },
+  pickup: { own: null, tutor: "Rua das Flores, 123", effective: "Rua das Flores, 123", missing: false },
   authorized: [{ id: id(23), name: "João das Dores de Souza", phone: "48999990001" }],
   pack: { name: "Pacote de 8 diárias com transporte", left: 3, total: 8, expiresAt: "2027-03-26", mensal: false },
   vaccines: [{ id: id(24), vaccine: "Antirrábica", appliedAt: "2026-06-01", nextDoseAt: "2027-06-01", state: "em_dia", label: "Em dia" }],
@@ -266,13 +267,14 @@ const ficha: PetFicha = {
 
 const tutorMe: TutorMe = {
   shop: publicShop,
-  client: { id: id(22), name: TUTOR_LONGO, phone: "48999990000", email: "tutor@exemplo.test" },
+  client: { id: id(22), name: TUTOR_LONGO, phone: "48999990000", email: "tutor@exemplo.test", pickupAddress: "Rua das Flores, 123" },
   pets: [
     {
       id: id(21),
       name: PET_LONGO,
       species: "cao",
       breed: "Golden retriever",
+      pickupAddress: null,
       photoUrl: null,
       vaccines: [{ vaccine: "Antirrábica", appliedAt: "2026-06-01", nextDoseAt: "2027-06-01", overdue: false }],
     },

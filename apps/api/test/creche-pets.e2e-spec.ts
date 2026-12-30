@@ -202,4 +202,74 @@ describe('Pets e tutores, ficha e pacotes (PET-23)', () => {
       .set(...bearer(other))
       .expect(404);
   });
+
+  it('endereço de busca: herda do tutor, troca por pet e volta ao limpar (PET-193)', async () => {
+    const created = (
+      await http()
+        .post('/v1/clients')
+        .set(...bearer(owner))
+        .send({
+          name: 'Paula Prado',
+          phone: '11987654321',
+          pickupAddress: 'Rua do Tutor, 100',
+          pets: [
+            { name: 'Nina', species: 'cao', breed: 'Beagle' },
+            { name: 'Fred', species: 'gato', breed: '', pickupAddress: 'Rua do Fred, 9' },
+          ],
+        })
+        .expect(201)
+    ).body;
+    const nina = created.pets.find((p: { name: string }) => p.name === 'Nina') as { id: string };
+    const fred = created.pets.find((p: { name: string }) => p.name === 'Fred') as { id: string };
+    const ficha = async (id: string) => get<PetFicha>(`/creche/pets/${id}`);
+
+    // Sem troca, a ficha mostra o endereço do tutor; com troca, o do pet.
+    expect((await ficha(nina.id)).pickup).toEqual({
+      own: null,
+      tutor: 'Rua do Tutor, 100',
+      effective: 'Rua do Tutor, 100',
+      missing: false,
+    });
+    expect((await ficha(fred.id)).pickup).toMatchObject({ own: 'Rua do Fred, 9', effective: 'Rua do Fred, 9' });
+
+    // Limpar a troca volta a herdar; trocar de novo usa o novo endereço.
+    const cleared = (
+      await http()
+        .patch(`/v1/creche/pets/${fred.id}/endereco`)
+        .set(...bearer(owner))
+        .send({ pickupAddress: '' })
+        .expect(200)
+    ).body as PetFicha;
+    expect(cleared.pickup).toMatchObject({ own: null, effective: 'Rua do Tutor, 100' });
+    const changed = (
+      await http()
+        .patch(`/v1/creche/pets/${fred.id}/endereco`)
+        .set(...bearer(owner))
+        .send({ pickupAddress: '  Rua Nova, 55  ' })
+        .expect(200)
+    ).body as PetFicha;
+    expect(changed.pickup).toMatchObject({ own: 'Rua Nova, 55', effective: 'Rua Nova, 55' });
+
+    // Sem endereço nenhum: aviso (missing) e nada trava a ficha.
+    const sem = (
+      await http()
+        .post('/v1/clients')
+        .set(...bearer(owner))
+        .send({ name: 'Sem Endereço', pets: [{ name: 'Pipoca', species: 'cao' }] })
+        .expect(201)
+    ).body;
+    expect((await ficha(sem.pets[0].id)).pickup).toMatchObject({ own: null, tutor: '', effective: '', missing: true });
+    // Preenchendo o do tutor, o aviso some para todos os pets dele.
+    await http()
+      .put(`/v1/clients/${sem.id}`)
+      .set(...bearer(owner))
+      .send({
+        name: 'Sem Endereço',
+        phone: '',
+        pickupAddress: 'Rua Chegou, 1',
+        pets: [{ id: sem.pets[0].id, name: 'Pipoca', species: 'cao', breed: '' }],
+      })
+      .expect(200);
+    expect((await ficha(sem.pets[0].id)).pickup).toMatchObject({ effective: 'Rua Chegou, 1', missing: false });
+  });
 });
