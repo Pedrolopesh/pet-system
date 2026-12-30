@@ -28,6 +28,7 @@ import {
   tutorDiaryQuerySchema,
   type TutorMe,
   tutorPetSchema,
+  tutorPickupSchema,
   tutorProfileSchema,
   type TutorSession,
 } from '@petsystem/contracts';
@@ -144,6 +145,16 @@ export class TutorController {
     @Body(new ZodValidationPipe(tutorProfileSchema)) body: z.infer<typeof tutorProfileSchema>,
   ): Promise<TutorSession> {
     return this.tutor.createProfile(t, body);
+  }
+
+  /** Edita só o endereço de busca do tutor (PET-193); sem rota por pet. */
+  @Put('pickup-address')
+  @HttpCode(200)
+  pickupAddress(
+    @CurrentTutor() t: TutorClaims,
+    @Body(new ZodValidationPipe(tutorPickupSchema)) body: z.infer<typeof tutorPickupSchema>,
+  ): Promise<TutorMe> {
+    return this.tutor.updatePickup(t, body);
   }
 
   @Post('pets')

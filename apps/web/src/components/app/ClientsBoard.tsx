@@ -17,8 +17,8 @@ import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 const SPECIES_ICON: Record<Pet["species"], string> = { cao: "🐶", gato: "🐱", outro: "🐾" };
-type PetForm = { id?: string; key: string; name: string; species: Pet["species"]; breed: string };
-const newPet = (): PetForm => ({ key: Math.random().toString(36).slice(2), name: "", species: "cao", breed: "" });
+type PetForm = { id?: string; key: string; name: string; species: Pet["species"]; breed: string; pickupAddress: string };
+const newPet = (): PetForm => ({ key: Math.random().toString(36).slice(2), name: "", species: "cao", breed: "", pickupAddress: "" });
 
 export function ClientsBoard() {
   const toast = useToast();
@@ -42,7 +42,7 @@ export function ClientsBoard() {
   // Atalho "cadastrar cliente" (vindo da agenda) já abre o formulário.
   const [formOpen, setFormOpen] = useState(() => params.get("novo") === "1");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "", pets: [newPet()] });
+  const [form, setForm] = useState({ name: "", phone: "", email: "", notes: "", pickupAddress: "", pets: [newPet()] });
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -77,7 +77,8 @@ export function ClientsBoard() {
       phone: c ? phone(c.phone) : "",
       email: c?.email ?? "",
       notes: c?.notes ?? "",
-      pets: c ? c.pets.map((p) => ({ ...p, key: p.id })) : [newPet()],
+      pickupAddress: c?.pickupAddress ?? "",
+      pets: c ? c.pets.map((p) => ({ ...p, key: p.id, pickupAddress: p.pickupAddress ?? "" })) : [newPet()],
     });
     setFormError("");
     setDetail(null);
@@ -92,7 +93,7 @@ export function ClientsBoard() {
     e.preventDefault();
     setSaving(true);
     setFormError("");
-    const body = { ...form, pets: form.pets.filter((p) => p.name.trim()).map(({ id, name, species, breed }) => ({ id, name, species, breed })) };
+    const body = { ...form, pets: form.pets.filter((p) => p.name.trim()).map(({ id, name, species, breed, pickupAddress }) => ({ id, name, species, breed, pickupAddress })) };
     try {
       if (editingId) {
         const updated = await clientsApi.update(editingId, body);
@@ -242,6 +243,11 @@ export function ClientsBoard() {
               <div><small>Última compra</small><strong>{detail.stats.lastPurchaseAt ? shortDate(detail.stats.lastPurchaseAt) : "—"}</strong></div>
             </div>
             <p className="info">{detail.phone ? phone(detail.phone) : "Sem telefone"} · {detail.email || "sem e-mail"}</p>
+            {detail.pickupAddress ? (
+              <p className="info">Endereço de busca: {detail.pickupAddress}</p>
+            ) : (
+              <p className="info" role="alert">Sem endereço de busca: cadastre o endereço do tutor ou um endereço só para o pet.</p>
+            )}
             {detail.notes && <p className="muted">{detail.notes}</p>}
             <h3>Pets</h3>
             <div className="pet-cards">
@@ -278,6 +284,7 @@ export function ClientsBoard() {
           <label className="field full"><span>Nome do tutor</span><input className="input" required maxLength={80} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <label className="field"><span>Telefone (com DDD)</span><input className="input" inputMode="tel" placeholder="(48) 99999-0000" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></label>{/* scan-allow: placeholder de telefone (dado falso) */}
           <label className="field"><span>E-mail</span><input className="input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
+          <label className="field full"><span>Endereço de busca do tutor</span><input className="input" maxLength={200} placeholder="Ex.: Rua das Flores, 123" value={form.pickupAddress} onChange={(e) => setForm({ ...form, pickupAddress: e.target.value })} /></label>
           <label className="field full"><span>Observações</span><textarea className="input" rows={2} maxLength={500} placeholder="Ex.: Thor tem alergia a frango" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></label>
           <fieldset className="full pets-form">
             <legend>Pets</legend>
@@ -288,6 +295,7 @@ export function ClientsBoard() {
                   {SPECIES.map((s) => <option key={s} value={s}>{LABELS.species[s]}</option>)}
                 </select>
                 <input className="input" placeholder="Raça" maxLength={40} aria-label={`Raça do pet ${i + 1}`} value={p.breed} onChange={(e) => setPet(p.key, { breed: e.target.value })} />
+                <input className="input" placeholder="Endereço de busca (vazio usa o do tutor)" maxLength={200} aria-label={`Endereço de busca do pet ${i + 1}`} value={p.pickupAddress} onChange={(e) => setPet(p.key, { pickupAddress: e.target.value })} />
                 <button type="button" className="icon-btn" aria-label={`Remover pet ${i + 1}`} onClick={() => setForm({ ...form, pets: form.pets.filter((x) => x.key !== p.key) })}><Icon name="trash" size={16} /></button>
               </div>
             ))}

@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { AppointmentStatus } from './agenda.js';
 import type { ShopBrand } from './brand.js';
+import { optionalText } from './common.js';
 import { BUSINESS_TYPES } from './saas.js';
 
 /**
@@ -108,9 +109,17 @@ export const tutorProfileSchema = z.object({
     .trim()
     .transform((v) => v.replace(/\D/g, ''))
     .refine((v) => /^\d{10,11}$/.test(v), 'telefone com DDD, 10 ou 11 dígitos'),
+  /** Endereço de busca do tutor (PET-193); vazio é permitido. */
+  pickupAddress: optionalText(200).optional(),
   pet: tutorPetSchema,
 });
 export type TutorProfileInput = z.input<typeof tutorProfileSchema>;
+
+/** Edição do endereço de busca do tutor no portal (PET-193): só o do tutor, nunca por pet. */
+export const tutorPickupSchema = z.object({
+  pickupAddress: optionalText(200),
+});
+export type TutorPickupInput = z.input<typeof tutorPickupSchema>;
 
 export const tutorBookingSchema = z.object({
   petId: z.uuid(),
@@ -182,12 +191,15 @@ export type TutorAppointment = {
 
 export type TutorMe = {
   shop: PublicShop;
-  client: { id: string; name: string; phone: string; email: string };
+  /** `pickupAddress` é o endereço de busca do tutor (PET-193); o portal edita só ele. */
+  client: { id: string; name: string; phone: string; email: string; pickupAddress: string };
   pets: {
     id: string;
     name: string;
     species: 'cao' | 'gato' | 'outro';
     breed: string;
+    /** Endereço próprio do pet; null quando usa o endereço do tutor. */
+    pickupAddress: string | null;
     /** Link assinado e temporário (até 1 h) da foto; null quando o pet não tem foto. */
     photoUrl: string | null;
     vaccines: { vaccine: string; appliedAt: string; nextDoseAt: string | null; overdue: boolean }[];

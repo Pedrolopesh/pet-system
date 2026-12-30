@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { Usage } from './capacity.js';
+import { optionalText } from './common.js';
 import type { PlantaConfig } from './planta.js';
 import type { DayPlan } from './rules.js';
 import type { PetSize, TurmaId, TurmasDay } from './turmas.js';
@@ -513,6 +514,17 @@ export type PetFicha = {
   allergies: string;
   vaccine: VaccineStatus;
   tutor: { id: string; name: string; phone: string; email: string };
+  /** Endereço de busca (PET-193): o do pet, quando preenchido; senão, o do tutor. */
+  pickup: {
+    /** Endereço próprio do pet; null quando vazio (usa o do tutor). */
+    own: string | null;
+    /** Endereço do tutor. */
+    tutor: string;
+    /** O que vale para a busca: o próprio do pet, ou o do tutor quando o pet não tem. */
+    effective: string;
+    /** Nenhum dos dois tem endereço: a ficha mostra o aviso. */
+    missing: boolean;
+  };
   authorized: { id: string; name: string; phone: string }[];
   pack: {
     name: string;
@@ -536,6 +548,12 @@ export const authorizedSchema = z.object({
     .default(''),
 });
 export type AuthorizedInput = z.input<typeof authorizedSchema>;
+
+/** Troca do endereço de busca do pet na ficha (PET-193): vazio volta a herdar o do tutor. */
+export const petPickupSchema = z.object({
+  pickupAddress: optionalText(200),
+});
+export type PetPickupInput = z.input<typeof petPickupSchema>;
 
 export type PackageType = {
   productId: string;

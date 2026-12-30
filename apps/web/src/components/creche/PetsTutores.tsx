@@ -359,6 +359,21 @@ function FichaAberta({ item, outros }: { item: PetListItem; outros: PetListItem[
           </li>
         )}
       </ul>
+      {f?.pickup && (
+        <p className="pet-aberta-endereco">
+          <span>Endereço de busca</span>
+          {f.pickup.missing ? (
+            <i className="cr-pill warn">
+              <Icon name="alert" size={13} /> Sem endereço de busca
+            </i>
+          ) : (
+            <strong>
+              {f.pickup.effective}
+              {f.pickup.own ? " · só deste pet" : " · do tutor"}
+            </strong>
+          )}
+        </p>
+      )}
       {f?.allergies && (
         <p className="pet-aberta-aviso">
           <Icon name="alert" size={16} /> Alergia: {f.allergies}
@@ -400,6 +415,8 @@ function NewPetDrawer({
   const [sex, setSex] = useState<"" | "macho" | "femea">("");
   const [tutor, setTutor] = useState("");
   const [phone, setPhone] = useState("");
+  const [tutorPickup, setTutorPickup] = useState("");
+  const [petPickup, setPetPickup] = useState("");
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -418,6 +435,8 @@ function NewPetDrawer({
     setSex("");
     setTutor("");
     setPhone("");
+    setTutorPickup("");
+    setPetPickup("");
     setTried(false);
   };
   const close = () => {
@@ -438,7 +457,8 @@ function NewPetDrawer({
       const client = await clientsApi.create({
         name: tutor.trim(),
         phone: digits(phone),
-        pets: [{ name: name.trim(), species, breed: breed.trim() }],
+        pickupAddress: tutorPickup.trim(),
+        pets: [{ name: name.trim(), species, breed: breed.trim(), pickupAddress: petPickup.trim() }],
       });
       const pet = client.pets[0];
       if (pet && (birth || sex)) {
@@ -540,6 +560,26 @@ function NewPetDrawer({
           {tried && !phoneOk && <small className="err">Telefone incompleto: DDD e 9 dígitos</small>}
         </label>
       </div>
+      <label className="field">
+        <span>Endereço de busca do tutor</span>
+        <input
+          className="input"
+          value={tutorPickup}
+          maxLength={200}
+          onChange={(e) => setTutorPickup(e.target.value)}
+          placeholder="Ex.: Rua das Flores, 123"
+        />
+      </label>
+      <label className="field">
+        <span>Endereço de busca só deste pet (opcional)</span>
+        <input
+          className="input"
+          value={petPickup}
+          maxLength={200}
+          onChange={(e) => setPetPickup(e.target.value)}
+          placeholder="Vazio usa o endereço do tutor"
+        />
+      </label>
       <p className="cr-sub">
         Depois de salvar, abra a ficha do pet para incluir quem pode levar e buscar e a carteira de vacina.
       </p>
