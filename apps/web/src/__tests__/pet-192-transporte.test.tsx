@@ -103,6 +103,16 @@ describe("PET-192 transporte nas configurações", () => {
     expect(screen.queryByRole("dialog", { name: "Confira antes de salvar" })).toBeNull();
   });
 
+  it("se o confirmar falhar, o erro aparece dentro do painel aberto", async () => {
+    updateTransport.mockRejectedValueOnce(new Error("rede caiu"));
+    render(<TransportSettingsCard shop={shop} canEdit onSaved={async () => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Confirmar" }));
+    const dialog = await screen.findByRole("dialog", { name: "Confira antes de salvar" });
+    expect(dialog.textContent).toContain("Algo deu errado. Tente de novo.");
+    expect(screen.getByRole("button", { name: "Confirmar" })).toBeTruthy();
+  });
+
   it("sem permissão os campos ficam desabilitados", () => {
     render(<TransportSettingsCard shop={shop} canEdit={false} onSaved={async () => undefined} />);
     expect((screen.getByLabelText("Busca começa às") as HTMLInputElement).disabled).toBe(true);

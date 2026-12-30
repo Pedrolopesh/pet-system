@@ -231,6 +231,11 @@ export function TransportSettingsCard({
               </>
             }
           >
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
             <div className="rules-summary">
               <ul>
                 {summary.map(([label, value]) => (
