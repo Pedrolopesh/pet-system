@@ -7,8 +7,10 @@ import {
   transportSettingsSchema,
   transportStopMarkSchema,
 } from '@petsystem/contracts';
+import { ERROR_CODES } from '@petsystem/contracts';
 import type { z } from 'zod';
 
+import { AppError } from '../../common/app-error.js';
 import type { Principal } from '../../common/jwt-auth.guard.js';
 import { RequiresPermission } from '../../common/permission.decorator.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
@@ -25,15 +27,22 @@ export class TransportController {
     return this.transport.settings(p.shopId);
   }
 
-  /** Só dono e gerente editam a configuração. */
+  /** Só dono e gerente editam a configuração. Valor fora da regra devolve 422. */
   @Patch('settings')
   @RequiresPermission('manageShop')
   setSettings(
     @CurrentPrincipal() p: Principal,
-    @Body(new ZodValidationPipe(transportSettingsSchema))
-    body: z.infer<typeof transportSettingsSchema>,
+    @Body() raw: unknown,
   ): Promise<TransportSettings> {
-    return this.transport.setSettings(p.shopId, body);
+    const parsed = transportSettingsSchema.safeParse(raw);
+    if (!parsed.success)
+      throw new AppError(422, ERROR_CODES.VALIDATION_ERROR, 'Dados inválidos', {
+        issues: parsed.error.issues.map((issue) => ({
+          path: issue.path.join('.'),
+          message: issue.message,
+        })),
+      });
+    return this.transport.setSettings(p.shopId, parsed.data);
   }
 
   /** Rota do dia (ida ou volta): qualquer usuário logado consulta. */

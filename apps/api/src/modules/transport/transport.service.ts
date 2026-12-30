@@ -94,9 +94,9 @@ export class TransportService {
       lateMinutes: input.lateMinutes ?? current.lateMinutes,
     };
     if (merged.pickupStart >= merged.pickupEnd)
-      throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'O fim da ida precisa ser depois do início');
+      throw new AppError(422, ERROR_CODES.VALIDATION_ERROR, 'O fim da ida precisa ser depois do início');
     if (merged.returnStart >= merged.returnEnd)
-      throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'O fim da volta precisa ser depois do início');
+      throw new AppError(422, ERROR_CODES.VALIDATION_ERROR, 'O fim da volta precisa ser depois do início');
     const data: Record<string, unknown> = {};
     if (input.pickupStart !== undefined) data.transportPickupStart = input.pickupStart;
     if (input.pickupEnd !== undefined) data.transportPickupEnd = input.pickupEnd;
@@ -110,22 +110,10 @@ export class TransportService {
     return toSettings(row);
   }
 
-  /** Rota do dia: gera a partir dos atendimentos com transporte se ainda não existe. */
+  /** Rota do dia: reconcilia com os atendimentos do dia a cada leitura (entra quem chegou depois). */
   async getRoute(shopId: string, day: string, leg: TransportLeg): Promise<TransportRoute> {
     const settings = await this.settings(shopId);
-    let stops = await this.loadStops(shopId, day, leg);
-    if (stops.length === 0) {
-      stops = await this.buildRoute(shopId, day, leg);
-    } else {
-      // Cancelamento ou retirada da marca tira a parada da rota.
-      const stale = stops.filter((s) => !ELIGIBLE(s.appointment));
-      if (stale.length) {
-        await this.prisma.transportStop.deleteMany({
-          where: { shopId, day, leg, id: { in: stale.map((s) => s.id) } },
-        });
-        stops = await this.loadStops(shopId, day, leg);
-      }
-    }
+    const stops = await this.reconcileRoute(shopId, day, leg);
     return this.toRoute(day, leg, settings, stops);
   }
 
@@ -133,7 +121,7 @@ export class TransportService {
   async markStop(shopId: string, id: string, status: TransportStopStatus): Promise<TransportRoute> {
     const stop = await this.prisma.transportStop.findFirst({
       where: { id, shopId },
-      select: { id: true, day: true, leg: true },
+      select: { id: true, day: true, leg: true, status: true },
     });
     if (!stop) throw notFound('Parada');
     const allowed: Record<TransportLeg, TransportStopStatus[]> = {
@@ -146,13 +134,14 @@ export class TransportService {
         ERROR_CODES.VALIDATION_ERROR,
         stop.leg === 'ida' ? 'Na ida, marque peguei ou pulada.' : 'Na volta, marque entreguei ou pulada.',
       );
-    await this.prisma.transportStop.update({
-      where: { id },
-      data: {
-        status,
-        actualAt: status === 'pulada' ? null : this.clock.now(),
-      },
+    // Só a primeira marcação vale: marcar de novo não sobrescreve a hora real nem a âncora.
+    if (stop.status !== 'pendente')
+      throw new AppError(409, ERROR_CODES.STOP_ALREADY_MARKED, 'Esta parada já foi marcada.');
+    const { count } = await this.prisma.transportStop.updateMany({
+      where: { id, shopId, status: 'pendente' },
+      data: { status, actualAt: status === 'pulada' ? null : this.clock.now() },
     });
+    if (count !== 1) throw new AppError(409, ERROR_CODES.STOP_ALREADY_MARKED, 'Esta parada já foi marcada.');
     return this.getRoute(shopId, stop.day, stop.leg);
   }
 
@@ -181,36 +170,58 @@ export class TransportService {
     });
   }
 
-  /** Gera as paradas do dia a partir dos atendimentos marcados com transporte. */
-  private async buildRoute(shopId: string, day: string, leg: TransportLeg): Promise<StopRow[]> {
+  /**
+   * Reconcilia a rota com os atendimentos do dia: tira parada de atendimento cancelado ou sem a
+   * marca e acrescenta os elegíveis que ainda não estão nela (mantendo as posições existentes).
+   * Dois primeiros acessos ao mesmo tempo esbarram na chave única: a segunda leitura vence.
+   */
+  private async reconcileRoute(shopId: string, day: string, leg: TransportLeg): Promise<StopRow[]> {
     const tz = this.env.SHOP_TIMEZONE;
     const from = localDayStart(day, tz);
     const nextDay = new Date(`${day}T12:00:00Z`);
     nextDay.setUTCDate(nextDay.getUTCDate() + 1);
     const to = localDayStart(nextDay.toISOString().slice(0, 10), tz);
-    const appointments = await this.prisma.appointment.findMany({
-      where: { shopId, withTransport: true, startsAt: { gte: from, lt: to } },
-      select: {
-        id: true,
-        status: true,
-        withTransport: true,
-        client: { select: { id: true, createdAt: true } },
-      },
-      orderBy: { startsAt: 'asc' },
-    });
-    const candidates = appointments
-      .filter((a) => ELIGIBLE(a))
+    const [stops, appointments] = await Promise.all([
+      this.loadStops(shopId, day, leg),
+      this.prisma.appointment.findMany({
+        where: { shopId, withTransport: true, startsAt: { gte: from, lt: to } },
+        select: {
+          id: true,
+          status: true,
+          withTransport: true,
+          client: { select: { id: true, createdAt: true } },
+        },
+        orderBy: { startsAt: 'asc' },
+      }),
+    ]);
+    const eligible = appointments.filter(ELIGIBLE);
+    const stale = stops.filter((s) => !ELIGIBLE(s.appointment));
+    if (stale.length) {
+      await this.prisma.transportStop.deleteMany({
+        where: { shopId, day, leg, id: { in: stale.map((s) => s.id) } },
+      });
+    }
+    const present = new Set(stops.filter((s) => ELIGIBLE(s.appointment)).map((s) => s.appointmentId));
+    const missing = eligible
+      .filter((a) => !present.has(a.id))
       .map((a) => ({ appointmentId: a.id, clientCreatedAt: a.client.createdAt }));
-    if (!candidates.length) return [];
-    const history = await this.lastHistory(shopId, day, leg);
-    const ordered = orderForRoute(candidates, history);
-    await this.prisma.$transaction(
-      ordered.map((c, i) =>
-        this.prisma.transportStop.create({
-          data: { shopId, day, leg, appointmentId: c.appointmentId, position: i + 1 },
-        }),
-      ),
-    );
+    if (missing.length) {
+      const history = await this.lastHistory(shopId, day, leg);
+      const ordered = orderForRoute(missing, history);
+      const nextPosition = stops.reduce((max, s) => Math.max(max, s.position), 0) + 1;
+      try {
+        await this.prisma.$transaction(
+          ordered.map((c, i) =>
+            this.prisma.transportStop.create({
+              data: { shopId, day, leg, appointmentId: c.appointmentId, position: nextPosition + i },
+            }),
+          ),
+        );
+      } catch (error) {
+        // Outro acesso gerou as paradas primeiro: recarrega em vez de falhar.
+        if (!isUniqueViolation(error)) throw error;
+      }
+    }
     return this.loadStops(shopId, day, leg);
   }
 
@@ -258,3 +269,10 @@ export class TransportService {
     };
   }
 }
+
+/** Violar a chave única (shop_id, day, leg, appointment_id) de transport_stops. */
+const isUniqueViolation = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  (error as { code?: string }).code === 'P2002';

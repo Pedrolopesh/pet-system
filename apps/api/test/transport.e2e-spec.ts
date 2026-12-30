@@ -198,4 +198,92 @@ describe('transporte (PET-191)', () => {
       .expect(201);
     expect((res.body as TransportRoute).stops.map((s) => s.id)).toEqual(reversed);
   });
+
+  it('marcar de novo dá 409 e não muda a hora real', async () => {
+    const route = (
+      await ctx
+        .http()
+        .get(`/v1/transport/routes?day=${DAY}&leg=volta`)
+        .set(...bearer(owner))
+        .expect(200)
+    ).body as TransportRoute;
+    const first = route.stops[0]!;
+    const marked = await ctx
+      .http()
+      .patch(`/v1/transport/stops/${first.id}`)
+      .set(...bearer(attendant))
+      .send({ status: 'entreguei' })
+      .expect(200);
+    const after = (marked.body as TransportRoute).stops.find((s) => s.id === first.id)!;
+    expect(after.actualAt).toBe('2026-11-10T15:00:00.000Z');
+    await ctx
+      .http()
+      .patch(`/v1/transport/stops/${first.id}`)
+      .set(...bearer(attendant))
+      .send({ status: 'entreguei' })
+      .expect(409);
+    const again = (
+      await ctx
+        .http()
+        .get(`/v1/transport/routes?day=${DAY}&leg=volta`)
+        .set(...bearer(owner))
+        .expect(200)
+    ).body as TransportRoute;
+    expect(again.stops.find((s) => s.id === first.id)?.actualAt).toBe('2026-11-10T15:00:00.000Z');
+  });
+
+  it('configuração inválida devolve 422 e não grava nada', async () => {
+    await ctx
+      .http()
+      .patch('/v1/transport/settings')
+      .set(...bearer(owner))
+      .send({ pickupEnd: '07:00' })
+      .expect(422);
+    await ctx
+      .http()
+      .patch('/v1/transport/settings')
+      .set(...bearer(owner))
+      .send({ minutesPerStop: 0 })
+      .expect(422);
+    const res = await ctx.http().get('/v1/transport/settings').set(...bearer(owner)).expect(200);
+    expect(res.body.pickupEnd).toBe('08:00');
+    expect(res.body.minutesPerStop).toBe(15);
+  });
+
+  it('dois primeiros acessos simultâneos à rota não dão 500', async () => {
+    const novo = await makeClient('Eva', 'Pipoca', { pickupAddress: 'Rua E, 500' });
+    await ctx
+      .http()
+      .post('/v1/appointments')
+      .set(...bearer(owner))
+      .send({
+        clientId: novo.clientId,
+        petId: novo.petId,
+        serviceId: service,
+        startsAt: '2026-11-12T12:00:00-03:00',
+        withTransport: true,
+      })
+      .expect(201);
+    const [a, b] = await Promise.all([
+      ctx.http().get(`/v1/transport/routes?day=2026-11-12&leg=ida`).set(...bearer(owner)),
+      ctx.http().get(`/v1/transport/routes?day=2026-11-12&leg=ida`).set(...bearer(owner)),
+    ]);
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+    expect((a.body as TransportRoute).stops).toHaveLength(1);
+    expect((b.body as TransportRoute).stops).toHaveLength(1);
+  });
+
+  it('atendimento novo com transporte entra na rota já gerada', async () => {
+    const novo = await makeClient('Fabio', 'Bolt', { pickupAddress: 'Rua F, 600' });
+    await book(novo.clientId, novo.petId, 17, true);
+    const res = await ctx
+      .http()
+      .get(`/v1/transport/routes?day=${DAY}&leg=ida`)
+      .set(...bearer(owner))
+      .expect(200);
+    const stops = (res.body as TransportRoute).stops;
+    expect(stops).toHaveLength(5);
+    expect(stops.at(-1)?.clientName).toBe('Fabio');
+  });
 });
