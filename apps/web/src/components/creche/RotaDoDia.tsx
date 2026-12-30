@@ -1,6 +1,7 @@
 "use client";
 
 import type { TransportLeg, TransportRoute, TransportStop, TransportStopStatus } from "@petsystem/contracts";
+import { TRANSPORT_DEFAULTS } from "@petsystem/contracts";
 import { useCallback, useEffect, useState } from "react";
 import { PetPortrait } from "@/components/design";
 import { Icon } from "@/components/Icon";
@@ -68,7 +69,13 @@ export function RotaDoDia() {
   const load = useCallback(() => {
     Promise.all([transportApi.route(day, "ida"), transportApi.route(day, "volta")]).then(
       ([ida, volta]) => {
-        setRoutes({ ida, volta });
+        // Resposta incompleta (ex.: servidor mais antigo) não derruba a tela.
+        const ok = (r: TransportRoute): TransportRoute => ({
+          ...r,
+          settings: { ...TRANSPORT_DEFAULTS, ...(r.settings ?? {}) },
+          stops: Array.isArray(r.stops) ? r.stops : [],
+        });
+        setRoutes({ ida: ok(ida), volta: ok(volta) });
         setError("");
         setLoading(false);
       },
@@ -206,7 +213,7 @@ function LegColumn({
   onDrop: (newOrderIds: string[]) => void;
   onMark: (stop: TransportStop, status: Exclude<TransportStopStatus, "pendente">) => void;
 }) {
-  const stops = route.stops;
+  const stops = route.stops ?? [];
   const dropHere = drop?.leg === leg ? drop.index : null;
 
   const move = (fromId: string, toIndex: number) => {

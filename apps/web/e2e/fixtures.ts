@@ -624,6 +624,52 @@ export async function responderApi(route: Route): Promise<void> {
   if (path === "/tutor/support") return json(tutorConversation);
   if (path === "/tutor/support/messages") return json(tutorConversation);
 
+  if (path === "/transport/routes") {
+    const leg = url.searchParams.get("leg") === "volta" ? "volta" : "ida";
+    const parada = (n: number, pet: string, tutor: string, hora: string) => ({
+      id: id(900 + n),
+      appointmentId: id(910 + n),
+      position: n,
+      status: "pendente",
+      species: "cao",
+      address: "Rua das Flores, 123",
+      petName: pet,
+      clientName: tutor,
+      estimatedAt: `2026-12-30T${hora}:00.000Z`,
+      actualAt: null,
+      warn: false,
+      late: false,
+    });
+    return json({
+      day: HOJE,
+      leg,
+      suggested: true,
+      settings: {
+        pickupStart: "07:00",
+        pickupEnd: "08:00",
+        returnStart: "15:00",
+        returnEnd: "17:00",
+        minutesPerStop: 8,
+        warnStops: 2,
+        lateMinutes: 15,
+        orderRoles: ["dono", "gerente", "motorista"],
+        emailWithoutPush: true,
+      },
+      stops: leg === "ida" ? [parada(1, "Thor", "Ana", "10:00"), parada(2, "Rex", "Bruno", "10:08")] : [parada(1, "Thor", "Ana", "18:00")],
+    });
+  }
+  if (path === "/transport/settings")
+    return json({
+      pickupStart: "07:00",
+      pickupEnd: "08:00",
+      returnStart: "15:00",
+      returnEnd: "17:00",
+      minutesPerStop: 8,
+      warnStops: 2,
+      lateMinutes: 15,
+      orderRoles: ["dono", "gerente", "motorista"],
+      emailWithoutPush: true,
+    });
   if (metodo === "GET") return json([]);
   return json({});
 }
