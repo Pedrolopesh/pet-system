@@ -255,6 +255,7 @@ model Shop {
   supportConversations SupportConversation[]
   supportMessages      SupportMessage[]
   transportStops       TransportStop[]
+  pushSubscriptions    PushSubscription[]
 
   @@map("shops")
 }
@@ -430,6 +431,7 @@ model Client {
   appointments         Appointment[]
   notificationItems    NotificationItem[]
   supportConversations SupportConversation[]
+  pushSubscriptions    PushSubscription[]
 
   @@index([shopId, name])
   @@map("clients")
@@ -1397,4 +1399,25 @@ model TransportStop {
   @@unique([shopId, day, leg, appointmentId])
   @@index([shopId, day, leg, position])
   @@map("transport_stops")
+}
+
+/// Inscrição de push do app do tutor (PET-206): um aparelho por loja e tutor. O envio é do PET-197.
+model PushSubscription {
+  id             String   @id @default(uuid()) @db.Uuid
+  shopId         String   @map("shop_id") @db.Uuid
+  clientId       String   @map("client_id") @db.Uuid
+  endpoint       String   @db.VarChar(2048)
+  p256dh         String   @db.VarChar(255)
+  auth           String   @db.VarChar(255)
+  /// Expiração do navegador em ms desde 1970; vazia na maioria dos aparelhos
+  expirationTime BigInt?  @map("expiration_time")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, clientId, endpoint])
+  @@index([clientId])
+  @@map("push_subscriptions")
 }

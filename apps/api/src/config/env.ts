@@ -82,6 +82,14 @@ const envSchema = z.object({
    */
   VAPID_PUBLIC_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   VAPID_PRIVATE_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /** Identidade VAPID (mailto: ou https:). Vazio = o e-mail de MAIL_FROM. */
+  VAPID_SUBJECT: z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .regex(/^(mailto:[^\s@]+@[^\s@]+|https:\/\/\S+)$/, 'use mailto:email ou https://endereco')
+      .optional(),
+  ),
   /**
    * Agente de modelo do atendimento "Fale com a creche" (PET-14). Adaptador genérico de API de
    * modelo por token: URL e chave andam juntas e vêm do cofre (OpenBao), nunca do repositório.

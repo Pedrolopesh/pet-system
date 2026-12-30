@@ -39,6 +39,7 @@ export class NotificationPushService implements OnModuleInit {
 
   /** Identidade VAPID: o e-mail do remetente dos e-mails transacionais. */
   private vapidSubject(): string {
+    if (this.env.VAPID_SUBJECT) return this.env.VAPID_SUBJECT;
     const from = this.env.MAIL_FROM.match(/<([^>]+)>/)?.[1] ?? this.env.MAIL_FROM;
     return from.includes('@') ? `mailto:${from}` : 'mailto:no-reply@example.com';
   }

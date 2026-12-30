@@ -120,5 +120,12 @@ describe('loadEnv', () => {
       const env = loadEnv({ ...base, VAPID_PUBLIC_KEY: '' });
       expect(env.VAPID_PUBLIC_KEY).toBeUndefined();
     });
+    it('VAPID_SUBJECT é opcional e aceita mailto: ou https', () => {
+      expect(loadEnv(base).VAPID_SUBJECT).toBeUndefined();
+      expect(loadEnv({ ...base, VAPID_SUBJECT: 'mailto:contato@creche.com.br' }).VAPID_SUBJECT).toBe(
+        'mailto:contato@creche.com.br',
+      );
+      expect(() => loadEnv({ ...base, VAPID_SUBJECT: 'contato' })).toThrow(/VAPID_SUBJECT/);
+    });
   });
 });

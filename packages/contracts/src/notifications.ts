@@ -106,3 +106,32 @@ export type ResponseSent = z.infer<typeof responseSentSchema>;
 /** Chave pública VAPID servida ao app do tutor (a inscrição de push é do card do PWA). */
 export const pushKeySchema = z.object({ publicKey: z.string() });
 export type PushKey = z.infer<typeof pushKeySchema>;
+
+/**
+ * Inscrição de push do tutor (PET-206), como o navegador entrega em `subscription.toJSON()`.
+ * `expirationTime` pode vir nulo; o endpoint é a identidade do aparelho.
+ */
+export const pushSubscribeSchema = z.object({
+  endpoint: z.url().max(2048),
+  keys: z.object({
+    p256dh: z.string().trim().min(1).max(255),
+    auth: z.string().trim().min(1).max(255),
+  }),
+  expirationTime: z.number().int().nonnegative().nullable().optional(),
+});
+export type PushSubscribeInput = z.infer<typeof pushSubscribeSchema>;
+
+/** Cancelar a inscrição de um aparelho: por endpoint. */
+export const pushUnsubscribeSchema = z.object({ endpoint: z.url().max(2048) });
+export type PushUnsubscribeInput = z.infer<typeof pushUnsubscribeSchema>;
+
+export const pushSubscriptionViewSchema = z.object({
+  id: z.string(),
+  endpoint: z.string(),
+  p256dh: z.string(),
+  auth: z.string(),
+  expirationTime: z.number().nullable(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type PushSubscriptionView = z.infer<typeof pushSubscriptionViewSchema>;
