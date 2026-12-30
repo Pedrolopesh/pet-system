@@ -33,6 +33,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `PATCH` | `/account/booking` | `bookingSettingsSchema` | `Shop` |
 | `PATCH` | `/account/transport` | `transportSettingsSchema` | `Shop` |
 | `POST` | `/account/plan` | `planChangeSchema` | `Shop` |
+| `POST` | `/account/drivers` | `driverInviteSchema` | `DriverInvite` |
 | `POST` | `/account/invites` | `inviteCreateSchema` | `InviteLink` |
 | `DELETE` | `/account/invites/:id` | nenhuma entrada | `void` |
 | `PATCH` | `/account/members/:id` | `memberRoleSchema` | `void` |
@@ -257,6 +258,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/public/shops/:slug/code` | `tutorCodeRequestSchema` | `CodeRequested` |
 | `POST` | `/public/shops/:slug/verify` | `tutorCodeVerifySchema` | `TutorSession` |
 | `POST` | `/public/shops/:slug/demo` | nenhuma entrada | `TutorSession` |
+| `POST` | `/public/shops/:slug/driver/verify` | `driverVerifySchema` | `DriverSession` |
 | `GET` | `/tutor/me` | nenhuma entrada | `TutorMe` |
 | `GET` | `/tutor/diary` | `tutorDiaryQuerySchema` | `TutorDiaryPost[]` |
 | `GET` | `/tutor/calendar` | nenhuma entrada | `CalendarItem[]` |

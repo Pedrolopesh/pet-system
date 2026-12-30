@@ -232,6 +232,8 @@ model Shop {
   vaccineReminder      VaccineReminderSettings?
   vaccineReminderSends VaccineReminderSend[]
   tutorCodes          TutorLoginCode[]
+  drivers             Driver[]
+  driverCodes         DriverLoginCode[]
   capacityExceptions   CapacityException[]
   rules                ShopRules?
   plantaConfig         CrechePlanta?
@@ -999,6 +1001,43 @@ model TutorLoginCode {
 
   @@index([shopId, email, createdAt])
   @@map("tutor_login_codes")
+}
+
+/// Motorista da loja (PET-208): entra só com telefone e código, sem e-mail nem senha. Não conta no limite de usuários do plano
+model Driver {
+  id        String   @id @default(uuid()) @db.Uuid
+  shopId    String   @map("shop_id") @db.Uuid
+  name      String   @db.VarChar(80)
+  /// Só dígitos, com DDD (10 ou 11)
+  phone     String   @db.VarChar(11)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop  Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  codes DriverLoginCode[]
+
+  @@unique([shopId, phone])
+  @@map("drivers")
+}
+
+/// Código de 6 dígitos do motorista. Só o hash fica salvo; vale 10 minutos, uso único e 5 tentativas
+model DriverLoginCode {
+  id            String    @id @default(uuid()) @db.Uuid
+  shopId        String    @map("shop_id") @db.Uuid
+  driverId      String    @map("driver_id") @db.Uuid
+  codeHash     String    @map("code_hash") @db.VarChar(64)
+  expiresAt     DateTime  @map("expires_at") @db.Timestamptz
+  attempts      Int       @default(0)
+  usedAt        DateTime? @map("used_at") @db.Timestamptz
+  /// Preenchido quando um código novo substitui este
+  invalidatedAt DateTime? @map("invalidated_at") @db.Timestamptz
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, driverId, createdAt])
+  @@map("driver_login_codes")
 }
 
 /// Limites de mídia do diário por creche (PET-12). Sem linha, valem os padrões (10 MB foto, 100 MB vídeo, 5 por post). Quem ajusta é a We Tech, direto no banco
