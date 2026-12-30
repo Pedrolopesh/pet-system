@@ -11,6 +11,7 @@ import {
   type PermissionGrantCreate,
   type Shop,
   type ShopSettings,
+  type TransportSettingsInput,
   type UserRole,
 } from '@petsystem/contracts';
 
@@ -110,6 +111,46 @@ export class AccountService {
       }
       throw error;
     }
+  }
+
+  /** Transporte por loja (PET-192): janelas, ritmo, aviso e quem muda a ordem. Na demo fica travado. */
+  async updateTransport(p: Principal, input: TransportSettingsInput): Promise<Shop> {
+    if (p.isDemo) throw demoReadOnly();
+    const current = await this.prisma.shop.findUniqueOrThrow({
+      where: { id: p.shopId },
+      select: {
+        transportPickupStart: true,
+        transportPickupEnd: true,
+        transportReturnStart: true,
+        transportReturnEnd: true,
+      },
+    });
+    const pickupStart = input.pickupStart ?? current.transportPickupStart;
+    const pickupEnd = input.pickupEnd ?? current.transportPickupEnd;
+    const returnStart = input.returnStart ?? current.transportReturnStart;
+    const returnEnd = input.returnEnd ?? current.transportReturnEnd;
+    if (pickupStart >= pickupEnd)
+      throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'O fim da busca precisa ser depois do início');
+    if (returnStart >= returnEnd)
+      throw new AppError(400, ERROR_CODES.VALIDATION_ERROR, 'O fim da entrega precisa ser depois do início');
+    const shop = await this.prisma.shop.update({
+      where: { id: p.shopId },
+      data: {
+        ...(input.pickupStart !== undefined ? { transportPickupStart: input.pickupStart } : {}),
+        ...(input.pickupEnd !== undefined ? { transportPickupEnd: input.pickupEnd } : {}),
+        ...(input.returnStart !== undefined ? { transportReturnStart: input.returnStart } : {}),
+        ...(input.returnEnd !== undefined ? { transportReturnEnd: input.returnEnd } : {}),
+        ...(input.minutesPerStop !== undefined ? { transportMinutesPerStop: input.minutesPerStop } : {}),
+        ...(input.warnStops !== undefined ? { transportWarnStops: input.warnStops } : {}),
+        ...(input.lateMinutes !== undefined ? { transportLateMinutes: input.lateMinutes } : {}),
+        ...(input.orderRoles !== undefined ? { transportOrderRoles: input.orderRoles } : {}),
+        ...(input.emailWithoutPush !== undefined
+          ? { transportEmailWithoutPush: input.emailWithoutPush }
+          : {}),
+      },
+      select: SHOP_SELECT,
+    });
+    return toShop(shop);
   }
 
   /** Troca de plano. A cobrança ainda não está ligada: aqui só muda o plano e os limites. */

@@ -8,6 +8,7 @@ import { BrandSettingsCard } from "@/components/app/BrandSettingsCard";
 import { MenuSettingsCard } from "@/components/app/MenuSettingsCard";
 import { InstagramSettingsCard } from "@/components/app/InstagramSettingsCard";
 import { RulesSettingsCard } from "@/components/app/RulesSettingsCard";
+import { TransportSettingsCard } from "@/components/app/TransportSettingsCard";
 import { PageHeader } from "@/components/app/PageHeader";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
@@ -220,6 +221,13 @@ export default function SettingsPage() {
           </form>
         )}
       </section>
+
+      {/* Transporte fica aberto logo após "Sua loja": é a configuração mais usada da creche. */}
+      <TransportSettingsCard
+        shop={account.shop}
+        canEdit={manager && !me.shop.isDemo}
+        onSaved={async () => (await reload(), load())}
+      />
 
       {manager && (
         <MenuSettingsCard

@@ -21,6 +21,7 @@ import {
   planChangeSchema,
   type Shop,
   shopSettingsSchema,
+  transportSettingsSchema,
 } from '@petsystem/contracts';
 import { z } from 'zod';
 
@@ -55,6 +56,16 @@ export class AccountController {
     @Body(new ZodValidationPipe(bookingSettingsSchema)) body: z.infer<typeof bookingSettingsSchema>,
   ): Promise<Shop> {
     return this.account.updateBooking(p, body);
+  }
+
+  @Patch('transport')
+  @RequiresPermission('manageShop')
+  updateTransport(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(transportSettingsSchema))
+    body: z.infer<typeof transportSettingsSchema>,
+  ): Promise<Shop> {
+    return this.account.updateTransport(p, body);
   }
 
   @Post('plan')

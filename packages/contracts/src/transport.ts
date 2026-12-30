@@ -15,15 +15,22 @@ export const TRANSPORT_STOP_STATUSES = ['pendente', 'peguei', 'entreguei', 'pula
 export const transportStopStatusSchema = z.enum(TRANSPORT_STOP_STATUSES);
 export type TransportStopStatus = z.infer<typeof transportStopStatusSchema>;
 
-/** Padrões da configuração (PET-191): ida 7h-8h, volta 15h-17h, 15 min por parada. */
+/** Quem pode mudar a ordem da rota (PET-192): papéis da loja, incluindo o motorista. */
+export const TRANSPORT_ORDER_ROLES = ['dono', 'gerente', 'motorista'] as const;
+export const transportOrderRoleSchema = z.enum(TRANSPORT_ORDER_ROLES);
+export type TransportOrderRole = z.infer<typeof transportOrderRoleSchema>;
+
+/** Padrões da configuração (PET-192): busca 7h-8h, entrega 15h-17h, 8 min por parada. */
 export const TRANSPORT_DEFAULTS = {
   pickupStart: '07:00',
   pickupEnd: '08:00',
   returnStart: '15:00',
   returnEnd: '17:00',
-  minutesPerStop: 15,
+  minutesPerStop: 8,
   warnStops: 2,
   lateMinutes: 15,
+  orderRoles: ['dono', 'gerente', 'motorista'],
+  emailWithoutPush: true,
 } as const;
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'horário HH:MM');
@@ -35,8 +42,10 @@ export const transportSettingsSchema = z
     returnStart: hhmm,
     returnEnd: hhmm,
     minutesPerStop: z.number().int().min(1).max(120),
-    warnStops: z.number().int().min(0).max(20),
+    warnStops: z.number().int().min(1).max(20),
     lateMinutes: z.number().int().min(0).max(120),
+    orderRoles: z.array(transportOrderRoleSchema).min(1).max(3),
+    emailWithoutPush: z.boolean(),
   })
   .partial()
   .refine((s) => !s.pickupStart || !s.pickupEnd || s.pickupStart < s.pickupEnd, {
@@ -57,6 +66,8 @@ export type TransportSettings = {
   minutesPerStop: number;
   warnStops: number;
   lateMinutes: number;
+  orderRoles: TransportOrderRole[];
+  emailWithoutPush: boolean;
 };
 
 /** Rota do dia: uma perna (ida ou volta) de uma loja num dia. */

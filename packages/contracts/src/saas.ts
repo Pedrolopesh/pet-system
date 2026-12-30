@@ -1,7 +1,8 @@
 import { z } from 'zod';
 
 import type { ShopBrand } from './brand.js';
-import { type MenuOverrides,menuOverridesSchema } from './menu.js';
+import { type MenuOverrides, menuOverridesSchema } from './menu.js';
+import type { TransportOrderRole } from './transport.js';
 
 export const BUSINESS_TYPES = ['petshop', 'creche', 'clinica'] as const;
 export const businessTypeSchema = z.enum(BUSINESS_TYPES);
@@ -148,6 +149,16 @@ export type Shop = {
   bookingNoticeHours: number;
   cancelNoticeHours: number;
   bookingWindowDays: number;
+  /** PET-192: configuração do transporte por loja (janelas, ritmo, aviso e quem muda a ordem). */
+  transportPickupStart: string;
+  transportPickupEnd: string;
+  transportReturnStart: string;
+  transportReturnEnd: string;
+  transportMinutesPerStop: number;
+  transportWarnStops: number;
+  transportLateMinutes: number;
+  transportOrderRoles: TransportOrderRole[];
+  transportEmailWithoutPush: boolean;
   /** PET-143: áreas do menu que o dono ligou ou desligou; o resto segue o tipo de negócio. */
   menuOverrides?: MenuOverrides;
 } & ShopBrand;

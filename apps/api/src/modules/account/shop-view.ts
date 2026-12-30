@@ -1,4 +1,4 @@
-import type { MenuOverrides, Shop } from '@petsystem/contracts';
+import type { MenuOverrides, Shop, TransportOrderRole } from '@petsystem/contracts';
 
 import type { Prisma } from '../../generated/prisma/client.js';
 
@@ -16,6 +16,15 @@ export const SHOP_SELECT = {
   bookingNoticeHours: true,
   cancelNoticeHours: true,
   bookingWindowDays: true,
+  transportPickupStart: true,
+  transportPickupEnd: true,
+  transportReturnStart: true,
+  transportReturnEnd: true,
+  transportMinutesPerStop: true,
+  transportWarnStops: true,
+  transportLateMinutes: true,
+  transportOrderRoles: true,
+  transportEmailWithoutPush: true,
   logoUrl: true,
   coverUrl: true,
   brandColor: true,
@@ -26,6 +35,7 @@ export const SHOP_SELECT = {
 
 export const toShop = (s: Prisma.ShopGetPayload<{ select: typeof SHOP_SELECT }>): Shop => ({
   ...s,
+  transportOrderRoles: s.transportOrderRoles as TransportOrderRole[],
   menuOverrides: (s.menuOverrides ?? {}) as MenuOverrides,
   trialEndsAt: s.trialEndsAt?.toISOString() ?? null,
 });
