@@ -31,6 +31,7 @@ import { PackageBalanceModule } from './modules/packages/package-balance.module.
 import { PeopleModule } from './modules/people/people.module.js';
 import { PetPhotoModule } from './modules/pet-photo/pet-photo.module.js';
 import { PortalModule } from './modules/portal/portal.module.js';
+import { PushModule } from './modules/push/push.module.js';
 import { RemindersModule } from './modules/reminders/reminders.module.js';
 import { ReportsModule } from './modules/reports/reports.controller.js';
 import { RequestsModule } from './modules/requests/requests.controller.js';
@@ -125,6 +126,7 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     HealthModule,
     MarketingModule,
     InstagramModule,
+    PushModule,
     SupportModule,
     TransportModule,
     MaintenanceModule,
