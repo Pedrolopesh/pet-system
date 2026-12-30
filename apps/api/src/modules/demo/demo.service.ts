@@ -75,7 +75,22 @@ export class DemoService {
         select: { photoKey: true },
       })
     ).map((pet) => pet.photoKey);
+    // PET-177: os arquivos do diário saem do R2 junto com os posts.
+    const diaryKeys = (
+      await this.prisma.diaryMedia.findMany({
+        where: { post: { shopId: shop.id } },
+        select: { objectKey: true },
+      })
+    ).map((media) => media.objectKey);
     await this.prisma.$transaction([
+      // PET-177: nada do que foi criado à mão na demo (diário, calendário, avisos, marketing,
+      // exceções de vaga, convites e usuários extras) sobrevive à restauração das 4h.
+      this.prisma.diaryPost.deleteMany({ where: { shopId: shop.id } }),
+      this.prisma.calendarItem.deleteMany({ where: { shopId: shop.id } }),
+      this.prisma.shopNotice.deleteMany({ where: { shopId: shop.id } }),
+      this.prisma.marketingPost.deleteMany({ where: { shopId: shop.id } }),
+      this.prisma.capacityException.deleteMany({ where: { shopId: shop.id } }),
+      this.prisma.invite.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.vaccination.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.medicalRecord.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.appointment.deleteMany({ where: { shopId: shop.id } }),
@@ -87,8 +102,10 @@ export class DemoService {
       // Atendimento (PET-14): as conversas da demo somam junto com a restauração das 4h.
       this.prisma.supportConversation.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.note.deleteMany({ where: { shopId: shop.id } }),
+      // Só o Visitante fica: as sessões abertas dele continuam valendo.
+      this.prisma.user.deleteMany({ where: { shopId: shop.id, email: { not: DEMO_EMAIL } } }),
     ]);
-    await this.photos.discard(photoKeys);
+    await this.photos.discard([...photoKeys, ...diaryKeys]);
     await this.samples.fill(shop.id, this.clock.now(), undefined, undefined, { demoToday: true });
   }
 
