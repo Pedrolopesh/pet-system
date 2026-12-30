@@ -18,7 +18,7 @@ const LEGS: { leg: TransportLeg; title: string; window: (r: TransportRoute) => s
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const fmtTime = (iso: string | null) => (iso ? TIME.format(new Date(iso)) : null);
 
-const MARK_LABEL: Record<TransportLeg, { done: string; status: TransportStopStatus }> = {
+const MARK_LABEL: Record<TransportLeg, { done: string; status: Exclude<TransportStopStatus, "pendente"> }> = {
   ida: { done: "Peguei", status: "peguei" },
   volta: { done: "Entreguei", status: "entreguei" },
 };
@@ -65,20 +65,18 @@ export function RotaDoDia() {
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [drop, setDrop] = useState<{ leg: TransportLeg; index: number } | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [ida, volta] = await Promise.all([
-        transportApi.route(day, "ida"),
-        transportApi.route(day, "volta"),
-      ]);
-      setRoutes({ ida, volta });
-    } catch (e) {
-      setError(friendly(e));
-    } finally {
-      setLoading(false);
-    }
+  const load = useCallback(() => {
+    Promise.all([transportApi.route(day, "ida"), transportApi.route(day, "volta")]).then(
+      ([ida, volta]) => {
+        setRoutes({ ida, volta });
+        setError("");
+        setLoading(false);
+      },
+      (e) => {
+        setError(friendly(e));
+        setLoading(false);
+      },
+    );
   }, [day]);
 
   useEffect(() => {
@@ -87,7 +85,7 @@ export function RotaDoDia() {
 
   const apply = (route: TransportRoute) => setRoutes((all) => ({ ...all, [route.leg]: route }));
 
-  async function mark(leg: TransportLeg, stop: TransportStop, status: TransportStopStatus) {
+  async function mark(leg: TransportLeg, stop: TransportStop, status: Exclude<TransportStopStatus, "pendente">) {
     if (busyId) return;
     setBusyId(stop.id);
     try {
@@ -124,7 +122,15 @@ export function RotaDoDia() {
           <h1>Rota do dia</h1>
           <p>Só hoje, sem escolher outra data. Arraste para mudar a ordem e marque as paradas.</p>
         </div>
-        <button type="button" className="btn ghost" onClick={() => void load()} disabled={loading}>
+        <button
+          type="button"
+          className="btn ghost"
+          disabled={loading}
+          onClick={() => {
+            setLoading(true);
+            void load();
+          }}
+        >
           Atualizar
         </button>
       </header>
@@ -198,7 +204,7 @@ function LegColumn({
   onDragEnd: () => void;
   onDropAt: (index: number) => void;
   onDrop: (newOrderIds: string[]) => void;
-  onMark: (stop: TransportStop, status: TransportStopStatus) => void;
+  onMark: (stop: TransportStop, status: Exclude<TransportStopStatus, "pendente">) => void;
 }) {
   const stops = route.stops;
   const dropHere = drop?.leg === leg ? drop.index : null;

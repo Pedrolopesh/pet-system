@@ -117,6 +117,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     .filter((d) => d.key !== "hoje" && !(d.key === "agenda" && noAtalhos("agenda")))
     .map((d) => ({ key: d.key, title: d.label, items: navItems.filter((i) => destOf(i.href, menu.creche) === d.key) }))
     .filter((g) => g.items.length > 0);
+  // Rota do dia é do destino Hoje, mas a barra de baixo não a alcança: entra no Mais.
+  const hojeExtras = navItems.filter(
+    (i) => destOf(i.href, menu.creche) === "hoje" && i.href !== "/app/" && i.href !== "/app/hoje/",
+  );
+  if (hojeExtras.length) maisGroups.unshift({ key: "hoje", title: "Hoje", items: hojeExtras });
 
   useEffect(() => {
     if (!me) void restore();
@@ -231,7 +236,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
-      {activeKey !== "hoje" && !(menu.creche && activeKey === "reservas") && screens.length > 1 && (
+      {screens.length > 1 && !(menu.creche && activeKey === "reservas") && (activeKey !== "hoje" || path === "/app/rota/") && (
         <nav className="sub-nav" aria-label={`Telas de ${destinations.find((d) => d.key === activeKey)?.label}`}>
           {porAssunto(activeKey, screens, soCrecheLoja).map((a) => (
             <div key={a.title ?? "todas"} className="sub-nav-assunto" role={a.title ? "group" : undefined} aria-label={a.title ?? undefined}>
