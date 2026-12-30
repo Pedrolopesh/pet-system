@@ -69,7 +69,18 @@ export function PetFile() {
     return items.sort((a, b) => b.at.localeCompare(a.at));
   }, [file]);
 
-  if (!petId) return <EmptyState icon="paw" title="Pet não informado" text="Abra a ficha pela tela da clínica." />;
+  if (!petId)
+    return (
+      <EmptyState
+        icon="paw"
+        title="Nenhum pet selecionado"
+        text="Escolha um pet para ver a ficha dele."
+      >
+        <Link className="btn" href="/app/clientes/">
+          Ver pets
+        </Link>
+      </EmptyState>
+    );
   if (error) return <p className="error">{error}</p>;
   if (!file) return <div className="stack-page"><Skeletons count={3} height={160} /></div>;
 

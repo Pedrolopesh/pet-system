@@ -61,6 +61,7 @@ describe("alcance de todas as telas (computador e celular)", () => {
         const desktop = [
           ...hrefs(container.querySelector(".top-nav")),
           ...hrefs(container.querySelector(".sub-nav")),
+          ...hrefs(container.querySelector(".gestao-menu")),
           ...hrefs(container.querySelector(".topbar")).slice(0, 1), // a marca leva ao Painel
         ];
         // PET-159: em Reservas as abas da própria tela (Pedidos, Vagas por dia, Calendário) trazem as telas do destino
@@ -88,8 +89,9 @@ describe("alcance de todas as telas (computador e celular)", () => {
     const a = render(<AppShell>x</AppShell>);
     expect(hrefs(a.container.querySelector(".top-nav"))).toContain("/app/vendas/");
     expect(hrefs(a.container.querySelector(".sub-nav"))).not.toContain("/app/vendas/");
-    expect(hrefs(a.container.querySelector(".sub-nav"))).toContain("/app/relatorios/");
-    expect(hrefs(a.container.querySelector(".sub-nav"))).not.toContain("/app/produtos/");
+    // PET-177: em Gestão os links ficam no menu lateral, não na sub-nav.
+    expect(hrefs(a.container.querySelector(".gestao-menu"))).toContain("/app/relatorios/");
+    expect(hrefs(a.container.querySelector(".gestao-menu"))).not.toContain("/app/produtos/");
     a.unmount();
     path = "/app/vendas/";
     const v = render(<AppShell>x</AppShell>);

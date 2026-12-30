@@ -20,7 +20,7 @@ describe("PET-180 · ficha sem pet selecionado", () => {
   it("mostra o aviso centralizado com botão para voltar à lista", () => {
     render(<FichaPet />);
     expect(screen.getByText("Escolha um pet em Pets e tutores.")).toBeTruthy();
-    const link = screen.getByRole("link", { name: "Ver lista de pets" });
+    const link = screen.getByRole("link", { name: "Ver pets" });
     expect(link.getAttribute("href")).toMatch(/^\/app\/clientes\/?$/);
   });
 });

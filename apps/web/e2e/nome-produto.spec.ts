@@ -111,6 +111,7 @@ test.describe("PET-179 · nome do produto inteiro", () => {
   for (const largura of LARGURAS) {
     test(`Produtos em ${largura}px`, async ({ page }) => {
       await preparar(page);
+      await lojaPetShop(page);
       await abrir(page, "/app/produtos/", largura);
       await expect(page.locator(".products .prod-nome").filter({ hasText: NOME }).first()).toBeVisible();
       await conferirNome(page, ".products .prod-nome", `Produtos em ${largura}px`);

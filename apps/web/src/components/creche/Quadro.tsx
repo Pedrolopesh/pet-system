@@ -124,7 +124,7 @@ export function fmtFone(v: string): string {
 export function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho" || col === "casa") {
     // Virada do dia: segue na casa até alguém registrar a saída; o aviso leva ao botão de saída.
-    if (col === "casa" && p.carriedOver) return `Desde ontem${p.arrivedAt ? ` ${p.arrivedAt}` : ""}`;
+    if (col === "casa" && p.carriedOver) return `Desde ontem${p.arrivedAt ? `, ${p.arrivedAt}` : ""}`;
     if (p.vaccine.state === "vencida") return "Vacina vencida";
     if (!p.termSignedOn) return "falta termo";
     return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
@@ -714,7 +714,7 @@ export function Quadro({
   );
   const portaCol = (
     <div className={`quadro-lado${tab === "porta" ? " is-active" : ""}`}>
-      <section className={`quadro-col quadro-porta${porta.length === 0 ? " is-vazia" : ""}`} aria-labelledby="q-porta">
+      <section className={`quadro-col quadro-porta${tab === "porta" ? " is-active" : ""}${porta.length === 0 ? " is-vazia" : ""}`} aria-labelledby="q-porta">
         <h2 id="q-porta">
           Na porta agora <small>{porta.length}</small>
         </h2>

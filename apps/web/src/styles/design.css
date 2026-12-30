@@ -166,7 +166,81 @@
   }
 }
 
-/* ---------- faixa intermediária: cabe sem cortar ---------- */
+/* PET-177: Gestão em menu lateral recolhível (só no computador); no celular o Mais já traz os grupos. */
+@media (min-width: 961px) {
+  .shell.gestao-route {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    /* Topo na altura própria e o resto para o corpo: sem isso a sobra da tela estica as linhas. */
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-auto-rows: auto;
+    align-content: start;
+  }
+  .shell.gestao-route > .topbar,
+  .shell.gestao-route > .mais-panel,
+  .shell.gestao-route > .bottom-nav {
+    grid-column: 1 / -1;
+  }
+  .shell.gestao-route > .content {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .gestao-menu {
+    grid-column: 1;
+    grid-row: 2;
+    position: sticky;
+    top: 76px;
+    align-self: start;
+    align-content: start;
+    display: grid;
+    gap: 4px;
+    padding: 12px 12px 12px 32px;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+    max-height: calc(100svh - 76px);
+    overflow-y: auto;
+  }
+  .gestao-menu a,
+  .gestao-grupo-titulo {
+    white-space: nowrap;
+  }
+  .gestao-grupo-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+  }
+  .gestao-grupo-titulo:hover { background: var(--soft); }
+  .gestao-menu a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .gestao-menu a:hover { color: var(--ink); background: var(--soft); }
+  .gestao-menu a.active { color: var(--ink); background: var(--brand-soft); }
+}
+@media (max-width: 960px) {
+  .gestao-menu { display: none; }
+}
 .shell .top-nav .nav-label {
   white-space: nowrap;
 }

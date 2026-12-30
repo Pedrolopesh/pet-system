@@ -181,11 +181,55 @@ const COATS: [string, string][] = [
 ];
 const hashOf = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
 
-export function portraitFor(key: string, species?: string): { head: Head; coat: string; coat2: string } {
+/** Raça → ilustração (PET-177): espécie manda, raça refina. Sem raça, vale o genérico da espécie. */
+type BreedPortrait = { head: Head; coat: string; coat2: string; tamanho: "grande" | "pequeno" | "medio" };
+const normBreed = (b: string) => b.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+const BREED_PORTRAIT: Record<string, BreedPortrait> = {
+  spitz: { head: "peludo", coat: "branco", coat2: "creme", tamanho: "pequeno" },
+  "spitz alemao": { head: "peludo", coat: "branco", coat2: "creme", tamanho: "pequeno" },
+  pomerania: { head: "peludo", coat: "caramelo", coat2: "creme", tamanho: "pequeno" },
+  labrador: { head: "caida", coat: "caramelo", coat2: "creme", tamanho: "grande" },
+  "pastor alemao": { head: "caida", coat: "preto", coat2: "cinza", tamanho: "grande" },
+  golden: { head: "caida", coat: "caramelo", coat2: "creme", tamanho: "grande" },
+  "golden retriever": { head: "caida", coat: "caramelo", coat2: "creme", tamanho: "grande" },
+  bulldog: { head: "bulldog", coat: "branco", coat2: "cinza", tamanho: "medio" },
+  "bulldog frances": { head: "bulldog", coat: "branco", coat2: "cinza", tamanho: "medio" },
+  poodle: { head: "peludo", coat: "branco", coat2: "creme", tamanho: "pequeno" },
+  beagle: { head: "caida", coat: "branco", coat2: "caramelo", tamanho: "medio" },
+  dachshund: { head: "caida", coat: "caramelo", coat2: "chocolate", tamanho: "pequeno" },
+  yorkshire: { head: "peludo", coat: "cinza", coat2: "branco", tamanho: "pequeno" },
+  "border collie": { head: "caida", coat: "preto", coat2: "branco", tamanho: "medio" },
+  srd: { head: "caida", coat: "caramelo", coat2: "chocolate", tamanho: "medio" },
+  "sem raca definida": { head: "caida", coat: "caramelo", coat2: "chocolate", tamanho: "medio" },
+  siames: { head: "gato", coat: "cinza", coat2: "branco", tamanho: "medio" },
+  persa: { head: "gato", coat: "branco", coat2: "creme", tamanho: "medio" },
+  "maine coon": { head: "gato", coat: "cinza", coat2: "branco", tamanho: "grande" },
+  angora: { head: "gato", coat: "branco", coat2: "creme", tamanho: "medio" },
+  coelho: { head: "caida", coat: "branco", coat2: "creme", tamanho: "pequeno" },
+};
+const GENERIC: Record<string, BreedPortrait> = {
+  cao: { head: "caida", coat: "caramelo", coat2: "chocolate", tamanho: "medio" },
+  gato: { head: "gato", coat: "creme", coat2: "branco", tamanho: "medio" },
+  outro: { head: "caida", coat: "caramelo", coat2: "chocolate", tamanho: "medio" },
+};
+
+export function portraitFor(key: string, species?: string, breed?: string): { head: Head; coat: string; coat2: string; tamanho: "grande" | "pequeno" | "medio" } {
+  const b = normBreed(breed ?? "").trim();
+  const entry = b ? BREED_PORTRAIT[b] : undefined;
+  // Espécie manda: SRD de gato não vira cão, e raça de cão não vira gato.
+  if (species === "gato") {
+    if (entry?.head === "gato") return entry;
+    const h = hashOf(key);
+    const [coat, coat2] = COATS[h % COATS.length]!;
+    return { head: "gato", coat, coat2, tamanho: "medio" };
+  }
+  if (entry && entry.head !== "gato") return entry;
   const h = hashOf(key);
   const heads: Head[] = ["caida", "empe", "peludo", "bulldog"];
   const [coat, coat2] = COATS[h % COATS.length]!;
-  return { head: species === "gato" ? "gato" : heads[(h >>> 3) % heads.length]!, coat, coat2 };
+  if (species === "cao" || species === "outro") return { head: heads[(h >>> 3) % heads.length]!, coat, coat2, tamanho: "medio" };
+  // Sem espécie nem raça conhecida: genérico do cão, nunca um gato.
+  return GENERIC.cao!;
 }
 
 const fill2 = (k: string) => DESENHO[k] ?? k;
@@ -229,7 +273,8 @@ export function PetPortrait({ name, id, species, breed, size = 48 }: { name: str
       </svg>
     );
   }
-  const { head, coat, coat2 } = portraitFor(id ?? name, species);
+  const { head, coat, coat2, tamanho } = portraitFor(id ?? name, species, breed);
+  const scale = tamanho === "grande" ? 1.15 : tamanho === "pequeno" ? 0.9 : 1;
   const fill = (k: string) => DESENHO[k] ?? k;
   const dark = coat === "preto" || coat === "chocolate";
   const pale = fill(coat === "branco" ? "creme" : "branco");
@@ -239,7 +284,7 @@ export function PetPortrait({ name, id, species, breed, size = 48 }: { name: str
   const c1 = fill(coat);
   const c2 = fill(coat2);
   return (
-    <svg className="pet-portrait" width={size} height={Math.round((size * 56) / 60)} viewBox="0 0 60 56" role="img" aria-label={`Retrato de ${name}`}>
+    <svg className="pet-portrait" data-tamanho={tamanho} width={Math.round(size * scale)} height={Math.round((size * 56) / 60 * scale)} viewBox="0 0 60 56" role="img" aria-label={`Retrato de ${name}`}>
       {p("M12 56 C12 44 20 38 30 38 C40 38 48 44 48 56 Z", c1)}
       {head === "caida" && (
         <>

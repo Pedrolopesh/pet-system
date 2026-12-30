@@ -4,6 +4,9 @@ import type { Page, Sale } from "@petsystem/contracts";
 import { LABELS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
+import { menuAreasOn } from "@petsystem/contracts";
+import { useSession } from "@/lib/session";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
@@ -16,6 +19,12 @@ import { friendly } from "@/lib/messages";
 const money = (c: number) => (c / 100).toFixed(2).replace(".", ",");
 
 export default function SalesPage() {
+  const { me } = useSession();
+  const router = useRouter();
+  // PET-177: só de creche, sem Vendas ligada, o endereço vai para Hoje.
+  useEffect(() => {
+    if (me && !menuAreasOn(me.shop.businessTypes, me.shop.menuOverrides).vendas) router.replace("/app/hoje/");
+  }, [me, router]);
   const [days, setDays] = useState(7);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<{ key: string; data: Page<Sale> } | null>(null);
@@ -23,13 +32,17 @@ export default function SalesPage() {
   const data = result?.key === key ? result.data : null;
   const [error, setError] = useState("");
   const [open, setOpen] = useState<Sale | null>(null);
+  const semVendas = !!me && !menuAreasOn(me.shop.businessTypes, me.shop.menuOverrides).vendas;
 
   useEffect(() => {
+    if (semVendas) return;
     salesApi.list({ days, page, pageSize: 15 }).then(
       (d) => setResult({ key: `${days}-${page}`, data: d }),
       (e) => setError(friendly(e)),
     );
-  }, [days, page]);
+  }, [days, page, semVendas]);
+
+  if (semVendas) return null;
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
 
