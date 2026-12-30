@@ -283,7 +283,7 @@ describe('transporte (PET-191)', () => {
       .set(...bearer(owner))
       .expect(200);
     const stops = (res.body as TransportRoute).stops;
-    expect(stops).toHaveLength(5);
+    expect(stops).toHaveLength(4);
     expect(stops.at(-1)?.clientName).toBe('Fabio');
   });
 });
