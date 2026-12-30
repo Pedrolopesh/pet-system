@@ -1,0 +1,24 @@
+import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+
+import { ENV, type Env } from '../../config/env.js';
+import { DriverAccountController, DriverPublicController } from './driver.controller.js';
+import { DriverGuard } from './driver.guard.js';
+import { DriverAuthService } from './driver-auth.service.js';
+
+@Module({
+  imports: [
+    JwtModule.registerAsync({
+      inject: [ENV],
+      useFactory: (env: Env) => ({
+        secret: env.JWT_ACCESS_SECRET,
+        signOptions: { algorithm: 'HS256' },
+      }),
+    }),
+  ],
+  controllers: [DriverAccountController, DriverPublicController],
+  providers: [DriverAuthService, DriverGuard],
+  // A rota do dia (PET-195) usa o guard e o serviço.
+  exports: [DriverAuthService, DriverGuard],
+})
+export class DriverModule {}

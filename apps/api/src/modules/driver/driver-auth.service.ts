@@ -1,0 +1,118 @@
+import { createHash, randomInt, timingSafeEqual } from 'node:crypto';
+
+import { Inject, Injectable } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import {
+  type DriverInvite,
+  type DriverInviteInput,
+  type DriverSession,
+  ERROR_CODES,
+  maskPhone,
+} from '@petsystem/contracts';
+
+import { AppError } from '../../common/app-error.js';
+import { Clock } from '../../common/clock.js';
+import { ENV, type Env } from '../../config/env.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
+
+const CODE_TTL_MS = 10 * 60_000;
+const MAX_ATTEMPTS = 5;
+export const DRIVER_AUDIENCE = 'petsystem-driver';
+export const DRIVER_TTL_SECONDS = 7 * 86_400;
+
+const hash = (driverId: string, code: string): string =>
+  createHash('sha256').update(`${driverId}:${code}`).digest('hex');
+
+const invalidCode = (): AppError =>
+  new AppError(400, ERROR_CODES.INVALID_CODE, 'Código inválido ou vencido. Peça um novo à creche.');
+
+export type DriverClaims = { shopId: string; driverId: string };
+
+/**
+ * Convite e login do motorista (PET-208): o dono gera um código de 6 dígitos para o telefone e o
+ * motorista entra só com telefone e código. A sessão tem audiência própria e só abre a rota do dia.
+ * O motorista fica fora de `users`: não conta no limite do plano nem aparece em Pessoas com acesso.
+ */
+@Injectable()
+export class DriverAuthService {
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    @Inject(JwtService) private readonly jwt: JwtService,
+    @Inject(Clock) private readonly clock: Clock,
+    @Inject(ENV) private readonly env: Env,
+  ) {}
+
+  /** Cadastra (ou reaproveita) o motorista da loja e gera um código novo, invalidando o anterior. */
+  async invite(shopId: string, input: DriverInviteInput): Promise<DriverInvite> {
+    const now = this.clock.now();
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    const expiresAt = new Date(now.getTime() + CODE_TTL_MS);
+    const driver = await this.prisma.$transaction(async (tx) => {
+      const found = await tx.driver.upsert({
+        where: { shopId_phone: { shopId, phone: input.phone } },
+        create: { shopId, name: input.name, phone: input.phone },
+        update: { name: input.name },
+      });
+      await tx.driverLoginCode.updateMany({
+        where: { driverId: found.id, usedAt: null, invalidatedAt: null },
+        data: { invalidatedAt: now },
+      });
+      await tx.driverLoginCode.create({
+        data: { driverId: found.id, codeHash: hash(found.id, code), expiresAt, createdAt: now },
+      });
+      return found;
+    });
+    return {
+      driverId: driver.id,
+      name: driver.name,
+      phoneMasked: maskPhone(driver.phone),
+      code,
+      expiresAt: expiresAt.toISOString(),
+      expiresInSeconds: CODE_TTL_MS / 1000,
+    };
+  }
+
+  async verify(slug: string, phone: string, code: string): Promise<DriverSession> {
+    const now = this.clock.now();
+    const driver = await this.prisma.driver.findFirst({
+      where: { phone, shop: { slug: slug.toLowerCase() } },
+    });
+    if (!driver) throw invalidCode();
+    const stored = await this.prisma.driverLoginCode.findFirst({
+      where: { driverId: driver.id, usedAt: null, invalidatedAt: null, expiresAt: { gt: now } },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (!stored) throw invalidCode();
+    // Conta a tentativa antes de comparar, de forma condicional: o limite vale mesmo em paralelo.
+    const counted = await this.prisma.driverLoginCode.updateMany({
+      where: { id: stored.id, attempts: { lt: MAX_ATTEMPTS }, usedAt: null, invalidatedAt: null },
+      data: { attempts: { increment: 1 } },
+    });
+    if (counted.count !== 1) throw invalidCode();
+    const expected = Buffer.from(stored.codeHash, 'hex');
+    const received = Buffer.from(hash(driver.id, code), 'hex');
+    if (!timingSafeEqual(expected, received)) throw invalidCode();
+    const used = await this.prisma.driverLoginCode.updateMany({
+      where: { id: stored.id, usedAt: null, invalidatedAt: null },
+      data: { usedAt: now },
+    });
+    if (used.count !== 1) throw invalidCode();
+
+    const token = await this.jwt.signAsync(
+      { sub: driver.id, shop: driver.shopId },
+      { expiresIn: DRIVER_TTL_SECONDS, issuer: this.env.JWT_ISSUER, audience: DRIVER_AUDIENCE },
+    );
+    return { token, expiresIn: DRIVER_TTL_SECONDS, name: driver.name };
+  }
+
+  async verifyToken(token: string): Promise<DriverClaims> {
+    const payload = await this.jwt.verifyAsync<{ sub?: string; shop?: string }>(token, {
+      secret: this.env.JWT_ACCESS_SECRET,
+      algorithms: ['HS256'],
+      issuer: this.env.JWT_ISSUER,
+      audience: DRIVER_AUDIENCE,
+    });
+    if (!payload.sub || !payload.shop) throw new Error('token incompleto');
+    return { shopId: payload.shop, driverId: payload.sub };
+  }
+}

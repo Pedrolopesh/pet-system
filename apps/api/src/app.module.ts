@@ -20,6 +20,7 @@ import { CatalogModule } from './modules/catalog/catalog.module.js';
 import { ClinicModule } from './modules/clinic/clinic.controller.js';
 import { CrecheModule } from './modules/creche/creche.module.js';
 import { DiaryModule } from './modules/diary/diary.module.js';
+import { DriverModule } from './modules/driver/driver.module.js';
 import { HealthModule } from './modules/health/health.controller.js';
 import { InstagramModule } from './modules/instagram/instagram.module.js';
 import { MaintenanceModule } from './modules/maintenance.module.js';
@@ -116,6 +117,7 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     PetPhotoModule,
     PackageBalanceModule,
     PortalModule,
+    DriverModule,
     SalesModule,
     NotesModule,
     NotificationsModule,
