@@ -76,6 +76,11 @@ const post = (body?: unknown): RequestInit => ({
   body: body === undefined ? undefined : JSON.stringify(body),
 });
 
+const put = (body?: unknown): RequestInit => ({
+  method: "PUT",
+  body: body === undefined ? undefined : JSON.stringify(body),
+});
+
 export const publicApi = {
   entry: (slug: string) => call<PublicShopEntry>(`/public/shops/${encodeURIComponent(slug)}/entrada`),
   shop: (slug: string) => call<PublicShop>(`/public/shops/${encodeURIComponent(slug)}`),
@@ -98,7 +103,7 @@ export const tutorApi = {
     call<TutorMe>("/tutor/pets", { ...post(body), slug }),
   /** Edita só o endereço de busca do tutor (PET-193); sem campo por pet. */
   pickupAddress: (slug: string, pickupAddress: string) =>
-    call<TutorMe>("/tutor/pickup-address", { ...post({ pickupAddress }), slug }),
+    call<TutorMe>("/tutor/pickup-address", { ...put({ pickupAddress }), slug }),
   /** Envia ou troca a foto de um pet do tutor (PET-35). */
   petPhoto: (slug: string, petId: string, file: File) => {
     const body = new FormData();
