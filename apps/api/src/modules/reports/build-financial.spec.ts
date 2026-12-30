@@ -66,6 +66,25 @@ describe('buildFinancial', () => {
     expect(byLine.venda).toBe(1_000);
   });
 
+  it('arredonda o rateio por maiores restos para as linhas somarem a receita', () => {
+    const r = buildFinancial({
+      sales: [sale('2026-12-05T12:00:00Z', 10_000, 0, [
+        { productId: 'id-creche', qty: 1, unitPrice: 1_000 },
+        { productId: 'id-racao', qty: 1, unitPrice: 1_000 },
+        { productId: 'id-transp', qty: 1, unitPrice: 1_000 },
+      ])],
+      lineByProduct: LINES,
+      period: '7',
+      from: new Date('2026-12-04T00:00:00Z'),
+      end: END,
+      timeZone: TZ,
+    });
+    const byLine = Object.fromEntries(r.lines.map((l) => [l.line, l.revenue]));
+    expect(byLine).toEqual({ creche: 3_334, venda: 3_333, transporte: 3_333 });
+    expect(r.lines.reduce((s, l) => s + l.revenue, 0)).toBe(r.revenue);
+    expect(r.revenue).toBe(10_000);
+  });
+
   it('produto sem linha ou apagado cai no grupo venda, fora das três linhas', () => {
     const r = buildFinancial({
       sales: [sale('2026-12-05T12:00:00Z', 3_000, 0, [{ productId: 'id-x', qty: 1, unitPrice: 3_000 }])],

@@ -1,6 +1,7 @@
 import type { Financial, FinancialLine, ServiceLine } from '@petsystem/contracts';
 
 import { lastDays, localDay } from '../../common/time.js';
+import { allocateProportionally } from './allocate.js';
 
 export type FinancialSale = {
   at: Date;
@@ -28,13 +29,16 @@ export function buildFinancial(input: {
   const lines = new Map<FinancialLine, number>();
 
   for (const s of sales) {
-    // O desconto da venda é dividido entre os itens na proporção do valor de cada um.
-    const gross = s.items.reduce((sum, i) => sum + i.unitPrice * i.qty, 0) || 1;
-    for (const i of s.items) {
-      const value = Math.round((i.unitPrice * i.qty * s.total) / gross);
+    // O desconto da venda é dividido entre os itens na proporção do valor de cada um,
+    // usando maiores restos para que as cotas somem exatamente o total da venda.
+    const values = allocateProportionally(
+      s.items.map((i) => i.unitPrice * i.qty),
+      s.total,
+    );
+    s.items.forEach((i, index) => {
       const line: FinancialLine = lineByProduct.get(i.productId) ?? 'venda';
-      lines.set(line, (lines.get(line) ?? 0) + value);
-    }
+      lines.set(line, (lines.get(line) ?? 0) + (values[index] ?? 0));
+    });
   }
 
   const revenue = sales.reduce((sum, s) => sum + s.total, 0);
