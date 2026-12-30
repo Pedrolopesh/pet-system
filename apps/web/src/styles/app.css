@@ -4601,6 +4601,12 @@ button.nav-title[aria-expanded="true"] svg {
   flex: none;
   white-space: nowrap;
 }
+.support-item-email {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
 /* Celular: o nome do contato quebra linha e o selo e o horário descem, em vez de cortar o nome. */
 @media (max-width: 720px) {
   .support-item-head { flex-wrap: wrap; }

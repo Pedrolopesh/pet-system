@@ -8,6 +8,8 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { BarChart } from "@/components/BarChart";
 import { Icon } from "@/components/Icon";
 import { EmptyState, Skeletons, StatCard } from "@/components/ui";
+import { useSession } from "@/lib/session";
+import { soCreche } from "@/lib/theme";
 import { reportsApi } from "@/lib/api";
 import { download, toCsv } from "@/lib/csv";
 import { brl, dayLabel, percent } from "@/lib/format";
@@ -32,9 +34,17 @@ const TABS = [
 type Tab = (typeof TABS)[number]["id"];
 
 export default function ReportsPage() {
+  const { me } = useSession();
+  const crecheSo = soCreche(me?.shop.businessTypes);
   const [days, setDays] = useState<7 | 30 | 90>(30);
+  const tabs = [
+    { id: "resumo", label: "Resumo" },
+    { id: "dia", label: crecheSo ? "Diárias por dia" : "Receita por dia" },
+    { id: "servicos", label: "Serviços" },
+    { id: "pagamentos", label: "Pagamentos" },
+  ] as const;
+  type Tab = (typeof tabs)[number]["id"];
   const [tab, setTab] = useState<Tab>("resumo");
-  // O resultado guarda o período pedido: trocar o período mostra o carregamento até a resposta chegar.
   const [result, setResult] = useState<{ days: number; report: Report } | null>(null);
   const report = result?.days === days ? result.report : null;
   const [error, setError] = useState("");
@@ -100,7 +110,7 @@ export default function ReportsPage() {
 
   return (
     <div className="stack-page reports">
-      <PageHeader title="Relatórios" subtitle="Receita, serviços e pagamentos do período." />
+      <PageHeader title="Relatórios" subtitle={crecheSo ? "Atendimentos e diárias do período." : "Receita, serviços e pagamentos do período."} />
       <div className="toolbar">
         <Link className="btn sm ghost" href="/app/relatorios/financeiro/">
           <Icon name="chart" size={16} /> Financeiro por serviço
@@ -118,7 +128,7 @@ export default function ReportsPage() {
         </button>
       </div>
       <div className="segmented report-tabs" role="tablist" aria-label="Seções do relatório">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}>
             {t.label}
           </button>
@@ -131,7 +141,7 @@ export default function ReportsPage() {
             <>
               <StatCard
                 icon="chart"
-                label="Receita"
+                label={crecheSo ? "Diárias" : "Receita"}
                 value={brl(report.revenue)}
                 hint={
                   report.revenueChange === null
@@ -143,7 +153,7 @@ export default function ReportsPage() {
                 index={1}
                 icon="receipt"
                 tone="info"
-                label="Vendas"
+                label={crecheSo ? "Atendimentos" : "Vendas"}
                 value={String(report.sales)}
                 hint={`ticket médio ${brl(report.averageTicket)}`}
               />
@@ -171,7 +181,7 @@ export default function ReportsPage() {
       )}
       {tab === "dia" && (
         <section className="card panel rise">
-          <h3>Receita por dia</h3>
+          <h3>{crecheSo ? "Diárias por dia" : "Receita por dia"}</h3>
           {report ? (
             <BarChart key={days} points={report.byDay} height={220} />
           ) : (
@@ -181,7 +191,7 @@ export default function ReportsPage() {
       )}
       {tab === "servicos" && (
         <section className="card panel rise">
-          <h3>O que mais vendeu</h3>
+          <h3>{crecheSo ? "Serviços mais usados" : "O que mais vendeu"}</h3>
           {report?.topProducts.length ? (
             <ol className="rank">
               {report.topProducts.map((p, i) => (
@@ -201,7 +211,7 @@ export default function ReportsPage() {
               ))}
             </ol>
           ) : report ? (
-            <p className="muted">Sem vendas no período.</p>
+            <p className="muted">{crecheSo ? "Sem atendimentos no período." : "Sem vendas no período."}</p>
           ) : null}
         </section>
       )}

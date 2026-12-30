@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/session", () => ({
-  useSession: () => ({ me: { user: { name: "Marina", role: "dono" }, shop: { name: "CTD", isDemo: false, businessTypes: ["creche"] } }, can: () => true }),
+  useSession: () => ({ me: { user: { name: "Marina", role: "dono" }, shop: { name: "CTD", isDemo: false, businessTypes: ["creche", "petshop"] } }, can: () => true }),
 }));
 vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
 

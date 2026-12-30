@@ -253,9 +253,10 @@
   list-style: none;
 }
 .ficha-atalho {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-height: 56px;
   padding: 8px 4px;
   border: 1px solid var(--line);
@@ -267,6 +268,7 @@
   font-weight: 700;
   text-align: center;
   text-decoration: none;
+  white-space: nowrap;
 }
 @media (max-width: 359px) {
   .ficha-atalhos {

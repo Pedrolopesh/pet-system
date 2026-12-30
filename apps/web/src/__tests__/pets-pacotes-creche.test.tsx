@@ -122,9 +122,9 @@ describe("Pets e tutores (FigCraft PET-23, tela 05)", () => {
     await screen.findByText("Nina");
     const cartao = (nome: string) => Array.from(document.querySelectorAll(".cr-row.pt.pet-card")).find((c) => c.textContent?.includes(nome))!;
     const feito = (nome: string) => cartao(nome).querySelector("svg.pet-portrait")!.innerHTML;
-    const esperado = (nome: string, id: string, species: string) => renderToStaticMarkup(<PetPortrait name={nome} id={id} species={species} />);
-    expect(esperado("Nina", "p2", "gato")).toContain(feito("Nina"));
-    expect(esperado("Thor", "p1", "cao")).toContain(feito("Thor"));
+    const esperado = (nome: string, id: string, species: string, breed?: string) => renderToStaticMarkup(<PetPortrait name={nome} id={id} species={species} breed={breed} />);
+    expect(esperado("Nina", "p2", "gato", "Border collie")).toContain(feito("Nina"));
+    expect(esperado("Thor", "p1", "cao", "Golden")).toContain(feito("Thor"));
     expect(esperado("Nina", "p2", "gato")).not.toBe(esperado("Nina", "p2", "cao"));
   });
 

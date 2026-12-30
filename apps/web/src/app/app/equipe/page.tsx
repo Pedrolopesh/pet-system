@@ -12,12 +12,14 @@ import { employeesApi } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
+import { soCreche } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
 
 export default function TeamPage() {
   const toast = useToast();
-  const { can } = useSession();
+  const { me, can } = useSession();
   const manage = can("manageShop");
+  const crecheSo = soCreche(me?.shop.businessTypes);
   const [list, setList] = useState<Employee[] | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Employee | null>(null);
@@ -66,7 +68,11 @@ export default function TeamPage() {
     <div className="stack-page equipe">
       <PageHeader
         title="Equipe"
-        subtitle={`Quem atende e vende, com o ranking de ${month}. Quem está inativo não aparece no caixa nem na agenda.`}
+        subtitle={
+          crecheSo
+            ? `Quem atende, com o ranking de ${month}. Quem está inativo não aparece na agenda.`
+            : `Quem atende e vende, com o ranking do mês de ${month}. Quem está inativo não aparece no caixa nem na agenda.`
+        }
       >
         {manage && (
           <button className="btn" onClick={() => openForm()}>
@@ -113,11 +119,11 @@ export default function TeamPage() {
               </div>
               <div className="nums">
                 <div>
-                  <small>Vendas</small>
+                  <small>{crecheSo ? "Atendimentos" : "Vendas"}</small>
                   <strong className="num">{e.salesThisMonth}</strong>
                 </div>
                 <div>
-                  <small>Receita</small>
+                  <small>{crecheSo ? "Diárias" : "Receita"}</small>
                   <strong className="num">{brl(e.revenueThisMonth)}</strong>
                 </div>
               </div>

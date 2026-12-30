@@ -45,6 +45,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [maisOpen, setMaisOpen] = useState(false);
   const [maisPath, setMaisPath] = useState("");
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [gestaoGroup, setGestaoGroup] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
   const path = pathname.endsWith("/") ? pathname : `${pathname}/`;
   useBrandTheme(me?.shop, me?.shop.businessTypes);
@@ -54,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (maisPath !== path) {
     setMaisPath(path);
     if (maisOpen) setMaisOpen(false);
+    setGestaoGroup(null);
   }
 
   const menu = menuFor(me?.shop.businessTypes ?? [], can, me?.shop.menuOverrides);
@@ -111,6 +113,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const noAtalhos = (k: DestKey) => atalhos.some((a) => a.key === k);
   // Telas de cada destino (abas no computador). Em Hoje não há faixa: o Painel fica na marca e no Mais.
   const screens = navItems.filter((i) => destOf(i.href, menu.creche) === activeKey);
+  // PET-177: Gestão vira menu lateral com os 4 grupos recolhíveis; só o grupo da tela atual fica aberto.
+  const gestaoGroups = activeKey === "gestao" ? porAssunto("gestao", screens, soCrecheLoja) : [];
+  const gestaoAtual = gestaoGroups.find((g) => g.items.some((i) => path === i.href || (i.href === "/app/clinica/" && path.startsWith("/app/clinica/")))) ?? gestaoGroups[0];
+  const gestaoAberto = gestaoGroup ?? gestaoAtual?.title ?? null;
   // Celular: o Mais traz o Painel e, por destino, as telas que a barra de baixo não alcança.
   const painel = navItems.find((i) => i.href === "/app/");
   const maisGroups = destinations
@@ -184,7 +190,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className={`shell${menu.creche ? " creche" : ""}${onReports ? " reports-route" : ""}${onSettings ? " settings-route" : ""}`}>
+    <div className={`shell${menu.creche ? " creche" : ""}${onReports ? " reports-route" : ""}${onSettings ? " settings-route" : ""}${activeKey === "gestao" ? " gestao-route" : ""}`}>
       <header className="topbar">
         {menu.creche ? (
           <Link href="/app/" className="brand" aria-label={me.shop.name}>
@@ -236,22 +242,50 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </header>
-      {screens.length > 1 && !(menu.creche && activeKey === "reservas") && (activeKey !== "hoje" || path === "/app/rota/") && (
-        <nav className="sub-nav" aria-label={`Telas de ${destinations.find((d) => d.key === activeKey)?.label}`}>
-          {porAssunto(activeKey, screens, soCrecheLoja).map((a) => (
-            <div key={a.title ?? "todas"} className="sub-nav-assunto" role={a.title ? "group" : undefined} aria-label={a.title ?? undefined}>
-              {a.title && <span className="sub-nav-assunto-titulo">{a.title}</span>}
-              {a.items.map((s) => {
-                const on = path === s.href || (s.href === "/app/clinica/" && path.startsWith("/app/clinica/"));
-                return (
-                  <Link key={s.href} href={s.href} className={on ? "active" : ""} aria-current={on ? "page" : undefined}>
-                    {labelOf(s)}
-                  </Link>
-                );
-              })}
+      {activeKey === "gestao" && gestaoGroups.length > 0 ? (
+        <aside className="gestao-menu" aria-label="Menu de Gestão">
+          {gestaoGroups.map((g) => (
+            <div key={g.title ?? "todas"} className="gestao-grupo">
+              <button
+                type="button"
+                className="gestao-grupo-titulo"
+                aria-expanded={gestaoAberto === g.title}
+                onClick={() => setGestaoGroup((o) => (o ?? gestaoAtual?.title) === g.title ? "" : g.title)}
+              >
+                <span>{g.title ?? "Gestão"}</span>
+                <Icon name="right" size={14} />
+              </button>
+              {gestaoAberto === g.title &&
+                g.items.map((s) => {
+                  const on = path === s.href || (s.href === "/app/clinica/" && path.startsWith("/app/clinica/"));
+                  return (
+                    <Link key={s.href} href={s.href} className={on ? "active" : ""} aria-current={on ? "page" : undefined}>
+                      <Icon name={s.icon} size={18} />
+                      <span>{labelOf(s)}</span>
+                    </Link>
+                  );
+                })}
             </div>
           ))}
-        </nav>
+        </aside>
+      ) : (
+        screens.length > 1 && !(menu.creche && activeKey === "reservas") && (activeKey !== "hoje" || path === "/app/rota/") && (
+          <nav className="sub-nav" aria-label={`Telas de ${destinations.find((d) => d.key === activeKey)?.label}`}>
+            {porAssunto(activeKey, screens, soCrecheLoja).map((a) => (
+              <div key={a.title ?? "todas"} className="sub-nav-assunto" role={a.title ? "group" : undefined} aria-label={a.title ?? undefined}>
+                {a.title && <span className="sub-nav-assunto-titulo">{a.title}</span>}
+                {a.items.map((s) => {
+                  const on = path === s.href || (s.href === "/app/clinica/" && path.startsWith("/app/clinica/"));
+                  return (
+                    <Link key={s.href} href={s.href} className={on ? "active" : ""} aria-current={on ? "page" : undefined}>
+                      {labelOf(s)}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+        )
       )}
       <main className="content" key={path}>
         {children}

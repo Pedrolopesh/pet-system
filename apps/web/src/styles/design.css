@@ -166,7 +166,70 @@
   }
 }
 
-/* ---------- faixa intermediária: cabe sem cortar ---------- */
+/* PET-177: Gestão em menu lateral recolhível (só no computador); no celular o Mais já traz os grupos. */
+@media (min-width: 961px) {
+  .shell.gestao-route {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .shell.gestao-route > .topbar,
+  .shell.gestao-route > .mais-panel,
+  .shell.gestao-route > .bottom-nav {
+    grid-column: 1 / -1;
+  }
+  .shell.gestao-route > .content {
+    grid-column: 2;
+  }
+  .gestao-menu {
+    grid-column: 1;
+    grid-row: 2;
+    position: sticky;
+    top: 12px;
+    align-self: start;
+    display: grid;
+    gap: 4px;
+    padding: 16px 12px 16px 32px;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+    min-height: 100%;
+  }
+  .gestao-grupo-titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 10px;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+  }
+  .gestao-grupo-titulo:hover { background: var(--soft); }
+  .gestao-menu a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 8px;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .gestao-menu a:hover { color: var(--ink); background: var(--soft); }
+  .gestao-menu a.active { color: var(--ink); background: var(--brand-soft); }
+}
+@media (max-width: 960px) {
+  .gestao-menu { display: none; }
+}
 .shell .top-nav .nav-label {
   white-space: nowrap;
 }

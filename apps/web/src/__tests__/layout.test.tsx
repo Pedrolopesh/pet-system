@@ -3,6 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 let types: Shop["businessTypes"] = ["creche"];
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/lib/session", () => ({
   useSession: () => ({
     me: { user: { name: "Marina Costa", role: "dono" }, shop: { name: "CTD", isDemo: false, businessTypes: types } },
@@ -40,9 +41,9 @@ describe("escolha do layout por tipo de negócio", () => {
   });
 
   it("creche: cabeçalho com título e subtítulo nas telas", async () => {
-    types = ["creche"];
-    // Clientes e pets vira "Pets e tutores" na creche (tela própria, com testes próprios).
+    // Vendas só aparece com pet shop (ou com a área ligada): só de creche o endereço vai para Hoje.
     for (const [title, Page] of PAGES.filter(([t]) => t !== "Clientes e pets")) {
+      types = title === "Vendas" ? ["creche", "petshop"] : ["creche"];
       const { container, unmount } = render(<Page />);
       expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
       expect(container.querySelector(".page-head p")?.textContent).toBeTruthy();

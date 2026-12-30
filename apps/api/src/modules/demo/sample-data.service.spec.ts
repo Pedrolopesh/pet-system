@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Env } from '../../config/env.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
-import { SAMPLE_EMPLOYEES } from './catalog-data.js';
+import { SAMPLE_CLIENTS, SAMPLE_EMPLOYEES } from './catalog-data.js';
 import { SampleDataService } from './sample-data.service.js';
 
 type Row = Record<string, unknown>;
@@ -78,7 +78,20 @@ function repetidosEmMenosDe30Min(rows: Row[]): string[] {
   return ruins;
 }
 
-describe('agenda de demonstração da creche (PET-65)', () => {
+describe('seed da demonstração (PET-177)', () => {
+  it('não tem registro de QA: o reset das 4h regenera a demo limpa', async () => {
+    const { pets } = await fill(['petshop', 'creche', 'clinica'], 7, { demoToday: true });
+    const nomes = pets.map((p) => String(p.name));
+    for (const qa of ['Bartolomeu Maximiliano QA Teste', 'QA P2 Tutor', '(teste do QA)']) {
+      expect(nomes).not.toContain(qa);
+      expect(SAMPLE_CLIENTS.map((c) => c.name)).not.toContain(qa);
+    }
+    expect(nomes.some((n) => /QA|Teste/i.test(n))).toBe(false);
+    // Amora (Spitz Alemão) e Max (Labrador) seguem na demo, com a raça certa.
+    expect(pets.find((p) => p.name === 'Amora')?.breed).toBe('Spitz Alemão');
+    expect(pets.find((p) => p.name === 'Max')?.breed).toBe('Labrador');
+  });
+
   it('loja de demonstração (os três tipos): a agenda não tem eventos de clínica', async () => {
     const { appointments, employees } = await fill(['petshop', 'creche', 'clinica']);
     const vet = employees.find(

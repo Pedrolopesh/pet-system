@@ -70,7 +70,7 @@ export function FichaPet() {
       <div className="cr-ficha-sem-pet">
         <p>Escolha um pet em Pets e tutores.</p>
         <Link className="btn" href="/app/clientes/">
-          Ver lista de pets
+          Ver pets
         </Link>
       </div>
     );
@@ -127,7 +127,8 @@ export function FichaPet() {
             <h3>Tutor</h3>
             <div>
               <strong>{f.tutor.name}</strong>
-              <p className="cr-sub">{[f.tutor.phone, f.tutor.email].filter(Boolean).join(" · ")}</p>
+              {f.tutor.phone && <p className="cr-sub">{f.tutor.phone}</p>}
+              {f.tutor.email && <p className="cr-sub">{f.tutor.email}</p>}
             </div>
             <div className="cr-split">
               <h4>Autorizados a levar e buscar</h4>
