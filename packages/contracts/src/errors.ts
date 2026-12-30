@@ -28,6 +28,8 @@ export const ERROR_CODES = {
   EXCEPTION_EXISTS: 'EXCEPTION_EXISTS',
   /** Mudança de status fora do fluxo (ex.: concluído → agendado). */
   INVALID_STATUS: 'INVALID_STATUS',
+  /** A parada já foi marcada (peguei, entreguei ou pulada): a primeira marcação vale. */
+  STOP_ALREADY_MARKED: 'STOP_ALREADY_MARKED',
   /** O plano atual não permite (limite de usuários, profissionais ou recurso do Pro). */
   PLAN_LIMIT: 'PLAN_LIMIT',
   /** Convite inválido, expirado ou já usado. */

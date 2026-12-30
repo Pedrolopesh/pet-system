@@ -86,6 +86,8 @@ describe("PET-159 · Reservas (ESTILO-A2 05, A3 04, A4 04)", () => {
     expect(l.vanCheia).toBe(false);
     expect(linhaDoDia(occ([0, 0], [2, 6], [8, 8])).creche).toBe("Creche fechada");
     expect(linhaDoDia(occ([5, 20], [2, 6], [8, 8])).vanCheia).toBe(true);
+    expect(linhaDoDia(occ([7, 20], [1, 6], [3, 10])).van).toBe("3 de 10 lugares na van");
+    expect(linhaDoDia(occ([7, 20], [1, 6], [0, null])).van).toBe("Capacidade da van não definida");
   });
 
   it("dias fechados vêm dos dias sem creche do calendário, de hoje em diante, em ordem", () => {

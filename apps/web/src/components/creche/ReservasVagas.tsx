@@ -19,8 +19,6 @@ export const diaCurto = (day: string) => `${SHORT[at(day).getUTCDay()]} ${Number
 export const diaLongo = (day: string) => `${Number(day.slice(8, 10))} de ${MESES[Number(day.slice(5, 7)) - 1]}`;
 export const DIAS_MOSTRADOS = 6;
 
-const vagas = (n: number, um: string, varios = um) => `${n} ${n === 1 ? um : varios}`;
-
 /** Linha de um dia: creche, hotel e van. Um recurso com limite 0 está fechado; van no limite é "Van cheia". */
 export function linhaDoDia(o: DayOccupancy) {
   const crecheFechada = o.daycare.limit === 0;
@@ -30,7 +28,12 @@ export function linhaDoDia(o: DayOccupancy) {
     crecheFechada,
     hotel: o.boarding.limit === 0 ? "Hotel fechado" : `${o.boarding.used} no hotel`,
     hotelFechado: o.boarding.limit === 0,
-    van: o.transport.limit === 0 ? "Sem van" : vagas(o.transport.used, "lugar na van", "lugares na van"),
+    van:
+      o.transport.limit === 0
+        ? 'Sem van'
+        : o.transport.limit === null
+          ? 'Capacidade da van não definida'
+          : `${o.transport.used} de ${o.transport.limit} lugares na van`,
     vanFechada: o.transport.limit === 0,
     vanCheia,
   };

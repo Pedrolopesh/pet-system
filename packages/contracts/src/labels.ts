@@ -80,5 +80,6 @@ export const LABELS = {
     banho: 'Banho e tosa',
     veterinario: 'Veterinário(a)',
     cuidador: 'Cuidador(a) da creche',
+    motorista: 'Motorista',
   } satisfies Record<(typeof ROLES)[number], string>,
 };

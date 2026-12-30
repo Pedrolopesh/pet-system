@@ -1,0 +1,107 @@
+import { z } from 'zod';
+
+import { daySchema } from './capacity.js';
+
+/**
+ * Transporte do dia (PET-191): endereço de busca, papel de motorista, configuração por loja
+ * e rota do dia com previsão por pet. A tela do motorista vem depois; aqui fica a base.
+ */
+
+export const TRANSPORT_LEGS = ['ida', 'volta'] as const;
+export const transportLegSchema = z.enum(TRANSPORT_LEGS);
+export type TransportLeg = z.infer<typeof transportLegSchema>;
+
+export const TRANSPORT_STOP_STATUSES = ['pendente', 'peguei', 'entreguei', 'pulada'] as const;
+export const transportStopStatusSchema = z.enum(TRANSPORT_STOP_STATUSES);
+export type TransportStopStatus = z.infer<typeof transportStopStatusSchema>;
+
+/** Padrões da configuração (PET-191): ida 7h-8h, volta 15h-17h, 15 min por parada. */
+export const TRANSPORT_DEFAULTS = {
+  pickupStart: '07:00',
+  pickupEnd: '08:00',
+  returnStart: '15:00',
+  returnEnd: '17:00',
+  minutesPerStop: 15,
+  warnStops: 2,
+  lateMinutes: 15,
+} as const;
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'horário HH:MM');
+
+export const transportSettingsSchema = z
+  .object({
+    pickupStart: hhmm,
+    pickupEnd: hhmm,
+    returnStart: hhmm,
+    returnEnd: hhmm,
+    minutesPerStop: z.number().int().min(1).max(120),
+    warnStops: z.number().int().min(0).max(20),
+    lateMinutes: z.number().int().min(0).max(120),
+  })
+  .partial()
+  .refine((s) => !s.pickupStart || !s.pickupEnd || s.pickupStart < s.pickupEnd, {
+    path: ['pickupEnd'],
+    message: 'o fim da ida precisa ser depois do início',
+  })
+  .refine((s) => !s.returnStart || !s.returnEnd || s.returnStart < s.returnEnd, {
+    path: ['returnEnd'],
+    message: 'o fim da volta precisa ser depois do início',
+  });
+export type TransportSettingsInput = z.infer<typeof transportSettingsSchema>;
+
+export type TransportSettings = {
+  pickupStart: string;
+  pickupEnd: string;
+  returnStart: string;
+  returnEnd: string;
+  minutesPerStop: number;
+  warnStops: number;
+  lateMinutes: number;
+};
+
+/** Rota do dia: uma perna (ida ou volta) de uma loja num dia. */
+export const transportRouteQuerySchema = z.object({
+  day: daySchema,
+  leg: transportLegSchema,
+});
+export type TransportRouteQuery = z.infer<typeof transportRouteQuerySchema>;
+
+/** Marcar uma parada: na ida, peguei ou pulada; na volta, entreguei ou pulada. */
+export const transportStopMarkSchema = z.object({
+  status: z.enum(['peguei', 'entreguei', 'pulada']),
+});
+export type TransportStopMark = z.infer<typeof transportStopMarkSchema>;
+
+/** Reordenar a rota: os ids das paradas, na ordem nova (todos os da rota, sem repetir). */
+export const transportRouteReorderSchema = z.object({
+  day: daySchema,
+  leg: transportLegSchema,
+  stopIds: z.array(z.uuid()).min(1).max(200),
+});
+export type TransportRouteReorder = z.infer<typeof transportRouteReorderSchema>;
+
+export type TransportStop = {
+  id: string;
+  appointmentId: string;
+  position: number;
+  status: TransportStopStatus;
+  /** Endereço de busca resolvido: o do pet, quando preenchido; senão, o do tutor. */
+  address: string;
+  petName: string;
+  clientName: string;
+  /** Previsão da parada (ISO). Null na parada pulada: sem hora real, não se inventa. */
+  estimatedAt: string | null;
+  /** Hora real gravada ao marcar peguei/entreguei; null nas pendentes e nas puladas. */
+  actualAt: string | null;
+  /** Faltam poucas paradas (<= warnStops): a rota está acabando. */
+  warn: boolean;
+  /** A previsão corrigida passa do fim da janela em mais de lateMinutes. */
+  late: boolean;
+};
+
+export type TransportRoute = {
+  day: string;
+  leg: TransportLeg;
+  settings: TransportSettings;
+  stops: TransportStop[];
+};

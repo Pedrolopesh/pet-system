@@ -60,7 +60,7 @@ export class PetPhotoService {
         id: petId,
         client: { shopId: owner.shopId, ...(owner.clientId ? { id: owner.clientId } : {}) },
       },
-      select: { id: true, name: true, species: true, breed: true, photoKey: true },
+      select: { id: true, name: true, species: true, breed: true, photoKey: true, pickupAddress: true },
     });
     if (!pet) throw notFound('Pet');
     if (!file) throw invalidPhoto('Envie uma foto no campo "file"');
@@ -96,6 +96,7 @@ export class PetPhotoService {
       name: pet.name,
       species: pet.species,
       breed: pet.breed,
+      pickupAddress: pet.pickupAddress,
       photoUrl: await this.urlFor(key),
     };
   }
