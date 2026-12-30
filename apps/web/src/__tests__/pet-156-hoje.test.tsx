@@ -60,12 +60,20 @@ describe("PET-156 · Hoje (A3 02 e 03, A4 03)", () => {
     expect(q).toMatch(/cols\.slice\(0, 1\)[\s\S]*id: "porta"[\s\S]*cols\.slice\(1\)/);
   });
 
-  it("celular: busca recolhida, Quadro/Planta na linha da busca e Escrever no diário flutuante com texto", () => {
+  it("celular: busca recolhida, Quadro/Planta na linha da busca e atalhos do diário e da rota na própria barra", () => {
     const css = src("styles/hoje-156.css");
     expect(css).toMatch(/"busca visao visao"/);
-    expect(css).toMatch(/\.quadro-pagina \.quadro-topo \.quadro-diario \{\s*position: fixed;/);
+    expect(css).toMatch(/"diario diario diario"/);
+    expect(css).toMatch(/\.quadro-pagina \.quadro-topo \.quadro-diarios \{\s*grid-area: diario;/);
+    expect(css).not.toMatch(/\.quadro-diario \{\s*position: fixed;/);
     expect(src("components/creche/Hoje.tsx")).toContain('aria-label="Abrir a busca"');
     expect(src("components/creche/Hoje.tsx")).toContain("Escrever no diário");
+  });
+
+  it("computador: cabeçalho da coluna fica numa linha só, com o número ao lado do nome", () => {
+    const css = src("styles/hoje-156.css");
+    expect(css).toMatch(/\.quadro-col h2, \.quadro-col\.is-vazia h2 \{ display: flex; align-items: baseline; gap: 6px; white-space: nowrap;/);
+    expect(css).toMatch(/\.quadro-col h2 small \{ display: inline; flex-shrink: 0; \}/);
   });
 
   it("serviço aparece uma vez: placa de grupo só para porte dentro da creche", () => {

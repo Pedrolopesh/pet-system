@@ -107,19 +107,19 @@ describe('agenda de demonstração da creche (PET-65)', () => {
     expect(employees.some((e) => e.name === 'Caio Martins')).toBe(true); // banho e tosa continuam
   });
 
-  it('PET-127: hoje tem um pet com transporte e outro chegando agora, cada um num pet livre do dia', async () => {
+  it('PET-127: hoje tem três pets com transporte e outro chegando agora, cada um num pet livre do dia', async () => {
     const now = new Date(AGORA).getTime();
     const { appointments } = await fill(['petshop', 'creche', 'clinica'], 7, { demoToday: true });
     const van = appointments.filter((a) => a.withTransport === true);
-    expect(van).toHaveLength(1);
-    expect((van[0]!.startsAt as Date).toISOString().startsWith('2026-12-18')).toBe(true);
+    expect(van).toHaveLength(3);
+    expect(van.every((a) => (a.startsAt as Date).toISOString().startsWith('2026-12-18'))).toBe(true);
     const porta = appointments.find((a) => (a.startsAt as Date).getTime() === now && a.arrivedAt === undefined);
     expect(porta).toBeTruthy();
     expect(['agendado', 'confirmado']).toContain(porta!.status);
     expect(porta!.withTransport).toBeUndefined();
     expect(porta!.petId).not.toBe(van[0]!.petId);
-    // O pet da van e o da porta não têm outro atendimento no mesmo dia.
-    for (const a of [van[0]!, porta!])
+    // Os pets da van e o da porta não têm outro atendimento no mesmo dia.
+    for (const a of [...van, porta!])
       expect(appointments.filter((x) => x.petId === a.petId && Math.abs((x.startsAt as Date).getTime() - now) < 12 * 3_600_000)).toHaveLength(1);
   });
 

@@ -112,6 +112,7 @@ describe("PET-194 rota do dia", () => {
     render(<RotaDoDia />);
     expect(await screen.findByTestId("rota-sem-transporte")).toBeTruthy();
     expect(screen.getByText("Sem transporte hoje")).toBeTruthy();
+    expect(screen.getByText("0 buscas · 0 entregas hoje")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /Ida/ })).toBeNull();
   });
 
@@ -124,12 +125,24 @@ describe("PET-194 rota do dia", () => {
     expect(screen.getByText("Nina")).toBeTruthy();
   });
 
-  it("previewAt: Bruno marcado às 7h22 deixa Carla às 7h37", () => {
+  // Sem fuso definido o CI roda em UTC; com outro fuso, a hora local muda (ver o teste de Brasília).
+  it.skipIf(Intl.DateTimeFormat().resolvedOptions().timeZone !== "UTC")("previewAt: Bruno marcado às 7h22 deixa Carla às 7h37", () => {
     const stops = [
       stop("a", "Ana", "Ana", { status: "peguei", actualAt: "2026-12-30T10:00:00.000Z" }),
       stop("b", "Bruno", "Bruno", { status: "peguei", actualAt: "2026-12-30T10:22:00.000Z" }),
       stop("c", "Carla", "Carla", { estimatedAt: null }),
     ];
     expect(previewAt(stops, ["a", "b", "c"], "c", "ida", ida)).toBe("10:37");
+  });
+
+  // Trava o fuso: 10:22Z é 07:22 em Brasília; a previsão tem de sair em hora local,
+  // não em UTC (o bug antigo mostrava 10:37 no Brasil).
+  it.skipIf(Intl.DateTimeFormat().resolvedOptions().timeZone !== "America/Sao_Paulo")("previewAt no fuso de Brasília mostra a hora local", () => {
+    const stops = [
+      stop("a", "Ana", "Ana", { status: "peguei", actualAt: "2026-12-30T10:00:00.000Z" }),
+      stop("b", "Bruno", "Bruno", { status: "peguei", actualAt: "2026-12-30T10:22:00.000Z" }),
+      stop("c", "Carla", "Carla", { estimatedAt: null }),
+    ];
+    expect(previewAt(stops, ["a", "b", "c"], "c", "ida", ida)).toBe("07:37");
   });
 });

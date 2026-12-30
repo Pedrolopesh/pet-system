@@ -803,6 +803,16 @@
   font-size: 14px;
   color: var(--muted);
 }
+.quadro-diarios {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.quadro-diarios .quadro-diario {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+}
 .quadro-diario {
   display: inline-flex;
   align-items: center;
@@ -1429,7 +1439,7 @@
   .quadro-topo .cr-search {
     grid-area: busca;
   }
-  .quadro-diario {
+  .quadro-diarios {
     grid-area: diario;
   }
 }

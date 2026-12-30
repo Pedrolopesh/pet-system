@@ -7,7 +7,7 @@ import { PetPortrait } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { Skeletons } from "@/components/ui";
 import { transportApi } from "@/lib/api";
-import { toDay, localIso, minutesOf, hhmm } from "@/lib/dates";
+import { toDay, localIso, minutesOf } from "@/lib/dates";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 
@@ -53,7 +53,9 @@ export function previewAt(
     }
   });
   const minutes = anchorTime + (targetIndex + 1 - anchorPosition) * route.settings.minutesPerStop * 60_000;
-  return hhmm(Math.floor(minutes / 60_000) % (24 * 60));
+  // Formata no fuso do navegador, igual ao resto da tela: hhmm sobre o epoch
+  // extrairia a hora em UTC e adiantaria a previsão em 3 horas no Brasil.
+  return TIME.format(new Date(minutes));
 }
 
 export function RotaDoDia() {
@@ -153,6 +155,7 @@ export function RotaDoDia() {
         <section className="card panel rota-sem-transporte" data-testid="rota-sem-transporte">
           <h2>Sem transporte hoje</h2>
           <p>Nenhum pet com transporte hoje. Quando houver busca ou entrega, a rota aparece aqui.</p>
+          <p className="rota-resumo">0 buscas · 0 entregas hoje</p>
         </section>
       )}
 

@@ -48,8 +48,8 @@
   .quadro-ficha-lado { position: sticky; top: 12px; align-self: start; min-width: 0; }
   /* O painel rola por dentro: o contato do tutor não fica fora da tela no notebook. */
   .quadro-ficha-fixa { max-height: calc(100dvh - 24px); overflow-y: auto; }
-  .quadro-col.is-vazia h2 { white-space: normal; font-size: 16px; }
-  .quadro-col.is-vazia h2 small { display: block; }
+  .quadro-col.is-vazia h2 { white-space: nowrap; font-size: 16px; }
+  .quadro-col.is-vazia h2 small { display: inline; }
   .quadro-prox-sub { display: none; }
   .quadro-baixo { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .quadro-baixo > section > h2 { margin-bottom: 10px; }
@@ -76,31 +76,38 @@
   .quadro-vac-avisar { width: auto; min-height: 44px; padding: 0 20px; margin: 0; }
 }
 
-/* Celular: busca recolhida num ícone, Quadro/Planta na mesma linha e Escrever no diário flutuante com texto. */
+/* Celular: busca recolhida num ícone, Quadro/Planta na mesma linha e os atalhos do diário e da rota na
+   própria barra, em fluxo — nunca flutuando por cima dos cartões. */
 @media (max-width: 720px) {
-  /* Folga para o botão flutuante do diário não cobrir o último cartão. */
-  .quadro-pagina { padding-bottom: 160px; }
   .quadro-pagina .quadro-topo {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     grid-template-areas:
       "ant titulo prox"
-      "busca visao visao";
+      "busca visao visao"
+      "diario diario diario";
     gap: 8px;
   }
   .quadro-pagina .quadro-topo.busca-aberta {
     grid-template-areas:
       "ant titulo prox"
       "busca busca busca"
-      "visao visao visao";
+      "visao visao visao"
+      "diario diario diario";
   }
   .quadro-busca-abrir { display: inline-flex; min-width: 44px; min-height: 44px; padding: 0 12px; gap: 6px; justify-content: center; align-items: center; }
   .quadro-busca-txt { display: inline; font-size: 15px; font-weight: 700; }
   .quadro-topo:not(.busca-aberta) .quadro-busca { display: none; }
   .quadro-topo.busca-aberta .quadro-busca-abrir { display: none; }
-  .quadro-pagina .quadro-topo .quadro-diario {
-    position: fixed; grid-area: auto; right: 12px; z-index: 30; width: auto; min-height: 48px; padding: 0 18px; border-radius: 99px;
-    bottom: calc(72px + env(safe-area-inset-bottom, 0px) + 12px);
-    background: var(--surface); border: 2px solid var(--brand); color: var(--ink); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  .quadro-pagina .quadro-topo .quadro-diarios {
+    grid-area: diario;
+    display: flex;
+    gap: 8px;
+  }
+  .quadro-pagina .quadro-topo .quadro-diarios .quadro-diario {
+    flex: 1 1 0;
+    justify-content: center;
+    min-height: 48px;
+    min-width: 0;
   }
 }
 
@@ -115,8 +122,9 @@
 
 /* PET-166 (revisão): nada passa para cima da coluna vizinha; texto longo quebra linha em vez de vazar. */
 @media (min-width: 1101px) {
-  .quadro-col h2, .quadro-col.is-vazia h2 { white-space: normal; font-size: 16px; }
-  .quadro-col h2 small { display: inline; }
+  /* Nome e número na mesma linha: o cabeçalho não quebra em duas linhas. */
+  .quadro-col h2, .quadro-col.is-vazia h2 { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; font-size: 16px; }
+  .quadro-col h2 small { display: inline; flex-shrink: 0; }
   .quadro-col .cs-aviso { white-space: nowrap; }
   .quadro-col .cs-nota { white-space: normal; max-width: 100%; }
   .quadro-col .cs-aviso span { overflow-wrap: break-word; }

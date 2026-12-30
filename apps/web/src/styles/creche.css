@@ -827,9 +827,10 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .rota-mover { display: inline-flex; gap: 4px; }
 .rota-soltar { flex-basis: 100%; order: -1; padding: 8px 10px; border: 2px dashed var(--brand, var(--ink)); border-radius: 8px; font-weight: 700; font-size: 15px; }
 .rota-fim { list-style: none; min-height: 8px; }
-.rota-sem-transporte { max-width: 560px; }
+.rota-sem-transporte { max-width: 720px; }
 .rota-sem-transporte h2 { margin: 0 0 6px; font-size: 20px; }
 .rota-sem-transporte p { margin: 0; color: var(--muted); font-size: 15px; }
+.rota-sem-transporte .rota-resumo { margin-top: 10px; font-weight: 700; color: var(--ink); }
 @media (max-width: 900px) {
   .rota-pernas { grid-template-columns: minmax(0, 1fr); }
   .rota-parada { flex-wrap: wrap; }
