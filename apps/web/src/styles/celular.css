@@ -270,33 +270,24 @@ textarea { font-size: 16px; }
     line-height: 1.3;
   }
 
-  /* Hoje: etiquetas de grupo e abas em 15 px; a faixa de abas esmaece na borda direita e deixa folga no fim, para o último chip aparecer inteiro. */
+  /* Hoje: etiquetas de grupo e abas em 15 px. As abas quebram em duas linhas, sem esmaecido nem seta:
+     nada fica cortado e o último chip aparece inteiro. */
   .turma-plate-name,
   .turma-plate small,
   .quadro-porte,
   .quadro-aba { font-size: 15px; }
   .quadro-pagina .quadro-abas,
   .quadro-abas {
-    padding-right: 28px;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-right: 0;
     box-shadow: none;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    -webkit-mask-image: none;
+    mask-image: none;
   }
-  /* Seta fixa na borda: a fileira rola e há mais chips para o lado. */
   .quadro-pagina .quadro-abas::after,
   .quadro-abas::after {
-    content: "›";
-    position: sticky;
-    right: 0;
-    align-self: center;
-    flex: none;
-    font-size: 22px;
-    font-weight: 800;
-    line-height: 1;
-    color: var(--muted);
-    background: var(--surface);
-    padding: 0 4px;
-    pointer-events: none;
+    content: none;
   }
   .cr-chips {
     box-shadow: inset -18px 0 12px -12px rgba(0, 0, 0, 0.35);

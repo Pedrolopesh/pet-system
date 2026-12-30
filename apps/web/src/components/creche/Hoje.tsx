@@ -379,9 +379,14 @@ export function HojeCreche() {
             </button>
           ))}
         </div>
-        <Link className="btn ghost quadro-diario" href="/app/diario/" aria-label="Escrever no diário">
-          <Icon name="edit" size={18} /> <span className="quadro-diario-txt">Escrever no diário</span>
-        </Link>
+        <div className="quadro-diarios">
+          <Link className="btn ghost quadro-diario" href="/app/rota/" aria-label="Ver a rota do dia">
+            <Icon name="arrow" size={18} /> <span className="quadro-diario-txt">Rota do dia</span>
+          </Link>
+          <Link className="btn ghost quadro-diario" href="/app/diario/" aria-label="Escrever no diário">
+            <Icon name="edit" size={18} /> <span className="quadro-diario-txt">Escrever no diário</span>
+          </Link>
+        </div>
       </div>
 
       {error && !data && <ErroQuadro message={error} onRetry={() => void load()} />}

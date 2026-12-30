@@ -16,6 +16,7 @@ export type NavItem = {
 export const NAV: NavItem[] = [
   { href: "/app/", label: "Painel", icon: "home" },
   { href: "/app/hoje/", label: "Hoje", icon: "paw", creche: true },
+  { href: "/app/rota/", label: "Rota do dia", icon: "arrow", creche: true },
   { href: "/app/reservas/", label: "Reservas", icon: "reservas", creche: true, area: "reservas" },
   { href: "/app/vagas/", label: "Agenda de vagas", icon: "reservas", creche: true, area: "reservas" },
   { href: "/app/pedidos/", label: "Pedidos de reserva", icon: "receipt", creche: true, area: "reservas" },
@@ -57,7 +58,7 @@ export const NAV: NavItem[] = [
    quatro no topo e grupos de até três itens. */
 const CRECHE_TOP_HREFS = ["/app/"];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  { title: "Dia a dia", hrefs: ["/app/hoje/", "/app/agenda/", "/app/diario/", "/app/reservas/", "/app/calendario/"] },
+  { title: "Dia a dia", hrefs: ["/app/hoje/", "/app/rota/", "/app/agenda/", "/app/diario/", "/app/reservas/", "/app/calendario/"] },
   {
     title: "Cadastro",
     hrefs: [
@@ -96,6 +97,7 @@ export const DESTINOS: { key: DestKey; label: string; icon: IconName }[] = [
 const DEST_OF: Record<string, DestKey> = {
   "/app/": "hoje",
   "/app/hoje/": "hoje",
+  "/app/rota/": "hoje",
   "/app/agenda/": "agenda",
   "/app/reservas/": "reservas",
   "/app/vagas/": "reservas",

@@ -96,6 +96,8 @@ export type TransportStop = {
   appointmentId: string;
   position: number;
   status: TransportStopStatus;
+  /** Espécie do pet (cão, gato ou outro): a ilustração da parada sai só dela. */
+  species: 'cao' | 'gato' | 'outro';
   /** Endereço de busca resolvido: o do pet, quando preenchido; senão, o do tutor. */
   address: string;
   petName: string;
@@ -113,6 +115,8 @@ export type TransportStop = {
 export type TransportRoute = {
   day: string;
   leg: TransportLeg;
+  /** A ordem atual é a da sugestão (último dia com rota, senão cadastro do tutor). */
+  suggested: boolean;
   settings: TransportSettings;
   stops: TransportStop[];
 };

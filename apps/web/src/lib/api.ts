@@ -50,6 +50,9 @@ import type {
   Appointment,
   BookingSettings,
   TransportSettingsInput,
+  TransportRoute,
+  TransportLeg,
+  TransportStopStatus,
   ShopRules,
   ShopRulesInput,
   VaccineReminderInput,
@@ -322,6 +325,14 @@ export const crecheApi = {
   pacotes: () => request<Pacotes>("/creche/pacotes"),
   sellPackage: (body: SellPackageInput) => request<SellPackageResult>("/creche/pacotes/vender", json("POST", body)),
   exit: (body: ExitInput) => request<ExitResult>("/creche/saida", json("POST", body)),
+};
+
+export const transportApi = {
+  route: (day: string, leg: TransportLeg) => request<TransportRoute>(`/transport/routes${qs({ day, leg })}`),
+  reorder: (day: string, leg: TransportLeg, stopIds: string[]) =>
+    request<TransportRoute>("/transport/routes/reorder", json("POST", { day, leg, stopIds })),
+  markStop: (id: string, status: Exclude<TransportStopStatus, "pendente">) =>
+    request<TransportRoute>(`/transport/stops/${id}`, json("PATCH", { status })),
 };
 
 export const vaccineRemindersApi = {

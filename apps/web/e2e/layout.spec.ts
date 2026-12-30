@@ -225,6 +225,8 @@ test.describe("PET-152 · medição de layout", () => {
   test("faixa que rola de lado: o conteúdo largo passa, mas alvo pequeno dentro dela falha", async ({ page }) => {
     await preparar(page);
     await abrir(page, "/app/hoje", 390);
+    // A faixa entra no `main` da AppShell, que só aparece depois do login: espera ele existir.
+    await page.waitForSelector("main");
     await page.evaluate(() => {
       const faixa = document.createElement("div");
       faixa.className = "faixa-de-teste";
@@ -240,6 +242,7 @@ test.describe("PET-152 · medição de layout", () => {
       faixa.append(chip, largo);
       document.querySelector("main")?.prepend(faixa);
     });
+    await page.waitForSelector(".faixa-de-teste");
     const mensagem = descreverFalhas("/app/hoje", 390, await medir(page, "/app/hoje em 390px"));
     expect(mensagem).not.toMatch(/largura: div\.conteudo-largo-da-faixa/);
     expect(mensagem).toMatch(/toque: button\.chip-pequeno "x"/);

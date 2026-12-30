@@ -127,9 +127,10 @@ describe("PET-154 · telas que quebravam no celular e texto ilegível", () => {
     expect(pet154).toMatch(/\.cr-open,\s*\.cr-link,\s*\.cr-chip,\s*\.cr-pager \.btn \{ min-height: 44px; \}/);
   });
 
-  it("Hoje: etiqueta de grupo e abas em 15 px, e a faixa de abas esmaece na borda com folga no fim", () => {
+  it("Hoje: etiqueta de grupo e abas em 15 px, e as abas quebram em duas linhas sem esmaecido", () => {
     expect(pet154).toMatch(/\.turma-plate-name,[^}]*\.quadro-aba \{ font-size: 15px; \}/);
-    expect(pet154).toMatch(/\.quadro-abas \{\s*padding-right: 28px;[^}]*mask-image: linear-gradient\(to right, #000 calc\(100% - 28px\), transparent\);/);
+    expect(pet154).toMatch(/\.quadro-pagina \.quadro-abas,\s*\.quadro-abas \{\s*flex-wrap: wrap;\s*overflow-x: visible;/);
+    expect(pet154).toMatch(/\.quadro-abas::after \{\s*content: none;/);
   });
 
   it("Pets e Vacinas no celular: o cartão tem fundo próprio e nenhum texto branco sobre branco", () => {

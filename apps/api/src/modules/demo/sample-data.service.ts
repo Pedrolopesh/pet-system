@@ -290,9 +290,12 @@ export class SampleDataService {
             ...(withTransport ? { withTransport } : {}),
           });
         };
-        const van = take();
+        // Três pets de van: a rota do dia (PET-194) mostra ida e volta com paradas de verdade.
         const vanStart = at(today, 8, 0);
-        if (van) add(van, vanStart, true, vanStart <= now ? 'em_atendimento' : 'confirmado');
+        for (let i = 0; i < 3; i++) {
+          const van = take();
+          if (van) add(van, vanStart, true, vanStart <= now ? 'em_atendimento' : 'confirmado');
+        }
         // Chegando agora: reserva de hoje, sem entrada, com a hora combinada em cima da hora.
         const door = take();
         if (door) add(door, now, false, 'confirmado');

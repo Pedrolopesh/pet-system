@@ -199,7 +199,9 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
   it("o painel de detalhe rola por dentro e o chip de horário não corta o texto", () => {
     const hoje156 = readFileSync(join(process.cwd(), "src/styles/hoje-156.css"), "utf8");
     expect(hoje156).toMatch(/\.quadro-ficha-fixa \{ max-height: calc\(100dvh - 24px\); overflow-y: auto; \}/);
-    expect(hoje156).toMatch(/\.quadro-pagina \{ padding-bottom: 160px; \}/);
+    // Sem botão flutuante: os atalhos do diário e da rota ficam na própria barra, em fluxo.
+    expect(hoje156).not.toMatch(/\.quadro-pagina \{ padding-bottom: 160px; \}/);
+    expect(hoje156).toMatch(/\.quadro-pagina \.quadro-topo \.quadro-diarios \{\s*grid-area: diario;/);
     const card = readFileSync(join(process.cwd(), "src/styles/card-servico.css"), "utf8");
     expect(card).toMatch(/\.cs-extra span \{[^}]*white-space: normal;/);
     const celular = readFileSync(join(process.cwd(), "src/styles/celular.css"), "utf8");
