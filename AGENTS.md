@@ -10,3 +10,7 @@ Resumo do que mais importa:
 4. Segredo nunca entra no repositório (ele é público). Não mexa em `.github/` sem o card pedir.
 5. Decisão que o produto já responde, o PO decide e registra; só dinheiro real, dado real, segurança e publicação sobem para o dono.
 6. Estrutura muda em etapas, com o app rodando antes e depois de cada uma.
+
+## Telas
+
+Antes de desenhar, programar, revisar ou testar uma tela, leia [docs/qualidade](docs/qualidade/README.md): os erros que já aconteceram e como conferir.

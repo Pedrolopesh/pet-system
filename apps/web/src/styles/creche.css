@@ -133,6 +133,14 @@
 
 /* ---------- Agenda de vagas ---------- */
 .cr-pill { white-space: nowrap; }
+/* Selo e botão de escolha: ícone ao lado do texto, nunca numa linha própria. */
+.cr-pill, button.chip { display: inline-flex; align-items: center; gap: 6px; }
+.cr-pill svg, button.chip svg { flex: none; }
+/* Trilha numa linha só. */
+nav.cr-crumb { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 6px; font-size: 15px; color: var(--muted); }
+/* Aviso de um parágrafo só: o ícone fica ao lado do texto. */
+p.cr-alert { flex-wrap: nowrap; justify-content: flex-start; align-items: flex-start; }
+p.cr-alert svg { flex: none; }
 .cr-pet-id strong { white-space: nowrap; }
 .cr-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px; }
 .cr-day { display: grid; gap: 4px; text-align: left; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; font: inherit; color: var(--ink); }

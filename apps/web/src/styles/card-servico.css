@@ -558,6 +558,10 @@ button.cs {
 .cr-card.cs-pedido > .cs-topo .cs-servico {
   font-size: 18px;
 }
+/* O telhado do hotel corta os cantos: o conteúdo fica dentro dele, dos dois lados. */
+.cr-card.cs-pedido > .cs-topo[data-servico="hotel"] {
+  padding-inline: 44px;
+}
 
 /* Portal do tutor: o mesmo card, com o cancelar logo abaixo. */
 .tutor-card {
