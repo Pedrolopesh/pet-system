@@ -611,11 +611,21 @@ export const sellPackageSchema = z.object({
   /** Cortesia confirmada: só com ela o valor cobrado pode ser R$ 0,00. */
   courtesy: z.boolean().default(false),
   payment: z.enum(['pix', 'credito', 'debito', 'dinheiro']).default('pix'),
+  /** 07b: "Já pagou" ou "A receber" é só anotação na compra; não gera cobrança nem muda o valor. */
+  paymentStatus: z.enum(['pago', 'a_receber']).default('pago'),
 });
 export type SellPackageInput = z.input<typeof sellPackageSchema>;
 
 /** `available` null = há mensal em vigor, sem total de diárias. */
-export type SellPackageResult = { saleId: string; petName: string; available: number | null };
+export type SellPackageResult = {
+  saleId: string;
+  petName: string;
+  available: number | null;
+  /** Saldo antes desta compra (null = mensal em vigor). */
+  previous: number | null;
+  /** Vencimento da compra (AAAA-MM-DD); null = sem vencimento. */
+  expiresAt: string | null;
+};
 
 /** Dia consultado junto do pet, para o contador do mensal. */
 export const reservePetQuerySchema = z.object({
@@ -632,5 +642,7 @@ export const promoteSchema = z
   .object({
     single: z.boolean().default(false),
     confirmOverCapacity: z.boolean().default(false),
+    /** 04d: a equipe marcou "avisar o tutor". Só fica registrado; o envio é do PET-40. */
+    notify: z.boolean().default(false),
   })
-  .default({ single: false, confirmOverCapacity: false });
+  .default({ single: false, confirmOverCapacity: false, notify: false });

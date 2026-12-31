@@ -137,3 +137,64 @@ describe("Agenda de vagas (FigCraft PET-23, tela 04)", () => {
     await waitFor(() => expect(toast).toHaveBeenCalledWith("Vaga liberada.", "ok"));
   });
 });
+
+vi.mock("@/components/creche/PetPicker", () => ({
+  PetPicker: ({ onPick }: { onPick: (h: { petId: string }) => void }) => (
+    <button type="button" onClick={() => onPick({ petId: "p1" })}>
+      Escolher Thor
+    </button>
+  ),
+}));
+
+const fila = [
+  { id: "w1", position: 1, petId: "p9", petName: "Paçoca", breed: "Shih-tzu", tutorName: "Bruna Teles", requestedAt: "2026-12-12T13:14:00Z", notified: false, next: true },
+  { id: "w2", position: 2, petId: "p8", petName: "Bento", breed: "Pug", tutorName: "Marcos Paiva", requestedAt: "2026-12-12T14:00:00Z", notified: false, next: false },
+];
+
+describe("04b e 04d (PET-182)", () => {
+  it("04b: dia lotado fica sem como reservar, mesmo com cliente e pet escolhidos", async () => {
+    api.vagasPet.mockResolvedValue({ petId: "p1", petName: "Thor", breed: "Golden", tutorName: "Lucas Andrade", packageLabel: "Diária avulsa", plan: null, turmaFull: null });
+    render(<VagasCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: "Reservar vaga" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Escolher Thor" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /Lotado/ }))[0]!);
+    const confirm = await screen.findByRole("button", { name: /Reservar quarta, 16\/12/ });
+    await waitFor(() => expect((confirm as HTMLButtonElement).disabled).toBe(true));
+    expect(api.reserve).not.toHaveBeenCalled();
+  });
+
+  async function openGive() {
+    api.vagasDay.mockImplementation(async (day: string) => ({ ...detail, day, situation: "lotada", used: 30, waiting: fila }));
+    render(<VagasCreche />);
+    fireEvent.click((await screen.findAllByRole("tab"))[2]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Ver lista de espera" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Dar a vaga" }))[0]!);
+    return await screen.findByTestId("vagas-livres");
+  }
+
+  it("04d: lista a fila em ordem, confirma com 'avisar o tutor' e chama a API com notify", async () => {
+    api.promote.mockResolvedValue({ reserved: ["2026-12-16"], skipped: [], waitlisted: false });
+    const info = await openGive();
+    const dialog = info.closest("dialog") as HTMLElement;
+    const nomes = within(dialog).getAllByRole("radio").map((r) => r.closest("label")?.textContent);
+    expect(nomes[0]).toContain("1. Paçoca");
+    expect(nomes[1]).toContain("2. Bento");
+    expect((within(dialog).getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Dar a vaga para Paçoca" }));
+    await waitFor(() => expect(api.promote).toHaveBeenCalledWith("w1", false, false, true));
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.stringMatching(/Paçoca reservado/), "ok"));
+  });
+
+  it("04d: escolher outro da fila e desmarcar o aviso; sem vaga livre o diálogo fica aberto com o erro", async () => {
+    api.promote.mockRejectedValue(new Error("O dia está lotado."));
+    const info = await openGive();
+    expect(info.textContent).toMatch(/Nenhuma vaga livre/);
+    const dialog = info.closest("dialog") as HTMLElement;
+    fireEvent.click(within(dialog).getAllByRole("radio")[1]!);
+    fireEvent.click(within(dialog).getByRole("checkbox"));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Dar a vaga para Bento" }));
+    await waitFor(() => expect(api.promote).toHaveBeenCalledWith("w2", false, false, false));
+    expect(await within(dialog).findByRole("alert")).toBeTruthy();
+    expect(dialog.hasAttribute("open")).toBe(true);
+  });
+});

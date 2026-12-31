@@ -190,6 +190,7 @@ export class CrechePacotesService {
         'O valor cobrado não pode passar do preço do pacote.',
       );
     const discount = body.courtesy ? product.price : body.price === null ? 0 : product.price - body.price;
+    const before = await this.balances.petBalance(shopId, pet.id);
     const sale = await this.sales.create(shopId, {
       clientId: pet.clientId,
       petId: pet.id,
@@ -199,9 +200,24 @@ export class CrechePacotesService {
       appointmentIds: [],
       items: [{ productId: product.id, qty: 1 }],
     });
+    // 07b: a anotação "Já pagou" ou "A receber" fica na compra; nada é cobrado por ela.
+    await this.prisma.packagePurchase.updateMany({
+      where: { shopId, saleId: sale.id },
+      data: { paymentStatus: body.paymentStatus },
+    });
+    const bought = await this.prisma.packagePurchase.findFirst({
+      where: { shopId, saleId: sale.id },
+      select: { expiresAt: true },
+    });
     const balance = await this.balances.petBalance(shopId, pet.id);
-    const available = balance?.available ?? 0;
+    const num = (n: number | undefined) => (n !== undefined && Number.isFinite(n) ? n : null);
     // Com mensal em vigor não há total de diárias (Infinity viraria "null" na tela).
-    return { saleId: sale.id, petName: pet.name, available: Number.isFinite(available) ? available : null };
+    return {
+      saleId: sale.id,
+      petName: pet.name,
+      available: num(balance?.available ?? 0),
+      previous: num(before?.available ?? 0),
+      expiresAt: bought?.expiresAt ? localDay(bought.expiresAt, this.env.SHOP_TIMEZONE) : null,
+    };
   }
 }

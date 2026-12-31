@@ -653,8 +653,8 @@ export function EntryDrawer({
                 <strong>Pacote sem saldo</strong>
                 <p>A entrada é registrada e fica marcada como sem saldo. Nada é cobrado agora.</p>
               </div>
-              {/* O 07b (renovar pacote) ainda não existe: leva à tela de Pacotes. */}
-              <Link className="btn sm" href="/app/pacotes/">
+              {/* 07b: abre o mesmo painel de venda e renovação, já com este pet. */}
+              <Link className="btn sm" href={`/app/pacotes/?pet=${prep.petId}`}>
                 Renovar pacote agora
               </Link>
             </div>

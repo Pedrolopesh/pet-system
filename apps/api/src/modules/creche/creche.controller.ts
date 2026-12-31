@@ -261,7 +261,7 @@ export class CrecheController {
     @CurrentPrincipal() p: Principal,
     @Body(new ZodValidationPipe(releaseSchema)) body: z.output<typeof releaseSchema>,
   ): Promise<ReleaseResult> {
-    return this.vagas.release(p.shopId, body);
+    return this.vagas.release(p.shopId, body, p.userId);
   }
 
   @Post('vagas/espera')
