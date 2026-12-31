@@ -1874,13 +1874,35 @@
   flex: none;
   display: inline-flex;
 }
-.equipe .member .member-avatar .crown {
-  position: absolute;
-  top: -10px;
-  right: -10px;
+/* PET-212: o troféu virou etiqueta "1º" ao lado da função, fora do avatar; o lápis tem coluna fixa de 40 px. */
+.equipe .member .member-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.equipe .member .member-tags .crown {
+  position: static;
   margin: 0;
-  font-size: 18px;
-  line-height: 1;
+  animation: none;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.equipe .member .head .icon-btn {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+}
+.equipe .member .head > div {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.equipe .equipe-fora .member-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 .equipe .member .nums {
   margin-top: auto;

@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { type BusinessType, type PetSize, turmaOf } from '@petsystem/contracts';
 import { describe, expect, it } from 'vitest';
 
@@ -88,12 +85,6 @@ describe('demo sem clínica (PET-212)', () => {
     expect(employees.some((e) => e.role === 'banho')).toBe(true);
     expect(products.filter((p) => p.performerRole === 'veterinario')).toHaveLength(0);
     expect(products.some((p) => p.performerRole === 'banho')).toBe(true);
-  });
-
-  it('a loja de demonstração nasce com creche e pet shop, sem clínica', () => {
-    const src = readFileSync(join(__dirname, 'demo.service.ts'), 'utf8');
-    expect(src).toContain("businessTypes: ['petshop', 'creche'],");
-    expect(src).not.toContain("'clinica'");
   });
 });
 

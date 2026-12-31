@@ -80,6 +80,23 @@ describe('restauração das 4h da demo (PET-177)', () => {
     expect(pets.some((p) => /QA|Teste/i.test(p.name))).toBe(false);
   });
 
+  it('PET-212: o reset tira a clínica de uma demo antiga e regera sem veterinário nem serviço de clínica', async () => {
+    const { prisma } = ctx;
+    await ctx.app.get(DemoService).reset();
+    await ctx.http().post('/v1/auth/demo').expect(200);
+    const shop = await prisma.shop.findFirstOrThrow({ where: { isDemo: true }, select: { id: true } });
+    // Demo criada antes do card: os 3 tipos ligados.
+    await prisma.shop.update({ where: { id: shop.id }, data: { businessTypes: ['petshop', 'creche', 'clinica'] } });
+
+    await ctx.app.get(DemoService).reset();
+
+    const after = await prisma.shop.findUniqueOrThrow({ where: { id: shop.id }, select: { businessTypes: true } });
+    expect([...after.businessTypes].sort()).toEqual(['creche', 'petshop']);
+    expect(await prisma.employee.count({ where: { shopId: shop.id, role: 'veterinario' } })).toBe(0);
+    expect(await prisma.product.count({ where: { shopId: shop.id, performerRole: 'veterinario' } })).toBe(0);
+    expect(await prisma.sale.count({ where: { shopId: shop.id } })).toBeGreaterThan(0);
+  });
+
   it('PET-214: apaga códigos do tutor e mensagens, deixa 1 usuário e não toca outra loja', async () => {
     const { prisma } = ctx;
     const demoService = ctx.app.get(DemoService);

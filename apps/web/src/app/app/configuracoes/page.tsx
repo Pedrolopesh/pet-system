@@ -185,24 +185,18 @@ export default function SettingsPage() {
                     {LABELS.business[t]}
                   </button>
                 );
-                const on = BUSINESS_TYPES.filter((t) => shop.businessTypes.includes(t));
-                const off = BUSINESS_TYPES.filter((t) => !shop.businessTypes.includes(t));
+                // Uma linha só: ligados primeiro, desligados em seguida (contorno), todos com a mesma altura.
+                const ordered = [
+                  ...BUSINESS_TYPES.filter((t) => shop.businessTypes.includes(t)),
+                  ...BUSINESS_TYPES.filter((t) => !shop.businessTypes.includes(t)),
+                ];
                 return (
-                  <>
-                    <div className="chips" aria-label="Tipos ligados">{on.map(chip)}</div>
-                    {off.length > 0 && (
-                      <div className="tipos-desligados">
-                        <small>Desligados (toque para ligar)</small>
-                        <div className="chips" aria-label="Tipos desligados">{off.map(chip)}</div>
-                      </div>
-                    )}
-                  </>
+                  <div className="chips" aria-label="Tipos de negócio">
+                    {ordered.map(chip)}
+                  </div>
                 );
               })()}
-              <small className="muted">
-                O tipo escolhe o que aparece no menu: creche liga reservas, vacinas e financeiro; pet shop liga Vendas e Produtos; clínica liga
-                Clínica. Marcando mais de um, vale a soma. Depois de salvar, ajuste cada área em &ldquo;O que aparece no menu&rdquo;.
-              </small>
+              <small className="muted">Cada tipo liga as áreas dele no menu.</small>
             </div>
             <label className="field">
               <span>Abre às</span>

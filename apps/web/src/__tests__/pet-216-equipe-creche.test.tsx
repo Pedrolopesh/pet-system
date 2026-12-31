@@ -48,9 +48,11 @@ describe("PET-216 · Equipe na creche", () => {
     const { container } = render(<TeamPage />);
     await screen.findByText(NOME);
     expect(container.querySelector(".crown")?.getAttribute("title")).toBe("Mais atendimentos no mês");
-    expect(container.querySelector(".member-avatar .crown")).toBeTruthy();
+    // PET-212: o troféu é a etiqueta "1º" ao lado da função, nunca sobre o avatar nem dentro do nome.
+    expect(container.querySelector(".member-tags .crown")?.textContent).toContain("1º");
+    expect(container.querySelector(".member-avatar .crown")).toBeNull();
     expect(container.querySelector(".member-nome .crown")).toBeNull();
-    expect(screen.getByText("Faturado em diárias")).toBeTruthy();
+    expect(screen.getByText("Faturado")).toBeTruthy();
     expect(container.querySelector(".member-nome")?.getAttribute("title")).toBe(NOME);
     fireEvent.click(screen.getByLabelText(`Editar ${NOME}`));
     await screen.findByText("Ativo (aparece na agenda e nos atendimentos)", { exact: false });
@@ -88,7 +90,7 @@ describe("PET-216 · Equipe na creche", () => {
     expect(regra).toContain("min-width: 0");
     expect(css).toContain(".equipe .member .nums {\n  margin-top: auto;");
     expect(css).toContain("align-self: flex-start;");
-    expect(css).toContain(".equipe .member .member-avatar .crown {\n  position: absolute;");
+    expect(css).toContain(".equipe .member .member-tags .crown {\n  position: static;");
     expect(css).toContain(".equipe .member .head > div {\n  grid-template-columns: minmax(0, 1fr);");
   });
 });

@@ -24,10 +24,11 @@ const EQUIPE = [emp("1", "Marina Costa", "gerente"), emp("2", "Caio Martins", "b
 const api = vi.hoisted(() => ({
   employees: { list: vi.fn(), create: vi.fn(), update: vi.fn() },
   account: vi.fn(),
+  agenda: vi.fn(async () => []),
 }));
 vi.mock("@/lib/api", () => ({
   employeesApi: api.employees,
-  agendaApi: { list: vi.fn(async () => []) },
+  agendaApi: { list: (...a: unknown[]) => api.agenda(...a) },
   productsApi: { list: vi.fn(async () => []) },
   clientsApi: { list: vi.fn(async () => []) },
   crecheApi: {
@@ -61,6 +62,7 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
 beforeEach(() => {
   sessao.tipos = ["petshop", "creche"];
   api.employees.list.mockResolvedValue(EQUIPE);
+  api.agenda.mockResolvedValue([]);
 });
 afterEach(() => {
   cleanup();
@@ -92,6 +94,16 @@ describe("PET-212 · Equipe", () => {
     await screen.findByText("Editar profissional");
   });
 
+  it("inativo vai para 'Fora do ranking' com a etiqueta Inativo, não vira cartão do ranking", async () => {
+    api.employees.list.mockResolvedValue([...EQUIPE, { ...emp("4", "Teste QA Profissional Com Nome Bem Comprido", "atendente"), active: false }]);
+    const { container } = render(<TeamPage />);
+    await screen.findByText("Fora do ranking");
+    expect(container.querySelector(".team-grid")?.textContent).not.toContain("Teste QA");
+    const fora = container.querySelector(".equipe-fora") as HTMLElement;
+    expect(within(fora).getByText("Inativo")).toBeTruthy();
+    expect(within(fora).getByText("Teste QA Profissional Com Nome Bem Comprido")).toBeTruthy();
+  });
+
   it("clínica ligada: veterinário volta ao ranking e a seção à parte some", async () => {
     sessao.tipos = ["petshop", "creche", "clinica"];
     const { container } = render(<TeamPage />);
@@ -108,6 +120,27 @@ describe("PET-212 · Agenda", () => {
     fireEvent.click(screen.getByRole("button", { name: /semana/i }));
     await screen.findByText("Caio Martins");
     expect(container.textContent).not.toContain("Helena");
+  });
+
+  it("atendimento de quem não tem coluna cai em 'Sem profissional' e continua visível", async () => {
+    const hoje = new Date();
+    const ini = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate(), 9, 15).toISOString();
+    const fim = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate(), 10, 15).toISOString();
+    api.agenda.mockResolvedValue([
+      {
+        id: "a1", status: "confirmado", startsAt: ini, endsAt: fim, price: 0, notes: "",
+        client: { id: "c1", name: "Ana Souza", phone: "" },
+        pet: { id: "p1", name: "Zeca", species: "cao", breed: "" },
+        service: { id: "s1", name: "Consulta", serviceLine: "creche", occupiesSlot: false },
+        employee: { id: "3", name: "Dra. Helena Prado" },
+        saleId: null, source: "balcao", withTransport: false, transportPrice: null,
+        overCapacity: false, overCapacityBy: null, overCapacityAt: null,
+      },
+    ]);
+    const { container } = render(<AgendaBoard />);
+    await screen.findByText("Sem profissional");
+    await waitFor(() => expect(container.textContent).toContain("Zeca"));
+    expect(container.querySelector(".grid-head")?.textContent).not.toContain("Helena");
   });
 
   it("clínica ligada: a coluna do veterinário volta", async () => {
@@ -145,14 +178,16 @@ describe("PET-212 · Configurações", () => {
     api.account.mockResolvedValue(conta(["petshop", "creche"]));
     const { container } = render(<SettingsPage />);
     await screen.findByText("Tipos de negócio");
-    const ligados = container.querySelector('[aria-label="Tipos ligados"]') as HTMLElement;
-    const desligados = container.querySelector('[aria-label="Tipos desligados"]') as HTMLElement;
-    expect(ligados.querySelectorAll(".tipo-chip")).toHaveLength(2);
-    expect(desligados.querySelectorAll(".tipo-chip")).toHaveLength(1);
-    expect(ligados.compareDocumentPosition(desligados) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    fireEvent.click(within(desligados).getByRole("button", { name: /Clínica/ }));
-    const agora = container.querySelector('[aria-label="Tipos ligados"]') as HTMLElement;
-    expect(within(agora).getByRole("button", { name: /Clínica/ }).getAttribute("aria-pressed")).toBe("true");
-    expect(container.querySelector('[aria-label="Tipos desligados"]')).toBeNull();
+    // Uma linha só de chips, sem subtítulo de "Desligados"; ligados primeiro.
+    expect(container.querySelectorAll('[aria-label="Tipos de negócio"]')).toHaveLength(1);
+    expect(container.textContent).not.toContain("Desligados");
+    const chips = () => Array.from(container.querySelectorAll<HTMLElement>(".tipo-chip"));
+    expect(chips().map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "true", "false"]);
+    expect(chips()[2]!.textContent).toMatch(/Clínica/);
+    expect(chips()[2]!.querySelector("svg")).toBeNull();
+    fireEvent.click(chips()[2]!);
+    expect(chips().map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "true", "true"]);
+    for (const c of chips()) expect(c.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(screen.getByText("Cada tipo liga as áreas dele no menu.")).toBeTruthy();
   });
 });
