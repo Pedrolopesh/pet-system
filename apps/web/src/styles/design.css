@@ -1844,12 +1844,49 @@
 }
 
 /* PET-132: Equipe: nome em até 2 linhas (inteiro no title) e convite com alvo de 40 px. */
+.equipe .member .head > div {
+  grid-template-columns: minmax(0, 1fr);
+}
 .equipe .member-nome {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  justify-self: stretch;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  text-overflow: clip;
+  overflow: visible;
   overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+/* PET-216: troféu como selo no canto do avatar; lápis preso ao topo; números e barra ao pé do cartão. */
+.equipe .member {
+  display: flex;
+  flex-direction: column;
+}
+.equipe .member .head {
+  align-items: flex-start;
+}
+.equipe .member .head .icon-btn {
+  align-self: flex-start;
+  flex: none;
+}
+.equipe .member-avatar {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+.equipe .member .member-avatar .crown {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+.equipe .member .nums {
+  margin-top: auto;
+}
+.equipe .member .meter {
+  margin-top: 16px;
 }
 .equipe .equipe-convite {
   min-height: 40px;
