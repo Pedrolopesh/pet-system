@@ -11,8 +11,8 @@ import { Clock } from '../../common/clock.js';
 import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import type { TutorClaims } from '../portal/tutor-auth.service.js';
 import { TutorService } from '../portal/tutor.service.js';
+import type { TutorClaims } from '../portal/tutor-auth.service.js';
 import { assistantSystemPrompt, buildAssistantContext } from './assistant-context.js';
 import { AssistantProvider, type ProviderTurn } from './assistant-provider.js';
 

@@ -116,7 +116,7 @@ describe('atendimento com agente de IA do tutor (PET-36)', () => {
     const petId = client.pets[0]!.id;
     await ctx.prisma.vaccination.create({
       data: {
-        shopId: (await ctx.prisma.pet.findUniqueOrThrow({ where: { id: petId } })).shopId,
+        shopId: (await ctx.prisma.client.findUniqueOrThrow({ where: { id: client.id } })).shopId,
         petId,
         vaccine: 'Antirrábica',
         appliedAt: new Date('2026-01-10'),
@@ -200,8 +200,8 @@ describe('atendimento com agente de IA do tutor (PET-36)', () => {
     const before = (await thread(token).expect(200)).body as AssistantThread;
     ctx.assistant.answer = new Error('provedor caiu');
     const res = await ask(token, { body: 'segunda' }).expect(503);
-    expect(res.body.code ?? res.body.error?.code).toBe(ERROR_CODES.ASSISTANT_UNAVAILABLE);
-    expect(JSON.stringify(res.body)).toContain(ASSISTANT_ERROR_TEXT);
+    expect(res.body.code).toBe(ERROR_CODES.ASSISTANT_UNAVAILABLE);
+    expect(res.body.message).toBe(ASSISTANT_ERROR_TEXT);
     expect(((await thread(token).expect(200)).body as AssistantThread).messages).toEqual(before.messages);
   });
 

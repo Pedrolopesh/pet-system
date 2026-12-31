@@ -1,4 +1,5 @@
 export * from './agenda.js';
+export * from './assistant.js';
 export * from './auth.js';
 export * from './brand.js';
 export * from './calendar.js';
@@ -28,6 +29,5 @@ export * from './rules.js';
 export * from './saas.js';
 export * from './sales.js';
 export * from './support.js';
-export * from './assistant.js';
 export * from './transport.js';
 export * from './turmas.js';

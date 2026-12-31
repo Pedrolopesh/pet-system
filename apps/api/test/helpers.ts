@@ -8,14 +8,14 @@ import request from 'supertest';
 import { AppModule } from '../src/app.module.js';
 import { Clock } from '../src/common/clock.js';
 import { type Mail, Mailer } from '../src/common/mailer.js';
-import { BrandStorage } from '../src/modules/brand/brand-storage.js';
-import { MediaStorage } from '../src/modules/diary/media-storage.js';
-import { InstagramClient } from '../src/modules/instagram/instagram.service.js';
-import { PrivateStorage } from '../src/modules/pet-photo/private-storage.js';
 import {
   AssistantProvider,
   type ProviderInput,
 } from '../src/modules/assistant/assistant-provider.js';
+import { BrandStorage } from '../src/modules/brand/brand-storage.js';
+import { MediaStorage } from '../src/modules/diary/media-storage.js';
+import { InstagramClient } from '../src/modules/instagram/instagram.service.js';
+import { PrivateStorage } from '../src/modules/pet-photo/private-storage.js';
 import { SupportAgent, type SupportAgentInput } from '../src/modules/support/support-agent.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';

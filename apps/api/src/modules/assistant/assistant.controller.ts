@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, UseGuards } from '@nestjs/common';
-import { type AssistantThread, assistantMessageSchema } from '@petsystem/contracts';
+import { assistantMessageSchema,type AssistantThread } from '@petsystem/contracts';
 import type { z } from 'zod';
 
 import { Public } from '../../common/public.decorator.js';
