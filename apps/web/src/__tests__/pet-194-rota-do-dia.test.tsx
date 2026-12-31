@@ -1,6 +1,6 @@
 import type { TransportRoute } from "@petsystem/contracts";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const route = (leg: "ida" | "volta", stops: TransportRoute["stops"], suggested = true): TransportRoute => ({
   day: "2026-12-30",
@@ -69,8 +69,15 @@ vi.mock("@/lib/api", () => ({
 vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
 
 import { RotaDoDia, previewAt } from "@/components/creche/RotaDoDia";
+// O dia da rota vem do relógio: fixa a data para o teste não depender de quando ele roda (o CI roda em UTC).
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-30T15:00:00Z"));
+});
+
 
 afterEach(() => {
+  vi.useRealTimers();
   cleanup();
   routeMock.mockClear();
   reorderMock.mockClear();

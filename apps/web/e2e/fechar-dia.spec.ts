@@ -16,12 +16,15 @@ test("Fechar um dia sem data avisa, foca o campo e não chama a API", async ({ p
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/app/reservas/", { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle");
+  // PET-210: cada aba mostra uma seção por vez; "Fechar um dia" fica na aba Vagas por dia.
+  await page.getByRole("tab", { name: "Vagas por dia" }).click();
   await page.getByRole("button", { name: /Fechar um dia/ }).first().click();
   const botao = page.getByRole("button", { name: "Fechar o dia" });
   await expect(botao).toBeEnabled();
   await botao.click();
   await expect(page.getByText("Escolha o dia")).toBeVisible();
-  const campo = page.getByLabel(/^Dia/);
+  // A aba Vagas por dia tem outros campos "Dia": o campo certo é o da gaveta Fechar um dia.
+  const campo = page.getByRole("dialog", { name: "Fechar um dia" }).getByLabel(/^Dia/);
   await expect(campo).toHaveAttribute("aria-invalid", "true");
   await expect(campo).toBeFocused();
   expect(criacoes).toHaveLength(0);
