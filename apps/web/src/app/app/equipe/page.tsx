@@ -40,8 +40,13 @@ export default function TeamPage() {
   const [chooseOpen, setChooseOpen] = useState(false);
   const [driversError, setDriversError] = useState(false);
   const loadDrivers = useCallback(() => {
-    setDriversError(false);
-    driversApi.list().then(setDrivers, () => setDriversError(true));
+    driversApi.list().then(
+      (list) => {
+        setDriversError(false);
+        setDrivers(list);
+      },
+      () => setDriversError(true),
+    );
   }, []);
   function openDriverInvite() {
     setNewInvite(null);
