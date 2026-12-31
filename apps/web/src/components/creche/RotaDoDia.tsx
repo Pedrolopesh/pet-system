@@ -303,6 +303,20 @@ function LegColumn({
     return dropText(ids, draggingId);
   };
   const nextId = stops.find((s) => s.status === "pendente")?.id;
+  // Ordem provisória enquanto arrasta: todas as paradas mostram a previsão dela, antes de soltar.
+  const provisional = (() => {
+    if (!draggingId || dropHere === null) return null;
+    const ids = stops.map((s) => s.id);
+    const from = ids.indexOf(draggingId);
+    if (from < 0) return null;
+    ids.splice(from, 1);
+    ids.splice(Math.min(dropHere, ids.length), 0, draggingId);
+    return ids;
+  })();
+  const forecastOf = (stop: TransportStop): string | null => {
+    if (!provisional) return stop.estimatedAt;
+    return previewDate(stops, provisional, stop.id, leg, route)?.toISOString() ?? null;
+  };
 
   return (
     <section className="card panel rota-perna" aria-labelledby={`rota-${leg}`}>
@@ -320,7 +334,7 @@ function LegColumn({
         {stops.map((stop, i) => {
           const preview = previewFor(i);
           const done = stop.status === "peguei" || stop.status === "entreguei";
-          const time = done ? fmtTime(stop.actualAt) : stop.status === "pulada" ? null : fmtTime(stop.estimatedAt);
+          const time = done ? fmtTime(stop.actualAt) : stop.status === "pulada" ? null : fmtTime(forecastOf(stop));
           return (
             <li
               key={stop.id}
@@ -364,7 +378,7 @@ function LegColumn({
               <div className="rota-acoes">
                 {time && (
                   <span className={`rota-hora num${stop.late ? " atrasada" : ""}`}>
-                    {done ? `Marcado às ${time}` : `Previsão ${rangeText(stop.estimatedAt, route.settings.minutesPerStop) ?? time}`}
+                    {done ? `Marcado às ${time}` : `Previsão ${rangeText(forecastOf(stop), route.settings.minutesPerStop) ?? time}`}
                   </span>
                 )}
                 {stop.status === "pulada" && <span className="badge gray">Pulada</span>}

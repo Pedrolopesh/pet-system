@@ -94,6 +94,24 @@ describe("PET-222 · Rota do dia igual ao desenho (PNGs 02 e 03)", () => {
     expect(screen.getAllByText("Arrastando")).toHaveLength(1);
   });
 
+  it("ao arrastar, a previsão das outras paradas é recalculada antes de soltar", async () => {
+    ida = route("ida", [stop("s1", "Thor"), stop("s2", "Rex", { estimatedAt: "2026-12-30T10:15:00.000Z" })]);
+    volta = route("volta", []);
+    const { container } = render(<RotaDoDia />);
+    await screen.findByRole("heading", { name: /Ida/ });
+    const horas = () => Array.from(container.querySelectorAll(".rota-hora")).map((e) => e.textContent);
+    const antes = horas();
+    const rows = container.querySelectorAll("li.rota-parada");
+    fireEvent.dragStart(rows[1]!);
+    fireEvent.dragOver(rows[0]!);
+    await screen.findByRole("status");
+    const durante = horas();
+    // Rex passa a 1º (janela 7h): Thor desce 8 minutos, para 7h08 a 7h16.
+    expect(durante[0]).not.toBe(antes[0]);
+    expect(durante[0]).toMatch(/7h08 a 7h16/);
+    expect(durante[1]).toMatch(/7h00 a 7h08/);
+  });
+
   it("dia sem transporte: um único aviso, sem lista, com saída para os dias da van", async () => {
     ida = route("ida", []);
     volta = route("volta", []);
