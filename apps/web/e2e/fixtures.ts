@@ -94,7 +94,7 @@ const me: Me = {
 const CHAVE_ACESSO = "acesso-teste";
 const CHAVE_RENOVACAO = "refresh-teste";
 const CHAVE_TUTOR = "tutor-teste";
-const auth: AuthResponse = { accessToken: CHAVE_ACESSO, refreshToken: CHAVE_RENOVACAO, expiresIn: 900, ...me };
+export const auth: AuthResponse = { accessToken: CHAVE_ACESSO, refreshToken: CHAVE_RENOVACAO, expiresIn: 900, ...me };
 
 const servico = (n: number, nome: string, preco: number) => ({
   id: id(n),

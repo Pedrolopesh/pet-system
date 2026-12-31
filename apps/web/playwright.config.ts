@@ -13,10 +13,12 @@ export default defineConfig({
   fullyParallel: true,
   workers: process.env.CI ? 4 : 2,
   retries: 0,
-  reporter: [["list"], ["./e2e/resumo.ts"]],
+  // PET-223: no CI o erro de cada teste vira anotação ("github") e sai um relatório HTML, para a falha não sumir do log.
+  reporter: [["list"], ["./e2e/resumo.ts"], ...(process.env.CI ? ([["github"], ["html", { open: "never" }]] as const) : [])],
+  globalTimeout: 15 * 60_000,
   use: {
     baseURL: "http://127.0.0.1:8099",
-    trace: "retain-on-failure",
+    trace: "on",
     // No CI usa o Google Chrome do runner (sem baixar navegador nem mexer no workflow); se não abrir, o teste falha.
     ...(process.env.CI ? { channel: "chrome" } : {}),
   },

@@ -24,3 +24,4 @@ apps/api/src/generated
 # restos do Playwright local
 test-results/
 playwright-report/
+playwright-report/
