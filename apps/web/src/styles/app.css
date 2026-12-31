@@ -5131,3 +5131,86 @@ button.nav-title[aria-expanded="true"] svg {
 /* PET-212: tipos desligados ficam abaixo dos ligados, como opção secundária. */
 .settings .tipo-chip { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; min-height: 44px; white-space: nowrap; }
 .settings .tipo-chip svg { flex: none; }
+
+/* PET-228: calendário do pet no portal do tutor. */
+.tutor-cal,
+.tutor-cal-dia {
+  display: grid;
+  gap: 16px;
+}
+.tutor-cal-dia > .btn {
+  justify-self: start;
+  min-height: 44px;
+}
+.tutor-cal-mes > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tutor-cal-mes .icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+.tutor-cal-grade {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+.tutor-cal-sem {
+  font-size: 14px;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.tutor-cal-d {
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.tutor-cal-d.fora {
+  color: var(--muted);
+}
+.tutor-cal-d.especial {
+  outline: 1px dashed var(--muted);
+  outline-offset: -3px;
+}
+.tutor-cal-d.hoje {
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+  font-weight: 700;
+}
+.tutor-cal-ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--brand);
+}
+.tutor-cal-d.hoje .tutor-cal-ponto {
+  background: currentColor;
+}
+.tutor-cal-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 8px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tutor-cal-item > .muted {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.tutor-cal-hoje {
+  min-height: 44px;
+}

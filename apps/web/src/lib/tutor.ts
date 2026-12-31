@@ -1,4 +1,5 @@
 import type {
+  CalendarItem,
   PublicShop,
   PublicShopEntry,
   Quote,
@@ -102,6 +103,7 @@ export const tutorApi = {
   pushKey: (slug: string) => call<PushKey>("/tutor/push/chave", { slug }),
   pushSubscribe: (slug: string, body: PushSubscriptionJSON) => call<unknown>("/tutor/push/inscricoes", { ...post(body), slug }),
   /** Diário de fotos e vídeos dos pets do tutor (só leitura). */
+  calendar: (slug: string) => call<CalendarItem[]>("/tutor/calendar", { slug }),
   diary: (slug: string, petId?: string) =>
     call<TutorDiaryPost[]>(`/tutor/diary${petId ? `?petId=${encodeURIComponent(petId)}` : ""}`, { slug }),
   profile: (slug: string, body: TutorProfileInput) => call<TutorSession>("/tutor/profile", { ...post(body), slug }),
