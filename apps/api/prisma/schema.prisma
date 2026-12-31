@@ -173,6 +173,9 @@ model Shop {
   name               String         @db.VarChar(80)
   /// Loja de demonstração pública: restaurada todo dia, sem troca de e-mail ou senha
   isDemo             Boolean        @default(false) @map("is_demo")
+  /// PET-224: versão da semente e momento em que a demo foi gerada (a API refaz a demo na subida se divergir)
+  demoSeedVersion    Int?           @map("demo_seed_version")
+  demoSeededAt       DateTime?      @map("demo_seeded_at") @db.Timestamptz
   /// Próximo número de venda (sequência por loja)
   nextSaleNumber     Int            @default(1) @map("next_sale_number")
   /// Tipos de negócio da loja (pode ser mais de um: pet shop com banho e creche, por exemplo)

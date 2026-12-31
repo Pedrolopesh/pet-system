@@ -27,6 +27,9 @@ import {
 import { int, pickWeighted, seeded } from './rng.js';
 
 const DAYS = 60;
+
+/** PET-224: aumente a cada mudança nos dados de exemplo; a API refaz a demo na subida se diferir da gravada. */
+export const DEMO_SEED_VERSION = 2;
 const ALL: BusinessType[] = ['petshop', 'creche', 'clinica'];
 /** Peso e porte em ciclo (filhotes, pequenos, médios e grandes). O porte vale mais que a idade sorteada. */
 const TURMA_SAMPLE: { weightKg: number; size: PetSize }[] = [
@@ -237,9 +240,11 @@ export class SampleDataService {
     }
 
     // ---------- Hoje da creche (só na demonstração): van do dia, alguém "Na porta agora" e as
-    // quatro turmas com pet ativo no dia, inclusive no domingo ----------
-    if (opts.demoToday && types.includes('creche')) {
-      const today = localDay(now, tz);
+    // quatro turmas com pet ativo no dia. PET-224: o domingo segue fechado, sem nenhum atendimento ----------
+    const todayKey = localDay(now, tz);
+    const todayIsSunday = new Date(`${todayKey}T12:00:00Z`).getUTCDay() === 0;
+    if (opts.demoToday && types.includes('creche') && !todayIsSunday) {
+      const today = todayKey;
       const diariaHoje = servicesOf('creche').find((p) => p.name === 'Diária de Creche');
       const crecheIds = new Set<string>(
         servicesOf('creche')
@@ -307,7 +312,7 @@ export class SampleDataService {
         }
         // Banho do dia (PET-217): um pet da creche tem banho às 11h10, e o Hoje mostra "Banho 11h10".
         const banho = servicesOf('petshop').find((p) => p.name === 'Banho Porte Pequeno');
-        const daCreche = appointments.find(
+        let daCreche = appointments.find(
           (a) =>
             crecheIds.has(a.serviceId) &&
             localDay(new Date(a.startsAt), tz) === today &&
@@ -316,6 +321,22 @@ export class SampleDataService {
             !a.withTransport && // van e "na porta" ficam com um atendimento só
             new Date(a.startsAt).getTime() !== now.getTime(),
         );
+        // PET-224: se nenhum atendimento do dia serve, um pet da creche fica reservado só para o banho.
+        if (banho && !daCreche) {
+          const x =
+            take() ??
+            petRows.find(
+              (r) =>
+                !appointments.some(
+                  (a) => a.petId === r.petId && localDay(new Date(a.startsAt), tz) === today,
+                ),
+            );
+          if (x) {
+            const start = at(today, 9, 5);
+            add(x, start, false, start <= now ? 'em_atendimento' : 'confirmado');
+            daCreche = appointments[appointments.length - 1];
+          }
+        }
         if (banho && daCreche) {
           const start = at(today, 11, 10);
           appointments.push({
@@ -690,7 +711,11 @@ export class SampleDataService {
       }),
       this.prisma.supportConversation.createMany({ data: conversations }),
       this.prisma.supportMessage.createMany({ data: supportMessages }),
-      this.prisma.shop.update({ where: { id: shopId }, data: { nextSaleNumber: number } }),
+      this.prisma.shop.update({ where: { id: shopId }, data: {
+          nextSaleNumber: number,
+          ...(opts.demoToday ? { demoSeedVersion: DEMO_SEED_VERSION, demoSeededAt: now } : {}),
+        },
+      }),
     ]);
   }
 }
