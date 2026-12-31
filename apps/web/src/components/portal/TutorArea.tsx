@@ -333,6 +333,12 @@ function TutorShop({ slug }: { slug: string }) {
                 </button>
               </li>
               <li>
+                <button type="button" className="tutor-mais-item" onClick={() => setTab("avisos")}>
+                  <span><strong>Mensagens</strong></span>
+                  <Icon name="arrow" size={18} />
+                </button>
+              </li>
+              <li>
                 <button type="button" className="tutor-mais-item" onClick={() => setTab("historico")}>
                   <span><strong>Histórico</strong></span>
                   <Icon name="arrow" size={18} />
@@ -394,13 +400,10 @@ function TutorShop({ slug }: { slug: string }) {
             <Link href={link("portal/reservas")}>
               <Icon name="reservas" size={22} /> Reservar
             </Link>
-            <button type="button" aria-current={tab === "avisos" ? "page" : undefined} onClick={() => setTab("avisos")}>
-              <Icon name="chat" size={22} /> Mensagens
-            </button>
             <button type="button" aria-current={tab === "pets" ? "page" : undefined} onClick={() => setTab("pets")}>
               <Icon name="paw" size={22} /> Meus pets
             </button>
-            <button type="button" aria-current={tab === "mais" || tab === "endereco" ? "page" : undefined} onClick={() => setTab("mais")}>
+            <button type="button" aria-current={tab === "mais" || tab === "endereco" || tab === "avisos" ? "page" : undefined} onClick={() => setTab("mais")}>
               <Icon name="menu" size={22} /> Mais
             </button>
           </nav>

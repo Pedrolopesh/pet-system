@@ -35,7 +35,7 @@ describe("PET-151 · Portal do tutor (ESTILO-A3 · 05)", () => {
     );
     expect(await screen.findByRole("heading", { name: "Oi, Marina" })).toBeTruthy();
     const menu = screen.getByRole("navigation", { name: "Portal do tutor" });
-    for (const l of ["Hoje", "Reservar", "Mensagens", "Meus pets"]) expect(menu.textContent).toContain(l);
+    for (const l of ["Hoje", "Reservar", "Meus pets", "Mais"]) expect(menu.textContent).toContain(l);
     fireEvent.click(screen.getByRole("button", { name: /Meus pets/ }));
     expect(screen.getByRole("button", { name: /Meus pets/ }).getAttribute("aria-current")).toBe("page");
   });

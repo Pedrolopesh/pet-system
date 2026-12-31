@@ -839,7 +839,7 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .rota-etiquetas { display: inline-flex; gap: 6px; flex-wrap: wrap; }
 .rota-janela { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 .rota-nota { margin: 14px 0 0; color: var(--muted); font-size: 15px; }
-.rota-tag { margin-left: 8px; vertical-align: middle; font-size: 13px; }
+.rota-tag { margin-left: 8px; vertical-align: middle; font-size: 14px; }
 .rota-parada.proxima { background: color-mix(in srgb, var(--brand, #c9a227) 14%, var(--surface)); }
 .rota-parada.arrastando { border: 2px solid var(--brand, var(--ink)); opacity: 1; }
 .rota-soltar { border-style: solid; border-width: 0 0 3px; border-radius: 0; padding: 6px 0; color: var(--ink); }
