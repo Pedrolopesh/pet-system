@@ -15,6 +15,7 @@ import { LABELS } from "@petsystem/contracts";
 import Link from "next/link";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Icon } from "@/components/Icon";
+import { Modal } from "@/components/Modal";
 import { accountApi, calendarApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import {
@@ -142,6 +143,7 @@ export function RulesSettingsCard({
   const [saved, setSaved] = useState<ShopRules | null>(null);
   const [form, setForm] = useState<Form>(toForm(DEFAULT_SHOP_RULES));
   const [busy, setBusy] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -193,9 +195,16 @@ export function RulesSettingsCard({
   const dirty = Object.keys(changes).length > 0;
   const suggested = creche && saved !== null && saved.attendantCanConfirm == null && saved.vanWeekdays == null;
 
-  async function save(e: FormEvent) {
+  /** PET-198: o envio só abre o resumo; grava depois de confirmar. */
+  function save(e: FormEvent) {
     e.preventDefault();
     if (!saved || !valid || !dirty) return;
+    setError("");
+    setConfirmando(true);
+  }
+
+  async function gravar() {
+    setConfirmando(false);
     setBusy(true);
     setError("");
     try {
@@ -220,6 +229,39 @@ export function RulesSettingsCard({
       ...form,
       days: form.days.includes(d) ? form.days.filter((x) => x !== d) : [...form.days, d].sort(),
     });
+
+  const itensDoResumo = (
+    <>
+      <li>{summaryLines.daycare(shown("daycareSlots"), overbookCeiling(shown("daycareSlots"), percent))}</li>
+      <li>{summaryLines.boarding(shown("boardingSlots"), overbookCeiling(shown("boardingSlots"), percent))}</li>
+      <li>{summaryLines.van(shown("vanSeats"))}</li>
+      {creche && (
+        <>
+          <li>{bookingSummary.attendant(form.attendant)}</li>
+          <li>{bookingSummary.hours(parseIn(form.hours, RESPONSE_HOURS_RANGE))}</li>
+          <li>{bookingSummary.days(form.days)}</li>
+          <li>{bookingSummary.overbook(form.overbook)}</li>
+          <li>{bookingSummary.block(form.block)}</li>
+        </>
+      )}
+    </>
+  );
+  const confirmacao = (
+    <Modal
+      open={confirmando}
+      title="Confirmar as regras"
+      onClose={() => setConfirmando(false)}
+      footer={
+        <>
+          <button type="button" className="btn ghost" onClick={() => setConfirmando(false)}>Voltar</button>
+          <button type="button" className="btn" onClick={() => void gravar()}>Confirmar e salvar</button>
+        </>
+      }
+    >
+      <p className="muted">Confira antes de salvar:</p>
+      <ul>{itensDoResumo}</ul>
+    </Modal>
+  );
 
   if (tela) {
     const numero = (f: RuleField, label: string) => {
@@ -380,6 +422,7 @@ export function RulesSettingsCard({
             </div>
           </section>
         </form>
+        {confirmacao}
       </div>
     );
   }
@@ -560,18 +603,7 @@ export function RulesSettingsCard({
           <aside className="rules-summary" aria-label={RULES_TEXTS.summaryTitle}>
             <h4>{RULES_TEXTS.summaryTitle}</h4>
             <ul>
-              <li>{summaryLines.daycare(shown("daycareSlots"), overbookCeiling(shown("daycareSlots"), percent))}</li>
-              <li>{summaryLines.boarding(shown("boardingSlots"), overbookCeiling(shown("boardingSlots"), percent))}</li>
-              <li>{summaryLines.van(shown("vanSeats"))}</li>
-              {creche && (
-                <>
-                  <li>{bookingSummary.attendant(form.attendant)}</li>
-                  <li>{bookingSummary.hours(parseIn(form.hours, RESPONSE_HOURS_RANGE))}</li>
-                  <li>{bookingSummary.days(form.days)}</li>
-                  <li>{bookingSummary.overbook(form.overbook)}</li>
-                  <li>{bookingSummary.block(form.block)}</li>
-                </>
-              )}
+              {itensDoResumo}
             </ul>
           </aside>
           {error && (
@@ -598,6 +630,7 @@ export function RulesSettingsCard({
           )}
         </form>
       )}
+      {confirmacao}
     </section>
   );
 }

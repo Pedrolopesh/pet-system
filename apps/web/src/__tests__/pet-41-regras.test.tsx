@@ -56,6 +56,10 @@ async function openBlock() {
   return screen.findByLabelText("Vagas por dia");
 }
 
+// O jsdom não tem <dialog> modal.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+
 describe("PET-76 link para as regras", () => {
   afterEach(() => window.history.replaceState(null, "", "/"));
 
@@ -93,6 +97,9 @@ describe("PET-41 bloco Configuração de regras", () => {
     expect(screen.getByText("Creche 25 vagas, encaixe até 30")).toBeTruthy();
     expect(screen.getByText("Alterado · era 110")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Salvar regras" }));
+    // PET-198: sem confirmar o resumo, nada é salvo.
+    expect(api.updateRules).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar e salvar", hidden: true }));
     await waitFor(() => expect(api.updateRules).toHaveBeenCalledWith({ overbookPercent: 120 }));
   });
 
