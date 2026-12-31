@@ -253,6 +253,37 @@ describe('convite de motorista (PET-208)', () => {
       .expect(401);
   });
 
+  it('"Mandar um código novo" por motorista invalida o anterior e respeita a loja e o papel', async () => {
+    const first = (await invite(owner, { name: 'Novo', phone: '31988880030' }).expect(201))
+      .body as DriverInvite;
+    const again = (
+      await ctx
+        .http()
+        .post(`/v1/account/drivers/${first.driverId}/code`)
+        .set(...bearer(owner))
+        .expect(201)
+    ).body as DriverInvite;
+    expect(again.driverId).toBe(first.driverId);
+    expect(again.code).toMatch(/^\d{6}$/);
+    if (again.code !== first.code) await verify(slug, '31988880030', first.code).expect(400);
+    await verify(slug, '31988880030', again.code).expect(200);
+    await ctx
+      .http()
+      .post(`/v1/account/drivers/${first.driverId}/code`)
+      .set(...bearer(other))
+      .expect(404);
+    await ctx
+      .http()
+      .post(`/v1/account/drivers/${first.driverId}/code`)
+      .set(...bearer(gerente))
+      .expect(403);
+    await ctx
+      .http()
+      .post('/v1/account/drivers/nao-e-uuid/code')
+      .set(...bearer(owner))
+      .expect(400);
+  });
+
   it('a lista da Equipe mostra o estado e só o telefone mascarado, e só o dono vê', async () => {
     const a = (await invite(owner, { name: 'Lista A', phone: '31988880020' }).expect(201))
       .body as DriverInvite;
