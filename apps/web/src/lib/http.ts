@@ -34,6 +34,32 @@ export const tokens = {
   },
 };
 
+/** Tempo máximo de cada pedido. Passou disso, o pedido é cancelado e a tela mostra um erro (nunca fica muda). */
+export const REQUEST_TIMEOUT_MS = 15_000;
+
+/** fetch com tempo-limite: estourou, vira ApiError TIMEOUT; qualquer outra falha de rede vira NETWORK. */
+async function fetchWithTimeout(url: string, init: RequestInit): Promise<Response> {
+  const controller = new AbortController();
+  let expirou = false;
+  const timer = setTimeout(() => {
+    expirou = true;
+    controller.abort();
+  }, REQUEST_TIMEOUT_MS);
+  const externo = init.signal;
+  const repassar = () => controller.abort();
+  if (externo?.aborted) controller.abort();
+  else externo?.addEventListener("abort", repassar, { once: true });
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch {
+    if (expirou) throw new ApiError(0, "TIMEOUT", "A resposta demorou demais. Tente de novo em instantes.");
+    throw new ApiError(0, "NETWORK", "Sem conexão com o servidor. Confira a internet e tente de novo.");
+  } finally {
+    clearTimeout(timer);
+    externo?.removeEventListener("abort", repassar);
+  }
+}
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -57,7 +83,7 @@ async function refreshTokens(): Promise<boolean> {
   if (!refreshToken) return false;
   refreshing ??= (async () => {
     try {
-      const res = await fetch(`${API_URL}/v1/auth/refresh`, {
+      const res = await fetchWithTimeout(`${API_URL}/v1/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
@@ -79,11 +105,7 @@ async function send(path: string, init: RequestInit, token: string | null = toke
   if (token) headers.set("Authorization", `Bearer ${token}`);
   // Envio de arquivo (FormData): o navegador põe o multipart com o boundary.
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
-  try {
-    return await fetch(`${API_URL}/v1${path}`, { ...init, headers });
-  } catch {
-    throw new ApiError(0, "NETWORK", "Sem conexão com o servidor. Confira a internet e tente de novo.");
-  }
+  return fetchWithTimeout(`${API_URL}/v1${path}`, { ...init, headers });
 }
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
