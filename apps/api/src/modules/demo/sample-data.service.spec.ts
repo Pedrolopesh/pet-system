@@ -154,7 +154,7 @@ describe('seed da demonstração (PET-177)', () => {
         products.filter((p) => ['Diária de Creche', 'Meia Diária de Creche'].includes(String(p.name))).map((p) => p.id),
       );
       const onzeEDez = new Date('2026-12-18T11:10:00-03:00').getTime();
-      const crecheHoje = (a: Row) => crecheIds.has(a.serviceId as string) && (a.startsAt as Date).toISOString().startsWith('2026-12-18');
+      const crecheHoje = (a: Row) => crecheIds.has(a.serviceId) && (a.startsAt as Date).toISOString().startsWith('2026-12-18');
       const banho = appointments.filter(
         (a) => banhoIds.has(a.serviceId as string) && (a.startsAt as Date).getTime() === onzeEDez && appointments.some((c) => c.petId === a.petId && crecheHoje(c)),
       );
