@@ -250,6 +250,33 @@ describe('Pets e tutores, ficha e pacotes (PET-23)', () => {
     ).body as PetFicha;
     expect(changed.pickup).toMatchObject({ own: 'Rua Nova, 55', effective: 'Rua Nova, 55' });
 
+    // PET-225: 201 caracteres é recusado (400), 200 passa, e o valor salvo não muda no erro.
+    await http()
+      .patch(`/v1/creche/pets/${fred.id}/endereco`)
+      .set(...bearer(owner))
+      .send({ pickupAddress: 'x'.repeat(201) })
+      .expect(400);
+    expect((await ficha(fred.id)).pickup).toMatchObject({ own: 'Rua Nova, 55' });
+    await http()
+      .patch(`/v1/creche/pets/${fred.id}/endereco`)
+      .set(...bearer(owner))
+      .send({ pickupAddress: 'y'.repeat(200) })
+      .expect(200);
+    // Outra loja recebe 404 e nada muda; sem login, 401.
+    const outra = await signup(ctx);
+    await http()
+      .patch(`/v1/creche/pets/${fred.id}/endereco`)
+      .set(...bearer(outra))
+      .send({ pickupAddress: 'Rua Invasora, 1' })
+      .expect(404);
+    await http().patch(`/v1/creche/pets/${fred.id}/endereco`).send({ pickupAddress: 'Rua X' }).expect(401);
+    expect((await ficha(fred.id)).pickup.own).toBe('y'.repeat(200));
+    await http()
+      .patch(`/v1/creche/pets/${fred.id}/endereco`)
+      .set(...bearer(owner))
+      .send({ pickupAddress: 'Rua Nova, 55' })
+      .expect(200);
+
     // Sem endereço nenhum: aviso (missing) e nada trava a ficha.
     const sem = (
       await http()
