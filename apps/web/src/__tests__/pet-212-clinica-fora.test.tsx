@@ -24,11 +24,11 @@ const EQUIPE = [emp("1", "Marina Costa", "gerente"), emp("2", "Caio Martins", "b
 const api = vi.hoisted(() => ({
   employees: { list: vi.fn(), create: vi.fn(), update: vi.fn() },
   account: vi.fn(),
-  agenda: vi.fn(async () => []),
+  agenda: vi.fn<() => Promise<unknown[]>>(async () => []),
 }));
 vi.mock("@/lib/api", () => ({
   employeesApi: api.employees,
-  agendaApi: { list: (...a: unknown[]) => api.agenda(...a) },
+  agendaApi: { list: () => api.agenda() },
   productsApi: { list: vi.fn(async () => []) },
   clientsApi: { list: vi.fn(async () => []) },
   crecheApi: {
