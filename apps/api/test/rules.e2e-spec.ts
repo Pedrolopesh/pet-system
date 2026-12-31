@@ -100,6 +100,15 @@ describe('regras da creche', () => {
     expect(res.body).toMatchObject({ daycareSlots: 30, boardingSlots: 12, vanSeats: 8 });
   });
 
+  it('PET-198: os limites salvos passam a valer na Agenda de vagas', async () => {
+    await patch(owner, { daycareSlots: 21, boardingSlots: 9, vanSeats: 4 }).expect(200);
+    const shop = await ctx.prisma.shop.findFirstOrThrow({
+      where: { id: owner.shop.id },
+      select: { daycareCapacity: true, boardingCapacity: true, transportSeats: true },
+    });
+    expect(shop).toEqual({ daycareCapacity: 21, boardingCapacity: 9, transportSeats: 4 });
+  });
+
   it('atendente não lê nem salva: recebe 403', async () => {
     const atendente = await member('atendente');
     await get(atendente).expect(403);

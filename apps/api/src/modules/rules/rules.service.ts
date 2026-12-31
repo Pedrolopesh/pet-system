@@ -163,7 +163,12 @@ export class RulesService {
         : { vanWeekdays: vanWeekdays === null ? null : weekdaysToMask(vanWeekdays) }),
     };
     const { daycareSlots, boardingSlots, vanSeats, overbookPercent } = DEFAULT_SHOP_RULES;
-    // Um número só: "Vagas por dia" daqui e "Vagas por dia" da Agenda (shops.daycare_capacity).
+    // Um número só: os limites daqui são os mesmos da Agenda de vagas (shops.*_capacity e transport_seats).
+    const limites = defined({
+      daycareCapacity: patch.daycareSlots,
+      boardingCapacity: patch.boardingSlots,
+      transportSeats: patch.vanSeats,
+    });
     const row = await this.prisma.$transaction(async (tx) => {
       const saved = await tx.shopRules.upsert({
         where: { shopId },
@@ -171,8 +176,7 @@ export class RulesService {
         update: patch,
         select: SELECT,
       });
-      if (patch.daycareSlots !== undefined)
-        await tx.shop.update({ where: { id: shopId }, data: { daycareCapacity: patch.daycareSlots } });
+      if (Object.keys(limites).length > 0) await tx.shop.update({ where: { id: shopId }, data: limites });
       return saved;
     });
     return toRules(row);
