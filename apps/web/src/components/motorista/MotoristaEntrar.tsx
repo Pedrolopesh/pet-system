@@ -17,6 +17,7 @@ import { useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
 import { driverApi, driverToken, phoneForDisplay } from "@/lib/motorista";
 import { publicApi } from "@/lib/tutor";
+import { initials } from "@/lib/format";
 import { CTD_THEME, hasCreche } from "@/lib/theme";
 
 const DIGITS = 6;
@@ -33,6 +34,22 @@ function readFragment(hash: string): { phone: string; name: string } {
  * Entrada do motorista (PET-170, tela 05): telefone mascarado, seis números e "Entrar". Depois de
  * entrar, o aparelho guarda a sessão própria e mostra só a rota do dia ("sem rota hoje" na V1).
  */
+/** Logo da loja; se o arquivo não carregar, as iniciais do nome. */
+function Marca({ src, name }: { src: string; name: string }) {
+  const [falhou, setFalhou] = useState(false);
+  if (falhou)
+    return (
+      <span className="motorista-marca" aria-hidden="true">
+        {initials(name)}
+      </span>
+    );
+  // O erro pode ter acontecido antes de o React ligar o onError (arquivo ausente já em cache).
+  const conferir = (img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth === 0 && img.getAttribute("src")) img.decode?.().catch(() => setFalhou(true));
+  };
+  return <img ref={conferir} src={src} alt="" width={32} height={32} onError={() => setFalhou(true)} />;
+}
+
 export function MotoristaEntrar() {
   const loja = useLoja();
   const slug = loja.slug;
@@ -124,7 +141,7 @@ export function MotoristaEntrar() {
   return (
     <div className={`motorista${creche ? " creche" : ""}`}>
       <header className="motorista-top">
-        <img src={shop?.logoUrl ?? CTD_THEME.logo} alt="" width={32} height={32} />
+        <Marca key={shop?.logoUrl ?? "padrao"} src={shop?.logoUrl ?? CTD_THEME.logo} name={shopName} />
         <span>
           <strong>{shopName.split(" - ")[0]}</strong>
           <small>{shopName}</small>
