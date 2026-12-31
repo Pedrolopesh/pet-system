@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Component, type ReactNode, useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { Avatar, Skeletons } from "@/components/ui";
+import { Avatar, EmptyState, Skeletons } from "@/components/ui";
 import { crecheApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
@@ -207,6 +207,10 @@ function EstadoVazio01b({ data, onEntry }: { data: Hoje; onEntry: (petId: string
           Registrar entrada
         </button>
       )}
+      {/* PET-207: leva ao dia na agenda; não cria agendamento nem registra entrada. */}
+      <Link className="btn ghost quadro-vazio-01b-agenda" href="/app/agenda/">
+        Abrir agenda
+      </Link>
     </section>
   );
 }
@@ -393,8 +397,14 @@ export function HojeCreche() {
         </p>
       )}
       {!data && !error && <Skeletons count={3} height={120} />}
-      {data && !error && data.isToday !== false && data.present.length === 0 && data.ready.length === 0 && (
+      {data && !error && data.isToday !== false && data.present.length === 0 && data.ready.length === 0 && data.arrivals.length > 0 && (
         <EstadoVazio01b data={data} onEntry={(petId, appointmentId) => setEntry({ petId, ...(appointmentId ? { appointmentId } : {}) })} />
+      )}
+      {/* PET-207: sem ninguém na casa, pronto nem esperado, vale a agenda livre; o 01b não aparece junto. */}
+      {data && !error && data.isToday !== false && data.present.length === 0 && data.ready.length === 0 && data.arrivals.length === 0 && (
+        <section className="quadro-vazio-01b" data-testid="agenda-livre">
+          <EmptyState icon="calendar" title="Agenda livre pelo resto do dia" text="Nenhum atendimento por vir hoje." />
+        </section>
       )}
       {data && (
         <QuadroBoundary onRetry={() => void load()}>
@@ -541,7 +551,9 @@ export function EntryDrawer({
     ? action === "nao_receber"
       ? `Não receber ${prep?.pet.name ?? ""} hoje`
       : "Registrar entrada com aviso"
-    : `Confirmar entrada ${prep ? `d${/a$/i.test(prep.pet.name) ? "a" : "o"} ${prep.pet.name}` : ""}`;
+    : prep && !prep.reserved
+      ? "Registrar entrada sem reserva"
+      : `Confirmar entrada ${prep ? `d${/a$/i.test(prep.pet.name) ? "a" : "o"} ${prep.pet.name}` : ""}`;
 
   return (
     <Drawer
@@ -611,7 +623,7 @@ export function EntryDrawer({
               <div className="cr-alert warn">
                 <div>
                   <strong>{prep.pet.name} não tem reserva hoje</strong>
-                  <p>Ele pode entrar se houver vaga livre no dia.</p>
+                  <p>Ele pode entrar se houver vaga livre no dia. A entrada fica marcada como sem reserva.</p>
                 </div>
               </div>
               {noSlot ? (
@@ -632,6 +644,20 @@ export function EntryDrawer({
                 </div>
               )}
             </>
+          )}
+
+          {/* PET-181 (02d): só lido do pacote do PET-44; não trava a entrada e nada é cobrado aqui. */}
+          {prep.noBalance && (
+            <div className="cr-alert warn" data-testid="aviso-02d">
+              <div>
+                <strong>Pacote sem saldo</strong>
+                <p>A entrada é registrada e fica marcada como sem saldo. Nada é cobrado agora.</p>
+              </div>
+              {/* O 07b (renovar pacote) ainda não existe: leva à tela de Pacotes. */}
+              <Link className="btn sm" href="/app/pacotes/">
+                Renovar pacote agora
+              </Link>
+            </div>
           )}
 
           {expired && (

@@ -113,6 +113,18 @@ function lineOf(p: HojePet, col: Column): string {
 /** O banho do dia é outro aviso: vai num selo neutro à parte, nunca dentro do selo de alerta. */
 const bathNote = (p: HojePet): string | undefined => (p.bath ? `Banho ${p.bath.replace(":", "h")}` : undefined);
 
+/**
+ * Selo neutro do cartão: o banho do dia e, desde o PET-181, as marcas da entrada ("Sem reserva" e
+ * "Sem saldo"). Nomes curtos que cabem inteiros na menor largura.
+ */
+function notaProps(p: HojePet, servico: ServiceKind): { nota?: string; outro?: ServiceKind } {
+  const partes = [bathNote(p), p.noReservation ? "Sem reserva" : undefined, p.noBalance ? "Sem saldo" : undefined].filter(
+    (t): t is string => !!t,
+  );
+  if (!partes.length) return {};
+  return { nota: partes.join(" · "), ...(p.bath && servico !== "banho" ? { outro: "banho" as ServiceKind } : {}) };
+}
+
 /** Telefone só com dígitos vira (48) 99111-8785; o que não tiver 10 ou 11 dígitos fica como veio. */
 export function fmtFone(v: string): string {
   const d = v.replace(/\D/g, "");
@@ -233,7 +245,7 @@ function Coluna({
                       tamanho="coluna"
                       nome={p.petName}
                       {...(avisoDe(p, id) ? { aviso: avisoDe(p, id)! } : { situacao: lineOf(p, id) })}
-                      {...(bathNote(p) ? { nota: bathNote(p)!, ...(g.service !== "banho" ? { outro: "banho" as ServiceKind } : {}) } : {})}
+                      {...notaProps(p, g.service)}
                       selecionado={selected === p.appointmentId}
                       abrirClasse="quadro-item"
                       abrirRotulo={nomeAcessivel(p.petName, g.service, lineOf(p, id))}
@@ -333,6 +345,8 @@ function avisosDoPet(pet: HojePet): AvisoFicha[] {
     sucesso.push({ tom: "sucesso", texto: "Vacinas em dia", alvo: "ficha-saude" });
   }
   if (!pet.termSignedOn) atencao.push({ tom: "atencao", texto: "Falta o termo", alvo: "ficha-saude" });
+  if (pet.noReservation) atencao.push({ tom: "atencao", texto: "Sem reserva", alvo: "ficha-obs" });
+  if (pet.noBalance) atencao.push({ tom: "atencao", texto: "Sem saldo", alvo: "ficha-obs" });
   if (pet.allergies) atencao.push({ tom: "atencao", texto: `Alergia a ${allergyText(pet.allergies)}`, alvo: "ficha-obs" });
   if (pet.termSignedOn) sucesso.push({ tom: "sucesso", texto: "Termo assinado", alvo: "ficha-saude" });
   return [...erro, ...atencao, ...sucesso];
@@ -736,7 +750,7 @@ export function Quadro({
                     tamanho="coluna"
                     nome={p.petName}
                     {...(aviso ? { aviso } : { situacao: lineOf(p, "porta") })}
-                    {...(bathNote(p) ? { nota: bathNote(p)!, ...(serviceOf(p) !== "banho" ? { outro: "banho" as ServiceKind } : {}) } : {})}
+                    {...notaProps(p, serviceOf(p))}
                     selecionado={sel === p.appointmentId}
                     abrirClasse="quadro-item"
                     abrirRotulo={nomeAcessivel(p.petName, serviceOf(p), lineOf(p, "porta"))}
