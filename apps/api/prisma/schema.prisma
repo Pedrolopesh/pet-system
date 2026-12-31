@@ -218,6 +218,8 @@ model Shop {
   /// PET-192: quem pode mudar a ordem da rota (dono, gerente, motorista) e e-mail quando não há push
   transportOrderRoles     String[] @default(["dono", "gerente", "motorista"]) @map("transport_order_roles")
   transportEmailWithoutPush Boolean @default(true) @map("transport_email_without_push")
+  /// PET-196: "Ir antes" (o motorista marca fora da ordem). Desligado, a ordem fica travada
+  transportGoEarly Boolean @default(true) @map("transport_go_early")
   createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
 
   users                User[]
@@ -260,6 +262,7 @@ model Shop {
   supportConversations SupportConversation[]
   supportMessages      SupportMessage[]
   transportStops       TransportStop[]
+  transportDepartures  TransportDeparture[]
   pushSubscriptions    PushSubscription[]
 
   @@map("shops")
@@ -1432,6 +1435,8 @@ model TransportStop {
   status       TransportStopStatus @default(pendente)
   /// Hora real gravada ao marcar peguei/entreguei; null nas pendentes e nas puladas
   actualAt     DateTime?           @map("actual_at") @db.Timestamptz
+  /// PET-196: motivo em texto livre da parada pulada (obrigatório ao pular)
+  skipReason   String?             @map("skip_reason") @db.VarChar(300)
   createdAt    DateTime            @default(now()) @map("created_at") @db.Timestamptz
   updatedAt    DateTime            @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -1441,6 +1446,21 @@ model TransportStop {
   @@unique([shopId, day, leg, appointmentId])
   @@index([shopId, day, leg, position])
   @@map("transport_stops")
+}
+
+/// "Saí da creche" (PET-196): só a hora da saída, uma por loja, dia e perna. Não trava a rota
+/// e não é âncora da previsão.
+model TransportDeparture {
+  id         String       @id @default(uuid()) @db.Uuid
+  shopId     String       @map("shop_id") @db.Uuid
+  day        String       @db.VarChar(10)
+  leg        TransportLeg
+  driverId   String?      @map("driver_id") @db.Uuid
+  departedAt DateTime     @map("departed_at") @db.Timestamptz
+  shop       Shop         @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@unique([shopId, day, leg])
+  @@map("transport_departures")
 }
 
 /// Inscrição de push do app do tutor (PET-206): um aparelho por loja e tutor. O envio é do PET-197.

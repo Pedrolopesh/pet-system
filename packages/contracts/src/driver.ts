@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { requiredText } from './common.js';
+import type { TransportRoute } from './transport.js';
 
 /** Telefone com DDD: o que vier com máscara perde tudo que não é dígito; ficam 10 ou 11 dígitos. */
 const phone = z
@@ -46,8 +47,14 @@ export type DriverListItem = {
   state: 'ativo' | 'convite_enviado';
 };
 
-/** Rota do dia do motorista. Na V1 ainda não há paradas: `stops` volta vazio ("sem rota hoje"). */
-export type DriverRouteToday = { day: string; driverName: string; stops: never[] };
+/** Rota do dia do motorista (PET-196): ida e volta de hoje, com a previsão refeita a cada marcação. */
+export type DriverRouteToday = {
+  day: string;
+  driverName: string;
+  goEarly: boolean;
+  ida: TransportRoute;
+  volta: TransportRoute;
+};
 
 export const maskPhone =(phone: string): string =>
   `${'*'.repeat(Math.max(0, phone.length - 4))}${phone.slice(-4)}`;

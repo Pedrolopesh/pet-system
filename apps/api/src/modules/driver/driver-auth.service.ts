@@ -17,6 +17,7 @@ import { Clock } from '../../common/clock.js';
 import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { TransportService } from '../transport/transport.service.js';
 
 const CODE_TTL_MS = 10 * 60_000;
 const MAX_ATTEMPTS = 5;
@@ -43,6 +44,7 @@ export class DriverAuthService {
     @Inject(JwtService) private readonly jwt: JwtService,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
+    @Inject(TransportService) private readonly transport: TransportService,
   ) {}
 
   /** Cadastra (ou reaproveita) o motorista da loja e gera um código novo, invalidando o anterior. */
@@ -112,17 +114,18 @@ export class DriverAuthService {
     }));
   }
 
-  /** Rota do dia (V1): sem tabela de rota ainda, volta sem paradas. As paradas entram no PET-170. */
+  /** Rota de hoje (PET-196): ida e volta, com a previsão refeita a cada leitura. */
   async routeToday(claims: DriverClaims): Promise<DriverRouteToday> {
     const driver = await this.prisma.driver.findFirstOrThrow({
       where: { id: claims.driverId, shopId: claims.shopId },
       select: { name: true },
     });
-    return {
-      day: localDay(this.clock.now(), this.env.SHOP_TIMEZONE),
-      driverName: driver.name,
-      stops: [],
-    };
+    const day = localDay(this.clock.now(), this.env.SHOP_TIMEZONE);
+    const [ida, volta] = await Promise.all([
+      this.transport.getRoute(claims.shopId, day, 'ida'),
+      this.transport.getRoute(claims.shopId, day, 'volta'),
+    ]);
+    return { day, driverName: driver.name, goEarly: ida.settings.goEarly, ida, volta };
   }
 
   async verify(slug: string, phone: string, code: string): Promise<DriverSession> {

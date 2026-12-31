@@ -241,7 +241,8 @@ describe('convite de motorista (PET-208)', () => {
       .get('/v1/driver/route/today')
       .set('Authorization', `Bearer ${session.token}`)
       .expect(200);
-    expect(res.body.stops).toHaveLength(0);
+    expect(res.body.ida.stops).toHaveLength(0);
+    expect(res.body.volta.stops).toHaveLength(0);
     expect(res.body.driverName).toBe('Rota');
     expect(res.body.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(JSON.stringify(res.body)).not.toContain('31988880010');
