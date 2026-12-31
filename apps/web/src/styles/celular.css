@@ -406,3 +406,107 @@ textarea { font-size: 16px; }
 @container (min-width: 460px) {
   .ficha-atalho svg { display: inline-block; }
 }
+
+/* ---------- PET-211 (revisão de experiência) ---------- */
+.quadro-txt-curto { display: none; }
+.quadro-slot { display: none; }
+
+/* Notebook (1101 a 1439 px): Rota e Diário ficam na linha do título, como botões compactos. */
+@media (min-width: 1101px) and (max-width: 1439px) {
+  .quadro-topo { grid-template-columns: minmax(160px, 220px) auto minmax(0, 1fr) auto auto; }
+  .quadro-topo .quadro-diarios { grid-column: auto; grid-row: auto; display: flex; gap: 8px; }
+  .quadro-diarios .quadro-diario { flex: 0 0 auto; padding-inline: 10px; min-height: 44px; }
+  .quadro-txt-longo { display: none; }
+  .quadro-txt-curto { display: inline; }
+  .quadro-titulo p { white-space: normal; }
+}
+
+/* Computador e notebook: topo dos cartões na mesma linha em todas as colunas (a placa do grupo e o espaço
+   reservado têm a mesma altura), porte dentro da faixa do cartão, ilustração ao lado do nome e botão abaixo. */
+@media (min-width: 721px) {
+  .quadro-slot { display: block; height: 50px; }
+  .quadro-grupo > .turma-plate { display: flex; width: fit-content; min-height: 50px; }
+  .quadro-col .quadro-porta-lista,
+  .quadro-col .quadro-linha-tempo { margin-top: 62px; }
+  .quadro-porte {
+    position: absolute;
+    top: 6px;
+    right: 14px;
+    z-index: 2;
+    padding: 0;
+    color: #fff;
+    font-size: 14px;
+    line-height: 18px;
+    pointer-events: none;
+  }
+  .quadro-col .cs-texto { display: contents; }
+  .quadro-col .cs-corpo { align-items: start; row-gap: 2px; }
+  .quadro-col .cs-texto > * { grid-column: 1; min-width: 0; }
+  .quadro-col .cs-texto > .cs-extra,
+  .quadro-col .cs-texto > .cs-nota,
+  .quadro-col .cs-texto > .cs-aviso { grid-column: 1 / -1; }
+  .quadro-col .cs-retrato { grid-column: 2; grid-row: 1 / span 2; align-self: start; margin: 0; }
+  .quadro-col .cs-acao { margin-top: 8px; }
+  .quadro-col .cs-extra { padding: 1px 6px; }
+  .quadro-col .cs-extra svg { display: none; }
+}
+
+/* Celular: Hoje começa pelos cartões. O chip da etapa já diz a etapa e a contagem, então some o título
+   repetido e a esteira; cada cartão vira uma linha compacta (ilustração, nome e hora, botão de 40 px). */
+@media (max-width: 720px) {
+  .quadro-col > h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .quadro-col .guide-rail { display: none; }
+  .quadro-col .quadro-porta-lista,
+  .quadro-col .quadro-linha-tempo { margin-top: 0; }
+  .quadro-col .cs[data-tamanho="coluna"] .cs-forma {
+    flex-direction: row;
+    clip-path: none;
+    -webkit-mask: none;
+    mask: none;
+    padding-top: 0;
+    border-radius: 8px;
+  }
+  .quadro-col .cs-faixa {
+    flex: 0 0 36px;
+    width: 36px;
+    min-height: 0;
+    padding: 0;
+    justify-content: center;
+  }
+  .quadro-col .cs-servico,
+  .quadro-col .cs-faixa-extra {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .quadro-col .cs-corpo {
+    flex: 1;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    margin: 2px 2px 2px 0;
+    padding: 8px;
+    border-radius: 0 6px 6px 0;
+  }
+  .quadro-col .cs-retrato { grid-column: 1; grid-row: 1; align-self: center; margin: 0; }
+  .quadro-col .cs-texto { grid-column: 2; grid-row: 1; display: grid; gap: 0; align-self: center; }
+  .quadro-col .cs-nome { white-space: normal; overflow-wrap: break-word; }
+  .quadro-col .cs-acao { grid-column: 3; grid-row: 1; margin: 0; }
+  .quadro-col .cs-acao > .btn,
+  .quadro-card .cs .quadro-passo {
+    width: auto;
+    min-height: 40px;
+    height: 40px;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+  .quadro-porte { position: static; color: var(--muted); padding: 2px 4px 0 12px; pointer-events: auto; }
+}

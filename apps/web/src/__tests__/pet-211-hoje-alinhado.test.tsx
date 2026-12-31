@@ -51,3 +51,27 @@ describe("PET-211 · Hoje no celular e no notebook", () => {
     expect(baseLine({ ...(pet("V10", "em_dia") as object), termSignedOn: null } as never, "caminho")).toBe("falta termo");
   });
 });
+
+describe("PET-211 · revisão de experiência", () => {
+  const rev = css.slice(css.indexOf("PET-211 (revisão de experiência)"));
+  it("notebook: Rota e Diário na linha do título, compactos", () => {
+    expect(rev).toMatch(/\(min-width: 1101px\) and \(max-width: 1439px\) \{\s*\.quadro-topo \{ grid-template-columns: [^;]*auto auto; \}\s*\.quadro-topo \.quadro-diarios \{ grid-column: auto; grid-row: auto;/);
+    expect(rev).toMatch(/\.quadro-txt-longo \{ display: none; \}/);
+  });
+  it("chip do serviço extra ocupa a largura do cartão, sem ícone, e a ilustração não passa por cima do botão", () => {
+    expect(rev).toMatch(/\.cs-texto > \.cs-extra,[^{]*\{ grid-column: 1 \/ -1; \}/);
+    expect(rev).toMatch(/\.quadro-col \.cs-extra svg \{ display: none; \}/);
+    expect(rev).toMatch(/\.quadro-col \.cs-retrato \{ grid-column: 2; grid-row: 1 \/ span 2; align-self: start; margin: 0; \}/);
+  });
+  it("o topo dos cartões alinha: espaço reservado do mesmo tamanho da placa do grupo", () => {
+    expect(rev).toMatch(/\.quadro-slot \{ display: block; height: 50px; \}/);
+    expect(rev).toMatch(/\.turma-plate \{ display: flex; width: fit-content; min-height: 50px; \}/);
+    expect(quadro).toContain('gi === 0 && <span className="quadro-slot"');
+  });
+  it("celular: sem título repetido nem esteira, cartão em linha compacta com botão de 40 px", () => {
+    expect(rev).toMatch(/\.quadro-col > h2 \{[^}]*clip-path: inset\(50%\);/);
+    expect(rev).toMatch(/\.quadro-col \.guide-rail \{ display: none; \}/);
+    expect(rev).toMatch(/grid-template-columns: 40px minmax\(0, 1fr\) auto;/);
+    expect(rev).toMatch(/\.quadro-passo \{\s*width: auto;\s*min-height: 40px;\s*height: 40px;/);
+  });
+});

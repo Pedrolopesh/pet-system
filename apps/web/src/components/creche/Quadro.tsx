@@ -211,12 +211,15 @@ function Coluna({
       ) : (
         groups
           .filter((g) => g.items.length)
-          .map((g) => (
+          .map((g, gi) => (
             <div key={g.key} className="quadro-grupo" style={{ ["--fita" as string]: `var(--svc-${g.service})` }}>
               {/* Só agrupa por porte com 2 pets ou mais; com um só, o porte vira texto no cartão. */}
               {/* O serviço aparece uma vez só, na faixa do cartão: placa de grupo só para porte dentro da creche. */}
-              {g.service === "creche" && (g.key !== "sem" || turmasEmUso) && g.items.length >= 2 && (
+              {g.service === "creche" && (g.key !== "sem" || turmasEmUso) && g.items.length >= 2 ? (
                 <TurmaPlate turma={g.label} service={g.service} count={g.items.length} />
+              ) : (
+                // Primeiro grupo sem placa: reserva o mesmo espaço, para o topo dos cartões alinhar entre as colunas.
+                gi === 0 && <span className="quadro-slot" aria-hidden="true" />
               )}
               <ul>
                 {g.items.map((p) => (
