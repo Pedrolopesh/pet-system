@@ -1,4 +1,4 @@
-import type { VaccineStatus } from '@petsystem/contracts';
+import { shortVaccineName, type VaccineStatus } from '@petsystem/contracts';
 
 /** Vacina aplicada no pet (só o que a regra precisa). */
 export type VaccineRow = { vaccine: string; appliedAt: Date; nextDoseAt: Date | null };
@@ -49,7 +49,7 @@ export function vaccineStatus(rows: VaccineRow[], today: string): VaccineStatus 
   if (first.days < 0)
     return {
       state: 'vencida',
-      label: `${first.vaccine} vencida`,
+      label: `${shortVaccineName(first.vaccine)} vencida`,
       vaccine: first.vaccine,
       dueDay: first.dueDay,
       days: first.days,

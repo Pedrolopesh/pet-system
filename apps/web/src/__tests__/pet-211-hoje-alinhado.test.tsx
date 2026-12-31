@@ -22,6 +22,12 @@ describe("PET-211 · Hoje no celular e no notebook", () => {
     expect(bloco).toMatch(/\.quadro-grupo > \.turma-plate \{ margin-left: 0;/);
   });
 
+  it("PET-217: no celular o aviso de vacina ao lado do botão quebra em duas linhas, sem reticências", () => {
+    const celular = css.slice(css.indexOf("PET-217: ao lado do botão"));
+    expect(celular).toMatch(/\.quadro-col \.cs-aviso \{ white-space: normal;/);
+    expect(celular).toMatch(/\.quadro-col \.cs-aviso > span \{[^}]*text-overflow: clip;[^}]*white-space: normal;/);
+  });
+
   it("os chips das etapas ficam numa faixa única que rola de lado, sem quebrar linha", () => {
     const abas = css.slice(css.indexOf(".quadro-pagina .quadro-abas,"));
     expect(abas.slice(0, 260)).toMatch(/flex-wrap: nowrap;\s*overflow-x: auto;/);
@@ -38,6 +44,8 @@ describe("PET-211 · Hoje no celular e no notebook", () => {
     expect(baseLine(pet("V10", "vencida"), "caminho")).toBe("V10 vencida");
     expect(baseLine(pet("Antirrábica", "vencida"), "casa")).toBe("Antirrábica vencida");
     expect(baseLine(pet(null, "vencida"), "caminho")).toBe("Vacina vencida");
+    // PET-217: com o nome do catálogo, o trecho entre parênteses não entra na etiqueta.
+    expect(baseLine(pet("V10 (polivalente canina)", "vencida"), "caminho")).toBe("V10 vencida");
   });
 
   it("as 4 ações do painel lateral ficam numa linha, com 40 px de altura, e o nome continua para o leitor de tela", () => {

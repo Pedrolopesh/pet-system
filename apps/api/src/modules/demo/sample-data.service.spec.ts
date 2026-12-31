@@ -146,6 +146,46 @@ describe('seed da demonstração (PET-177)', () => {
       expect(appointments.filter((x) => x.petId === a.petId && Math.abs((x.startsAt as Date).getTime() - now) < 12 * 3_600_000)).toHaveLength(1);
   });
 
+  it('PET-217: hoje um pet da creche tem banho às 11h10, junto da diária do dia', async () => {
+    for (const seed of [7, 8, 9]) {
+      const { appointments, products } = await fill(['petshop', 'creche'], seed, { demoToday: true });
+      const banhoIds = new Set(products.filter((p) => String(p.name).startsWith('Banho')).map((p) => p.id));
+      const crecheIds = new Set(
+        products.filter((p) => ['Diária de Creche', 'Meia Diária de Creche'].includes(String(p.name))).map((p) => p.id),
+      );
+      const onzeEDez = new Date('2026-12-18T11:10:00-03:00').getTime();
+      const crecheHoje = (a: Row) => crecheIds.has(a.serviceId) && (a.startsAt as Date).toISOString().startsWith('2026-12-18');
+      const banho = appointments.filter(
+        (a) => banhoIds.has(a.serviceId as string) && (a.startsAt as Date).getTime() === onzeEDez && appointments.some((c) => c.petId === a.petId && crecheHoje(c)),
+      );
+      expect(banho.length).toBeGreaterThanOrEqual(1);
+      const doDia = appointments.filter(
+        (a) => a.petId === banho[0]!.petId && crecheIds.has(a.serviceId) && (a.startsAt as Date).toISOString().startsWith('2026-12-18'),
+      );
+      expect(doDia.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('PET-217: nada na demo de hoje começa antes de hoje nem fica em andamento de ontem (sem "Desde ontem")', async () => {
+    for (const now of ['2026-12-18T03:40:00-03:00', '2026-12-18T04:00:00-03:00', '2026-12-18T12:00:00-03:00', '2026-12-18T23:30:00-03:00']) {
+      const { appointments, products } = await fill(['petshop', 'creche'], 7, { demoToday: true, now });
+      const ini = new Date('2026-12-18T00:00:00-03:00').getTime();
+      const banhoIds = new Set(products.filter((p) => String(p.name).startsWith('Banho')).map((p) => p.id));
+      const emAndamento = appointments.filter((a) => a.status === 'em_atendimento' || a.status === 'pronto');
+      // Em andamento só o que começou hoje e já passou da hora.
+      for (const a of emAndamento) {
+        const t = (a.startsAt as Date).getTime();
+        const fim = (a.endsAt as Date).getTime();
+        if (fim > new Date(now).getTime()) expect(t).toBeGreaterThanOrEqual(ini);
+        expect(t).toBeLessThanOrEqual(new Date(now).getTime());
+      }
+      // O banho do dia é hoje às 11h10; antes disso fica só confirmado, depois já está em andamento.
+      const banho = appointments.filter((a) => banhoIds.has(a.serviceId as string) && (a.startsAt as Date).getTime() === new Date('2026-12-18T11:10:00-03:00').getTime());
+      expect(banho.length).toBeGreaterThanOrEqual(1);
+      for (const b of banho) expect(b.arrivedAt).toBeUndefined();
+    }
+  });
+
   it('PET-127: sem a opção da demonstração (loja real com dados de exemplo) não há van nem pet na porta', async () => {
     const { appointments, pets } = await fill(['petshop', 'creche', 'clinica']);
     expect(appointments.some((a) => a.withTransport === true)).toBe(false);

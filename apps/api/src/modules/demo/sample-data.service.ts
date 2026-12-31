@@ -305,6 +305,31 @@ export class SampleDataService {
           const start = at(today, 9, 0);
           if (x) add(x, start, false, start <= now ? 'em_atendimento' : 'confirmado');
         }
+        // Banho do dia (PET-217): um pet da creche tem banho às 11h10, e o Hoje mostra "Banho 11h10".
+        const banho = servicesOf('petshop').find((p) => p.name === 'Banho Porte Pequeno');
+        const daCreche = appointments.find(
+          (a) =>
+            crecheIds.has(a.serviceId) &&
+            localDay(new Date(a.startsAt), tz) === today &&
+            a.status !== 'cancelado' &&
+            a.status !== 'faltou' &&
+            !a.withTransport && // van e "na porta" ficam com um atendimento só
+            new Date(a.startsAt).getTime() !== now.getTime(),
+        );
+        if (banho && daCreche) {
+          const start = at(today, 11, 10);
+          appointments.push({
+            shopId,
+            clientId: daCreche.clientId,
+            petId: daCreche.petId,
+            serviceId: banho.id,
+            employeeId: null,
+            startsAt: start,
+            endsAt: new Date(start.getTime() + banho.durationMinutes! * 60_000),
+            status: start <= now ? 'em_atendimento' : 'confirmado',
+            price: banho.price,
+          });
+        }
       }
     }
 

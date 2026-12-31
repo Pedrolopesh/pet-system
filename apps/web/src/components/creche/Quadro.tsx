@@ -1,6 +1,6 @@
 "use client";
 
-import { TURMAS as TURMAS_ID, TURMA_LABEL, type Hoje, type HojePet } from "@petsystem/contracts";
+import { TURMAS as TURMAS_ID, TURMA_LABEL, shortVaccineName, type Hoje, type HojePet } from "@petsystem/contracts";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Folha } from "./Folha";
 import Link from "next/link";
@@ -40,7 +40,7 @@ function prazoVacina(i: { vaccine: string | null; state: string; days: number | 
         : i.days === 1
           ? "amanhã"
           : `em ${i.days} dias`;
-  return i.vaccine ? `${i.vaccine} ${i.state === "vencida" ? "venceu" : "vence"} ${rel}` : i.text;
+  return i.vaccine ? `${shortVaccineName(i.vaccine)} ${i.state === "vencida" ? "venceu" : "vence"} ${rel}` : i.text;
 }
 const serviceOf = (p: HojePet): ServiceKind =>
   p.line === "hospedagem" ? "hotel" : p.line === "banho" ? "banho" : "creche";
@@ -126,7 +126,7 @@ export function baseLine(p: HojePet, col: Column): string {
     // Virada do dia: segue na casa até alguém registrar a saída; o aviso leva ao botão de saída.
     if (col === "casa" && p.carriedOver) return `Desde ontem${p.arrivedAt ? `, ${p.arrivedAt}` : ""}`;
     // Nome curto da vacina ("V10 vencida"); sem o nome, o aviso genérico.
-    if (p.vaccine.state === "vencida") return p.vaccine.vaccine ? `${p.vaccine.vaccine} vencida` : "Vacina vencida";
+    if (p.vaccine.state === "vencida") return p.vaccine.vaccine ? `${shortVaccineName(p.vaccine.vaccine)} vencida` : "Vacina vencida";
     if (!p.termSignedOn) return "falta termo";
     return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
   }
@@ -324,7 +324,7 @@ function avisosDoPet(pet: HojePet): AvisoFicha[] {
   if (vac.state === "vencida") {
     erro.push({
       tom: "erro",
-      texto: vac.vaccine && vac.label.toLowerCase().includes(vac.vaccine.toLowerCase()) ? vac.label : `Vacina ${vac.vaccine ?? ""} vencida`.trim(),
+      texto: vac.vaccine ? `${shortVaccineName(vac.vaccine)} vencida` : "Vacina vencida",
       alvo: "ficha-saude",
     });
   } else if (vac.state === "vence_em_breve") {

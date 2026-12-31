@@ -23,6 +23,17 @@ describe('vaccineStatus', () => {
     expect(expiredText(s)).toBe('Antirrábica vencida desde 02/12 (há 13 dias)');
   });
 
+  it('PET-217: o rótulo usa o nome curto, sem parêntese; a ficha mantém o nome completo', () => {
+    const s = vaccineStatus(
+      [{ vaccine: 'V10 (polivalente canina)', appliedAt: d('2025-12-02'), nextDoseAt: d('2026-12-02') }],
+      '2026-12-15',
+    );
+    expect(s.label).toBe('V10 vencida');
+    expect(s.label).not.toContain('(');
+    expect(s.vaccine).toBe('V10 (polivalente canina)');
+    expect(expiredText(s)).toBe('V10 (polivalente canina) vencida desde 02/12 (há 13 dias)');
+  });
+
   it('vence em até 30 dias: vence em breve', () => {
     const s = vaccineStatus(
       [{ vaccine: 'V10', appliedAt: d('2025-12-20'), nextDoseAt: d('2026-12-20') }],

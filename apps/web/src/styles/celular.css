@@ -507,4 +507,8 @@ textarea { font-size: 16px; }
     white-space: nowrap;
   }
   .quadro-porte { position: static; color: var(--muted); padding: 2px 4px 0 12px; pointer-events: auto; }
+  /* PET-217: ao lado do botão "Dar entrada" falta largura. O aviso de vacina quebra em duas linhas, nunca em reticências. */
+  .quadro-col .cs-aviso { white-space: normal; align-items: flex-start; }
+  .quadro-col .cs-aviso > span { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
+  .quadro-col .cs-aviso svg { margin-top: 2px; }
 }

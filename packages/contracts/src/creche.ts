@@ -44,6 +44,15 @@ export type CrechePainel = {
 
 /* ---------- Hoje na creche: entrada e saída (PET-23) ---------- */
 
+/** Nome curto da vacina para etiquetas: sem o trecho entre parênteses ("V10 (polivalente canina)" vira "V10"). */
+export const shortVaccineName = (name: string): string => {
+  const short = name
+    .replace(/\s*\([^)]*\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return short || name.trim();
+};
+
 export type VaccineState = 'em_dia' | 'vence_em_breve' | 'vencida' | 'sem_registro';
 
 /** Situação da carteira do pet para a entrada. `label` é o texto curto da etiqueta. */
