@@ -41,6 +41,7 @@ async function fill(types: BusinessType[], seed = 7, opts: { demoToday?: boolean
         'stockMovement',
         'supportConversation',
         'supportMessage',
+        'bookingRequest',
       ].map((m) => [m, model(m)]),
     ),
   };
@@ -55,6 +56,7 @@ async function fill(types: BusinessType[], seed = 7, opts: { demoToday?: boolean
     pets: created.get('pet') ?? [],
     employees: created.get('employee') ?? [],
     products: created.get('product') ?? [],
+    requests: created.get('bookingRequest') ?? [],
   };
 }
 
@@ -236,5 +238,23 @@ describe('seed da demonstração (PET-177)', () => {
     expect(appointments.length).toBeGreaterThan(0);
     expect(appointments.every((a) => a.employeeId !== null)).toBe(true);
     expect(repetidosEmMenosDe30Min(appointments)).toEqual([]);
+  });
+});
+
+describe('pedidos de exemplo na fila de Reservas (PET-219)', () => {
+  it('a demonstração da creche traz 2 pedidos pendentes com nomes longos, meia diária e transporte', async () => {
+    const { requests, pets } = await fill(['petshop', 'creche'], 7, { demoToday: true });
+    expect(requests).toHaveLength(2);
+    expect(requests.every((r) => r.status === undefined || r.status === 'pendente')).toBe(true);
+    expect(pets.map((p) => p.name)).toContain('Maria Antonieta da Silva');
+    const labels = requests.flatMap((r) => (r.lines as { label: string }[]).map((l) => l.label));
+    expect(labels.some((l) => l.startsWith('Meia Diária de Creche'))).toBe(true);
+    expect(labels.some((l) => l.startsWith('Transporte, ida'))).toBe(true);
+    expect(labels.some((l) => l.startsWith('Transporte, volta'))).toBe(true);
+  });
+
+  it('loja sem a demonstração do dia não ganha pedidos', async () => {
+    const { requests } = await fill(['petshop', 'creche']);
+    expect(requests).toHaveLength(0);
   });
 });

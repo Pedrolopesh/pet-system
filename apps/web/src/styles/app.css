@@ -3344,7 +3344,7 @@ tr.off td {
 }
 .tutor-appt {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
@@ -3359,6 +3359,17 @@ tr.off td {
 .tutor-appt small {
   color: var(--muted);
   font-size: 14px;
+}
+/* PET-219: título e detalhe quebram dentro do cartão; selo e Cancelar não encolhem. */
+.tutor-appt strong,
+.tutor-appt small {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tutor-appt > .badge,
+.tutor-appt > .btn {
+  flex: none;
+  white-space: nowrap;
 }
 .tutor-pets {
   display: grid;
@@ -3440,7 +3451,7 @@ tr.off td {
     padding: 0 10px;
   }
   .tutor-appt {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .tutor-appt > :last-child {
     grid-column: 1 / -1;
