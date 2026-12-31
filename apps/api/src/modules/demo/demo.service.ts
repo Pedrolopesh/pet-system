@@ -91,6 +91,8 @@ export class DemoService {
       this.prisma.marketingPost.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.capacityException.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.invite.deleteMany({ where: { shopId: shop.id } }),
+      // PET-214: códigos de login do tutor também não sobrevivem ao reset.
+      this.prisma.tutorLoginCode.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.vaccination.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.medicalRecord.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.appointment.deleteMany({ where: { shopId: shop.id } }),
@@ -100,6 +102,7 @@ export class DemoService {
       this.prisma.client.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.employee.deleteMany({ where: { shopId: shop.id } }),
       // Atendimento (PET-14): as conversas da demo somam junto com a restauração das 4h.
+      this.prisma.supportMessage.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.supportConversation.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.note.deleteMany({ where: { shopId: shop.id } }),
       // Só o Visitante fica: as sessões abertas dele continuam valendo.
