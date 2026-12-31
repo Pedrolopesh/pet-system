@@ -101,6 +101,9 @@ export type HojePet = {
   termSignedOn: string | null;
   /** Motivo registrado para receber com vacina vencida. */
   vaccineOverride: string | null;
+  /** PET-181: entrou sem reserva no dia / sem saldo no pacote (só marca, nada é cobrado). */
+  noReservation?: boolean;
+  noBalance?: boolean;
   /** Turma pelo porte e a idade (PET-120); null = sem turma, a equipe corrige na ficha. */
   turma: TurmaId | null;
   /** Peso em kg e porte escolhido à mão (para a correção na ficha). */
@@ -201,6 +204,8 @@ export type EntryPrep = {
   pet: { name: string; breed: string; line: string; tutorName: string; tutorPhone: string };
   vaccine: VaccineStatus;
   reserved: boolean;
+  /** PET-181 (02d): já teve pacote e hoje não resta diária. Só lido do pacote (PET-44). */
+  noBalance?: boolean;
   /** Vaga livre hoje (só importa na visita sem reserva). */
   slots: { used: number; limit: number | null };
   /** `available` null = mensal, sem saldo de diárias. */

@@ -316,6 +316,21 @@ function DashboardClassic() {
 
       <div className="grid">
         {creche && <OccupancyCard days={occupancy} />}
+        {/* PET-207 (01b): ninguém em atendimento nem pronto, mas há atendimentos por vir hoje. A lista
+            de esperados continua logo abaixo; sem nada por vir, vale "Agenda livre pelo resto do dia". */}
+        {today && inShop === 0 && upcoming.length > 0 && (
+          <section className="card panel rise estado-01b" data-testid="estado-01b" style={{ ["--i" as string]: 1 }}>
+            <EmptyState
+              icon="calendar"
+              title="Nenhum pet chegou ainda"
+              text="Quando o primeiro chegar, ele aparece aqui. Quem é esperado hoje está na lista de próximos atendimentos."
+            >
+              <Link className="btn sm" href="/app/agenda/">
+                Abrir agenda
+              </Link>
+            </EmptyState>
+          </section>
+        )}
         <section className="card panel rise" style={{ ["--i" as string]: 2 }}>
           <header>
             <h3>Próximos atendimentos</h3>

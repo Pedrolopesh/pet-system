@@ -306,6 +306,80 @@ describe('Hoje na creche: entrada e saída (PET-23)', () => {
     expect(full.body.code).toBeDefined();
   });
 
+  it('PET-181: entrada sem reserva e sem saldo é registrada com as marcas, sem cobrar nem baixar', async () => {
+    await ctx
+      .http()
+      .patch('/v1/capacity/settings')
+      .set(...bearer(owner))
+      .send({ daycareCapacity: 30 })
+      .expect(200);
+    const dia = await client('Rosa Nunes', 'Mel');
+    // Já teve pacote e usou tudo: saldo zero, sem reserva hoje.
+    await ctx
+      .http()
+      .post('/v1/sales')
+      .set(...bearer(owner))
+      .send({
+        clientId: dia.client,
+        petId: dia.pet,
+        employeeId: employee,
+        payment: 'pix',
+        items: [{ productId: pacote, qty: 1 }],
+      })
+      .expect(201);
+    await ctx.prisma.$executeRaw`UPDATE package_purchases SET days_used = days_bought WHERE pet_id = ${dia.pet}::uuid`;
+    const prep = (
+      await ctx
+        .http()
+        .get(`/v1/creche/entrada/${dia.pet}`)
+        .set(...bearer(owner))
+    ).body;
+    expect(prep).toMatchObject({ reserved: false, noBalance: true, balance: null });
+    const res = (
+      await enter({
+        petId: dia.pet,
+        bringer: { kind: 'tutor', name: 'Rosa Nunes' },
+        billing: 'pacote',
+      }).expect(201)
+    ).body as EntryResult;
+    expect(res.received).toBe(true);
+    const row = await ctx.prisma.appointment.findUniqueOrThrow({
+      where: { id: res.appointmentId },
+    });
+    expect(row).toMatchObject({ arrivedNoReservation: true, arrivedNoBalance: true });
+    const bal = (
+      await ctx
+        .http()
+        .get(`/v1/packages/pets/${dia.pet}/balance`)
+        .set(...bearer(owner))
+    ).body;
+    expect(bal.available ?? 0).toBe(0);
+    const pet = (await hoje()).present.find((p) => p.petId === dia.pet);
+    expect(pet).toMatchObject({ noReservation: true, noBalance: true });
+
+    // Pet sem pacote nenhum e com reserva: sem marca e sem aviso 02d.
+    const lia = await client('Paulo Reis', 'Lia');
+    const id = await reserve(lia, 9);
+    const prep2 = (
+      await ctx
+        .http()
+        .get(`/v1/creche/entrada/${lia.pet}`)
+        .query({ appointmentId: id })
+        .set(...bearer(owner))
+    ).body;
+    expect(prep2).toMatchObject({ reserved: true, noBalance: false });
+    await enter({
+      petId: lia.pet,
+      appointmentId: id,
+      bringer: { kind: 'tutor', name: 'Paulo Reis' },
+      billing: 'avulsa',
+    }).expect(201);
+    expect(await ctx.prisma.appointment.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      arrivedNoReservation: false,
+      arrivedNoBalance: false,
+    });
+  });
+
   it('saída com outra pessoa exige documento e confirmação do tutor por telefone', async () => {
     await ctx
       .http()

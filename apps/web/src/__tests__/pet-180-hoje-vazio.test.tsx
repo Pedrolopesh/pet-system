@@ -159,6 +159,82 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
     expect(within(gaveta).getByText("Não receber hoje")).toBeTruthy();
   });
 
+  it("PET-207: sem ninguém esperado hoje o 01b não aparece", async () => {
+    api.hoje.mockResolvedValue({ ...data, arrivals: [], expected: 0 });
+    render(<HojeCreche />);
+    await waitFor(() => expect(api.hoje).toHaveBeenCalled());
+    await screen.findAllByText(/na casa/);
+    expect(screen.queryByTestId("estado-vazio-01b")).toBeNull();
+  });
+
+  it("PET-181 · 02b: vacina vencida mostra nome e data e a entrada só segue com a confirmação", async () => {
+    render(<HojeCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
+    await within(gaveta).findByText("Antirrábica vencida desde 01/11 (há 20 dias)");
+    fireEvent.click(within(gaveta).getByText("Entrar mesmo assim"));
+    fireEvent.change(within(gaveta).getByPlaceholderText(/vacina marcada/), { target: { value: "Mostrou o agendamento" } });
+    fireEvent.click(within(gaveta).getByRole("button", { name: "Registrar entrada com aviso" }));
+    await waitFor(() => expect(api.entry).toHaveBeenCalledTimes(1));
+  });
+
+  it("PET-181 · 02c: sem reserva, aviso e botão 'Registrar entrada sem reserva' que registra", async () => {
+    api.entryPrep.mockResolvedValue(prep({ reserved: false, vaccine: vac }));
+    render(<HojeCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
+    await within(gaveta).findByText("Kiko não tem reserva hoje");
+    fireEvent.click(within(gaveta).getByRole("button", { name: "Registrar entrada sem reserva" }));
+    await waitFor(() => expect(api.entry).toHaveBeenCalledTimes(1));
+  });
+
+  it("PET-181 · 02d: sem saldo, 'Renovar pacote agora' leva a Pacotes e não trava a entrada", async () => {
+    api.entryPrep.mockResolvedValue(prep({ vaccine: vac, noBalance: true }));
+    render(<HojeCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
+    const aviso = await within(gaveta).findByTestId("aviso-02d");
+    expect(within(aviso).getByText("Pacote sem saldo")).toBeTruthy();
+    expect(within(aviso).getByRole("link", { name: "Renovar pacote agora" }).getAttribute("href")).toMatch(/^\/app\/pacotes\/?$/);
+    fireEvent.click(within(gaveta).getByRole("button", { name: /Confirmar entrada/ }));
+    await waitFor(() => expect(api.entry).toHaveBeenCalledTimes(1));
+  });
+
+  it("PET-181 · sem o dado do pacote (PET-44) o 02d não aparece", async () => {
+    api.entryPrep.mockResolvedValue(prep({ vaccine: vac }));
+    render(<HojeCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
+    await within(gaveta).findByRole("button", { name: /Confirmar entrada/ });
+    expect(within(gaveta).queryByTestId("aviso-02d")).toBeNull();
+  });
+
+  it("PET-181 · os 3 avisos juntos aparecem e uma só confirmação registra a entrada", async () => {
+    api.entryPrep.mockResolvedValue(prep({ reserved: false, noBalance: true }));
+    render(<HojeCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
+    await within(gaveta).findByText("Antirrábica vencida desde 01/11 (há 20 dias)");
+    expect(within(gaveta).getByText("Kiko não tem reserva hoje")).toBeTruthy();
+    expect(within(gaveta).getByTestId("aviso-02d")).toBeTruthy();
+    fireEvent.click(within(gaveta).getByText("Entrar mesmo assim"));
+    fireEvent.change(within(gaveta).getByPlaceholderText(/vacina marcada/), { target: { value: "Carteira nova em casa" } });
+    fireEvent.click(within(gaveta).getByRole("button", { name: "Registrar entrada com aviso" }));
+    await waitFor(() => expect(api.entry).toHaveBeenCalledTimes(1));
+  });
+
+  it("PET-181: a lista do dia mostra as marcas 'Sem reserva' e 'Sem saldo' da entrada", async () => {
+    api.hoje.mockResolvedValue({
+      ...data,
+      present: [pet({ appointmentId: "a9", petId: "p9", petName: "Pipoca", arrivedAt: "08:10", noReservation: true, noBalance: true })],
+      inside: 1,
+      slots: { used: 1, limit: 9 },
+    });
+    render(<HojeCreche />);
+    await screen.findByText("Pipoca");
+    expect(await screen.findByText("Sem reserva · Sem saldo")).toBeTruthy();
+  });
+
   it("01d: busca sem resultado mostra o termo e o botão Cadastrar pet novo para /app/clientes/?novo=1", async () => {
     render(<HojeCreche />);
     await screen.findByTestId("estado-vazio-01b");

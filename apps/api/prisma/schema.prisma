@@ -645,6 +645,9 @@ model Appointment {
   arrivalNote        String            @default("") @map("arrival_note") @db.VarChar(200)
   /// Entrou com vacina vencida: o motivo fica na visita e na ficha do pet
   vaccineOverride    String?           @map("vaccine_override") @db.VarChar(200)
+  /// Entrada sem reserva no dia e entrada sem saldo no pacote (PET-181): só marcas na visita
+  arrivedNoReservation Boolean         @default(false) @map("arrived_no_reservation")
+  arrivedNoBalance   Boolean           @default(false) @map("arrived_no_balance")
   /// Pronto para sair (PET-119): hora em que a equipe avisou o tutor
   readyAt            DateTime?         @map("ready_at") @db.Timestamptz
   /// Pertences que vieram com o pet nesta visita (texto livre da entrada)

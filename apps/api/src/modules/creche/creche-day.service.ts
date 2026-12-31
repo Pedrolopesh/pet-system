@@ -51,6 +51,8 @@ const APPT = {
   withTransport: true,
   arrivalNote: true,
   vaccineOverride: true,
+  arrivedNoReservation: true,
+  arrivedNoBalance: true,
   pet: {
     select: {
       id: true,
@@ -282,6 +284,8 @@ export class CrecheDayService {
       belongings: r.belongings,
       termSignedOn: r.pet.termSignedOn ? r.pet.termSignedOn.toISOString().slice(0, 10) : null,
       vaccineOverride: r.vaccineOverride,
+      noReservation: r.arrivedNoReservation,
+      noBalance: r.arrivedNoBalance,
       turma: turmaFor(r.pet, today, shopRules),
       weightKg: r.pet.weightKg,
       size: r.pet.size,
@@ -712,6 +716,7 @@ export class CrecheDayService {
         : null;
     }
     const occ = (await this.capacity.occupancy(shopId, today, 1))[0]!;
+    const noBalance = await this.hasNoBalance(shopId, petId);
     return {
       petId,
       appointmentId: appt?.id ?? null,
@@ -724,6 +729,7 @@ export class CrecheDayService {
       },
       vaccine: vac,
       reserved: !!appt,
+      noBalance,
       slots: occ.daycare,
       plan: await this.packages.dayPlan(this.prisma, shopId, petId, now),
       balance:
@@ -744,6 +750,16 @@ export class CrecheDayService {
       suggestedTime: hhmmOf(now, this.tz),
       blockExpiredVaccine: (await this.rules.get(shopId)).blockExpiredVaccine,
     };
+  }
+
+  /**
+   * PET-181 (02d): o pet já teve pacote e hoje não resta diária em nenhum (usado ou vencido).
+   * Quem nunca comprou pacote é avulso e não gera o aviso.
+   */
+  private async hasNoBalance(shopId: string, petId: string): Promise<boolean> {
+    const bal = await this.packages.petBalance(shopId, petId);
+    if (bal && bal.available > 0) return false;
+    return (await this.prisma.packagePurchase.count({ where: { shopId, petId } })) > 0;
   }
 
   /** Registra a entrada: confere vacina, vaga e saldo; baixa o pacote na hora (uma vez só). */
@@ -780,6 +796,8 @@ export class CrecheDayService {
 
     const arrivedAt = body.time ? atLocalTime(from, body.time) : now;
     this.notFuture(arrivedAt, now);
+    const noBalance = await this.hasNoBalance(shopId, pet.id);
+    let noReservation = false;
 
     return this.prisma.$transaction(async (tx) => {
       let appt = body.appointmentId
@@ -873,6 +891,7 @@ export class CrecheDayService {
           },
           { allow: false, confirmed: false },
         );
+        noReservation = true;
         const planCoverage = await this.packages.coverDay(tx, shopId, pet.id, arrivedAt);
         appt = await tx.appointment.create({
           data: {
@@ -927,6 +946,8 @@ export class CrecheDayService {
           arrivalNote: body.note,
           belongings: body.belongings,
           vaccineOverride: override,
+          arrivedNoReservation: noReservation,
+          arrivedNoBalance: noBalance,
         },
       });
       if (marked.count !== 1) throw changed();
