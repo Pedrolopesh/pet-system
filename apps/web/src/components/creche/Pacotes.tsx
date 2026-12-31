@@ -62,7 +62,7 @@ export function PacotesCreche() {
           Preços e tipos de pacote
         </Link>
         <button type="button" className="btn" onClick={() => setSell({ petId: null })}>
-          Vender pacote
+          Vender ou renovar pacote
         </button>
       </PageHeader>
       {error && (
@@ -194,6 +194,7 @@ export function PacotesCreche() {
       <SellDrawer
         state={sell}
         types={data?.types.filter((t) => t.kind !== "diaria") ?? []}
+        balances={data?.balances ?? []}
         onClose={() => setSell(null)}
         onDone={(msg) => {
           setSell(null);
@@ -208,11 +209,13 @@ export function PacotesCreche() {
 function SellDrawer({
   state,
   types,
+  balances,
   onClose,
   onDone,
 }: {
   state: { petId: string | null } | null;
   types: PackageType[];
+  balances: PackageBalanceRow[];
   onClose: () => void;
   onDone: (msg: string) => void;
 }) {
@@ -221,7 +224,8 @@ function SellDrawer({
   const [petName, setPetName] = useState("");
   const [typeId, setTypeId] = useState<string | null>(null);
   const [price, setPrice] = useState<string | null>(null);
-  const [payment, setPayment] = useState<"pix" | "credito" | "debito" | "dinheiro">("pix");
+  // 07b: "Já pagou" ou "A receber" é só anotação; não gera cobrança.
+  const [paid, setPaid] = useState<"pago" | "a_receber">("pago");
   const [busy, setBusy] = useState(false);
   const [courtesy, setCourtesy] = useState(false);
 
@@ -241,13 +245,22 @@ function SellDrawer({
   // Valor apagado ou R$ 0,00 só passa como cortesia confirmada.
   const zeroed = !!type && !courtesy && charged === 0;
 
+  // Saldo de agora do pet escolhido (sem pacote em vigor = 0) e o que ele passa a ter.
+  const current = activePet ? balances.find((b) => b.petId === activePet) : undefined;
+  const before = current && current.left !== null ? current.left : 0;
+  const after = type && type.kind !== "mensal" ? before + (type.days ?? 0) : null;
+  const until = type?.validityDays
+    ? new Date(Date.now() + type.validityDays * 86_400_000).toLocaleDateString("pt-BR")
+    : "Sem vencimento";
+  const firstName = petName.split(" · ")[0] ?? "";
+
   const reset = () => {
     setCourtesy(false);
     setPetId(null);
     setPetName("");
     setTypeId(null);
     setPrice(null);
-    setPayment("pix");
+    setPaid("pago");
   };
   const close = () => {
     reset();
@@ -263,7 +276,8 @@ function SellDrawer({
         productId: type.productId,
         price: courtesy || price === null ? null : charged,
         courtesy,
-        payment,
+        payment: "pix",
+        paymentStatus: paid,
       });
       reset();
       onDone(
@@ -352,7 +366,7 @@ function SellDrawer({
           <span>Vale até</span>
           <input
             className="input"
-            value={type?.validityDays ? `${type.validityDays} dias após a compra` : "Sem vencimento"}
+            value={until}
             readOnly
           />
         </label>
@@ -381,25 +395,20 @@ function SellDrawer({
       </div>
       <fieldset className="cr-choices">
         <legend>Pagamento</legend>
-        <div className="cr-daypick">
-          {(
-            [
-              ["pix", "Pix"],
-              ["credito", "Crédito"],
-              ["debito", "Débito"],
-              ["dinheiro", "Dinheiro"],
-            ] as const
-          ).map(([v, l]) => (
-            <button
-              key={v}
-              type="button"
-              className={`cr-day mini${payment === v ? " on" : ""}`}
-              onClick={() => setPayment(v)}
-            >
+        {(
+          [
+            ["pago", "Já pagou", "Pix, cartão ou dinheiro"],
+            ["a_receber", "A receber", "Fica anotado no pacote"],
+          ] as const
+        ).map(([v, l, hint]) => (
+          <label key={v} className={paid === v ? "on" : ""}>
+            <input type="radio" name="pk-pay" checked={paid === v} onChange={() => setPaid(v)} />
+            <span>
               <strong>{l}</strong>
-            </button>
-          ))}
-        </div>
+              <small>{hint}</small>
+            </span>
+          </label>
+        ))}
       </fieldset>
       {type && activePet && (
         <div className="cr-confirm">
@@ -412,12 +421,9 @@ function SellDrawer({
               </>
             ) : (
               <>
-                <span>Saldo do pet</span>
-                <span>
-                  +{" "}
-                  <b>
-                    {type.days} {type.days === 1 ? "diária" : "diárias"}
-                  </b>
+                <span>Saldo {firstName ? `de ${firstName}` : "do pet"}</span>
+                <span data-testid="saldo-novo">
+                  {before} → <b>{after} {after === 1 ? "diária" : "diárias"}</b>
                 </span>
               </>
             )}
