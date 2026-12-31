@@ -104,6 +104,8 @@ export class DemoService implements OnApplicationBootstrap {
       this.prisma.appointment.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.sale.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.stockMovement.deleteMany({ where: { shopId: shop.id } }),
+      // Reserva fixa prende o serviço (sem cascata): precisa sair antes, senão o reset inteiro falha.
+      this.prisma.fixedReservation.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.product.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.client.deleteMany({ where: { shopId: shop.id } }),
       this.prisma.employee.deleteMany({ where: { shopId: shop.id } }),

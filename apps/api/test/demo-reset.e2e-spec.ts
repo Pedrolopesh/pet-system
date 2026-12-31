@@ -60,9 +60,24 @@ describe('restauração das 4h da demo (PET-177)', () => {
       data: { shopId, name: 'QA P2 Tutor', email: 'qa-p2@exemplo.test', passwordHash: visitante.passwordHash },
     });
 
+    // Reserva fixa aponta para um serviço sem cascata: se ficar, o reset inteiro falha.
+    const pet = await prisma.pet.findFirstOrThrow({ where: { clientId: cliente.id } });
+    const servico = await prisma.product.findFirstOrThrow({ where: { shopId }, select: { id: true } });
+    await prisma.fixedReservation.create({
+      data: {
+        shopId,
+        clientId: cliente.id,
+        petId: pet.id,
+        serviceId: servico.id,
+        weekdays: [1, 3],
+        startsOn: '2026-12-21',
+      },
+    });
+
     await demoService.reset();
 
     const where = { shopId };
+    expect(await prisma.fixedReservation.count({ where: { shopId, clientId: cliente.id } })).toBe(0);
     expect(await prisma.diaryPost.count({ where })).toBe(0);
     expect(await prisma.diaryMedia.count({ where: { post: { shopId } } })).toBe(0);
     expect(await prisma.calendarItem.count({ where })).toBe(0);
