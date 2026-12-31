@@ -17,7 +17,7 @@ async function apiComSessaoReal(page: Page) {
     renovacoes.set(`renova-${n}`, false);
     return { accessToken: `acesso-${n}`, refreshToken: `renova-${n}`, expiresIn: 900 };
   };
-  await page.route("**/v1/**", async (rota) => {
+  await page.context().route("**/v1/**", async (rota) => {
     const caminho = new URL(rota.request().url()).pathname.replace(/^\/v1/, "");
     const json = (status: number, corpo: unknown) =>
       rota.fulfill({ status, contentType: "application/json", body: JSON.stringify(corpo) });
