@@ -1,5 +1,7 @@
 import {
   ASSISTANT_ERROR_TEXT,
+  ASSISTANT_LIMIT_TEXT,
+  ASSISTANT_LIMITS,
   type AssistantThread,
   type AuthResponse,
   ERROR_CODES,
@@ -228,6 +230,65 @@ describe('atendimento com agente de IA do tutor (PET-36)', () => {
     const rowsA = await ctx.prisma.assistantMessage.count({ where: { clientId: first.client.id } });
     expect(rowsA).toBe(2);
     expect(((await thread(first.token).expect(200)).body as AssistantThread).messages).toHaveLength(2);
+  });
+
+  it('teto por minuto: a 4ª pergunta recebe 429, o provedor não é chamado e o histórico fica', async () => {
+    const { token } = await tutorToken(slug, owner, uniqueEmail('tutor'));
+    for (let i = 0; i < ASSISTANT_LIMITS.perMinute; i++) await ask(token, { body: `pergunta ${i}` }).expect(200);
+    const res = await ask(token, { body: 'mais uma' }).expect(429);
+    expect(res.body.code).toBe(ERROR_CODES.RATE_LIMITED);
+    expect(res.body.message).toBe(ASSISTANT_LIMIT_TEXT.minute);
+    expect(ctx.assistant.inputs).toHaveLength(ASSISTANT_LIMITS.perMinute);
+    expect(((await thread(token).expect(200)).body as AssistantThread).messages).toHaveLength(6);
+    // Passado o minuto, volta a responder.
+    ctx.clock.set(new Date(new Date(NOW).getTime() + 61_000).toISOString());
+    await ask(token, { body: 'agora vai' }).expect(200);
+  });
+
+  it('teto por dia: acima de 40 perguntas no dia recebe 429 até o dia seguinte', async () => {
+    const { token, client } = await tutorToken(slug, owner, uniqueEmail('tutor'));
+    const shopId = (await ctx.prisma.client.findUniqueOrThrow({ where: { id: client.id } })).shopId;
+    const earlier = new Date(new Date(NOW).getTime() - 3 * 3_600_000);
+    await ctx.prisma.assistantMessage.createMany({
+      data: Array.from({ length: ASSISTANT_LIMITS.perDay }, () => ({
+        shopId,
+        clientId: client.id,
+        role: 'tutor' as const,
+        body: 'antiga',
+        createdAt: earlier,
+      })),
+    });
+    const res = await ask(token, { body: 'e agora?' }).expect(429);
+    expect(res.body.message).toBe(ASSISTANT_LIMIT_TEXT.day);
+    expect(ctx.assistant.inputs).toHaveLength(0);
+    ctx.clock.set('2026-11-11T15:00:00Z');
+    await ask(token, { body: 'dia seguinte' }).expect(200);
+  });
+
+  it('perguntas em paralelo do mesmo tutor: só uma chama o provedor, a outra recebe 429', async () => {
+    const { token } = await tutorToken(slug, owner, uniqueEmail('tutor'));
+    let release!: () => void;
+    ctx.assistant.gate = new Promise<void>((resolve) => (release = resolve));
+    const first = ask(token, { body: 'primeira' }).then((r) => r);
+    while (ctx.assistant.inputs.length === 0) await new Promise((r) => setTimeout(r, 10));
+    const second = await ask(token, { body: 'segunda' }).expect(429);
+    expect(second.body.message).toBe(ASSISTANT_LIMIT_TEXT.busy);
+    release();
+    ctx.assistant.gate = null;
+    expect((await first).status).toBe(200);
+    expect(ctx.assistant.inputs).toHaveLength(1);
+  });
+
+  it('teto por IP na rota de pergunta: acima do limite responde 429 sem chamar o provedor', async () => {
+    const { token } = await tutorToken(slug, owner, uniqueEmail('tutor'));
+    await ask(token, { body: 'uma' }).expect(200);
+    process.env.ASSISTANT_THROTTLE_LIMIT = '1';
+    try {
+      await ask(token, { body: 'duas' }).expect(429);
+    } finally {
+      process.env.ASSISTANT_THROTTLE_LIMIT = '100000';
+    }
+    expect(ctx.assistant.inputs).toHaveLength(1);
   });
 
   it('a equipe não tem rota para o histórico do tutor', async () => {

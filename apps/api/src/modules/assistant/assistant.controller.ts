@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { assistantMessageSchema,type AssistantThread } from '@petsystem/contracts';
 import type { z } from 'zod';
 
@@ -20,6 +21,8 @@ export class AssistantController {
     return this.assistant.thread(t);
   }
 
+  /** Cada pergunta chama a API paga do provedor: teto por IP aqui e por tutor no serviço. */
+  @Throttle({ default: { limit: () => Number(process.env.ASSISTANT_THROTTLE_LIMIT ?? 10), ttl: 60_000 } })
   @Post('messages')
   @HttpCode(200)
   ask(

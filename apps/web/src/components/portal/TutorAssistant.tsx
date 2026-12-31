@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { EmptyState, Skeletons } from "@/components/ui";
 import { friendly } from "@/lib/messages";
 import { tutorApi } from "@/lib/tutor";
+import { ApiError } from "@/lib/http";
 
 const CLOCK = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
@@ -38,7 +39,8 @@ export function TutorAssistant({ slug }: { slug: string }) {
       setText("");
     } catch (err) {
       // A pergunta fica no campo para o tutor tentar de novo; o histórico não muda.
-      setFailure(friendly(err));
+      // O 429 do assistente traz o motivo (limite do minuto, do dia ou pergunta em andamento).
+      setFailure(err instanceof ApiError && err.status === 429 ? err.message : friendly(err));
     } finally {
       setSending(false);
     }

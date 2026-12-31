@@ -82,6 +82,15 @@ describe("assistente de IA no portal do tutor (PET-36)", () => {
     await waitFor(() => expect((box as HTMLTextAreaElement).value).toBe("vence quando?"));
   });
 
+  it("no limite de perguntas mostra o motivo que a API deu", async () => {
+    history = { messages: [] };
+    ask.mockRejectedValueOnce(new ApiError(429, "RATE_LIMITED", "Você chegou ao limite de perguntas de hoje."));
+    render(<TutorAssistant slug="ctd" />);
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "oi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("limite de perguntas de hoje");
+  });
+
   it("a aba de atendimento começa no assistente e troca para a creche", async () => {
     history = { messages: [] };
     render(<TutorAtendimento slug="ctd" shopName="CTD" />);

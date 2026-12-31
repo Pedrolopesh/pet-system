@@ -73,11 +73,15 @@ export class FakeAssistantProvider extends AssistantProvider {
   /** Texto fixo, função sobre a entrada ou erro (provedor fora do ar). */
   answer: string | ((input: ProviderInput) => string) | Error = 'Resposta do agente.';
 
-  reply(input: ProviderInput): Promise<string> {
+  /** Quando definido, a resposta espera esta promessa (simula um provedor lento). */
+  gate: Promise<void> | null = null;
+
+  async reply(input: ProviderInput): Promise<string> {
     this.inputs.push(input);
+    await this.gate;
     const answer = this.answer;
-    if (answer instanceof Error) return Promise.reject(answer);
-    return Promise.resolve(typeof answer === 'function' ? answer(input) : answer);
+    if (answer instanceof Error) throw answer;
+    return typeof answer === 'function' ? answer(input) : answer;
   }
 }
 

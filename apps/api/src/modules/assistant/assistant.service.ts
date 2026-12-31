@@ -1,6 +1,8 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   ASSISTANT_ERROR_TEXT,
+  ASSISTANT_LIMIT_TEXT,
+  ASSISTANT_LIMITS,
   type AssistantMessage,
   type AssistantThread,
   ERROR_CODES,
@@ -8,13 +10,15 @@ import {
 
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
-import { localDay } from '../../common/time.js';
+import { localDay, startOfLocalDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { TutorService } from '../portal/tutor.service.js';
 import type { TutorClaims } from '../portal/tutor-auth.service.js';
 import { assistantSystemPrompt, buildAssistantContext } from './assistant-context.js';
 import { AssistantProvider, type ProviderTurn } from './assistant-provider.js';
+
+const tooMany = (message: string): AppError => new AppError(429, ERROR_CODES.RATE_LIMITED, message);
 
 /** Quantas mensagens anteriores seguem para o provedor (a conversa continua de onde parou). */
 const HISTORY_TURNS = 20;
@@ -29,6 +33,7 @@ const THREAD_LIMIT = 200;
 @Injectable()
 export class AssistantService {
   private readonly logger = new Logger(AssistantService.name);
+  private readonly inFlight = new Set<string>();
 
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
@@ -76,6 +81,34 @@ export class AssistantService {
    */
   async ask(t: TutorClaims, body: string): Promise<AssistantThread> {
     const clientId = this.clientId(t);
+    // Uma pergunta por vez por tutor: sem isso uma rajada paralela passaria pelos tetos abaixo.
+    const slot = `${t.shopId}:${clientId}`;
+    if (this.inFlight.has(slot)) throw tooMany(ASSISTANT_LIMIT_TEXT.busy);
+    this.inFlight.add(slot);
+    try {
+      await this.checkLimits(t.shopId, clientId);
+      return await this.answer(t, clientId, body);
+    } finally {
+      this.inFlight.delete(slot);
+    }
+  }
+
+  /** Tetos por minuto e por dia, contados no banco pelas perguntas já respondidas do tutor. */
+  private async checkLimits(shopId: string, clientId: string): Promise<void> {
+    const now = this.clock.now();
+    const count = (from: Date) =>
+      this.prisma.assistantMessage.count({
+        where: { shopId, clientId, role: 'tutor', createdAt: { gte: from } },
+      });
+    const [minute, day] = await Promise.all([
+      count(new Date(now.getTime() - 60_000)),
+      count(startOfLocalDay(now, this.env.SHOP_TIMEZONE)),
+    ]);
+    if (day >= ASSISTANT_LIMITS.perDay) throw tooMany(ASSISTANT_LIMIT_TEXT.day);
+    if (minute >= ASSISTANT_LIMITS.perMinute) throw tooMany(ASSISTANT_LIMIT_TEXT.minute);
+  }
+
+  private async answer(t: TutorClaims, clientId: string, body: string): Promise<AssistantThread> {
     const previous = await this.history(t.shopId, clientId, HISTORY_TURNS);
     const me = await this.tutor.me(t);
     const context = buildAssistantContext(

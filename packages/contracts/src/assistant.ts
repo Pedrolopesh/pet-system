@@ -27,3 +27,15 @@ export type AssistantMessage = {
 
 /** O histórico do tutor com o agente, do mais antigo para o mais novo. */
 export type AssistantThread = { messages: AssistantMessage[] };
+
+/**
+ * Tetos de uso do agente por tutor (custo na API paga). Valores de partida: 3 perguntas por minuto
+ * e 40 por dia (fuso da loja). Ficam no código até haver número real de uso.
+ */
+export const ASSISTANT_LIMITS = { perMinute: 3, perDay: 40 } as const;
+
+export const ASSISTANT_LIMIT_TEXT = {
+  busy: 'O assistente ainda está respondendo a sua pergunta anterior. Aguarde um instante.',
+  minute: 'Muitas perguntas seguidas. Espere um minuto e tente de novo.',
+  day: 'Você chegou ao limite de perguntas de hoje. Amanhã o assistente volta, ou use a aba "Falar com a creche".',
+} as const;
