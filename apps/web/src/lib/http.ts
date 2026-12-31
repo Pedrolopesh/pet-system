@@ -74,9 +74,8 @@ async function refreshTokens(): Promise<boolean> {
   return refreshing;
 }
 
-async function send(path: string, init: RequestInit): Promise<Response> {
+async function send(path: string, init: RequestInit, token: string | null = tokens.access()): Promise<Response> {
   const headers = new Headers(init.headers);
-  const token = tokens.access();
   if (token) headers.set("Authorization", `Bearer ${token}`);
   // Envio de arquivo (FormData): o navegador põe o multipart com o boundary.
   if (init.body && !(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
@@ -88,9 +87,17 @@ async function send(path: string, init: RequestInit): Promise<Response> {
 }
 
 export async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let res = await send(path, init);
+  let usado = tokens.access();
+  let res = await send(path, init, usado);
+  // PET-223: um 401 atrasado, de uma chamada feita com outro token (ou sem token) antes de uma
+  // entrada terminar, não vale para a sessão nova: repete com o token atual, sem renovar nem apagar.
+  const trocou = () => res.status === 401 && !!tokens.access() && tokens.access() !== usado;
+  if (trocou()) {
+    usado = tokens.access();
+    res = await send(path, init, usado);
+  }
   // Token vencido: renova uma vez e repete a chamada.
-  if (res.status === 401 && !path.startsWith("/auth/") && tokens.refresh()) {
+  else if (res.status === 401 && !path.startsWith("/auth/") && tokens.refresh()) {
     if (await refreshTokens()) res = await send(path, init);
   }
   if (res.status === 204) return undefined as T;
@@ -103,7 +110,7 @@ export async function request<T>(path: string, init: RequestInit = {}): Promise<
   }
   if (!res.ok) {
     const err = (body ?? {}) as Partial<ApiErrorBody>;
-    if (res.status === 401 && !path.startsWith("/auth/login") && !path.startsWith("/auth/signup")) {
+    if (res.status === 401 && !path.startsWith("/auth/login") && !path.startsWith("/auth/signup") && !trocou()) {
       tokens.clear();
       onSessionLost();
     }

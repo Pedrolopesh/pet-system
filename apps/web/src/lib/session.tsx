@@ -2,7 +2,7 @@
 
 import type { AuthResponse, Me, PERMISSIONS } from "@petsystem/contracts";
 import { can as roleCan } from "@petsystem/contracts";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { authApi } from "./api";
 import { refreshTokens, setSessionLostHandler, tokens } from "./http";
 
@@ -34,17 +34,28 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   /** Recupera a sessão ao abrir o app (renova o token se precisar). */
-  const restore = useCallback(async () => {
-    try {
-      if (!tokens.refresh()) return false;
-      if (!tokens.access() && !(await refreshTokens())) return false;
-      setMe(await authApi.me());
-      return true;
-    } catch {
-      return false;
-    } finally {
-      setReady(true);
-    }
+  const restoring = useRef<Promise<boolean> | null>(null);
+  const restore = useCallback(() => {
+    // PET-223: LoginForm e AppShell chamam juntos; uma recuperação só, senão o refresh de uso único é gasto duas vezes.
+    if (restoring.current) return restoring.current;
+    const run = (async () => {
+      try {
+        if (!tokens.refresh()) return false;
+        if (!tokens.access() && !(await refreshTokens())) return false;
+        setMe(await authApi.me());
+        return true;
+      } catch {
+        return false;
+      } finally {
+        setReady(true);
+      }
+    })();
+    restoring.current = run;
+    const solta = () => {
+      if (restoring.current === run) restoring.current = null;
+    };
+    void run.then(solta, solta);
+    return run;
   }, []);
 
   const reload = useCallback(async () => setMe(await authApi.me()), []);
