@@ -2,7 +2,11 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 
 import { ENV, type Env } from '../../config/env.js';
-import { DriverAccountController, DriverPublicController } from './driver.controller.js';
+import {
+  DriverAccountController,
+  DriverPublicController,
+  DriverRouteController,
+} from './driver.controller.js';
 import { DriverGuard } from './driver.guard.js';
 import { DriverAuthService } from './driver-auth.service.js';
 
@@ -16,7 +20,7 @@ import { DriverAuthService } from './driver-auth.service.js';
       }),
     }),
   ],
-  controllers: [DriverAccountController, DriverPublicController],
+  controllers: [DriverAccountController, DriverPublicController, DriverRouteController],
   providers: [DriverAuthService, DriverGuard],
   // A rota do dia (PET-195) usa o guard e o serviço.
   exports: [DriverAuthService, DriverGuard],

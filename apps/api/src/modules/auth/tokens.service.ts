@@ -71,6 +71,21 @@ export class TokensService {
     return { accessToken, expiresIn: this.env.ACCESS_TOKEN_TTL_SECONDS };
   }
 
+  /** Token de motorista válido? Na loja ele é conhecido, mas sem permissão: 403, não 401. */
+  async isDriverToken(token: string): Promise<boolean> {
+    try {
+      await this.jwt.verifyAsync(token, {
+        secret: this.env.JWT_ACCESS_SECRET,
+        algorithms: ['HS256'],
+        issuer: this.env.JWT_ISSUER,
+        audience: 'petsystem-driver',
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   async verifyAccessToken(token: string): Promise<{ userId: string; sessionId: string }> {
     const payload = await this.jwt.verifyAsync<{ sub?: string; sid?: string }>(token, {
       secret: this.env.JWT_ACCESS_SECRET,

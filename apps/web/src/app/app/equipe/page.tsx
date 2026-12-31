@@ -1,14 +1,15 @@
 "use client";
 
-import type { Employee } from "@petsystem/contracts";
+import type { DriverInvite, DriverListItem, Employee } from "@petsystem/contracts";
 import { LABELS, ROLES, roleInBusinessTypes } from "@petsystem/contracts";
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { ConvidarMotorista } from "@/components/app/ConvidarMotorista";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Avatar, EmptyState, Skeletons } from "@/components/ui";
-import { employeesApi } from "@/lib/api";
+import { driversApi, employeesApi } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
@@ -29,6 +30,44 @@ export default function TeamPage() {
   useEffect(() => {
     employeesApi.list().then(setList, (e) => toast(friendly(e), "error"));
   }, [toast]);
+
+  // PET-195: só o dono convida motorista (manageAccount); os outros papéis nem veem a seção.
+  const owner = can("manageAccount");
+  const [drivers, setDrivers] = useState<DriverListItem[] | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [newInvite, setNewInvite] = useState<DriverInvite | null>(null);
+  const [reissuing, setReissuing] = useState("");
+  const [chooseOpen, setChooseOpen] = useState(false);
+  const [driversError, setDriversError] = useState(false);
+  const loadDrivers = useCallback(() => {
+    driversApi.list().then(
+      (list) => {
+        setDriversError(false);
+        setDrivers(list);
+      },
+      () => setDriversError(true),
+    );
+  }, []);
+  function openDriverInvite() {
+    setNewInvite(null);
+    setChooseOpen(false);
+    setInviteOpen(true);
+  }
+  useEffect(() => {
+    if (owner) loadDrivers();
+  }, [owner, loadDrivers]);
+  async function newCode(d: DriverListItem) {
+    setReissuing(d.id);
+    try {
+      setNewInvite(await driversApi.reissue(d.id));
+      setInviteOpen(true);
+      loadDrivers();
+    } catch (err) {
+      toast(friendly(err), "error");
+    } finally {
+      setReissuing("");
+    }
+  }
 
   // PET-212: função de tipo de negócio desligado fica fora do ranking, numa seção à parte.
   // Inativos também saem do ranking: vão para a seção à parte, com a etiqueta "Inativo".
@@ -78,14 +117,16 @@ export default function TeamPage() {
             : `Quem atende e vende, com o ranking do mês de ${month}. Quem está inativo não aparece no caixa nem na agenda.`
         }
       >
-        {manage && (
-          <button className="btn" onClick={() => openForm()}>
-            <Icon name="plus" size={18} /> Adicionar profissional
+        {owner && (
+          <button className="btn" onClick={() => setChooseOpen(true)}>
+            <Icon name="plus" size={18} /> Convidar
           </button>
         )}
-        <Link className="btn ghost equipe-convite" href="/app/configuracoes/">
-          Convidar para o sistema
-        </Link>
+        {manage && (
+          <button className={owner ? "btn ghost" : "btn"} onClick={() => openForm()}>
+            {!owner && <Icon name="plus" size={18} />} Adicionar profissional
+          </button>
+        )}
       </PageHeader>
       {!list ? (
         <div className="team-grid">
@@ -182,6 +223,85 @@ export default function TeamPage() {
           </ul>
         </section>
       )}
+      {owner && (
+        <section className="equipe-motoristas" aria-label="Motoristas">
+          <h3>Motoristas</h3>
+          <p className="muted">Entram só com um código pelo WhatsApp e veem apenas a rota do dia.</p>
+          {driversError ? (
+            <div className="card equipe-motoristas-aviso" role="alert">
+              <Icon name="alert" size={20} />
+              <div>
+                <strong>Não deu para carregar os motoristas</strong>
+                <p className="muted">Confira a conexão e tente de novo.</p>
+              </div>
+              <button className="btn sm" onClick={loadDrivers}>
+                Tentar de novo
+              </button>
+            </div>
+          ) : !drivers ? (
+            <div className="team-grid">
+              <Skeletons count={2} height={150} />
+            </div>
+          ) : drivers.length === 0 ? (
+            <div className="card equipe-motoristas-aviso">
+              <Icon name="users" size={20} />
+              <div>
+                <strong>Nenhum motorista ainda</strong>
+                <p className="muted">Convide pelo WhatsApp. Ele entra com um código e vê só a rota do dia.</p>
+              </div>
+              <button className="btn sm" onClick={openDriverInvite}>
+                Convidar motorista
+              </button>
+            </div>
+          ) : (
+            <div className="team-grid">
+              {drivers.map((d, i) => (
+                <article key={d.id} className="member card rise" style={{ "--i": i } as CSSProperties}>
+                  <div className="head">
+                    <span className="member-avatar">
+                      <Avatar name={d.name} size={46} />
+                    </span>
+                    <div>
+                      <strong className="member-nome" title={d.name}>
+                        {d.name}
+                      </strong>
+                      <span className="member-tags">
+                        <span className="badge">Motorista</span>
+                        <span className={`badge ${d.state === "ativo" ? "" : "gray"}`}>
+                          {d.state === "ativo" ? "Ativo" : "Convite enviado"}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                  <p className="muted small">Celular {d.phoneMasked}</p>
+                  <button className="btn sm ghost" disabled={reissuing === d.id} onClick={() => void newCode(d)}>
+                    Mandar um código novo
+                  </button>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      <Modal open={chooseOpen} title="Convidar" onClose={() => setChooseOpen(false)}>
+        <div className="equipe-escolha">
+          <Link className="card equipe-escolha-opcao" href="/app/configuracoes/">
+            <strong>Convidar para o sistema</strong>
+            <span className="muted">Gerente ou atendente, com e-mail e senha.</span>
+          </Link>
+          <button type="button" className="card equipe-escolha-opcao" onClick={openDriverInvite}>
+            <strong>Motorista</strong>
+            <span className="muted">Entra com um código pelo WhatsApp e vê só a rota do dia.</span>
+          </button>
+        </div>
+      </Modal>
+      <ConvidarMotorista
+        key={newInvite?.code ?? "novo"}
+        open={inviteOpen}
+        initial={newInvite}
+        onClose={() => setInviteOpen(false)}
+        onInvited={loadDrivers}
+      />
       <Modal
         open={formOpen}
         title={editing ? "Editar profissional" : "Novo profissional"}

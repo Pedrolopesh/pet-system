@@ -144,7 +144,10 @@ describe('convite de motorista (PET-208)', () => {
     const { code } = (await invite(owner, { name: 'Aud', phone: '31988880002' }).expect(201))
       .body as DriverInvite;
     const session = (await verify(slug, '31988880002', code).expect(200)).body as DriverSession;
-    await ctx.http().get('/v1/account').set('Authorization', `Bearer ${session.token}`).expect(401);
+    for (const path of ['/v1/account', '/v1/appointments','/v1/clients', '/v1/sales']) {
+      await ctx.http().get(path).set('Authorization', `Bearer ${session.token}`).expect(403);
+    }
+    await ctx.http().get('/v1/account').set('Authorization', 'Bearer lixo').expect(401);
     await expect(ctx.app.get(DriverAuthService).verifyToken(owner.accessToken)).rejects.toThrow();
   });
 
@@ -227,6 +230,79 @@ describe('convite de motorista (PET-208)', () => {
     expect(after.usage.users).toBe(before.usage.users);
     expect(after.members.map((m) => m.name)).not.toContain('Fora');
     expect(await ctx.prisma.user.count({ where: { name: 'Fora' } })).toBe(0);
+  });
+
+  it('a rota do dia do motorista volta sem paradas e só ele a abre', async () => {
+    const { code } = (await invite(owner, { name: 'Rota', phone: '31988880010' }).expect(201))
+      .body as DriverInvite;
+    const session = (await verify(slug, '31988880010', code).expect(200)).body as DriverSession;
+    const res = await ctx
+      .http()
+      .get('/v1/driver/route/today')
+      .set('Authorization', `Bearer ${session.token}`)
+      .expect(200);
+    expect(res.body.stops).toHaveLength(0);
+    expect(res.body.driverName).toBe('Rota');
+    expect(res.body.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(JSON.stringify(res.body)).not.toContain('31988880010');
+    await ctx.http().get('/v1/driver/route/today').expect(401);
+    await ctx
+      .http()
+      .get('/v1/driver/route/today')
+      .set(...bearer(owner))
+      .expect(401);
+  });
+
+  it('"Mandar um código novo" por motorista invalida o anterior e respeita a loja e o papel', async () => {
+    const first = (await invite(owner, { name: 'Novo', phone: '31988880030' }).expect(201))
+      .body as DriverInvite;
+    const again = (
+      await ctx
+        .http()
+        .post(`/v1/account/drivers/${first.driverId}/code`)
+        .set(...bearer(owner))
+        .expect(201)
+    ).body as DriverInvite;
+    expect(again.driverId).toBe(first.driverId);
+    expect(again.code).toMatch(/^\d{6}$/);
+    if (again.code !== first.code) await verify(slug, '31988880030', first.code).expect(400);
+    await verify(slug, '31988880030', again.code).expect(200);
+    await ctx
+      .http()
+      .post(`/v1/account/drivers/${first.driverId}/code`)
+      .set(...bearer(other))
+      .expect(404);
+    await ctx
+      .http()
+      .post(`/v1/account/drivers/${first.driverId}/code`)
+      .set(...bearer(gerente))
+      .expect(403);
+    await ctx
+      .http()
+      .post('/v1/account/drivers/nao-e-uuid/code')
+      .set(...bearer(owner))
+      .expect(400);
+  });
+
+  it('a lista da Equipe mostra o estado e só o telefone mascarado, e só o dono vê', async () => {
+    const a = (await invite(owner, { name: 'Lista A', phone: '31988880020' }).expect(201))
+      .body as DriverInvite;
+    await invite(owner, { name: 'Lista B', phone: '31988880021' }).expect(201);
+    await verify(slug, '31988880020', a.code).expect(200);
+    const res = await ctx
+      .http()
+      .get('/v1/account/drivers')
+      .set(...bearer(owner))
+      .expect(200);
+    const items = res.body as { name: string; phoneMasked: string; state: string }[];
+    expect(items.find((i) => i.name === 'Lista A')?.state).toBe('ativo');
+    expect(items.find((i) => i.name === 'Lista B')?.state).toBe('convite_enviado');
+    expect(JSON.stringify(items)).not.toContain('3198888002');
+    await ctx
+      .http()
+      .get('/v1/account/drivers')
+      .set(...bearer(gerente))
+      .expect(403);
   });
 
   it('na demonstração o convite funciona e as outras escritas seguem bloqueadas', async () => {

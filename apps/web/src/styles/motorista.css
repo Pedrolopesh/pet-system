@@ -1,0 +1,187 @@
+/* Tela do motorista (PET-195) e painel de convite na Equipe. Cores só por token do tema. */
+.motorista {
+  min-height: 100dvh;
+  background: var(--bg, #f7f6f2);
+  color: var(--ink);
+}
+.motorista-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+}
+.motorista-top img {
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+.motorista-top span {
+  display: grid;
+  min-width: 0;
+}
+.motorista-top strong {
+  font-size: 16px;
+}
+.motorista-top small {
+  font-size: 14px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.motorista-corpo {
+  display: grid;
+  gap: 16px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 16px;
+}
+.motorista-corpo section {
+  display: grid;
+  gap: 16px;
+}
+.motorista-corpo h1 {
+  margin: 0;
+  font-size: 24px;
+}
+.motorista-corpo p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.motorista-codigo {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.motorista-digito {
+  min-width: 0;
+  width: 100%;
+  height: 54px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.14));
+  border-radius: 12px;
+}
+.motorista-digito:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.motorista-digito.erro {
+  border: 2px solid var(--danger);
+}
+.motorista-erro {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--danger-soft);
+  color: var(--ink);
+}
+.motorista-erro svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--danger);
+}
+.motorista-aviso,
+.motorista-vazio {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 14px;
+}
+.motorista-vazio {
+  justify-items: start;
+}
+.motorista .btn.lg {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* Painel Convidar pessoa */
+.convite-motorista {
+  display: grid;
+  gap: 14px;
+}
+.convite-motorista .ve-motorista {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+}
+.convite-motorista .ve-motorista p {
+  margin: 0;
+}
+.convite-acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.convite-codigo {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+}
+.convite-codigo span {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 54px;
+  font-size: 24px;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.14));
+  border-radius: 12px;
+}
+.equipe-motoristas {
+  display: grid;
+  gap: 10px;
+}
+.equipe-motoristas .btn {
+  justify-self: start;
+  min-height: 40px;
+}
+.equipe-motoristas li {
+  flex-wrap: wrap;
+}
+
+.equipe-motoristas-aviso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+}
+.equipe-motoristas-aviso > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.equipe-motoristas-aviso p {
+  margin: 2px 0 0;
+}
+.equipe-motoristas .member .btn {
+  justify-self: start;
+  min-height: 40px;
+}
+.equipe-escolha {
+  display: grid;
+  gap: 12px;
+}
+.equipe-escolha-opcao {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  min-height: 64px;
+  text-align: left;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.equipe-escolha-opcao span {
+  font-size: 15px;
+}

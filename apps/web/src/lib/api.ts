@@ -18,6 +18,9 @@ import type {
   EntryResult,
   ExitInput,
   DayStep,
+  DriverInvite,
+  DriverInviteInput,
+  DriverListItem,
   ExitResult,
   ExitPrep,
   Hoje,
@@ -234,6 +237,13 @@ export const employeesApi = {
   list: () => request<Employee[]>("/employees"),
   create: (body: EmployeeInput) => request<Employee>("/employees", json("POST", body)),
   update: (id: string, body: EmployeeInput) => request<Employee>(`/employees/${id}`, json("PUT", body)),
+};
+
+/** Motoristas da loja (PET-195): só o dono lista e convida; o convite também gera o código novo. */
+export const driversApi = {
+  list: () => request<DriverListItem[]>("/account/drivers"),
+  invite: (body: DriverInviteInput) => request<DriverInvite>("/account/drivers", json("POST", body)),
+  reissue: (id: string) => request<DriverInvite>(`/account/drivers/${encodeURIComponent(id)}/code`, json("POST")),
 };
 
 export const salesApi = {
