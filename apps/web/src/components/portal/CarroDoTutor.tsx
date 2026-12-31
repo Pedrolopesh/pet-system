@@ -3,6 +3,7 @@
 import type { CarStatus } from "@petsystem/contracts";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
+import { AtivarAvisos } from "@/components/portal/AtivarAvisos";
 import { tutorApi } from "@/lib/tutor";
 
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -47,6 +48,7 @@ export function CarroDoTutor({ slug }: { slug: string }) {
           )}
         </div>
       ))}
+      <AtivarAvisos slug={slug} petName={cars[0]!.petName} />
     </section>
   );
 }
