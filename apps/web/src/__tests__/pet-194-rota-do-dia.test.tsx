@@ -6,6 +6,7 @@ const route = (leg: "ida" | "volta", stops: TransportRoute["stops"], suggested =
   day: "2026-12-30",
   leg,
   suggested,
+  departedAt: null,
   settings: {
     pickupStart: "07:00",
     pickupEnd: "08:00",
@@ -16,6 +17,7 @@ const route = (leg: "ida" | "volta", stops: TransportRoute["stops"], suggested =
     lateMinutes: 15,
     orderRoles: ["dono", "gerente", "motorista"],
     emailWithoutPush: true,
+    goEarly: true,
   },
   stops,
 });
@@ -31,6 +33,7 @@ const stop = (id: string, petName: string, clientName: string, extra: Partial<Tr
   clientName,
   estimatedAt: "2026-12-30T10:00:00.000Z",
   actualAt: null,
+  skipReason: null,
   warn: false,
   late: false,
   ...extra,
@@ -51,19 +54,11 @@ const reorderMock = vi.fn(async (_day: string, leg: "ida" | "volta", ids: string
   const base = leg === "ida" ? ida : volta;
   return { ...base, suggested: false, stops: ids.map((id) => base.stops.find((s) => s.id === id)!) };
 });
-const markMock = vi.fn(async (id: string, status: string) => {
-  const base = ida.stops.find((s) => s.id === id) ? ida : volta;
-  return {
-    ...base,
-    stops: base.stops.map((s) => (s.id === id ? { ...s, status, actualAt: "2026-12-30T10:22:00.000Z" } : s)),
-  };
-});
 
 vi.mock("@/lib/api", () => ({
   transportApi: {
     route: (...args: [string, "ida" | "volta"]) => routeMock(...args),
     reorder: (...args: [string, "ida" | "volta", string[]]) => reorderMock(...args),
-    markStop: (...args: [string, string]) => markMock(...args),
   },
 }));
 vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
@@ -81,7 +76,6 @@ afterEach(() => {
   cleanup();
   routeMock.mockClear();
   reorderMock.mockClear();
-  markMock.mockClear();
 });
 
 describe("PET-194 rota do dia", () => {
@@ -93,17 +87,21 @@ describe("PET-194 rota do dia", () => {
     expect(screen.getAllByText("Thor")).toHaveLength(2);
     expect(screen.getAllByText("Ana").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Rua A, 100").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Peguei" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Entreguei" }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("button", { name: "Pulada" }).length).toBeGreaterThan(0);
+    // A equipe só vê a ordem: quem marca é o motorista, no celular (PET-196).
+    expect(screen.queryByRole("button", { name: "Peguei" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Entreguei" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pulada" })).toBeNull();
   });
 
-  it("marcar peguei grava a hora real e atualiza a tela", async () => {
+  it("parada que o motorista já marcou mostra a hora real, sem botão para a equipe", async () => {
+    routeMock
+      .mockResolvedValueOnce(
+        route("ida", [stop("s1", "Thor", "Ana", { status: "peguei", actualAt: "2026-12-30T10:22:00.000Z" })]),
+      )
+      .mockResolvedValueOnce(route("volta", []));
     render(<RotaDoDia />);
-    await screen.findByRole("heading", { name: /Ida/ });
-    fireEvent.click(screen.getAllByRole("button", { name: "Peguei" })[0]!);
-    await waitFor(() => expect(markMock).toHaveBeenCalledWith("s1", "peguei"));
     expect(await screen.findByText(/Marcado às/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Peguei" })).toBeNull();
   });
 
   it("mover para baixo reordena pela API e tira a etiqueta sugerida", async () => {

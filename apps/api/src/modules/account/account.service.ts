@@ -144,6 +144,7 @@ export class AccountService {
         ...(input.warnStops !== undefined ? { transportWarnStops: input.warnStops } : {}),
         ...(input.lateMinutes !== undefined ? { transportLateMinutes: input.lateMinutes } : {}),
         ...(input.orderRoles !== undefined ? { transportOrderRoles: input.orderRoles } : {}),
+        ...(input.goEarly !== undefined ? { transportGoEarly: input.goEarly } : {}),
         ...(input.emailWithoutPush !== undefined
           ? { transportEmailWithoutPush: input.emailWithoutPush }
           : {}),

@@ -156,7 +156,8 @@ describe("PET-195 motorista: entrar com código (tela 05)", () => {
 
   it("código certo entra e mostra 'sem rota hoje'", async () => {
     motorista.verify.mockResolvedValue({ token: "tk", expiresIn: 1, name: "Wesley Pinto" });
-    motorista.today.mockResolvedValue({ day: "2026-12-31", driverName: "Wesley Pinto", stops: [] });
+    const empty = { day: "2026-12-31", leg: "ida", suggested: true, departedAt: null, settings: {}, stops: [] };
+    motorista.today.mockResolvedValue({ day: "2026-12-31", driverName: "Wesley Pinto", goEarly: true, ida: empty, volta: { ...empty, leg: "volta" } });
     render(<MotoristaEntrar />);
     await screen.findByText("Entrar como motorista");
     fill("482915");

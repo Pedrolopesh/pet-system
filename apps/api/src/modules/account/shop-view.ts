@@ -25,6 +25,7 @@ export const SHOP_SELECT = {
   transportLateMinutes: true,
   transportOrderRoles: true,
   transportEmailWithoutPush: true,
+  transportGoEarly: true,
   logoUrl: true,
   coverUrl: true,
   brandColor: true,

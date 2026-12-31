@@ -185,3 +185,137 @@
 .equipe-escolha-opcao span {
   font-size: 15px;
 }
+
+/* Rota do motorista (PET-196): telas 06 a 09, 390 px, um toque por parada. */
+.mot-rota {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.mot-abas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.mot-aba {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.14));
+  border-radius: 12px;
+}
+.mot-aba.on {
+  color: var(--brand-ink, #fff);
+  background: var(--brand);
+  border-color: var(--brand);
+}
+.mot-inicio {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.mot-saida {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+}
+.mot-lista {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mot-parada {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  min-width: 0;
+}
+.mot-parada.proxima {
+  border: 2px solid var(--brand);
+}
+.mot-parada.pulada {
+  opacity: 0.85;
+}
+.mot-info {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 0;
+}
+.mot-num {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 50%;
+  background: var(--surface-2, rgba(0, 0, 0, 0.06));
+}
+.mot-quem {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.mot-quem strong {
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.mot-quem small {
+  font-size: 15px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.mot-endereco {
+  display: inline-flex;
+  gap: 6px;
+  align-items: flex-start;
+  min-height: 40px;
+  padding: 6px 0;
+  font-size: 15px;
+  color: var(--brand);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.mot-estado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mot-estado .badge {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.mot-acoes {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 8px;
+}
+.mot-acoes .btn.lg {
+  min-height: 48px;
+  width: 100%;
+  white-space: normal;
+}
+.mot-rota .field {
+  display: grid;
+  gap: 6px;
+}
+.mot-rota textarea {
+  width: 100%;
+  min-height: 88px;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.14));
+  border-radius: 12px;
+}

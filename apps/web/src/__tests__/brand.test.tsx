@@ -39,6 +39,7 @@ const shop = (brand: Partial<Pick<Shop, "logoUrl" | "coverUrl" | "brandColor" | 
   transportLateMinutes: 15,
   transportOrderRoles: ["dono", "gerente", "motorista"],
   transportEmailWithoutPush: true,
+  transportGoEarly: true,
   logoUrl: null,
   coverUrl: null,
   brandColor: null,
