@@ -198,10 +198,16 @@ describe('seed da demonstração (PET-177)', () => {
         }
       }
     }
-    const { appointments, products } = await fill(['petshop', 'creche'], 7, { demoToday: true, now: '2026-12-20T12:00:00-03:00' });
-    const banhoIds = new Set(products.filter((p) => String(p.name).startsWith('Banho')).map((p) => p.id));
-    const domingo = appointments.filter((a) => (a.startsAt as Date).toISOString().startsWith('2026-12-20'));
-    expect(domingo.some((a) => banhoIds.has(a.serviceId as string))).toBe(false);
+    // Domingo (dia local de São Paulo): o reset roda e não cria atendimento nenhum no dia.
+    const iniDom = new Date('2026-12-20T00:00:00-03:00').getTime();
+    for (const hora of ['00:30', '06:00', '12:00', '23:30']) {
+      const { appointments } = await fill(['petshop', 'creche'], 7, { demoToday: true, now: `2026-12-20T${hora}:00-03:00` });
+      const domingo = appointments.filter((a) => {
+        const t = (a.startsAt as Date).getTime();
+        return t >= iniDom && t < iniDom + 86_400_000;
+      });
+      expect(domingo, `domingo ${hora}`).toHaveLength(0);
+    }
   }, 60_000);
 
   it('PET-217: nada na demo de hoje começa antes de hoje nem fica em andamento de ontem (sem "Desde ontem")', async () => {
@@ -231,10 +237,9 @@ describe('seed da demonstração (PET-177)', () => {
     expect(pets.every((p) => p.weightKg === undefined && p.size === undefined)).toBe(true);
   });
 
-  it('PET-127: as quatro turmas têm reserva ativa hoje (inclusive domingo e na restauração das 4h) e só um pet fica sem turma', async () => {
+  it('PET-127: as quatro turmas têm reserva ativa hoje (inclusive na restauração das 4h) e só um pet fica sem turma', async () => {
     const agoras = [
       '2026-12-18T12:00:00-03:00', // sexta
-      '2026-12-20T12:00:00-03:00', // domingo
       '2026-12-21T04:00:00-03:00', // restauração das 4h
       '2026-12-19T09:30:00-03:00',
       '2026-12-22T17:00:00-03:00',

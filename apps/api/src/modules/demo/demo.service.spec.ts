@@ -96,17 +96,37 @@ describe('DemoService.isOutOfPattern (PET-218)', () => {
 describe('DemoService na subida (PET-224)', () => {
   const AGORA = new Date('2026-12-18T15:00:00Z'); // 12h em São Paulo
   type Seed = { demoSeedVersion: number | null; demoSeededAt: Date | null };
-  function boot(shop: Seed | null) {
+  const writes: string[] = [];
+  /** `shop` é a loja demo; `common` é uma loja comum (isDemo=false) com dados de ontem e sem versão. */
+  function boot(shop: Seed | null, opts: { common?: boolean; realReset?: boolean } = {}) {
+    writes.length = 0;
+    const rows = [
+      ...(shop ? [{ isDemo: true, ...shop }] : []),
+      ...(opts.common
+        ? [{ isDemo: false, demoSeedVersion: null, demoSeededAt: new Date('2026-12-17T15:00:00Z') }]
+        : []),
+    ];
     const prisma = {
+      $transaction: (ops: unknown[]) => {
+        writes.push('transaction');
+        return Promise.resolve(ops);
+      },
       shop: {
-        findFirst: (args: { select: Record<string, boolean> }) =>
-          Promise.resolve(
-            shop ? (args.select.demoSeedVersion ? shop : { id: 'demo', businessTypes: [...DEMO_TYPES] }) : null,
-          ),
+        update: () => {
+          writes.push('shop.update');
+          return Promise.resolve({});
+        },
+        // Respeita o filtro isDemo, como o banco: sem ele, a loja comum seria devolvida.
+        findFirst: (args: { where?: { isDemo?: boolean }; select: Record<string, boolean> }) => {
+          const row = rows.find((r) => args.where?.isDemo === undefined || r.isDemo === args.where.isDemo);
+          return Promise.resolve(
+            row ? (args.select.demoSeedVersion ? row : { id: 'demo', businessTypes: [...DEMO_TYPES] }) : null,
+          );
+        },
       },
       product: { count: () => Promise.resolve(0) },
       employee: { count: () => Promise.resolve(0) },
-      pet: { count: () => Promise.resolve(0) },
+      pet: { count: () => Promise.resolve(0), findMany: () => Promise.resolve([]) },
       supportMessage: { count: () => Promise.resolve(0) },
     };
     const service = new DemoService(
@@ -117,10 +137,12 @@ describe('DemoService na subida (PET-224)', () => {
       {} as never,
     );
     let resets = 0;
-    service.reset = () => {
-      resets++;
-      return Promise.resolve();
-    };
+    if (!opts.realReset) {
+      service.reset = () => {
+        resets++;
+        return Promise.resolve();
+      };
+    }
     return { service, resets: () => resets };
   }
 
@@ -152,6 +174,26 @@ describe('DemoService na subida (PET-224)', () => {
     const t = boot(null);
     await t.service.onApplicationBootstrap();
     expect(t.resets()).toBe(0);
+  });
+
+  it('loja comum (isDemo=false, sem versão, dados de ontem): 0 resets e nenhuma escrita', async () => {
+    const t = boot(null, { common: true });
+    expect(await t.service.isSeedStale()).toBe(false);
+    await t.service.onApplicationBootstrap();
+    expect(t.resets()).toBe(0);
+    expect(writes).toEqual([]);
+  });
+
+  it('loja comum ao lado da demo íntegra: a checagem olha só a demo', async () => {
+    const t = boot({ demoSeedVersion: DEMO_SEED_VERSION, demoSeededAt: AGORA }, { common: true });
+    await t.service.onApplicationBootstrap();
+    expect(t.resets()).toBe(0);
+  });
+
+  it('reset de verdade com só uma loja comum: não escreve em nada', async () => {
+    const t = boot(null, { common: true, realReset: true });
+    await t.service.reset();
+    expect(writes).toEqual([]);
   });
 
   it('falha no reset vai para o log e não derruba a subida', async () => {

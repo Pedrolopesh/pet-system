@@ -240,10 +240,11 @@ export class SampleDataService {
     }
 
     // ---------- Hoje da creche (só na demonstração): van do dia, alguém "Na porta agora" e as
-    // quatro turmas com pet ativo no dia, inclusive no domingo ----------
-    if (opts.demoToday && types.includes('creche')) {
-      const today = localDay(now, tz);
-      const isSunday = new Date(`${today}T12:00:00Z`).getUTCDay() === 0;
+    // quatro turmas com pet ativo no dia. PET-224: o domingo segue fechado, sem nenhum atendimento ----------
+    const todayKey = localDay(now, tz);
+    const todayIsSunday = new Date(`${todayKey}T12:00:00Z`).getUTCDay() === 0;
+    if (opts.demoToday && types.includes('creche') && !todayIsSunday) {
+      const today = todayKey;
       const diariaHoje = servicesOf('creche').find((p) => p.name === 'Diária de Creche');
       const crecheIds = new Set<string>(
         servicesOf('creche')
@@ -321,7 +322,7 @@ export class SampleDataService {
             new Date(a.startsAt).getTime() !== now.getTime(),
         );
         // PET-224: se nenhum atendimento do dia serve, um pet da creche fica reservado só para o banho.
-        if (banho && !daCreche && !isSunday) {
+        if (banho && !daCreche) {
           const x =
             take() ??
             petRows.find(
@@ -336,8 +337,7 @@ export class SampleDataService {
             daCreche = appointments[appointments.length - 1];
           }
         }
-        // O domingo segue fechado: sem banho nesse dia.
-        if (banho && daCreche && !isSunday) {
+        if (banho && daCreche) {
           const start = at(today, 11, 10);
           appointments.push({
             shopId,
