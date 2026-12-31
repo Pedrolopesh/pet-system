@@ -738,7 +738,7 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .rv-fila > .btn, .rv-fila > button.btn { width: 100%; min-height: 48px; margin-top: 8px; }
 .rv-dias, .rv-fechados { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .rv-dia { display: grid; grid-template-columns: 76px repeat(3, minmax(0, 1fr)) auto; align-items: center; gap: 10px; min-height: 48px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 15px; }
-.rv-aviso-van { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--warn, #e0a100); border-radius: 8px; background: var(--warn-bg, #fff6dd); color: var(--ink); font-size: 15px; }
+.rv-aviso-van { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--sun); border-radius: 8px; background: var(--sun-soft); color: var(--sun); font-size: 15px; }
 .rv-aviso-van span { flex: 1 1 220px; min-width: 0; }
 .rv-rec { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; white-space: nowrap; }
 .rv-rec.creche { color: var(--svc-creche); }
