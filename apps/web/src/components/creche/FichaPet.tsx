@@ -2,11 +2,12 @@
 
 import type { PetFicha } from "@petsystem/contracts";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Avatar, Skeletons } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { clinicApi, crecheApi } from "@/lib/api";
+import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
@@ -20,6 +21,7 @@ const tone = (s: string) =>
 
 export function FichaPet() {
   const id = useSearchParams().get("id") ?? "";
+  const router = useRouter();
   const toast = useToast();
   const [f, setF] = useState<PetFicha | null>(null);
   const [error, setError] = useState("");
@@ -33,11 +35,19 @@ export function FichaPet() {
       id
         ? crecheApi.ficha(id).then(
             (d) => (setF(d), setError("")),
-            (e) => setError(friendly(e)),
+            (e) => {
+              // PET-213: pet que não existe leva para a lista, sem tela de erro.
+              if (e instanceof ApiError && (e.status === 404 || e.status === 400)) router.replace("/app/clientes/");
+              else setError(friendly(e));
+            },
           )
         : Promise.resolve(),
-    [id],
+    [id, router],
   );
+  // PET-213: sem pet escolhido, a ficha não tem o que mostrar: vai para a lista.
+  useEffect(() => {
+    if (!id) router.replace("/app/clientes/");
+  }, [id, router]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -65,15 +75,7 @@ export function FichaPet() {
     }
   }
 
-  if (!id)
-    return (
-      <div className="cr-ficha-sem-pet">
-        <p>Escolha um pet em Pets e tutores.</p>
-        <Link className="btn" href="/app/clientes/">
-          Ver pets
-        </Link>
-      </div>
-    );
+  if (!id) return <Skeletons count={3} height={140} />;
   if (error)
     return (
       <p className="cr-error" role="alert">

@@ -4601,22 +4601,15 @@ button.nav-title[aria-expanded="true"] svg {
   flex: none;
   white-space: nowrap;
 }
+/* PET-213: nome e data na primeira linha; o e-mail sozinho na segunda, cortado se for longo. */
 .support-item-email {
   display: block;
   color: var(--muted);
   font-size: 14px;
-  overflow-wrap: anywhere;
-}
-/* Celular: o nome do contato quebra linha e o selo e o horário descem, em vez de cortar o nome. */
-@media (max-width: 720px) {
-  .support-item-head { flex-wrap: wrap; }
-  .support-item-head strong {
-    flex: 1 1 100%;
-    overflow: visible;
-    text-overflow: clip;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* ---------- PET-65: desktop e notebook sem quebra de rótulo nem alvo de clique miúdo ---------- */
@@ -5112,11 +5105,6 @@ button.nav-title[aria-expanded="true"] svg {
 /* PET-167: Atendimento no computador. A lista de conversas ganha largura e o nome do tutor aparece inteiro (quebra linha em vez de reticências). */
 @media (min-width: 901px) {
   .support-layout { grid-template-columns: minmax(340px, 30%) minmax(0, 1fr); gap: 24px; }
-  /* Nome sozinho na primeira linha; etiqueta de pendentes e data na segunda. */
-  .support-item-head { flex-wrap: wrap; }
-  .support-item-head strong { flex: 1 1 100%; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
-  .support-item-head .badge { white-space: nowrap; }
-  .support-item-head .support-item-when { margin-left: auto; }
   .support-vazia { min-height: 240px; display: grid; place-items: center; }
 }
 

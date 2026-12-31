@@ -28,6 +28,7 @@ vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("id=pet-1"),
+  useRouter: () => ({ replace: vi.fn() }),
 }));
 
 import { FichaPet } from "@/components/creche/FichaPet";

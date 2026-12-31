@@ -38,6 +38,26 @@ function CrecheMark({ name, src }: { name: string; src: string }) {
   return <img className="creche-mark" src={src} alt="" onError={() => setFailed(true)} />;
 }
 
+/** PET-213: rótulos e ordem das subabas da creche. */
+const SUB_ROTULO: Record<string, string> = { "/app/hoje/": "Quadro do dia", "/app/rota/": "Rota do dia", "/app/clientes/": "Pets e tutores" };
+const SUB_ORDEM: Partial<Record<DestKey, string[]>> = {
+  hoje: ["/app/hoje/", "/app/rota/"],
+  pets: ["/app/clientes/", "/app/vacinas/", "/app/diario/"],
+};
+function subTelas(items: NavItem[], dest: DestKey, creche: boolean): NavItem[] {
+  const ordem = creche ? SUB_ORDEM[dest] : undefined;
+  if (!ordem) return items;
+  const lista = ordem.map((h) => items.find((i) => i.href === h)).filter((i): i is NavItem => !!i);
+  // Telas do destino fora da ordem (ex.: Clínica) seguem depois, sem sumir; o painel antigo (/app/) sai.
+  return [...lista, ...items.filter((i) => !ordem.includes(i.href) && i.href !== "/app/")];
+}
+/** Subaba ativa; o painel antigo (/app/) acende Quadro do dia e a ficha do pet acende Pets e tutores. */
+function subAtiva(href: string, path: string, dest: DestKey): boolean {
+  if (path === href || (href === "/app/clinica/" && path.startsWith("/app/clinica/"))) return true;
+  if (dest === "hoje" && path === "/app/") return href === "/app/hoje/";
+  return dest === "pets" && href === "/app/clientes/" && path.startsWith("/app/clientes/");
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { me, ready, restore, logout, can } = useSession();
   const pathname = usePathname();
@@ -112,7 +132,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   ];
   const noAtalhos = (k: DestKey) => atalhos.some((a) => a.key === k);
   // Telas de cada destino (abas no computador). Em Hoje não há faixa: o Painel fica na marca e no Mais.
-  const screens = navItems.filter((i) => destOf(i.href, menu.creche) === activeKey);
+  // PET-213: na creche, Hoje tem só Quadro do dia e Rota do dia, e Pets tem ordem fixa.
+  const screens = subTelas(navItems.filter((i) => destOf(i.href, menu.creche) === activeKey), activeKey, menu.creche);
+  const labelSub = (i: NavItem) => (menu.creche ? SUB_ROTULO[i.href] : undefined) ?? labelOf(i);
   // PET-177: Gestão vira menu lateral com os 4 grupos recolhíveis; só o grupo da tela atual fica aberto.
   const gestaoGroups = activeKey === "gestao" ? porAssunto("gestao", screens, soCrecheLoja) : [];
   const gestaoAtual = gestaoGroups.find((g) => g.items.some((i) => path === i.href || (i.href === "/app/clinica/" && path.startsWith("/app/clinica/")))) ?? gestaoGroups[0];
@@ -269,16 +291,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </aside>
       ) : (
-        screens.length > 1 && !(menu.creche && activeKey === "reservas") && (activeKey !== "hoje" || path === "/app/rota/") && (
+        screens.length > 1 && !(menu.creche && activeKey === "reservas") && (
           <nav className="sub-nav" aria-label={`Telas de ${destinations.find((d) => d.key === activeKey)?.label}`}>
             {porAssunto(activeKey, screens, soCrecheLoja).map((a) => (
               <div key={a.title ?? "todas"} className="sub-nav-assunto" role={a.title ? "group" : undefined} aria-label={a.title ?? undefined}>
                 {a.title && <span className="sub-nav-assunto-titulo">{a.title}</span>}
                 {a.items.map((s) => {
-                  const on = path === s.href || (s.href === "/app/clinica/" && path.startsWith("/app/clinica/"));
+                  const on = subAtiva(s.href, path, activeKey);
                   return (
                     <Link key={s.href} href={s.href} className={on ? "active" : ""} aria-current={on ? "page" : undefined}>
-                      {labelOf(s)}
+                      {labelSub(s)}
                     </Link>
                   );
                 })}
