@@ -30,3 +30,23 @@ self.addEventListener("fetch", (event) => {
     ),
   );
 });
+
+// Avisos do carro (PET-197). A API manda { title, body }.
+self.addEventListener("push", (event) => {
+  let dados = {};
+  try {
+    dados = event.data ? event.data.json() : {};
+  } catch {
+    dados = {};
+  }
+  event.waitUntil(
+    self.registration.showNotification(dados.title || "Aviso da creche", { body: dados.body || "", icon: "/favicon.svg" }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((abertas) => (abertas[0] ? abertas[0].focus() : self.clients.openWindow("/"))),
+  );
+});

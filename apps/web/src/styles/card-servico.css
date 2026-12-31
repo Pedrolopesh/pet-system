@@ -641,3 +641,24 @@ button.cs {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+/* PET-197: avisos do carro no portal do tutor. */
+.tutor-avisos-ativos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tutor-avisos-abrir {
+  width: 100%;
+  min-height: 44px;
+}
+.tutor-avisos-lista,
+.tutor-avisos-passos {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.tutor-avisos-lista span {
+  display: block;
+}
