@@ -218,6 +218,13 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `GET` | `/support/conversations/:id` | nenhuma entrada | `SupportThread` |
 | `POST` | `/support/conversations/:id/reply` | `supportReplySchema` | `SupportThread` |
 
+## Assistente de IA do tutor (`/tutor/assistant`)
+
+| Método | Caminho | Entrada | Saída |
+| --- | --- | --- | --- |
+| `GET` | `/tutor/assistant` | nenhuma entrada | `AssistantThread` |
+| `POST` | `/tutor/assistant/messages` | `assistantMessageSchema` | `AssistantThread` |
+
 ## Diário (`/diary`)
 
 | Método | Caminho | Entrada | Saída |

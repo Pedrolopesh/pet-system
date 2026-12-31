@@ -260,6 +260,7 @@ model Shop {
   instagramConnection  InstagramConnection?
   instagramImports     InstagramImport[]
   supportConversations SupportConversation[]
+  assistantMessages    AssistantMessage[]
   supportMessages      SupportMessage[]
   transportStops       TransportStop[]
   transportDepartures  TransportDeparture[]
@@ -440,6 +441,7 @@ model Client {
   appointments         Appointment[]
   notificationItems    NotificationItem[]
   supportConversations SupportConversation[]
+  assistantMessages    AssistantMessage[]
   pushSubscriptions    PushSubscription[]
 
   @@index([shopId, name])
@@ -1313,6 +1315,29 @@ model SupportMessage {
   @@index([conversationId, createdAt])
   @@index([shopId, sender, kind, createdAt])
   @@map("support_messages")
+}
+
+/// Histórico do tutor com o agente de IA do portal (PET-36): por loja e por tutor, só ele lê.
+model AssistantMessage {
+  id        String        @id @default(uuid()) @db.Uuid
+  shopId    String        @map("shop_id") @db.Uuid
+  clientId  String        @map("client_id") @db.Uuid
+  role      AssistantRole
+  body      String        @db.VarChar(4000)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  /// Ordem fixa: `created_at` pode empatar entre a pergunta e a resposta.
+  seq       Int           @default(autoincrement())
+
+  shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+
+  @@index([shopId, clientId, seq])
+  @@map("assistant_messages")
+}
+
+enum AssistantRole {
+  tutor
+  assistente
 }
 
 /// Arquivos do R2 que não puderam ser apagados junto com o pet: o job de manutenção tenta de novo.

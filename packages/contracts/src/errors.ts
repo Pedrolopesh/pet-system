@@ -49,6 +49,8 @@ export const ERROR_CODES = {
   INVALID_IMAGE: 'INVALID_IMAGE',
   /** O armazenamento de imagens (R2) não respondeu ou não está configurado. */
   STORAGE_UNAVAILABLE: 'STORAGE_UNAVAILABLE',
+  /** O agente de IA do portal não respondeu (provedor fora do ar ou sem chave). */
+  ASSISTANT_UNAVAILABLE: 'ASSISTANT_UNAVAILABLE',
   /** Push do app do tutor desligado: sem chave VAPID configurada. */
   PUSH_UNAVAILABLE: 'PUSH_UNAVAILABLE',
   /** Mídia do diário recusada: tipo, tamanho ou quantidade fora do limite da creche. */

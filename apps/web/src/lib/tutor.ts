@@ -7,6 +7,7 @@ import type {
   QuoteOptions,
   RequestView,
   TutorRequests,
+  AssistantThread,
   TutorConversation,
   TutorDiaryPost,
   Slots,
@@ -120,6 +121,11 @@ export const tutorApi = {
   },
   book: (slug: string, body: TutorBookingInput) => call<TutorMe>("/tutor/appointments", { ...post(body), slug }),
   cancel: (slug: string, id: string) => call<TutorMe>(`/tutor/appointments/${id}/cancel`, { ...post(), slug }),
+  /** Assistente de IA do portal (PET-36): histórico e nova pergunta. */
+  assistant: {
+    thread: (slug: string) => call<AssistantThread>("/tutor/assistant", { slug }),
+    ask: (slug: string, body: string) => call<AssistantThread>("/tutor/assistant/messages", { ...post({ body }), slug }),
+  },
   /** "Fale com a creche" (PET-14): a conversa do tutor com a creche, no canal do portal. */
   support: {
     thread: (slug: string) => call<TutorConversation>("/tutor/support", { slug }),

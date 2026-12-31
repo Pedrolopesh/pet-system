@@ -11,6 +11,7 @@ import { ENV, type Env } from './config/env.js';
 import { CoreModule } from './core.module.js';
 import { AccountModule } from './modules/account/account.module.js';
 import { AgendaModule } from './modules/agenda/agenda.controller.js';
+import { AssistantModule } from './modules/assistant/assistant.module.js';
 import { AuthController } from './modules/auth/auth.controller.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { BrandModule } from './modules/brand/brand.module.js';
@@ -130,6 +131,7 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     InstagramModule,
     PushModule,
     SupportModule,
+    AssistantModule,
     TransportModule,
     MaintenanceModule,
   ],

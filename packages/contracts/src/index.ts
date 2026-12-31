@@ -1,4 +1,5 @@
 export * from './agenda.js';
+export * from './assistant.js';
 export * from './auth.js';
 export * from './brand.js';
 export * from './calendar.js';
