@@ -16,6 +16,8 @@ test("Fechar um dia sem data avisa, foca o campo e não chama a API", async ({ p
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/app/reservas/", { waitUntil: "domcontentloaded" });
   await page.waitForLoadState("networkidle");
+  // PET-210: cada aba mostra uma seção por vez; "Fechar um dia" fica na aba Vagas por dia.
+  await page.getByRole("tab", { name: "Vagas por dia" }).click();
   await page.getByRole("button", { name: /Fechar um dia/ }).first().click();
   const botao = page.getByRole("button", { name: "Fechar o dia" });
   await expect(botao).toBeEnabled();
