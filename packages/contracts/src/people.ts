@@ -5,6 +5,28 @@ import { optionalText, requiredText } from './common.js';
 export const SPECIES = ['cao', 'gato', 'outro'] as const;
 export const ROLES = ['gerente', 'atendente', 'banho', 'veterinario', 'cuidador', 'motorista'] as const;
 
+/**
+ * Tipo de negócio a que a função pertence (PET-212). Gerente, atendente e motorista valem para
+ * todos os tipos (null). O profissional não tem campo próprio: o vínculo vem sempre da função.
+ */
+export const ROLE_BUSINESS_TYPE: Record<(typeof ROLES)[number], 'petshop' | 'creche' | 'clinica' | null> = {
+  gerente: null,
+  atendente: null,
+  motorista: null,
+  banho: 'petshop',
+  veterinario: 'clinica',
+  cuidador: 'creche',
+};
+
+/** A função aparece na agenda e no ranking quando o tipo dela está ligado na loja (ou vale para todos). */
+export function roleInBusinessTypes(
+  role: (typeof ROLES)[number],
+  businessTypes: readonly string[] | undefined,
+): boolean {
+  const type = ROLE_BUSINESS_TYPE[role];
+  return !type || !businessTypes || businessTypes.includes(type);
+}
+
 /** Telefone brasileiro: só dígitos, 10 ou 11 (com DDD). Vazio é permitido. */
 const phone = z
   .string()

@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
+import type { BusinessType } from '@petsystem/contracts';
 
 import { Clock } from '../../common/clock.js';
 import { ENV, type Env } from '../../config/env.js';
@@ -13,6 +14,9 @@ import { SampleDataService } from './sample-data.service.js';
 
 /** E-mail reservado da conta de demonstração (não dá para cadastrar nem logar com senha). */
 export const DEMO_EMAIL = 'demo@petsystem.invalid';
+
+/** Tipos da loja de demonstração (PET-212): sem clínica. Valem na criação, no reset e nos dados de exemplo. */
+export const DEMO_TYPES: BusinessType[] = ['petshop', 'creche'];
 
 /**
  * Loja de demonstração pública. Qualquer pessoa entra sem senha e pode mexer à vontade: os dados
@@ -49,7 +53,7 @@ export class DemoService {
       data: {
         name: 'Patas & Cia',
         isDemo: true,
-        businessTypes: ['petshop', 'creche', 'clinica'],
+        businessTypes: DEMO_TYPES,
         slug: 'patas-e-cia',
         bookingEnabled: true,
         ...startingCapacity(['creche']),
@@ -57,7 +61,7 @@ export class DemoService {
       },
       include: { users: { select: { id: true } } },
     });
-    await this.samples.fill(shop.id, this.clock.now(), undefined, undefined, { demoToday: true });
+    await this.samples.fill(shop.id, this.clock.now(), DEMO_TYPES, undefined, { demoToday: true });
     return shop.users[0]!.id;
   }
 
@@ -83,6 +87,8 @@ export class DemoService {
       })
     ).map((media) => media.objectKey);
     await this.prisma.$transaction([
+      // PET-212: a demo que já existe em produção perde a clínica no primeiro reset.
+      this.prisma.shop.update({ where: { id: shop.id }, data: { businessTypes: DEMO_TYPES } }),
       // PET-177: nada do que foi criado à mão na demo (diário, calendário, avisos, marketing,
       // exceções de vaga, convites e usuários extras) sobrevive à restauração das 4h.
       this.prisma.diaryPost.deleteMany({ where: { shopId: shop.id } }),
@@ -109,7 +115,7 @@ export class DemoService {
       this.prisma.user.deleteMany({ where: { shopId: shop.id, email: { not: DEMO_EMAIL } } }),
     ]);
     await this.photos.discard([...photoKeys, ...diaryKeys]);
-    await this.samples.fill(shop.id, this.clock.now(), undefined, undefined, { demoToday: true });
+    await this.samples.fill(shop.id, this.clock.now(), DEMO_TYPES, undefined, { demoToday: true });
   }
 
   @Cron('0 4 * * *', { timeZone: 'America/Sao_Paulo' })

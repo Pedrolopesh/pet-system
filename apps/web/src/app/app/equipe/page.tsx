@@ -1,7 +1,7 @@
 "use client";
 
 import type { Employee } from "@petsystem/contracts";
-import { LABELS, ROLES } from "@petsystem/contracts";
+import { LABELS, ROLES, roleInBusinessTypes } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -30,10 +30,14 @@ export default function TeamPage() {
     employeesApi.list().then(setList, (e) => toast(friendly(e), "error"));
   }, [toast]);
 
-  const ranked = [...(list ?? [])].sort(
+  // PET-212: função de tipo de negócio desligado fica fora do ranking, numa seção à parte.
+  // Inativos também saem do ranking: vão para a seção à parte, com a etiqueta "Inativo".
+  const inRanking = (list ?? []).filter((e) => e.active && roleInBusinessTypes(e.role, me?.shop.businessTypes));
+  const outside = (list ?? []).filter((e) => !e.active || !roleInBusinessTypes(e.role, me?.shop.businessTypes));
+  const ranked = [...inRanking].sort(
     (a, b) => Number(b.active) - Number(a.active) || b.revenueThisMonth - a.revenueThisMonth,
   );
-  const top = Math.max(1, ...(list ?? []).map((e) => e.revenueThisMonth));
+  const top = Math.max(1, ...inRanking.map((e) => e.revenueThisMonth));
   const month = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(new Date());
 
   function openForm(e?: Employee) {
@@ -92,25 +96,24 @@ export default function TeamPage() {
           {ranked.map((e, i) => (
             <article
               key={e.id}
-              className={`member card rise${e.active ? "" : " off"}`}
+              className="member card rise"
               style={{ "--i": i } as CSSProperties}
             >
               <div className="head">
                 <span className="member-avatar">
                   <Avatar name={e.name} size={46} />
-                  {i === 0 && e.active && e.revenueThisMonth > 0 && (
-                    <span className="crown" title={crecheSo ? "Mais atendimentos no mês" : "Mais vendas no mês"}>
-                      🏆
-                    </span>
-                  )}
                 </span>
                 <div>
                   <strong className="member-nome" title={e.name}>
                     {e.name}
                   </strong>
-                  <span className={`badge${e.active ? "" : " gray"}`}>
-                    {LABELS.role[e.role]}
-                    {e.active ? "" : " · inativo"}
+                  <span className="member-tags">
+                    <span className="badge">{LABELS.role[e.role]}</span>
+                    {i === 0 && e.revenueThisMonth > 0 && (
+                      <span className="crown" title={crecheSo ? "Mais atendimentos no mês" : "Mais vendas no mês"}>
+                        🏆 1º
+                      </span>
+                    )}
                   </span>
                 </div>
                 {manage && (
@@ -125,7 +128,7 @@ export default function TeamPage() {
                   <strong className="num">{e.salesThisMonth}</strong>
                 </div>
                 <div>
-                  <small>{crecheSo ? "Faturado em diárias" : "Receita"}</small>
+                  <small>{crecheSo ? "Faturado" : "Receita"}</small>
                   <strong className="num">{brl(e.revenueThisMonth)}</strong>
                 </div>
               </div>
@@ -151,6 +154,33 @@ export default function TeamPage() {
             </button>
           )}
         </EmptyState>
+      )}
+      {outside.length > 0 && (
+        <section className="equipe-fora" aria-label="Fora do ranking">
+          <h3>Fora do ranking</h3>
+          <p className="muted">
+            Inativos e funções de tipos de negócio desligados em Configurações. Continuam cadastrados e podem ser editados.
+          </p>
+          <ul className="equipe-fora-lista">
+            {outside.map((e) => (
+              <li key={e.id} className="card">
+                <Avatar name={e.name} size={36} />
+                <div>
+                  <strong title={e.name}>{e.name}</strong>
+                  <span className="member-tags">
+                    <span className="badge gray">{LABELS.role[e.role]}</span>
+                    {!e.active && <span className="badge gray">Inativo</span>}
+                  </span>
+                </div>
+                {manage && (
+                  <button className="icon-btn" aria-label={`Editar ${e.name}`} onClick={() => openForm(e)}>
+                    <Icon name="edit" size={18} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <Modal
         open={formOpen}

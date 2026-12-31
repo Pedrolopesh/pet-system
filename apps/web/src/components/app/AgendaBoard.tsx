@@ -1,7 +1,7 @@
 "use client";
 
 import type { Appointment, Client, Employee, Product, TurmasDay } from "@petsystem/contracts";
-import { LABELS } from "@petsystem/contracts";
+import { LABELS, roleInBusinessTypes } from "@petsystem/contracts";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { CardServico, nomeAcessivel, servicoDoAtendimento } from "@/components/CardServico";
@@ -133,16 +133,21 @@ export function AgendaBoard() {
   const gridItems = useMemo(() => visible.filter(inGrid), [visible, isCreche]); // eslint-disable-line react-hooks/exhaustive-deps
   const columns = useMemo(() => {
     // Banho/tosa e veterinária sempre têm coluna; os demais, só quando têm atendimento no período.
-    const pros = employees.filter((e) => ["banho", "veterinario"].includes(e.role) || gridItems.some((a) => a.employee?.id === e.id));
+    // PET-212: função de tipo de negócio desligado não ganha coluna, nem com atendimento no período.
+    const pros = employees
+      .filter((e) => roleInBusinessTypes(e.role, me?.shop.businessTypes))
+      .filter((e) => ["banho", "veterinario"].includes(e.role) || gridItems.some((a) => a.employee?.id === e.id));
     const cols = pros.map((e) => ({ id: e.id, name: e.name, role: LABELS.role[e.role] }));
-    if (gridItems.some((a) => !a.employee) || cols.length === 0) cols.push({ id: NONE, name: "Sem profissional", role: isCreche ? "Encaixes" : "Creche e encaixes" });
+    // Atendimento sem profissional, ou de quem não tem coluna (função de tipo desligado), cai em "Sem profissional".
+    if (gridItems.some((a) => !a.employee || !pros.some((e) => e.id === a.employee!.id)) || cols.length === 0) cols.push({ id: NONE, name: "Sem profissional", role: isCreche ? "Encaixes" : "Creche e encaixes" });
     return cols;
-  }, [employees, gridItems, isCreche]);
+  }, [employees, gridItems, isCreche, me?.shop.businessTypes]);
 
+  const realIds = new Set(columns.filter((c) => c.id !== NONE).map((c) => c.id));
   const rows = Array.from({ length: Math.ceil((gridEnd - gridStart) / ROW) }, (_, i) => gridStart + i * ROW);
   /** Cada coluna com os cartões no horário deles; os que coincidem ficam lado a lado. */
   const laidColumns = columns.map((c) => {
-    const mine = gridItems.filter((a) => (c.id === NONE ? !a.employee : a.employee?.id === c.id));
+    const mine = gridItems.filter((a) => (c.id === NONE ? !a.employee || !realIds.has(a.employee.id) : a.employee?.id === c.id));
     const minMinutes = CARD_MIN / px;
     const laid = layoutOverlaps(
       mine.map((a) => {
@@ -156,7 +161,7 @@ export function AgendaBoard() {
   // Coluna com muitos atendimentos ao mesmo tempo alarga (a grade rola) para o cartão seguir legível.
   const template = `56px ${laidColumns.map((c) => `minmax(${Math.max(240, c.parallel * SLICE_MIN)}px, 1fr)`).join(" ")}`;
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(from, i));
-  const weekVisible = visible.filter((a) => pro === "todos" || (pro === NONE ? !a.employee : a.employee?.id === pro));
+  const weekVisible = visible.filter((a) => pro === "todos" || (pro === NONE ? !a.employee || !realIds.has(a.employee.id) : a.employee?.id === pro));
   const weekOf = (d: string) => weekVisible.filter((a) => toDay(new Date(a.startsAt)) === d);
   // Como no Dia: creche e hotel não têm hora na grade (vão para a faixa do dia, no topo).
   const weekGridOf = (d: string) => weekOf(d).filter(inGrid);

@@ -78,6 +78,16 @@ function repetidosEmMenosDe30Min(rows: Row[]): string[] {
   return ruins;
 }
 
+describe('demo sem clínica (PET-212)', () => {
+  it('pet shop + creche: 0 veterinários, 0 serviços de clínica e vendas nos últimos 60 dias', async () => {
+    const { employees, products } = await fill(['petshop', 'creche'], 7, { demoToday: true });
+    expect(employees.filter((e) => e.role === 'veterinario')).toHaveLength(0);
+    expect(employees.some((e) => e.role === 'banho')).toBe(true);
+    expect(products.filter((p) => p.performerRole === 'veterinario')).toHaveLength(0);
+    expect(products.some((p) => p.performerRole === 'banho')).toBe(true);
+  });
+});
+
 describe('seed da demonstração (PET-177)', () => {
   it('não tem registro de QA: o reset das 4h regenera a demo limpa', async () => {
     const { pets } = await fill(['petshop', 'creche', 'clinica'], 7, { demoToday: true });

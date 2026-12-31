@@ -2,7 +2,7 @@
 
 SaaS de gestão para **pet shops, creches e clínicas veterinárias**: agenda sem conflito de horário, caixa, estoque, clientes e seus pets, equipe com permissões e relatórios.
 
-**Teste sem cadastro:** a página inicial tem um botão que abre uma loja de demonstração (pet shop + creche + clínica) com agenda e 60 dias de vendas. Ela volta ao estado original todo dia às 4h.
+**Teste sem cadastro:** a página inicial tem um botão que abre uma loja de demonstração (pet shop + creche) com agenda e 60 dias de vendas. Ela volta ao estado original todo dia às 4h.
 
 ## O que tem
 
