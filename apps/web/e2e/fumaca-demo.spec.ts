@@ -31,7 +31,7 @@ async function simularApi(page: Page, demo: "ok" | "mudo") {
       return rota.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ ...authTeste, accessToken: "acesso-1", refreshToken: "renova-1", expiresIn: 900 }),
+        body: JSON.stringify({ ...authTeste, accessToken: "acesso-1", refreshToken: "renova-1", expiresIn: 900 }), // scan-allow: tokens falsos do teste
       });
     }
     return responderApi(rota);
