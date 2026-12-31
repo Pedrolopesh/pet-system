@@ -32,14 +32,13 @@ function useComputador(): boolean {
 export const hojeBrasilia = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
 
 /**
- * Reservas (ESTILO-A2 05 e A3 04): três abas. No computador, Pedidos mostra a fila de pedidos ao lado das
+ * Reservas (ESTILO-A2 05 e A3 04): três abas. Cada aba mostra uma seção por vez. No computador, Pedidos mostra a fila; as
  * vagas por dia e dos dias fechados; no celular, os pedidos viram os cartões completos (ESTILO-A4 04).
  */
 export function ReservasCreche({ aba: inicial = "pedidos" }: { aba?: AbaReservas }) {
   const [aba, setAba] = useState<AbaReservas>(inicial);
   const computador = useComputador();
   const [today] = useState(hojeBrasilia);
-  const [versao, setVersao] = useState(0);
   return (
     <div className="cr rv">
       <PageHeader title="Reservas" subtitle="Pedidos para confirmar e vagas por dia.">
@@ -62,9 +61,8 @@ export function ReservasCreche({ aba: inicial = "pedidos" }: { aba?: AbaReservas
       <div id="rv-painel" role="tabpanel" aria-labelledby={`rv-aba-${aba}`} className="rv-painel">
         {aba === "pedidos" &&
           (computador ? (
-            <div className="rv-colunas">
-              <PedidosCreche key={versao} fila />
-              <VagasDaSemana today={today} onChanged={() => setVersao((v) => v + 1)} />
+            <div className="rv-embutido">
+              <PedidosCreche fila />
             </div>
           ) : (
             <div className="rv-embutido">
@@ -73,6 +71,7 @@ export function ReservasCreche({ aba: inicial = "pedidos" }: { aba?: AbaReservas
           ))}
         {aba === "vagas" && (
           <div className="rv-embutido">
+            <VagasDaSemana today={today} />
             <VagasCreche />
             <VagasPorDia />
           </div>

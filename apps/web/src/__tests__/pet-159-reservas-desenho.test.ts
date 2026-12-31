@@ -61,10 +61,11 @@ describe("PET-159 · Reservas (ESTILO-A2 05, A3 04, A4 04)", () => {
     expect(src("app/app/calendario/page.tsx")).toContain('aba="calendario"');
   });
 
-  it("no computador os pedidos ficam lado a lado com as vagas por dia", () => {
+  it("cada aba mostra uma seção por vez: as vagas por dia saem de Pedidos e ficam na aba Vagas por dia", () => {
     const r = src("components/creche/Reservas.tsx");
-    expect(r).toMatch(/<PedidosCreche key=\{versao\} fila \/>\s*<VagasDaSemana/);
-    expect(src("styles/creche.css")).toMatch(/\.rv-colunas \{ display: grid; grid-template-columns: minmax\(0, 520px\) minmax\(0, 1fr\)/);
+    expect(r).not.toContain("rv-colunas");
+    expect(r).toMatch(/aba === "vagas" && \(\s*<div className="rv-embutido">\s*<VagasDaSemana/);
+    expect(r.slice(r.indexOf('aba === "pedidos"'), r.indexOf('aba === "vagas"'))).not.toContain("VagasDaSemana");
   });
 
   it("textos do quadro: fila, botão de confirmar todos, vagas, dias fechados e Fechar um dia", () => {
@@ -86,8 +87,8 @@ describe("PET-159 · Reservas (ESTILO-A2 05, A3 04, A4 04)", () => {
     expect(l.vanCheia).toBe(false);
     expect(linhaDoDia(occ([0, 0], [2, 6], [8, 8])).creche).toBe("Creche fechada");
     expect(linhaDoDia(occ([5, 20], [2, 6], [8, 8])).vanCheia).toBe(true);
-    expect(linhaDoDia(occ([7, 20], [1, 6], [3, 10])).van).toBe("3 de 10 lugares na van");
-    expect(linhaDoDia(occ([7, 20], [1, 6], [0, null])).van).toBe("Capacidade da van não definida");
+    expect(linhaDoDia(occ([7, 20], [1, 6], [3, 10])).van).toBe("Van 3/10");
+    expect(linhaDoDia(occ([7, 20], [1, 6], [0, null])).van).toBeNull();
   });
 
   it("dias fechados vêm dos dias sem creche do calendário, de hoje em diante, em ordem", () => {

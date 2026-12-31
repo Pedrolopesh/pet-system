@@ -1,6 +1,7 @@
 "use client";
 
 import type { CalendarItem, DayOccupancy } from "@petsystem/contracts";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { calendarApi, capacityApi } from "@/lib/api";
@@ -28,12 +29,13 @@ export function linhaDoDia(o: DayOccupancy) {
     crecheFechada,
     hotel: o.boarding.limit === 0 ? "Hotel fechado" : `${o.boarding.used} no hotel`,
     hotelFechado: o.boarding.limit === 0,
+    /** Sem capacidade definida a linha não escreve nada: o aviso único fica acima da lista. */
     van:
       o.transport.limit === 0
-        ? 'Sem van'
+        ? "Sem van"
         : o.transport.limit === null
-          ? 'Capacidade da van não definida'
-          : `${o.transport.used} de ${o.transport.limit} lugares na van`,
+          ? null
+          : `Van ${o.transport.used}/${o.transport.limit}`,
     vanFechada: o.transport.limit === 0,
     vanCheia,
   };
@@ -116,6 +118,17 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
           {error}
         </p>
       )}
+      {(occ ?? []).some((o) => o.transport.limit === null) && (
+        <div className="rv-aviso-van" role="status">
+          <Icon name="alert" size={18} />
+          <span>Capacidade da van não definida. Sem ela, as reservas com transporte não têm limite de lugares.</span>
+          {canEdit && (
+            <Link className="btn ghost sm" href="/app/configuracoes/#transporte">
+              Definir
+            </Link>
+          )}
+        </div>
+      )}
       <ul className="rv-dias">
         {(occ ?? []).map((o) => {
           const l = linhaDoDia(o);
@@ -128,9 +141,13 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
               <span className={`rv-rec hotel${l.hotelFechado ? " off" : ""}`}>
                 <Icon name="home" size={16} /> {l.hotel}
               </span>
-              <span className={`rv-rec van${l.vanFechada ? " off" : ""}`}>
-                <Icon name="arrow" size={16} /> {l.van}
-              </span>
+              {l.van ? (
+                <span className={`rv-rec van${l.vanFechada ? " off" : ""}`}>
+                  <Icon name="arrow" size={16} /> {l.van}
+                </span>
+              ) : (
+                <span />
+              )}
               {l.vanCheia ? (
                 <span className="rv-etiqueta">
                   <Icon name="alert" size={14} /> Van cheia
