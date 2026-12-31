@@ -642,5 +642,7 @@ export const promoteSchema = z
   .object({
     single: z.boolean().default(false),
     confirmOverCapacity: z.boolean().default(false),
+    /** 04d: a equipe marcou "avisar o tutor". Só fica registrado; o envio é do PET-40. */
+    notify: z.boolean().default(false),
   })
-  .default({ single: false, confirmOverCapacity: false });
+  .default({ single: false, confirmOverCapacity: false, notify: false });

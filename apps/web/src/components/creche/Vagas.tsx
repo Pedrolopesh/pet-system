@@ -275,6 +275,7 @@ export function VagasCreche() {
         day={day}
         overbook={!!current?.canOverbook && current.situation === "lotada"}
         entries={shownDetail?.waiting ?? []}
+        freeSpots={current && current.limit !== null ? Math.max(0, current.limit - current.used) : null}
         summary={
           current
             ? current.limit === null
@@ -568,6 +569,7 @@ function WaitDrawer({
   day,
   overbook,
   entries,
+  freeSpots,
   summary,
   onClose,
   onChanged,
@@ -576,6 +578,7 @@ function WaitDrawer({
   day: string | null;
   overbook: boolean;
   entries: WaitEntry[];
+  freeSpots: number | null;
   summary: string;
   onClose: () => void;
   onChanged: () => void;
@@ -596,21 +599,8 @@ function WaitDrawer({
       setBusy("");
     }
   }
-  const [askSingle, setAskSingle] = useState("");
-  async function promote(e: WaitEntry) {
-    setBusy(e.id);
-    try {
-      await crecheApi.promote(e.id, askSingle === e.id, overbook);
-      toast(`${e.petName} reservado.`, "ok");
-      setAskSingle("");
-      onChanged();
-    } catch (err) {
-      if (err instanceof ApiError && err.code === "WEEKLY_LIMIT") setAskSingle(e.id);
-      toast(friendly(err), "error");
-    } finally {
-      setBusy("");
-    }
-  }
+  // 04d: "dar a vaga" abre o diálogo de confirmação, com a fila em ordem e a opção de avisar o tutor.
+  const [giving, setGiving] = useState<string | null>(null);
   async function add(petId: string, petName: string) {
     if (!day) return;
     try {
@@ -669,8 +659,8 @@ function WaitDrawer({
                   <i className="cr-pill info">Próxima a ser avisada</i>
                 ) : null}
               </div>
-              <button type="button" className="cr-link" disabled={busy === e.id} onClick={() => void promote(e)}>
-                {askSingle === e.id ? "Reservar como avulsa" : overbook ? "Confirmar encaixe" : "Reservar"}
+              <button type="button" className="cr-link" disabled={busy === e.id} onClick={() => setGiving(e.id)}>
+                Dar a vaga
               </button>
               <button type="button" className="cr-link" disabled={busy === e.id} onClick={() => void remove(e.id)}>
                 Tirar
@@ -682,7 +672,141 @@ function WaitDrawer({
       <p className="cr-sub">
         A ordem é a do pedido. Quando uma vaga for liberada, a Agenda pergunta se você quer avisar a primeira da lista.
       </p>
+      <GiveSpotDialog
+        open={giving !== null}
+        day={day}
+        entries={entries}
+        firstId={giving}
+        freeSpots={freeSpots}
+        overbook={overbook}
+        onClose={() => setGiving(null)}
+        onDone={(msg) => {
+          setGiving(null);
+          toast(msg, "ok");
+          onChanged();
+        }}
+      />
     </Drawer>
+  );
+}
+
+/* ---------- Dar a vaga a quem está na fila (04d) ---------- */
+
+function GiveSpotDialog({
+  open,
+  day,
+  entries,
+  firstId,
+  freeSpots,
+  overbook,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  day: string | null;
+  entries: WaitEntry[];
+  firstId: string | null;
+  freeSpots: number | null;
+  overbook: boolean;
+  onClose: () => void;
+  onDone: (msg: string) => void;
+}) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [notify, setNotify] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [askSingle, setAskSingle] = useState(false);
+
+  const chosenId = picked ?? firstId ?? entries[0]?.id ?? null;
+  const chosen = entries.find((e) => e.id === chosenId) ?? null;
+
+  const close = () => {
+    setPicked(null);
+    setError("");
+    setAskSingle(false);
+    onClose();
+  };
+
+  async function submit() {
+    if (!chosen || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await crecheApi.promote(chosen.id, askSingle, overbook, notify);
+      setPicked(null);
+      setAskSingle(false);
+      onDone(
+        notify
+          ? `${chosen.petName} reservado. Avise ${chosen.tutorName} (o envio automático vem depois).`
+          : `${chosen.petName} reservado.`,
+      );
+    } catch (e) {
+      // Sem vaga livre (ou limite do mensal): o diálogo fica aberto e diz o que fazer.
+      if (e instanceof ApiError && e.code === "WEEKLY_LIMIT") setAskSingle(true);
+      setError(friendly(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      title={day ? `Dar a vaga de ${dayName(day).split("-")[0]}, ${dm(day)}` : "Dar a vaga"}
+      onClose={close}
+      footer={
+        <>
+          <button type="button" className="btn ghost" onClick={close}>
+            Cancelar
+          </button>
+          <ActionButton busy={busy} disabled={!chosen} onClick={submit}>
+            {chosen ? `${askSingle ? "Reservar como avulsa" : "Dar a vaga"} para ${chosen.petName}` : "Dar a vaga"}
+          </ActionButton>
+        </>
+      }
+    >
+      <p className="cr-sub" data-testid="vagas-livres">
+        {freeSpots === null
+          ? "Sem limite de vagas neste dia."
+          : freeSpots > 0
+            ? `${freeSpots} ${freeSpots === 1 ? "vaga livre" : "vagas livres"} neste dia.`
+            : "Nenhuma vaga livre neste dia. Libere uma reserva antes de dar a vaga."}
+      </p>
+      <fieldset className="cr-choices">
+        <legend>Quem recebe a vaga (na ordem da fila)</legend>
+        {entries.map((e) => (
+          <label key={e.id} className={chosenId === e.id ? "on" : ""}>
+            <input
+              type="radio"
+              name="give-spot"
+              checked={chosenId === e.id}
+              onChange={() => {
+                setPicked(e.id);
+                setError("");
+              }}
+            />
+            <span>
+              <strong>
+                {e.position}. {e.petName}
+              </strong>
+              <small>{[e.breed, e.tutorName].filter(Boolean).join(" · ")}</small>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      <label className={`cr-check${notify ? " on" : ""}`}>
+        <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+        <span>
+          <strong>Avisar o tutor{chosen ? ` (${chosen.tutorName})` : ""}</strong>
+          <small>Fica marcado e registrado. O envio do aviso é feito pela central de notificações.</small>
+        </span>
+      </label>
+      {error && (
+        <p className="cr-error" role="alert">
+          {error}
+        </p>
+      )}
+    </Modal>
   );
 }
 

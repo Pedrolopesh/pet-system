@@ -601,14 +601,14 @@ export class CrecheVagasService {
   async promote(
     shopId: string,
     id: string,
-    body: { single: boolean; confirmOverCapacity: boolean },
+    body: { single: boolean; confirmOverCapacity: boolean; notify?: boolean },
     actor: Actor,
   ): Promise<ReserveResult> {
     const entry = await this.prisma.waitlistEntry.findFirst({
       where: { id, shopId, status: { in: [...ACTIVE_WAIT] } },
     });
     if (!entry) throw notFound('Pedido da lista de espera');
-    return this.reserve(
+    const result = await this.reserve(
       shopId,
       {
         petId: entry.petId,
@@ -616,10 +616,29 @@ export class CrecheVagasService {
         repeat: 'dia',
         time: entry.arrivalTime,
         waitlist: false,
-        ...body,
+        single: body.single,
+        confirmOverCapacity: body.confirmOverCapacity,
       },
       actor,
     );
+    // 04d: a reserva criada a partir da fila guarda quem deu a vaga, quando e se a equipe marcou
+    // avisar o tutor (só registro, sem envio real: PET-40).
+    const from = startOfLocalDay(new Date(`${entry.day}T12:00:00Z`), this.tz);
+    await this.prisma.appointment.updateMany({
+      where: {
+        shopId,
+        petId: entry.petId,
+        startsAt: { gte: from, lt: new Date(from.getTime() + DAY_MS) },
+        status: { notIn: ['cancelado', 'faltou'] },
+        service: { occupiesSlot: true, serviceLine: 'creche' },
+      },
+      data: {
+        releasedBy: actor.id || null,
+        releasedAt: this.clock.now(),
+        releaseNotify: body.notify ?? false,
+      },
+    });
+    return result;
   }
 
   private async markWaitReserved(shopId: string, petId: string, day: string): Promise<void> {

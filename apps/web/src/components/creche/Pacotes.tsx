@@ -229,6 +229,8 @@ function SellDrawer({
   const [price, setPrice] = useState<string | null>(null);
   // 07b: "Já pagou" ou "A receber" é só anotação; não gera cobrança.
   const [paid, setPaid] = useState<"pago" | "a_receber">("pago");
+  // A forma de pagamento da venda continua sendo escolhida (alimenta o relatório por forma).
+  const [payment, setPayment] = useState<"pix" | "credito" | "debito" | "dinheiro">("pix");
   const [busy, setBusy] = useState(false);
   const [courtesy, setCourtesy] = useState(false);
 
@@ -264,6 +266,7 @@ function SellDrawer({
     setTypeId(null);
     setPrice(null);
     setPaid("pago");
+    setPayment("pix");
   };
   const close = () => {
     reset();
@@ -279,7 +282,7 @@ function SellDrawer({
         productId: type.productId,
         price: courtesy || price === null ? null : charged,
         courtesy,
-        payment: "pix",
+        payment,
         paymentStatus: paid,
       });
       reset();
@@ -412,6 +415,28 @@ function SellDrawer({
             </span>
           </label>
         ))}
+        {paid === "pago" && (
+          <div className="cr-daypick" role="group" aria-label="Forma de pagamento">
+            {(
+              [
+                ["pix", "Pix"],
+                ["credito", "Crédito"],
+                ["debito", "Débito"],
+                ["dinheiro", "Dinheiro"],
+              ] as const
+            ).map(([v, l]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={payment === v}
+                className={`cr-day mini${payment === v ? " on" : ""}`}
+                onClick={() => setPayment(v)}
+              >
+                <strong>{l}</strong>
+              </button>
+            ))}
+          </div>
+        )}
       </fieldset>
       {type && activePet && (
         <div className="cr-confirm">

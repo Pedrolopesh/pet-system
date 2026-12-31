@@ -155,12 +155,30 @@ describe('Agenda de vagas (PET-23)', () => {
       await http()
         .post(`/v1/creche/vagas/espera/${entry.id}/reservar`)
         .set(...bearer(owner))
+        .send({ notify: true })
         .expect(201)
     ).body as ReserveResult;
     expect(done.reserved).toEqual([day]);
     const after = await detail(day);
     expect(after.rows.map((r) => r.petName).sort()).toEqual(['Luna', 'Paçoca']);
     expect(after.waiting.map((w) => w.petName)).toEqual(['Bento']);
+    // 04d: a reserva criada da fila tem o serviço e o horário da entrada e registra quem deu a vaga.
+    const created = await ctx.prisma.appointment.findUniqueOrThrow({
+      where: { id: after.rows.find((r) => r.petName === 'Paçoca')!.appointmentId },
+      include: { service: true },
+    });
+    expect(created.service.occupiesSlot).toBe(true);
+    expect(created.employeeId).toBeNull();
+    expect(created.startsAt.toISOString()).toBe(
+      (
+        await ctx.prisma.appointment.findUniqueOrThrow({
+          where: { id: after.rows.find((r) => r.petName === 'Luna')!.appointmentId },
+        })
+      ).startsAt.toISOString(),
+    ); // mesma hora de chegada (08:00) da entrada da fila
+    expect(created).toMatchObject({ releaseNotify: true });
+    expect(created.releasedBy).toBeTruthy();
+    expect(created.releasedAt).toBeInstanceOf(Date);
 
     const left = (
       await http()

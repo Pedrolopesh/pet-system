@@ -264,6 +264,21 @@ describe("Pacotes (FigCraft PET-23, tela 07)", () => {
     );
   });
 
+  it("07b: 'Já pagou' mantém a forma de pagamento escolhida e a envia na venda", async () => {
+    api.pacotes.mockResolvedValue(pk);
+    api.vagasPet.mockResolvedValue({ petId: "p3", petName: "Fred", breed: "Beagle", tutorName: "Carlos Melo", packageLabel: "" });
+    api.sellPackage.mockResolvedValue({ saleId: "s1", petName: "Fred", available: 4, previous: 0, expiresAt: "2027-01-14" });
+    render(<PacotesCreche />);
+    fireEvent.click((await screen.findAllByRole("button", { name: "Renovar pacote" }))[0]!);
+    const drawer = await screen.findByRole("dialog", { name: "Vender ou renovar pacote" });
+    await within(drawer).findByText(/Fred · Beagle/);
+    fireEvent.click(within(drawer).getByRole("button", { name: "Dinheiro" }));
+    fireEvent.click(within(drawer).getByRole("button", { name: /Confirmar venda/ }));
+    await waitFor(() =>
+      expect(api.sellPackage).toHaveBeenCalledWith({ petId: "p3", productId: "a", price: null, courtesy: false, payment: "dinheiro", paymentStatus: "pago" }),
+    );
+  });
+
   it("valor apagado ou zerado não vende: pede o valor ou a cortesia (PET-153)", async () => {
     api.pacotes.mockResolvedValue(pk);
     api.vagasPet.mockResolvedValue({ petId: "p3", petName: "Fred", breed: "Beagle", tutorName: "Carlos Melo", packageLabel: "" });
