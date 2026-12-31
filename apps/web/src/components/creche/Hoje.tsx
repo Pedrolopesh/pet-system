@@ -381,10 +381,10 @@ export function HojeCreche() {
         </div>
         <div className="quadro-diarios">
           <Link className="btn ghost quadro-diario" href="/app/rota/" aria-label="Ver a rota do dia">
-            <Icon name="arrow" size={18} /> <span className="quadro-diario-txt">Rota do dia</span>
+            <Icon name="arrow" size={18} /> <span className="quadro-diario-txt"><span className="quadro-txt-longo">Rota do dia</span><span className="quadro-txt-curto" aria-hidden="true">Rota</span></span>
           </Link>
           <Link className="btn ghost quadro-diario" href="/app/diario/" aria-label="Escrever no diário">
-            <Icon name="edit" size={18} /> <span className="quadro-diario-txt">Escrever no diário</span>
+            <Icon name="edit" size={18} /> <span className="quadro-diario-txt"><span className="quadro-txt-longo">Escrever no diário</span><span className="quadro-txt-curto" aria-hidden="true">Diário</span></span>
           </Link>
         </div>
       </div>

@@ -125,7 +125,8 @@ export function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho" || col === "casa") {
     // Virada do dia: segue na casa até alguém registrar a saída; o aviso leva ao botão de saída.
     if (col === "casa" && p.carriedOver) return `Desde ontem${p.arrivedAt ? `, ${p.arrivedAt}` : ""}`;
-    if (p.vaccine.state === "vencida") return "Vacina vencida";
+    // Nome curto da vacina ("V10 vencida"); sem o nome, o aviso genérico.
+    if (p.vaccine.state === "vencida") return p.vaccine.vaccine ? `${p.vaccine.vaccine} vencida` : "Vacina vencida";
     if (!p.termSignedOn) return "falta termo";
     return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
   }
@@ -210,12 +211,15 @@ function Coluna({
       ) : (
         groups
           .filter((g) => g.items.length)
-          .map((g) => (
+          .map((g, gi) => (
             <div key={g.key} className="quadro-grupo" style={{ ["--fita" as string]: `var(--svc-${g.service})` }}>
               {/* Só agrupa por porte com 2 pets ou mais; com um só, o porte vira texto no cartão. */}
               {/* O serviço aparece uma vez só, na faixa do cartão: placa de grupo só para porte dentro da creche. */}
-              {g.service === "creche" && (g.key !== "sem" || turmasEmUso) && g.items.length >= 2 && (
+              {g.service === "creche" && (g.key !== "sem" || turmasEmUso) && g.items.length >= 2 ? (
                 <TurmaPlate turma={g.label} service={g.service} count={g.items.length} />
+              ) : (
+                // Primeiro grupo sem placa: reserva o mesmo espaço, para o topo dos cartões alinhar entre as colunas.
+                gi === 0 && <span className="quadro-slot" aria-hidden="true" />
               )}
               <ul>
                 {g.items.map((p) => (
@@ -471,9 +475,9 @@ function Ficha({
         <ul className="ficha-atalhos">
           {atalhos.map((a) => (
             <li key={a.rotulo}>
-              <a className="ficha-atalho" href={a.href}>
-                <Icon name={a.icone} size={22} />
-                {a.rotulo}
+              <a className="ficha-atalho" href={a.href} title={a.rotulo}>
+                <Icon name={a.icone} size={20} />
+                <span className="ficha-atalho-txt">{a.rotulo}</span>
               </a>
             </li>
           ))}

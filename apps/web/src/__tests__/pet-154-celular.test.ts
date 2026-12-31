@@ -127,9 +127,9 @@ describe("PET-154 · telas que quebravam no celular e texto ilegível", () => {
     expect(pet154).toMatch(/\.cr-open,\s*\.cr-link,\s*\.cr-chip,\s*\.cr-pager \.btn \{ min-height: 44px; \}/);
   });
 
-  it("Hoje: etiqueta de grupo e abas em 15 px, e as abas quebram em duas linhas sem esmaecido", () => {
+  it("Hoje: etiqueta de grupo e abas em 15 px, e as abas ficam numa faixa só que rola de lado (PET-211)", () => {
     expect(pet154).toMatch(/\.turma-plate-name,[^}]*\.quadro-aba \{ font-size: 15px; \}/);
-    expect(pet154).toMatch(/\.quadro-pagina \.quadro-abas,\s*\.quadro-abas \{\s*flex-wrap: wrap;\s*overflow-x: visible;/);
+    expect(pet154).toMatch(/\.quadro-pagina \.quadro-abas,\s*\.quadro-abas \{\s*flex-wrap: nowrap;\s*overflow-x: auto;/);
     expect(pet154).toMatch(/\.quadro-abas::after \{\s*content: none;/);
   });
 
