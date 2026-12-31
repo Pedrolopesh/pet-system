@@ -33,6 +33,7 @@
 | C06 | Convite para aviso no celular que falharia | função sem a configuração do servidor | não oferecer o que a instalação não consegue fazer | Teste |
 | C07 | Janela que parece outra página | modal sem fundo nem fechar | janela no celular: fundo escurecido, sobe de baixo, fecha no X, Esc e fora | Olho |
 | C08 | Menu e telas com o que o negócio não usa | menu igual para todo tipo de loja | o menu segue o tipo de negócio, e o dono pode ligar e desligar | Olho |
+| C09 | Na entrada, depois do aviso de campo vazio, o que se digitava no e-mail ia para a senha | o foco era movido a cada tecla, não só ao enviar | o foco só vai ao campo com aviso no envio | Teste: enviar vazio e digitar |
 
 ## Lista de conferência de comportamento
 
