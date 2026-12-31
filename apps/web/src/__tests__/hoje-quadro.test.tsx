@@ -412,7 +412,7 @@ describe("Hoje · quadro do dia (desenho 01 · Painel do dia)", () => {
     const casa = within(coluna("Na casa"));
     const mimi = casa.getByRole("button", { name: /^Mimi/ }).closest(".cs")!;
     expect(mimi.querySelector(".cs-aviso.erro")).toBeTruthy();
-    expect(within(mimi as HTMLElement).getByText("Vacina vencida")).toBeTruthy();
+    expect(within(mimi as HTMLElement).getByText("Antirrábica vencida")).toBeTruthy();
     const nina = casa.getByRole("button", { name: /^Nina/ }).closest(".cs")!;
     expect(nina.querySelector(".cs-aviso.atencao")).toBeTruthy();
     expect(within(nina as HTMLElement).getByText("falta termo")).toBeTruthy();

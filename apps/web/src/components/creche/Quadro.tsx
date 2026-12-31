@@ -125,7 +125,8 @@ export function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho" || col === "casa") {
     // Virada do dia: segue na casa até alguém registrar a saída; o aviso leva ao botão de saída.
     if (col === "casa" && p.carriedOver) return `Desde ontem${p.arrivedAt ? `, ${p.arrivedAt}` : ""}`;
-    if (p.vaccine.state === "vencida") return "Vacina vencida";
+    // Nome curto da vacina ("V10 vencida"); sem o nome, o aviso genérico.
+    if (p.vaccine.state === "vencida") return p.vaccine.vaccine ? `${p.vaccine.vaccine} vencida` : "Vacina vencida";
     if (!p.termSignedOn) return "falta termo";
     return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
   }
@@ -471,9 +472,9 @@ function Ficha({
         <ul className="ficha-atalhos">
           {atalhos.map((a) => (
             <li key={a.rotulo}>
-              <a className="ficha-atalho" href={a.href}>
-                <Icon name={a.icone} size={22} />
-                {a.rotulo}
+              <a className="ficha-atalho" href={a.href} title={a.rotulo}>
+                <Icon name={a.icone} size={20} />
+                <span className="ficha-atalho-txt">{a.rotulo}</span>
               </a>
             </li>
           ))}
