@@ -1,8 +1,8 @@
 import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Patch, UseGuards } from '@nestjs/common';
 import {
   carForecastInputSchema,
-  type CarStatus,
   carStateInputSchema,
+  type CarStatus,
 } from '@petsystem/contracts';
 import type { z } from 'zod';
 

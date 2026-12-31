@@ -4,6 +4,7 @@ import type { Appointment, AppointmentStatus, ConfirmationAccess, Employee, Paym
 import { FINAL_STATUSES, LABELS, NEXT_STATUS, PAYMENTS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { CarroNaAgenda } from "@/components/app/CarroNaAgenda";
 import { OverCapacityPrompt, useOverCapacity } from "@/components/app/OverCapacity";
 import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
 import { FaixaServico, servicoDoAtendimento } from "@/components/CardServico";
@@ -195,6 +196,8 @@ export function AppointmentDetail({
             <div><dt>Valor</dt><dd className="num">{brl(a.price)}</dd></div>
             {a.notes && <div className="full"><dt>Observações</dt><dd>{a.notes}</dd></div>}
           </dl>
+
+          {a.withTransport && a.status !== "cancelado" && a.status !== "faltou" && <CarroNaAgenda appointmentId={a.id} />}
 
           {!final && !moving && (
             <div className="flow">

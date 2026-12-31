@@ -14,6 +14,7 @@ import type {
   TutorProfileInput,
   TutorSession,
 } from "@petsystem/contracts";
+import type { CarStatus } from "@petsystem/contracts";
 import { API_URL, ApiError } from "./http";
 
 /**
@@ -95,6 +96,8 @@ export const publicApi = {
 
 export const tutorApi = {
   me: (slug: string) => call<TutorMe>("/tutor/me", { slug }),
+  /** Carro de hoje: estado, previsão e atraso (PET-197). */
+  car: (slug: string) => call<CarStatus[]>("/tutor/transport/car", { slug }),
   /** Diário de fotos e vídeos dos pets do tutor (só leitura). */
   diary: (slug: string, petId?: string) =>
     call<TutorDiaryPost[]>(`/tutor/diary${petId ? `?petId=${encodeURIComponent(petId)}` : ""}`, { slug }),
