@@ -28,5 +28,6 @@ export * from './rules.js';
 export * from './saas.js';
 export * from './sales.js';
 export * from './support.js';
+export * from './assistant.js';
 export * from './transport.js';
 export * from './turmas.js';

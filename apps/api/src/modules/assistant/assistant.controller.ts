@@ -1,0 +1,31 @@
+import { Body, Controller, Get, HttpCode, Inject, Post, UseGuards } from '@nestjs/common';
+import { type AssistantThread, assistantMessageSchema } from '@petsystem/contracts';
+import type { z } from 'zod';
+
+import { Public } from '../../common/public.decorator.js';
+import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
+import { CurrentTutor, TutorGuard } from '../portal/tutor.guard.js';
+import { type TutorClaims } from '../portal/tutor-auth.service.js';
+import { AssistantService } from './assistant.service.js';
+
+/** Atendimento com agente de IA no portal (PET-36): só tutor logado, sempre preso à loja do token. */
+@Public()
+@UseGuards(TutorGuard)
+@Controller('tutor/assistant')
+export class AssistantController {
+  constructor(@Inject(AssistantService) private readonly assistant: AssistantService) {}
+
+  @Get()
+  thread(@CurrentTutor() t: TutorClaims): Promise<AssistantThread> {
+    return this.assistant.thread(t);
+  }
+
+  @Post('messages')
+  @HttpCode(200)
+  ask(
+    @CurrentTutor() t: TutorClaims,
+    @Body(new ZodValidationPipe(assistantMessageSchema)) body: z.infer<typeof assistantMessageSchema>,
+  ): Promise<AssistantThread> {
+    return this.assistant.ask(t, body.body);
+  }
+}

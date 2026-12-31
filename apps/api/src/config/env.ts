@@ -99,6 +99,21 @@ const envSchema = z.object({
   SUPPORT_AGENT_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   /** Nome do modelo no provedor; padrão do adaptador quando vazio. */
   SUPPORT_AGENT_MODEL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /**
+   * Agente de IA do portal do tutor (PET-36), pela API da Anthropic. A chave vem do cofre
+   * (OpenBao), só no servidor. Sem ela o chat responde mensagem amigável de indisponível.
+   */
+  ANTHROPIC_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  ANTHROPIC_MODEL: z.string().min(1).default('claude-haiku-5-5'),
+  /**
+   * Blocos de dado do tutor que podem ir ao provedor (lista separada por vírgula):
+   * pets, vaccines, upcoming, services, hours. E-mail e telefone nunca estão na lista.
+   */
+  ASSISTANT_CONTEXT_FIELDS: z
+    .string()
+    .default('pets,vaccines,upcoming,services,hours')
+    .transform((value) => value.split(',').map((f) => f.trim()).filter(Boolean))
+    .pipe(z.array(z.enum(['pets', 'vaccines', 'upcoming', 'services', 'hours']))),
 });
 
 const R2_KEYS = [

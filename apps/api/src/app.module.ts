@@ -38,6 +38,7 @@ import { ReportsModule } from './modules/reports/reports.controller.js';
 import { RequestsModule } from './modules/requests/requests.controller.js';
 import { RulesModule } from './modules/rules/rules.module.js';
 import { SalesModule } from './modules/sales/sales.module.js';
+import { AssistantModule } from './modules/assistant/assistant.module.js';
 import { SupportModule } from './modules/support/support.module.js';
 import { TransportModule } from './modules/transport/transport.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -130,6 +131,7 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,64}$/;
     InstagramModule,
     PushModule,
     SupportModule,
+    AssistantModule,
     TransportModule,
     MaintenanceModule,
   ],
