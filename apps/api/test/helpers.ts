@@ -12,6 +12,10 @@ import { BrandStorage } from '../src/modules/brand/brand-storage.js';
 import { MediaStorage } from '../src/modules/diary/media-storage.js';
 import { InstagramClient } from '../src/modules/instagram/instagram.service.js';
 import { PrivateStorage } from '../src/modules/pet-photo/private-storage.js';
+import {
+  AssistantProvider,
+  type ProviderInput,
+} from '../src/modules/assistant/assistant-provider.js';
 import { SupportAgent, type SupportAgentInput } from '../src/modules/support/support-agent.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
@@ -62,6 +66,21 @@ export class FakeSupportAgent extends SupportAgent {
   }
 }
 
+/** Provedor de IA do portal (PET-36) de teste: nada sai para a Anthropic. */
+export class FakeAssistantProvider extends AssistantProvider {
+  /** Tudo o que chegaria ao provedor (prompt do sistema e conversa). */
+  readonly inputs: ProviderInput[] = [];
+  /** Texto fixo, função sobre a entrada ou erro (provedor fora do ar). */
+  answer: string | ((input: ProviderInput) => string) | Error = 'Resposta do agente.';
+
+  reply(input: ProviderInput): Promise<string> {
+    this.inputs.push(input);
+    const answer = this.answer;
+    if (answer instanceof Error) return Promise.reject(answer);
+    return Promise.resolve(typeof answer === 'function' ? answer(input) : answer);
+  }
+}
+
 export type Ctx = {
   app: INestApplication;
   prisma: PrismaService;
@@ -77,6 +96,8 @@ export type Ctx = {
   instagram: FakeInstagramClient;
   /** Adaptador do agente de atendimento (PET-14): o teste vê quantas vezes foi chamado. */
   agent: FakeSupportAgent;
+  /** Provedor de IA do agente do portal (PET-36). */
+  assistant: FakeAssistantProvider;
   http: () => ReturnType<typeof request>;
 };
 
@@ -91,9 +112,12 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
   const petFiles = new FakePrivateStorage();
   const instagram = new FakeInstagramClient();
   const agent = new FakeSupportAgent();
+  const assistant = new FakeAssistantProvider();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(InstagramClient)
     .useValue(instagram)
+    .overrideProvider(AssistantProvider)
+    .useValue(assistant)
     .overrideProvider(SupportAgent)
     .useValue(agent)
     .overrideProvider(Clock)
@@ -119,6 +143,7 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
     petFiles,
     instagram,
     agent,
+    assistant,
     prisma: app.get(PrismaService),
     http: () => request(app.getHttpServer()),
   };

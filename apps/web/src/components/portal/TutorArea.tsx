@@ -21,7 +21,7 @@ import { PortalFrame } from "./PortalFrame";
 import { TutorCalendario } from "./TutorCalendario";
 import { TutorDiary } from "./TutorDiary";
 import { TutorLogin } from "./TutorLogin";
-import { TutorSupport } from "./TutorSupport";
+import { TutorAtendimento } from "./TutorAtendimento";
 
 const WHEN = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -394,7 +394,7 @@ function TutorShop({ slug }: { slug: string }) {
           </section>
         )}
 
-        {tab === "atendimento" && <TutorSupport slug={slug} shopName={shop.name} />}
+        {tab === "atendimento" && <TutorAtendimento slug={slug} shopName={shop.name} />}
 
         {hasCreche(shop.businessTypes) && (
           <nav className="tutor-bottom" aria-label="Portal do tutor">

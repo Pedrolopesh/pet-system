@@ -5214,3 +5214,18 @@ button.nav-title[aria-expanded="true"] svg {
 .tutor-cal-hoje {
   min-height: 44px;
 }
+
+/* Atendimento do portal (PET-36): escolha entre o assistente de IA e a creche, com a conversa abaixo. */
+.tutor-atendimento {
+  display: grid;
+  gap: 12px;
+}
+.tutor-atendimento .chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.tutor-atendimento .chip {
+  min-height: 44px;
+  flex: none;
+}
