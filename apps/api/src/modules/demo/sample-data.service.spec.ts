@@ -146,6 +146,23 @@ describe('seed da demonstração (PET-177)', () => {
       expect(appointments.filter((x) => x.petId === a.petId && Math.abs((x.startsAt as Date).getTime() - now) < 12 * 3_600_000)).toHaveLength(1);
   });
 
+  it('PET-217: hoje um pet da creche tem banho às 11h10, junto da diária do dia', async () => {
+    for (const seed of [7, 8, 9]) {
+      const { appointments, products } = await fill(['petshop', 'creche'], seed, { demoToday: true });
+      const banhoIds = new Set(products.filter((p) => String(p.name).startsWith('Banho')).map((p) => p.id));
+      const crecheIds = new Set(
+        products.filter((p) => ['Diária de Creche', 'Meia Diária de Creche'].includes(String(p.name))).map((p) => p.id),
+      );
+      const banho = appointments.filter((a) => banhoIds.has(a.serviceId) && (a.startsAt as Date).toISOString().startsWith('2026-12-18'));
+      expect(banho).toHaveLength(1);
+      expect((banho[0]!.startsAt as Date).toISOString()).toBe('2026-12-18T14:10:00.000Z'); // 11h10 em Brasília
+      const doDia = appointments.filter(
+        (a) => a.petId === banho[0]!.petId && crecheIds.has(a.serviceId) && (a.startsAt as Date).toISOString().startsWith('2026-12-18'),
+      );
+      expect(doDia.length).toBeGreaterThan(0);
+    }
+  });
+
   it('PET-127: sem a opção da demonstração (loja real com dados de exemplo) não há van nem pet na porta', async () => {
     const { appointments, pets } = await fill(['petshop', 'creche', 'clinica']);
     expect(appointments.some((a) => a.withTransport === true)).toBe(false);

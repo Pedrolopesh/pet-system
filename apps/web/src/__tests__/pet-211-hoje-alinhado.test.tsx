@@ -38,6 +38,8 @@ describe("PET-211 · Hoje no celular e no notebook", () => {
     expect(baseLine(pet("V10", "vencida"), "caminho")).toBe("V10 vencida");
     expect(baseLine(pet("Antirrábica", "vencida"), "casa")).toBe("Antirrábica vencida");
     expect(baseLine(pet(null, "vencida"), "caminho")).toBe("Vacina vencida");
+    // PET-217: com o nome do catálogo, o trecho entre parênteses não entra na etiqueta.
+    expect(baseLine(pet("V10 (polivalente canina)", "vencida"), "caminho")).toBe("V10 vencida");
   });
 
   it("as 4 ações do painel lateral ficam numa linha, com 40 px de altura, e o nome continua para o leitor de tela", () => {

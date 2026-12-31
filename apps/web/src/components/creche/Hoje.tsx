@@ -1,7 +1,7 @@
 "use client";
 
 import type { EntryPrep, ExitPrep, Hoje, HojeSearchHit } from "@petsystem/contracts";
-import { DEFAULT_ROOMS, needsSingle, weekPlanText } from "@petsystem/contracts";
+import { DEFAULT_ROOMS, needsSingle, shortVaccineName, weekPlanText } from "@petsystem/contracts";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Component, type ReactNode, useCallback, useEffect, useState } from "react";
@@ -67,7 +67,7 @@ function fromBoard(pets: Hoje["arrivals"]): Hoje["vaccinesToRenew"] {
     return ok;
   });
   const items = due.slice(0, 5).map((p) => {
-    const what = p.vaccine.vaccine ?? "Vacina";
+    const what = p.vaccine.vaccine ? shortVaccineName(p.vaccine.vaccine) : "Vacina";
     const d = p.vaccine.dueDay ? dm(p.vaccine.dueDay) : "";
     return {
       petId: p.petId,
