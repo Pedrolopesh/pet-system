@@ -37,6 +37,8 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/account/drivers` | `driverInviteSchema` | `DriverInvite` |
 | `POST` | `/account/drivers/:id/code` | nenhuma entrada | `DriverInvite` |
 | `GET` | `/driver/route/today` | token do motorista | `DriverRouteToday` |
+| `POST` | `/driver/departure` | `transportDepartureSchema` | `TransportRoute` |
+| `PATCH` | `/driver/stops/:id` | `transportStopMarkSchema` | `TransportRoute` |
 | `POST` | `/account/invites` | `inviteCreateSchema` | `InviteLink` |
 | `DELETE` | `/account/invites/:id` | nenhuma entrada | `void` |
 | `PATCH` | `/account/members/:id` | `memberRoleSchema` | `void` |
@@ -287,7 +289,6 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `PATCH` | `/transport/settings` | `transportSettingsSchema` | `TransportSettings` |
 | `GET` | `/transport/routes` | `transportRouteQuerySchema` | `TransportRoute` |
 | `POST` | `/transport/routes/reorder` | `transportRouteReorderSchema` | `TransportRoute` |
-| `PATCH` | `/transport/stops/:id` | `transportStopMarkSchema` | `TransportRoute` |
 
 ## Fora do contrato
 
