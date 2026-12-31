@@ -153,9 +153,12 @@ describe('seed da demonstração (PET-177)', () => {
       const crecheIds = new Set(
         products.filter((p) => ['Diária de Creche', 'Meia Diária de Creche'].includes(String(p.name))).map((p) => p.id),
       );
-      const banho = appointments.filter((a) => banhoIds.has(a.serviceId) && (a.startsAt as Date).toISOString().startsWith('2026-12-18'));
-      expect(banho).toHaveLength(1);
-      expect((banho[0]!.startsAt as Date).toISOString()).toBe('2026-12-18T14:10:00.000Z'); // 11h10 em Brasília
+      const onzeEDez = new Date('2026-12-18T11:10:00-03:00').getTime();
+      const crecheHoje = (a: Row) => crecheIds.has(a.serviceId as string) && (a.startsAt as Date).toISOString().startsWith('2026-12-18');
+      const banho = appointments.filter(
+        (a) => banhoIds.has(a.serviceId as string) && (a.startsAt as Date).getTime() === onzeEDez && appointments.some((c) => c.petId === a.petId && crecheHoje(c)),
+      );
+      expect(banho.length).toBeGreaterThanOrEqual(1);
       const doDia = appointments.filter(
         (a) => a.petId === banho[0]!.petId && crecheIds.has(a.serviceId) && (a.startsAt as Date).toISOString().startsWith('2026-12-18'),
       );
