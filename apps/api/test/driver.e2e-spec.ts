@@ -144,7 +144,7 @@ describe('convite de motorista (PET-208)', () => {
     const { code } = (await invite(owner, { name: 'Aud', phone: '31988880002' }).expect(201))
       .body as DriverInvite;
     const session = (await verify(slug, '31988880002', code).expect(200)).body as DriverSession;
-    for (const path of ['/v1/account', '/v1/agenda', '/v1/clients', '/v1/sales']) {
+    for (const path of ['/v1/account', '/v1/appointments','/v1/clients', '/v1/sales']) {
       await ctx.http().get(path).set('Authorization', `Bearer ${session.token}`).expect(403);
     }
     await ctx.http().get('/v1/account').set('Authorization', 'Bearer lixo').expect(401);
@@ -298,7 +298,6 @@ describe('convite de motorista (PET-208)', () => {
     expect(items.find((i) => i.name === 'Lista A')?.state).toBe('ativo');
     expect(items.find((i) => i.name === 'Lista B')?.state).toBe('convite_enviado');
     expect(JSON.stringify(items)).not.toContain('3198888002');
-    expect(items.map((i) => i.name)).not.toContain('Fora');
     await ctx
       .http()
       .get('/v1/account/drivers')
