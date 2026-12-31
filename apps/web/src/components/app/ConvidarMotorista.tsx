@@ -2,7 +2,7 @@
 
 import type { DriverInvite } from "@petsystem/contracts";
 import { driverInviteSchema } from "@petsystem/contracts";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { driversApi } from "@/lib/api";
@@ -31,12 +31,9 @@ export function ConvidarMotorista({
   const [form, setForm] = useState({ name: "", phone: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<DriverInvite | null>(null);
+  // `initial` só vale na montagem: quem usa o painel troca a `key` para abrir com outro código.
+  const [result, setResult] = useState<DriverInvite | null>(initial ?? null);
   const slug = me?.shop.slug ?? "";
-
-  useEffect(() => {
-    if (open) setResult(initial ?? null);
-  }, [open, initial]);
 
   function close() {
     setResult(null);

@@ -28,6 +28,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api", () => ({
   employeesApi: api.employees,
+  driversApi: { list: vi.fn(async () => []) },
   agendaApi: { list: () => api.agenda() },
   productsApi: { list: vi.fn(async () => []) },
   clientsApi: { list: vi.fn(async () => []) },

@@ -1,7 +1,15 @@
 "use client";
 
 import type { DriverRouteToday, PublicShop } from "@petsystem/contracts";
-import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from "react";
 import { Icon } from "@/components/Icon";
 import { useBrandTheme } from "@/lib/brand";
 import { useLoja } from "@/lib/loja";
@@ -13,8 +21,10 @@ import { CTD_THEME, hasCreche } from "@/lib/theme";
 const DIGITS = 6;
 
 /** Telefone e nome vêm no fragmento do link (`#t=...&n=...`), que não chega ao servidor. */
-function readFragment(): { phone: string; name: string } {
-  const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.hash.slice(1));
+const noopSubscribe = () => () => {};
+
+function readFragment(hash: string): { phone: string; name: string } {
+  const params = new URLSearchParams(hash.slice(1));
   return { phone: (params.get("t") ?? "").replace(/\D/g, ""), name: params.get("n") ?? "" };
 }
 
@@ -26,7 +36,9 @@ export function MotoristaEntrar() {
   const loja = useLoja();
   const slug = loja.slug;
   const [shop, setShop] = useState<PublicShop | null>(null);
-  const [who, setWho] = useState({ phone: "", name: "" });
+  const hash = useSyncExternalStore(noopSubscribe, () => window.location.hash, () => "");
+  const who = useMemo(() => readFragment(hash), [hash]);
+  const [reload, setReload] = useState(0);
   const [digits, setDigits] = useState<string[]>(Array(DIGITS).fill(""));
   const [failed, setFailed] = useState(false);
   const [message, setMessage] = useState("");
@@ -37,27 +49,31 @@ export function MotoristaEntrar() {
   const cells = useRef<(HTMLInputElement | null)[]>([]);
   useBrandTheme(shop ?? undefined, shop?.businessTypes);
 
-  useEffect(() => setWho(readFragment()), []);
   useEffect(() => {
     if (!slug) return;
     publicApi.shop(slug).then(setShop, () => setShop(null));
   }, [slug]);
 
-  const loadRoute = useCallback(async () => {
-    const token = slug ? driverToken.get(slug) : null;
-    if (!token) return setChecking(false);
-    try {
-      setRoute(await driverApi.today(token));
-    } catch {
-      driverToken.clear(slug);
-    } finally {
-      setChecking(false);
-    }
-  }, [slug]);
+  // Confere a sessão guardada no aparelho; `reload` repete a conferência logo depois de entrar.
   useEffect(() => {
-    if (slug) void loadRoute();
-    else setChecking(false);
-  }, [slug, loadRoute]);
+    let alive = true;
+    void (async () => {
+      await Promise.resolve();
+      const token = slug ? driverToken.get(slug) : null;
+      if (token) {
+        try {
+          const today = await driverApi.today(token);
+          if (alive) setRoute(today);
+        } catch {
+          driverToken.clear(slug);
+        }
+      }
+      if (alive) setChecking(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [slug, reload]);
 
   const code = digits.join("");
   const set = (i: number, v: string) => {
@@ -90,7 +106,7 @@ export function MotoristaEntrar() {
     try {
       const session = await driverApi.verify(slug, who.phone, code);
       driverToken.set(slug, session.token);
-      await loadRoute();
+      setReload((n) => n + 1);
     } catch (err) {
       setFailed(true);
       setAskNew(false);

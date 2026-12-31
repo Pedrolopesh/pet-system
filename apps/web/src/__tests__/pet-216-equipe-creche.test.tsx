@@ -12,7 +12,7 @@ vi.mock("@/lib/session", () => ({
   }),
 }));
 const api = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), update: vi.fn() }));
-vi.mock("@/lib/api", () => ({ employeesApi: api }));
+vi.mock("@/lib/api", () => ({ employeesApi: api, driversApi: { list: vi.fn(async () => []) } }));
 
 import TeamPage from "@/app/app/equipe/page";
 

@@ -33,7 +33,10 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `PATCH` | `/account/booking` | `bookingSettingsSchema` | `Shop` |
 | `PATCH` | `/account/transport` | `transportSettingsSchema` | `Shop` |
 | `POST` | `/account/plan` | `planChangeSchema` | `Shop` |
+| `GET` | `/account/drivers` | nenhuma entrada | `DriverListItem[]` |
 | `POST` | `/account/drivers` | `driverInviteSchema` | `DriverInvite` |
+| `POST` | `/account/drivers/:id/code` | nenhuma entrada | `DriverInvite` |
+| `GET` | `/driver/route/today` | token do motorista | `DriverRouteToday` |
 | `POST` | `/account/invites` | `inviteCreateSchema` | `InviteLink` |
 | `DELETE` | `/account/invites/:id` | nenhuma entrada | `void` |
 | `PATCH` | `/account/members/:id` | `memberRoleSchema` | `void` |

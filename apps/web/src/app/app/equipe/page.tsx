@@ -247,6 +247,7 @@ export default function TeamPage() {
         </section>
       )}
       <ConvidarMotorista
+        key={newInvite?.code ?? "novo"}
         open={inviteOpen}
         initial={newInvite}
         onClose={() => setInviteOpen(false)}

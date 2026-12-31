@@ -15,8 +15,8 @@ import { RequiresPermission } from '../../common/permission.decorator.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { Public } from '../../common/public.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
-import { DriverAuthService, type DriverClaims } from './driver-auth.service.js';
 import { CurrentDriver, DriverGuard } from './driver.guard.js';
+import { DriverAuthService, type DriverClaims } from './driver-auth.service.js';
 
 /** Limite das rotas de código: o mesmo das rotas de login do tutor (variável de ambiente). */
 const codeLimit = {
