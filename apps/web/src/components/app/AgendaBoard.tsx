@@ -1,7 +1,7 @@
 "use client";
 
 import type { Appointment, Client, Employee, Product, TurmasDay } from "@petsystem/contracts";
-import { LABELS } from "@petsystem/contracts";
+import { LABELS, roleInBusinessTypes } from "@petsystem/contracts";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { CardServico, nomeAcessivel, servicoDoAtendimento } from "@/components/CardServico";
@@ -133,11 +133,14 @@ export function AgendaBoard() {
   const gridItems = useMemo(() => visible.filter(inGrid), [visible, isCreche]); // eslint-disable-line react-hooks/exhaustive-deps
   const columns = useMemo(() => {
     // Banho/tosa e veterinária sempre têm coluna; os demais, só quando têm atendimento no período.
-    const pros = employees.filter((e) => ["banho", "veterinario"].includes(e.role) || gridItems.some((a) => a.employee?.id === e.id));
+    // PET-212: função de tipo de negócio desligado não ganha coluna, nem com atendimento no período.
+    const pros = employees
+      .filter((e) => roleInBusinessTypes(e.role, me?.shop.businessTypes))
+      .filter((e) => ["banho", "veterinario"].includes(e.role) || gridItems.some((a) => a.employee?.id === e.id));
     const cols = pros.map((e) => ({ id: e.id, name: e.name, role: LABELS.role[e.role] }));
     if (gridItems.some((a) => !a.employee) || cols.length === 0) cols.push({ id: NONE, name: "Sem profissional", role: isCreche ? "Encaixes" : "Creche e encaixes" });
     return cols;
-  }, [employees, gridItems, isCreche]);
+  }, [employees, gridItems, isCreche, me?.shop.businessTypes]);
 
   const rows = Array.from({ length: Math.ceil((gridEnd - gridStart) / ROW) }, (_, i) => gridStart + i * ROW);
   /** Cada coluna com os cartões no horário deles; os que coincidem ficam lado a lado. */

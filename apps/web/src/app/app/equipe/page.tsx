@@ -1,7 +1,7 @@
 "use client";
 
 import type { Employee } from "@petsystem/contracts";
-import { LABELS, ROLES } from "@petsystem/contracts";
+import { LABELS, ROLES, roleInBusinessTypes } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -30,10 +30,13 @@ export default function TeamPage() {
     employeesApi.list().then(setList, (e) => toast(friendly(e), "error"));
   }, [toast]);
 
-  const ranked = [...(list ?? [])].sort(
+  // PET-212: função de tipo de negócio desligado fica fora do ranking, numa seção à parte.
+  const inRanking = (list ?? []).filter((e) => roleInBusinessTypes(e.role, me?.shop.businessTypes));
+  const outside = (list ?? []).filter((e) => !roleInBusinessTypes(e.role, me?.shop.businessTypes));
+  const ranked = [...inRanking].sort(
     (a, b) => Number(b.active) - Number(a.active) || b.revenueThisMonth - a.revenueThisMonth,
   );
-  const top = Math.max(1, ...(list ?? []).map((e) => e.revenueThisMonth));
+  const top = Math.max(1, ...inRanking.map((e) => e.revenueThisMonth));
   const month = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(new Date());
 
   function openForm(e?: Employee) {
@@ -151,6 +154,30 @@ export default function TeamPage() {
             </button>
           )}
         </EmptyState>
+      )}
+      {outside.length > 0 && (
+        <section className="equipe-fora" aria-label="Fora do ranking">
+          <h3>Fora do ranking</h3>
+          <p className="muted">
+            Funções de tipos de negócio desligados em Configurações. Continuam cadastradas e podem ser editadas.
+          </p>
+          <ul className="equipe-fora-lista">
+            {outside.map((e) => (
+              <li key={e.id} className="card">
+                <Avatar name={e.name} size={36} />
+                <div>
+                  <strong title={e.name}>{e.name}</strong>
+                  <span className="badge gray">{LABELS.role[e.role]}</span>
+                </div>
+                {manage && (
+                  <button className="icon-btn" aria-label={`Editar ${e.name}`} onClick={() => openForm(e)}>
+                    <Icon name="edit" size={18} />
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       <Modal
         open={formOpen}

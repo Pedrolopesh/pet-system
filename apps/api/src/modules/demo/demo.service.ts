@@ -49,7 +49,7 @@ export class DemoService {
       data: {
         name: 'Patas & Cia',
         isDemo: true,
-        businessTypes: ['petshop', 'creche', 'clinica'],
+        businessTypes: ['petshop', 'creche'],
         slug: 'patas-e-cia',
         bookingEnabled: true,
         ...startingCapacity(['creche']),

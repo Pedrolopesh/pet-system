@@ -5119,3 +5119,13 @@ button.nav-title[aria-expanded="true"] svg {
   .support-item-head .support-item-when { margin-left: auto; }
   .support-vazia { min-height: 240px; display: grid; place-items: center; }
 }
+
+/* PET-212: funções de tipos desligados ficam numa seção à parte, sem posição nem troféu. */
+.equipe-fora h3 { margin: 8px 0 4px; }
+.equipe-fora-lista { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.equipe-fora-lista li { display: flex; align-items: center; gap: 12px; padding: 12px; min-width: 0; }
+.equipe-fora-lista li > div { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: start; }
+.equipe-fora-lista strong { overflow-wrap: anywhere; }
+/* PET-212: tipos desligados ficam abaixo dos ligados, como opção secundária. */
+.settings .tipos-desligados { display: grid; gap: 6px; margin-top: 8px; }
+.settings .tipos-desligados > small { color: var(--muted); }
