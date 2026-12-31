@@ -84,3 +84,16 @@ describe("PET-211 · revisão de experiência", () => {
     expect(rev).toMatch(/\.quadro-passo \{\s*width: auto;\s*min-height: 40px;\s*height: 40px;/);
   });
 });
+
+describe("PET-220 · marcadores e chips dentro do cartão em 390 px", () => {
+  const marca = "@media (max-width: 720px) {\n  .quadro-col > h2";
+  it("o porte só flutua sobre o cartão no computador; no celular nada é posicionado por cima", () => {
+    expect(css.slice(0, css.indexOf(marca))).toMatch(/@media \(min-width: 721px\) \{[\s\S]*\.quadro-porte \{\s*position: absolute;/);
+    expect(css.slice(css.indexOf(marca))).not.toMatch(/\.quadro-porte \{[^}]*position: absolute/);
+  });
+  it("etiquetas e avisos não passam da largura do cartão e a lista não tem marcador solto", () => {
+    expect(bloco).toMatch(/\.quadro-col \.cs-extra,\s*\.quadro-col \.cs-nota \{ max-width: 100%; min-width: 0; overflow: hidden; \}/);
+    expect(bloco).toMatch(/\.quadro-col \.cs-aviso \{ display: flex;[^}]*min-width: 0;/);
+    expect(bloco).toMatch(/list-style: none;/);
+  });
+});
