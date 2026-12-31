@@ -64,6 +64,7 @@ export class AssistantService {
   async thread(t: TutorClaims): Promise<AssistantThread> {
     const rows = await this.history(t.shopId, this.clientId(t), THREAD_LIMIT);
     return {
+      available: this.provider.ready(),
       messages: rows.map(
         (m): AssistantMessage => ({
           id: m.id,

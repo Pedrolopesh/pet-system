@@ -26,7 +26,11 @@ export type AssistantMessage = {
 };
 
 /** O histórico do tutor com o agente, do mais antigo para o mais novo. */
-export type AssistantThread = { messages: AssistantMessage[] };
+export type AssistantThread = {
+  messages: AssistantMessage[];
+  /** Falso quando a instalação não tem chave do provedor: o portal nem oferece o assistente. */
+  available?: boolean;
+};
 
 /**
  * Tetos de uso do agente por tutor (custo na API paga). Valores de partida: 3 perguntas por minuto
