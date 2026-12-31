@@ -2083,8 +2083,16 @@
     color: var(--brand);
     font-weight: 700;
   }
+  .pet-aberta-lista li:has(.pet-aberta-vacinas) { align-items: flex-start; padding: 8px 0; }
+  .pet-aberta-vacinas { display: grid; gap: 8px; justify-items: end; min-width: 0; }
+  .pet-aberta-vacina { display: grid; justify-items: end; gap: 2px; min-width: 0; }
+  .pet-aberta-vacina strong { color: var(--ink); overflow-wrap: anywhere; }
+  .pet-aberta-vacina small { color: var(--muted); font-size: 14px; }
+  .pet-aberta-vacina .cr-pill, .pet-aberta p.pet-aberta-etiqueta { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .pet-aberta p.pet-aberta-etiqueta {
     display: inline-flex;
+    gap: 6px;
+    align-items: center;
     margin: 14px 0 0;
     white-space: nowrap;
   }

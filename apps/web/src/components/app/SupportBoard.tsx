@@ -115,11 +115,11 @@ export function SupportBoard() {
                 <button className={`support-item ${c.id === openId ? "open" : ""}`} onClick={() => void open(c)}>
                   <span className="support-item-head">
                     <strong>{c.clientName ?? c.tutorEmail}</strong>
-                    {c.pending > 0 && <span className="badge danger">{c.pending} pendente{c.pending > 1 ? "s" : ""}</span>}
                     <small className="support-item-when">{when(c.lastMessageAt)}</small>
                   </span>
                   {c.clientName && <small className="support-item-email">{c.tutorEmail}</small>}
                   <span className="who">
+                    {c.pending > 0 && <span className="badge danger">{c.pending} pendente{c.pending > 1 ? "s" : ""}</span>}
                     <small className="support-item-preview">{c.lastMessage ? `${senderLabel(c.lastMessage.sender, c)}: ${c.lastMessage.body}` : "sem mensagens"}</small>
                   </span>
                 </button>

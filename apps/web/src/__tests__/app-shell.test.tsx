@@ -89,14 +89,30 @@ describe("menu no topo (Design A)", () => {
     expect(mais.getByRole("link", { name: "Painel" }).getAttribute("href")).toBe("/app");
   });
 
-  it("não há faixa com Painel e Hoje abaixo do menu; as duas telas seguem alcançáveis", () => {
+  it("PET-213: Hoje tem só Quadro do dia e Rota do dia, sem Painel; /app/ acende o Quadro do dia", () => {
     types = ["creche"];
-    for (const p of ["/app/", "/app/hoje/"]) {
+    for (const p of ["/app/", "/app/hoje/", "/app/rota/"]) {
       path = p;
       const { container, unmount } = render(<AppShell>conteúdo</AppShell>);
-      expect(container.querySelector(".sub-nav")).toBeNull();
+      const subs = within(container.querySelector(".sub-nav")!).getAllByRole("link");
+      expect(subs.map((a) => a.textContent)).toEqual(["Quadro do dia", "Rota do dia"]);
+      expect(subs.some((a) => a.textContent === "Painel")).toBe(false);
+      const ativa = p === "/app/rota/" ? "Rota do dia" : "Quadro do dia";
+      expect(container.querySelector(".sub-nav a.active")!.textContent).toBe(ativa);
       expect(container.querySelector(".brand")!.getAttribute("href")).toBe("/app");
       expect(within(container.querySelector(".top-nav")!).getByRole("link", { name: "Hoje" }).getAttribute("href")).toBe("/app/hoje");
+      unmount();
+    }
+  });
+
+  it("PET-213: Pets tem as subabas Pets e tutores, Vacinas e Diário, e a primeira vem ativa", () => {
+    types = ["creche"];
+    for (const p of ["/app/clientes/", "/app/clientes/ficha/"]) {
+      path = p;
+      const { container, unmount } = render(<AppShell>conteúdo</AppShell>);
+      const subs = within(container.querySelector(".sub-nav")!).getAllByRole("link");
+      expect(subs.map((a) => a.textContent)).toEqual(["Pets e tutores", "Vacinas", "Diário"]);
+      expect(container.querySelector(".sub-nav a.active")!.textContent).toBe("Pets e tutores");
       unmount();
     }
   });
