@@ -45,20 +45,24 @@ export function AtivarAvisos({ slug, petName }: { slug: string; petName: string 
 
   useEffect(() => {
     let vivo = true;
-    situacaoAtual().then(
-      (s) => {
-        if (!vivo) return;
-        setSituacao(s);
-        let recusou = false;
-        try {
-          recusou = localStorage.getItem(chaveRecusa(slug)) !== null;
-        } catch {
-          /* sem armazenamento: a folha pode abrir de novo */
-        }
-        if ((s === "pedir" || s === "iphone") && !recusou) setAberta(true);
-      },
-      () => vivo && setSituacao("sem-suporte"),
-    );
+    // Sem chave de push na instalação (503) não há o que ativar: nada aparece e os avisos seguem por e-mail.
+    Promise.resolve()
+      .then(() => tutorApi.pushKey(slug))
+      .then(situacaoAtual)
+      .then(
+        (s) => {
+          if (!vivo) return;
+          setSituacao(s);
+          let recusou = false;
+          try {
+            recusou = localStorage.getItem(chaveRecusa(slug)) !== null;
+          } catch {
+            /* sem armazenamento: a folha pode abrir de novo */
+          }
+          if ((s === "pedir" || s === "iphone") && !recusou) setAberta(true);
+        },
+        () => vivo && setSituacao("sem-suporte"),
+      );
     return () => {
       vivo = false;
     };

@@ -64,6 +64,14 @@ describe("PET-197 ativar avisos", () => {
     expect(screen.queryByText("Quer saber quando o carro estiver chegando?")).toBeNull();
   });
 
+  it("instalação sem chave de push: não convida", async () => {
+    navegador("default");
+    tutor.pushKey.mockRejectedValue(new Error("Push desligado nesta instalação"));
+    const { container } = render(<AtivarAvisos slug="ctd" petName="Luna" />);
+    await waitFor(() => expect(tutor.pushKey).toHaveBeenCalled());
+    expect(container.textContent).toBe("");
+  });
+
   it("iPhone sem o app instalado: mostra os três passos", async () => {
     navegador("default");
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone) Safari");
