@@ -829,6 +829,10 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .rota-mover { display: inline-flex; gap: 4px; }
 .rota-soltar { flex-basis: 100%; order: -1; padding: 8px 10px; border: 2px dashed var(--brand, var(--ink)); border-radius: 8px; font-weight: 700; font-size: 15px; }
 .rota-fim { list-style: none; min-height: 8px; }
+.cr-opcao { display: flex; gap: 12px; align-items: flex-start; min-height: 48px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.cr-opcao.on { border-color: var(--brand, var(--ink)); background: color-mix(in srgb, var(--brand, #c9a227) 12%, var(--surface)); }
+.cr-opcao input { margin-top: 4px; width: 20px; height: 20px; }
+.cr-opcao span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .rota-dia-topo { flex-wrap: wrap; }
 .rota-dia-botoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .rota-aviso-endereco { margin-bottom: 16px; }
