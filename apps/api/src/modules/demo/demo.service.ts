@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import type { BusinessType } from '@petsystem/contracts';
 
@@ -23,7 +23,7 @@ export const DEMO_TYPES: BusinessType[] = ['petshop', 'creche'];
  * voltam ao estado de exemplo todo dia de madrugada.
  */
 @Injectable()
-export class DemoService {
+export class DemoService implements OnApplicationBootstrap {
   private readonly logger = new Logger(DemoService.name);
   private creating: Promise<string> | null = null;
 
@@ -116,6 +116,53 @@ export class DemoService {
     ]);
     await this.photos.discard([...photoKeys, ...diaryKeys]);
     await this.samples.fill(shop.id, this.clock.now(), DEMO_TYPES, undefined, { demoToday: true });
+  }
+
+  /**
+   * PET-218: a demo fora do padrão (tipos errados, clínica, dado de QA) volta ao exemplo na subida
+   * da API, sem esperar as 4h. Demo íntegra não é tocada. Erro só vai para o log.
+   */
+  async onApplicationBootstrap(): Promise<void> {
+    if (!this.env.DEMO_DAILY_RESET) return;
+    try {
+      if (!(await this.isOutOfPattern())) return;
+      await this.reset();
+      this.logger.log('Loja demo fora do padrão restaurada na subida');
+    } catch (error) {
+      this.logger.error(`Falha ao conferir a loja demo na subida: ${String(error)}`);
+    }
+  }
+
+  /** Só lê a loja isDemo. Sem demo, devolve false (ela nasce no primeiro login). */
+  async isOutOfPattern(): Promise<boolean> {
+    const shop = await this.prisma.shop.findFirst({
+      where: { isDemo: true },
+      select: { id: true, businessTypes: true },
+    });
+    if (!shop) return false;
+    const types = [...shop.businessTypes].sort().join(',');
+    if (types !== [...DEMO_TYPES].sort().join(',')) return true;
+    const shopId = shop.id;
+    const qaName = [
+      { name: { contains: 'QA', mode: 'insensitive' as const } },
+      { name: { contains: 'Teste', mode: 'insensitive' as const } },
+    ];
+    const [clinicService, clinicStaff, qaPet, qaMessage] = await Promise.all([
+      this.prisma.product.count({ where: { shopId, performerRole: 'veterinario' } }),
+      this.prisma.employee.count({ where: { shopId, role: 'veterinario' } }),
+      this.prisma.pet.count({ where: { client: { shopId }, OR: qaName } }),
+      this.prisma.supportMessage.count({
+        where: {
+          shopId,
+          OR: [
+            { body: { contains: 'QA', mode: 'insensitive' } },
+            { body: { startsWith: 'Sua resposta:' } },
+            { conversation: { tutorEmail: { startsWith: 'qa', mode: 'insensitive' } } },
+          ],
+        },
+      }),
+    ]);
+    return clinicService + clinicStaff + qaPet + qaMessage > 0;
   }
 
   @Cron('0 4 * * *', { timeZone: 'America/Sao_Paulo' })
