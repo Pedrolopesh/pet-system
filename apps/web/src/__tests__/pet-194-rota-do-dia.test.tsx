@@ -111,15 +111,14 @@ describe("PET-194 rota do dia", () => {
     await screen.findByRole("heading", { name: /Ida/ });
     fireEvent.click(screen.getAllByRole("button", { name: "Mover Thor para baixo" })[0]!);
     await waitFor(() => expect(reorderMock).toHaveBeenCalledWith("2026-12-30", "ida", ["s2", "s1", "s3"]));
-    await waitFor(() => expect(screen.getAllByText("Ordem sugerida")).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByText("Ordem ajustada")).toHaveLength(1));
   });
 
   it("dia sem transporte mostra um aviso único, sem lista de paradas", async () => {
     routeMock.mockResolvedValueOnce(route("ida", [])).mockResolvedValueOnce(route("volta", []));
     render(<RotaDoDia />);
     expect(await screen.findByTestId("rota-sem-transporte")).toBeTruthy();
-    expect(screen.getByText("Sem transporte hoje")).toBeTruthy();
-    expect(screen.getByText("0 buscas · 0 entregas hoje")).toBeTruthy();
+    expect(screen.getByText("Quarta-feira, 30 de dezembro, não tem transporte")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: /Ida/ })).toBeNull();
   });
 

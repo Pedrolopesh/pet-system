@@ -2,6 +2,7 @@
 
 import type { TransportLeg, TransportRoute, TransportStop, TransportStopStatus } from "@petsystem/contracts";
 import { TRANSPORT_DEFAULTS } from "@petsystem/contracts";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { PetPortrait } from "@/components/design";
 import { Icon } from "@/components/Icon";
@@ -11,10 +12,32 @@ import { toDay, localIso, minutesOf } from "@/lib/dates";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 
+/** "07:00" vira "7h"; "07:30" vira "7h30" (igual ao desenho). */
+function hLabel(hhmm: string): string {
+  const [h, m] = hhmm.split(":");
+  return `${Number(h)}h${m && m !== "00" ? m : ""}`;
+}
+
 const LEGS: { leg: TransportLeg; title: string; window: (r: TransportRoute) => string }[] = [
-  { leg: "ida", title: "Ida", window: (r) => `${r.settings.pickupStart}–${r.settings.pickupEnd}` },
-  { leg: "volta", title: "Volta", window: (r) => `${r.settings.returnStart}–${r.settings.returnEnd}` },
+  { leg: "ida", title: "Ida · busca em casa", window: (r) => `Janela ${hLabel(r.settings.pickupStart)} às ${hLabel(r.settings.pickupEnd)}` },
+  { leg: "volta", title: "Volta · entrega em casa", window: (r) => `Janela ${hLabel(r.settings.returnStart)} às ${hLabel(r.settings.returnEnd)}` },
 ];
+
+const hm = (d: Date) => `${d.getHours()}h${String(d.getMinutes()).padStart(2, "0")}`;
+/** Faixa de previsão "7h21 a 7h27": do horário previsto até o fim do tempo da parada. */
+export function rangeText(iso: string | Date | null, minutesPerStop: number): string | null {
+  if (!iso) return null;
+  const start = new Date(iso);
+  return `${hm(start)} a ${hm(new Date(start.getTime() + minutesPerStop * 60_000))}`;
+}
+
+const WEEKDAYS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** "2027-01-03" vira "Domingo, 3 de janeiro" (dia e semana não dependem de fuso). */
+export function dayTitle(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} de ${MONTHS[d.getUTCMonth()]}`;
+}
 
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const fmtTime = (iso: string | null) => (iso ? TIME.format(new Date(iso)) : null);
@@ -36,11 +59,23 @@ export function previewAt(
   leg: TransportLeg,
   route: TransportRoute,
 ): string | null {
+  const at = previewDate(stops, newOrderIds, targetId, leg, route);
+  return at ? TIME.format(at) : null;
+}
+
+/** Mesma conta de previewAt, devolvendo o instante (para formatar como faixa "7h21 a 7h27"). */
+export function previewDate(
+  stops: TransportStop[],
+  newOrderIds: string[],
+  targetId: string,
+  leg: TransportLeg,
+  route: TransportRoute,
+): Date | null {
   const byId = new Map(stops.map((s) => [s.id, s]));
   const ordered = newOrderIds.map((id) => byId.get(id)).filter((s): s is TransportStop => !!s);
   const target = byId.get(targetId);
   if (!target) return null;
-  if (target.status === "peguei" || target.status === "entreguei") return fmtTime(target.actualAt);
+  if ((target.status === "peguei" || target.status === "entreguei") && target.actualAt) return new Date(target.actualAt);
   if (target.status === "pulada") return null;
   const windowStart = leg === "ida" ? route.settings.pickupStart : route.settings.returnStart;
   let anchorPosition = 1;
@@ -55,7 +90,7 @@ export function previewAt(
   const minutes = anchorTime + (targetIndex + 1 - anchorPosition) * route.settings.minutesPerStop * 60_000;
   // Formata no fuso do navegador, igual ao resto da tela: hhmm sobre o epoch
   // extrairia a hora em UTC e adiantaria a previsão em 3 horas no Brasil.
-  return TIME.format(new Date(minutes));
+  return new Date(minutes);
 }
 
 export function RotaDoDia() {
@@ -129,20 +164,41 @@ export function RotaDoDia() {
       <header className="rota-dia-topo">
         <div>
           <h1>Rota do dia</h1>
-          <p>Só hoje, sem escolher outra data. Arraste para mudar a ordem e marque as paradas.</p>
+          <p>Arraste um pet para mudar a ordem. A previsão e os avisos aos tutores mudam na hora.</p>
         </div>
-        <button
-          type="button"
-          className="btn ghost"
-          disabled={loading}
-          onClick={() => {
-            setLoading(true);
-            void load();
-          }}
-        >
-          Atualizar
-        </button>
+        <div className="rota-dia-botoes">
+          <button
+            type="button"
+            className="btn ghost"
+            disabled={loading}
+            onClick={() => {
+              setLoading(true);
+              void load();
+            }}
+          >
+            Atualizar
+          </button>
+          <Link className="btn" href="/motorista/">
+            Abrir no celular do motorista
+          </Link>
+        </div>
       </header>
+
+      {!loading &&
+        legs
+          .flatMap((l) => l.route.stops)
+          .filter((s, i, all) => !s.address && all.findIndex((o) => o.appointmentId === s.appointmentId) === i)
+          .map((s) => (
+            <div key={s.id} className="cr-alert warn rota-aviso-endereco" role="alert">
+              <div>
+                <strong>{s.petName} não tem endereço de busca</strong>
+                <p>Vai de transporte hoje, mas a rota não sabe onde buscar. Cadastre o endereço do tutor ou do pet.</p>
+              </div>
+              <Link className="btn ghost" href="/app/clientes/">
+                Adicionar endereço
+              </Link>
+            </div>
+          ))}
 
       {error && (
         <p className="cr-error" role="alert">
@@ -153,9 +209,11 @@ export function RotaDoDia() {
 
       {!loading && !error && !hasStops && (
         <section className="card panel rota-sem-transporte" data-testid="rota-sem-transporte">
-          <h2>Sem transporte hoje</h2>
-          <p>Nenhum pet com transporte hoje. Quando houver busca ou entrega, a rota aparece aqui.</p>
-          <p className="rota-resumo">0 buscas · 0 entregas hoje</p>
+          <h2>{dayTitle(day)}, não tem transporte</h2>
+          <p>Nenhum pet usa transporte neste dia. Os dias da van estão em Vagas e transporte por dia.</p>
+          <Link className="btn ghost" href="/app/vagas-por-dia/">
+            Ver dias da van
+          </Link>
         </section>
       )}
 
@@ -228,6 +286,13 @@ function LegColumn({
     onDrop(ids);
   };
 
+  /** Linha de soltar: a posição nova e a previsão recalculada antes de soltar. */
+  const dropText = (ids: string[], movingId: string) => {
+    const moving = stops.find((s) => s.id === movingId);
+    const range = rangeText(previewDate(stops, ids, movingId, leg, route), route.settings.minutesPerStop);
+    return `Solte aqui: ${moving?.petName ?? "o pet"} vira ${ids.indexOf(movingId) + 1}ª${range ? `, previsão ${range}` : ""}`;
+  };
+
   const previewFor = (index: number) => {
     if (!draggingId || dropHere !== index) return null;
     const ids = stops.map((s) => s.id);
@@ -235,18 +300,22 @@ function LegColumn({
     if (from < 0) return null;
     ids.splice(from, 1);
     ids.splice(Math.min(index, ids.length), 0, draggingId);
-    const t = previewAt(stops, ids, draggingId, leg, route);
-    return t ? `Solte aqui: previsão ${t}` : "Solte aqui";
+    return dropText(ids, draggingId);
   };
+  const nextId = stops.find((s) => s.status === "pendente")?.id;
 
   return (
     <section className="card panel rota-perna" aria-labelledby={`rota-${leg}`}>
       <header>
         <h2 id={`rota-${leg}`}>
-          {title} <span className="muted">{windowText}</span>
+          {title}
         </h2>
-        {route.suggested && <span className="badge info">Ordem sugerida</span>}
+        <span className="rota-etiquetas">
+          {!route.suggested && <span className="badge gray">Ordem ajustada</span>}
+          <span className="badge info">Ordem sugerida</span>
+        </span>
       </header>
+      <p className="rota-janela">{windowText}</p>
       <ol className="rota-lista">
         {stops.map((stop, i) => {
           const preview = previewFor(i);
@@ -255,7 +324,7 @@ function LegColumn({
           return (
             <li
               key={stop.id}
-              className={`rota-parada${draggingId === stop.id ? " arrastando" : ""}`}
+              className={`rota-parada${draggingId === stop.id ? " arrastando" : ""}${nextId === stop.id ? " proxima" : ""}`}
               draggable
               onDragStart={() => onDragStart(stop.id)}
               onDragEnd={onDragEnd}
@@ -283,14 +352,19 @@ function LegColumn({
               </span>
               <PetPortrait name={stop.petName} id={stop.id} species={stop.species} size={44} />
               <div className="rota-quem">
-                <strong>{stop.petName}</strong>
+                <strong>
+                  {stop.petName}
+                  {draggingId === stop.id && <span className="badge gray rota-tag">Arrastando</span>}
+                  {nextId === stop.id && draggingId !== stop.id && <span className="badge info rota-tag">Próxima</span>}
+                  {done && <span className="badge ok rota-tag">{leg === "ida" ? "Pegou" : "Entregou"} {fmtTime(stop.actualAt)}</span>}
+                </strong>
                 <small>{stop.clientName}</small>
                 <small>{stop.address || "Sem endereço"}</small>
               </div>
               <div className="rota-acoes">
                 {time && (
                   <span className={`rota-hora num${stop.late ? " atrasada" : ""}`}>
-                    {done ? `Marcado às ${time}` : `Previsão ${time}`}
+                    {done ? `Marcado às ${time}` : `Previsão ${rangeText(stop.estimatedAt, route.settings.minutesPerStop) ?? time}`}
                   </span>
                 )}
                 {stop.status === "pulada" && <span className="badge gray">Pulada</span>}
@@ -359,12 +433,14 @@ function LegColumn({
         >
           {dropHere === stops.length && draggingId && (
             <div className="rota-soltar" role="status">
-              {previewAt(stops, [...stops.map((s) => s.id).filter((id) => id !== draggingId), draggingId], draggingId, leg, route) ??
-                "Solte aqui"}
+              {dropText([...stops.map((s) => s.id).filter((id) => id !== draggingId), draggingId], draggingId)}
             </div>
           )}
         </li>
       </ol>
+      <p className="rota-nota">
+        O sistema sugere a ordem pelo último dia com rota. Ao soltar, as previsões são refeitas e cada tutor vê o horário novo no app.
+      </p>
     </section>
   );
 }
