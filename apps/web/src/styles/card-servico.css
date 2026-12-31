@@ -568,6 +568,39 @@ button.cs {
 .tutor-card .cs {
   width: 100%;
 }
+/* PET-219: cartões de reserva (portal do tutor e fila da creche) quebram o texto longo dentro da borda. */
+.tutor-card,
+.tutor-card .cs,
+.tutor-card .cs-corpo {
+  min-width: 0;
+}
+.tutor-card .cs-nome,
+.tutor-card .cs-situacao,
+.tutor-card .cs-nota {
+  max-width: 100%;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tutor-card > small {
+  overflow-wrap: anywhere;
+}
+.cr-card > header > h3 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cr-card > header > .cr-pill {
+  flex: none;
+}
+.cs-pedido-quando-linha > span,
+.tq-prices li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tq-prices li > b {
+  flex: none;
+}
 .tutor-agora {
   display: grid;
   gap: 8px;
