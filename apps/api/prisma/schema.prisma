@@ -546,6 +546,8 @@ model PackagePurchase {
   purchasedAt DateTime    @map("purchased_at") @db.Timestamptz
   /// null = sem vencimento (pacote sem validade)
   expiresAt   DateTime?   @map("expires_at") @db.Timestamptz
+  /// PET-183 (07b): só anotação, "pago" ou "a_receber"; não gera cobrança nem muda o valor
+  paymentStatus String    @default("pago") @map("payment_status") @db.VarChar(10)
   createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
 
   shop    Shop           @relation(fields: [shopId], references: [id], onDelete: Cascade)
@@ -664,6 +666,10 @@ model Appointment {
   /// PET-122: cômodo da planta onde a equipe pôs o pet nesta visita; null = o cômodo padrão da turma
   roomKey            String?           @map("room_key") @db.VarChar(30)
   releasedReason     String?           @map("released_reason") @db.VarChar(200)
+  /// PET-182 (04d): quem liberou a vaga, quando, e se a equipe marcou "avisar o tutor" (só anotação, sem envio)
+  releasedBy         String?           @map("released_by") @db.Uuid
+  releasedAt         DateTime?         @map("released_at") @db.Timestamptz
+  releaseNotify      Boolean?          @map("release_notify")
   createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz
   updatedAt          DateTime          @updatedAt @map("updated_at") @db.Timestamptz
 

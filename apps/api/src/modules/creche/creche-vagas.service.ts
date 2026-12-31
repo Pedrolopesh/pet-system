@@ -525,7 +525,11 @@ export class CrecheVagasService {
 
   /* ---------- liberar ---------- */
 
-  async release(shopId: string, body: ReleaseBody): Promise<ReleaseResult> {
+  async release(
+    shopId: string,
+    body: ReleaseBody,
+    userId: string | null = null,
+  ): Promise<ReleaseResult> {
     const appt = await this.prisma.appointment.findFirst({
       where: { id: body.appointmentId, shopId, service: { occupiesSlot: true } },
       select: { id: true, status: true, arrivedAt: true, startsAt: true },
@@ -535,7 +539,13 @@ export class CrecheVagasService {
     await this.agenda.setStatus(shopId, appt.id, 'cancelado');
     await this.prisma.appointment.update({
       where: { id: appt.id },
-      data: { releasedReason: body.reason || null },
+      data: {
+        releasedReason: body.reason || null,
+        // 04d: quem liberou e quando; o aviso ao tutor é só a opção marcada, sem envio real (PET-40).
+        releasedBy: userId || null,
+        releasedAt: this.clock.now(),
+        releaseNotify: body.notify,
+      },
     });
     let notified: ReleaseResult['notified'] = null;
     if (body.notify) {

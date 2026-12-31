@@ -141,6 +141,13 @@ describe('Agenda de vagas (PET-23)', () => {
     ).body as ReleaseResult;
     expect(out.notified).toEqual({ petName: 'Paçoca', tutorName: 'Bruna Teles' });
     expect((await detail(day)).used).toBe(1);
+    // 04d: fica registrado quem liberou, quando e se a equipe marcou avisar o tutor.
+    const freed = await ctx.prisma.appointment.findUniqueOrThrow({
+      where: { id: free.appointmentId },
+    });
+    expect(freed).toMatchObject({ status: 'cancelado', releaseNotify: true });
+    expect(freed.releasedBy).toBeTruthy();
+    expect(freed.releasedAt).toBeInstanceOf(Date);
 
     const entry = (await detail(day)).waiting.find((w) => w.petName === 'Paçoca')!;
     expect(entry.notified).toBe(true);
@@ -162,6 +169,57 @@ describe('Agenda de vagas (PET-23)', () => {
         .expect(200)
     ).body as WaitEntry[];
     expect(left).toEqual([]);
+  });
+
+  it('04b: a diária nasce sem profissional, na abertura da loja, e duas reservas na última vaga não duplicam', async () => {
+    const day = addDays(today, 11);
+    const a = await pet('Paula Rocha', 'Lia');
+    const b = await pet('Rui Lima', 'Max');
+    const c = await pet('Edu Nunes', 'Dona');
+    await reserve({ petId: a, day }).expect(201);
+    // Duas ao mesmo tempo para a última vaga: uma passa, a outra recebe 409.
+    const [r1, r2] = await Promise.all([reserve({ petId: b, day }), reserve({ petId: c, day })]);
+    expect([r1.status, r2.status].sort()).toEqual([201, 409]);
+    const d = await detail(day);
+    expect(d.used).toBe(2);
+    expect(d.rows).toHaveLength(2);
+    const appt = await ctx.prisma.appointment.findUniqueOrThrow({
+      where: { id: d.rows[0]!.appointmentId },
+      include: { service: true },
+    });
+    expect(appt.employeeId).toBeNull();
+    expect(appt.service.occupiesSlot).toBe(true);
+    expect(appt.endsAt.getTime() - appt.startsAt.getTime()).toBe(540 * 60_000);
+    // Limite 0 na data: o dia fica sem vaga para reservar.
+    const zero = addDays(today, 12);
+    await http()
+      .post('/v1/capacity/exceptions')
+      .set(...bearer(owner))
+      .send({ day: zero, daycareCapacity: 0 })
+      .expect(201);
+    const w = await week(zero);
+    expect(w.days[0]!.situation).toBe('lotada');
+    await reserve({ petId: a, day: zero }).expect(409);
+  });
+
+  it('04d: com o dia lotado, dar a vaga a quem está na espera não cria reserva nem tira da fila', async () => {
+    const day = addDays(today, 13);
+    const a = await pet('Ivo Sá', 'Nina');
+    const b = await pet('Ana Dias', 'Teo');
+    const c = await pet('Jo Alves', 'Zeca');
+    const d = await pet('Lu Prado', 'Bia');
+    await reserve({ petId: a, day }).expect(201);
+    await reserve({ petId: b, day }).expect(201);
+    await reserve({ petId: c, day, waitlist: true }).expect(201);
+    const entry = (await detail(day)).waiting[0]!;
+    await http()
+      .post(`/v1/creche/vagas/espera/${entry.id}/reservar`)
+      .set(...bearer(owner))
+      .expect(409);
+    const still = await detail(day);
+    expect(still.used).toBe(2);
+    expect(still.waiting.map((w) => w.petName)).toEqual(['Zeca']);
+    void d;
   });
 
   it('reserva fixa: repete toda semana, aparece como "Reserva fixa" e liberar um dia não recria o dia', async () => {
