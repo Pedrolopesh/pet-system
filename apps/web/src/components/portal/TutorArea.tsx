@@ -48,9 +48,9 @@ function TutorShop({ slug }: { slug: string }) {
   // "Agora" compara com a hora da abertura da tela; o portal recarrega os dados ao voltar para ele.
   const [nowMs] = useState(() => Date.now());
   // O menu de baixo da tela de reservas volta para a aba pedida (?tab=avisos ou ?tab=pets); a área só aparece depois do login.
-  const [tab, setTab] = useState<"proximos" | "diario" | "avisos" | "pets" | "historico" | "atendimento">(() => {
+  const [tab, setTab] = useState<"proximos" | "diario" | "avisos" | "pets" | "historico" | "atendimento" | "mais" | "endereco">(() => {
     const t = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
-    return t === "avisos" || t === "pets" ? t : "proximos";
+    return t === "avisos" || t === "pets" || t === "mais" || t === "endereco" ? t : "proximos";
   });
   const [newPet, setNewPet] = useState<{ name: string; species: "cao" | "gato" | "outro"; breed: string } | null>(null);
   const [pickupDraft, setPickupDraft] = useState<string | null>(null);
@@ -216,8 +216,8 @@ function TutorShop({ slug }: { slug: string }) {
         <div className="segmented" role="tablist" aria-label="Seções">
           {/* PET-143: na creche vêm primeiro reservas, pets e vacinas e o diário; o resto depois. */}
           {(hasCreche(shop.businessTypes)
-            ? ([["proximos", `Próximos (${me.upcoming.length})`], ["pets", "Pets e vacinas"], ["diario", "Fotos e vídeos"], ["avisos", `Avisos (${me.notices.length})`], ["historico", "Histórico"], ["atendimento", "Fale com a creche"]] as const)
-            : ([["proximos", `Próximos (${me.upcoming.length})`], ["diario", "Fotos e vídeos"], ["avisos", `Avisos (${me.notices.length})`], ["pets", "Pets e vacinas"], ["historico", "Histórico"], ["atendimento", "Fale com a creche"]] as const)
+            ? ([["proximos", `Próximos (${me.upcoming.length})`], ["pets", "Pets e vacinas"], ["diario", "Fotos e vídeos"], ["avisos", `Avisos (${me.notices.length})`], ["historico", "Histórico"], ["atendimento", "Fale com a creche"], ["endereco", "Endereço de busca"]] as const)
+            : ([["proximos", `Próximos (${me.upcoming.length})`], ["diario", "Fotos e vídeos"], ["avisos", `Avisos (${me.notices.length})`], ["pets", "Pets e vacinas"], ["historico", "Histórico"], ["atendimento", "Fale com a creche"], ["endereco", "Endereço de busca"]] as const)
           ).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
           ))}
@@ -276,29 +276,6 @@ function TutorShop({ slug }: { slug: string }) {
 
         {tab === "pets" && (
           <div className="tutor-pets">
-            <section className="card panel" aria-label="Endereço de busca">
-              <h3>Endereço de busca</h3>
-              {me.client.pickupAddress ? (
-                <p className="muted">Endereço usado para buscar seus pets: <strong>{me.client.pickupAddress}</strong></p>
-              ) : me.pets.some((p) => p.pickupAddress) ? (
-                <p className="muted">Alguns pets têm endereço próprio. Cadastre o seu para valer para os demais.</p>
-              ) : (
-                <p className="muted" role="alert">Sem endereço de busca: cadastre o seu para a creche buscar seus pets.</p>
-              )}
-              <label className="field">
-                <span>Seu endereço de busca</span>
-                <input
-                  className="input"
-                  maxLength={200}
-                  value={pickupDraft ?? me.client.pickupAddress}
-                  onChange={(e) => setPickupDraft(e.target.value)}
-                  placeholder="Ex.: Rua das Flores, 123"
-                />
-              </label>
-              <button type="button" className="btn" disabled={pickupBusy || pickupDraft === null} onClick={() => void savePickup()}>
-                {pickupBusy ? "Salvando..." : "Salvar endereço"}
-              </button>
-            </section>
             {me.pets.map((p) => (
               <article key={p.id} className="card panel">
                 <header className="pet-head">
@@ -340,6 +317,73 @@ function TutorShop({ slug }: { slug: string }) {
           </div>
         )}
 
+        {tab === "mais" && (
+          <section className="card panel tutor-mais" aria-label="Mais">
+            <h2>Mais</h2>
+            <ul className="tutor-list">
+              <li>
+                <button type="button" className="tutor-mais-item" onClick={() => setTab("endereco")}>
+                  <span>
+                    <strong>Endereço de busca</strong>
+                    <small className="muted">
+                      {me.client.pickupAddress ? me.client.pickupAddress : "Ainda não cadastrado"}
+                    </small>
+                  </span>
+                  <Icon name="arrow" size={18} />
+                </button>
+              </li>
+              <li>
+                <button type="button" className="tutor-mais-item" onClick={() => setTab("avisos")}>
+                  <span><strong>Mensagens</strong></span>
+                  <Icon name="arrow" size={18} />
+                </button>
+              </li>
+              <li>
+                <button type="button" className="tutor-mais-item" onClick={() => setTab("historico")}>
+                  <span><strong>Histórico</strong></span>
+                  <Icon name="arrow" size={18} />
+                </button>
+              </li>
+              <li>
+                <button type="button" className="tutor-mais-item" onClick={() => setTab("atendimento")}>
+                  <span><strong>Fale com a creche</strong></span>
+                  <Icon name="arrow" size={18} />
+                </button>
+              </li>
+            </ul>
+          </section>
+        )}
+
+        {tab === "endereco" && (
+          <section className="card panel tutor-endereco" aria-label="Endereço de busca">
+            <button type="button" className="btn quiet tutor-voltar" onClick={() => setTab("mais")}>
+              ← Mais
+            </button>
+            <h2>Endereço de busca</h2>
+            <p className="muted">O carro da creche busca e entrega {me.pets.length === 1 ? me.pets[0]!.name : "seus pets"} aqui.</p>
+            {!me.client.pickupAddress && (
+              <p className="cr-alert warn" role="alert">
+                <Icon name="alert" size={16} /> Sem endereço de busca: cadastre o seu para a creche buscar seus pets.
+              </p>
+            )}
+            <label className="field">
+              <span>Rua e número</span>
+              <input
+                className="input"
+                maxLength={200}
+                value={pickupDraft ?? me.client.pickupAddress}
+                onChange={(e) => setPickupDraft(e.target.value)}
+                placeholder="Ex.: Rua das Flores, 123"
+              />
+            </label>
+            <p className="muted small">Só o motorista e a creche veem o endereço.</p>
+            <p className="muted">A mudança vale a partir da próxima busca. A creche pode usar outro endereço só para um pet.</p>
+            <button type="button" className="btn" disabled={pickupBusy || pickupDraft === null} onClick={() => void savePickup()}>
+              {pickupBusy ? "Salvando..." : "Salvar endereço"}
+            </button>
+          </section>
+        )}
+
         {tab === "historico" && (
           <section className="card panel">
             {me.past.length ? <ul className="tutor-list">{me.past.map((a) => row(a, false))}</ul> : <EmptyState icon="receipt" title="Sem histórico ainda" />}
@@ -356,11 +400,11 @@ function TutorShop({ slug }: { slug: string }) {
             <Link href={link("portal/reservas")}>
               <Icon name="reservas" size={22} /> Reservar
             </Link>
-            <button type="button" aria-current={tab === "avisos" ? "page" : undefined} onClick={() => setTab("avisos")}>
-              <Icon name="chat" size={22} /> Mensagens
-            </button>
             <button type="button" aria-current={tab === "pets" ? "page" : undefined} onClick={() => setTab("pets")}>
               <Icon name="paw" size={22} /> Meus pets
+            </button>
+            <button type="button" aria-current={tab === "mais" || tab === "endereco" || tab === "avisos" ? "page" : undefined} onClick={() => setTab("mais")}>
+              <Icon name="menu" size={22} /> Mais
             </button>
           </nav>
         )}

@@ -829,6 +829,20 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .rota-mover { display: inline-flex; gap: 4px; }
 .rota-soltar { flex-basis: 100%; order: -1; padding: 8px 10px; border: 2px dashed var(--brand, var(--ink)); border-radius: 8px; font-weight: 700; font-size: 15px; }
 .rota-fim { list-style: none; min-height: 8px; }
+.cr-opcao { display: flex; gap: 12px; align-items: flex-start; min-height: 48px; padding: 12px 14px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.cr-opcao.on { border-color: var(--brand, var(--ink)); background: color-mix(in srgb, var(--brand, #c9a227) 12%, var(--surface)); }
+.cr-opcao input { margin-top: 4px; width: 20px; height: 20px; }
+.cr-opcao span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.rota-dia-topo { flex-wrap: wrap; }
+.rota-dia-botoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.rota-aviso-endereco { margin-bottom: 16px; }
+.rota-etiquetas { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.rota-janela { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
+.rota-nota { margin: 14px 0 0; color: var(--muted); font-size: 15px; }
+.rota-tag { margin-left: 8px; vertical-align: middle; font-size: 14px; }
+.rota-parada.proxima { background: color-mix(in srgb, var(--brand, #c9a227) 14%, var(--surface)); }
+.rota-parada.arrastando { border: 2px solid var(--brand, var(--ink)); opacity: 1; }
+.rota-soltar { border-style: solid; border-width: 0 0 3px; border-radius: 0; padding: 6px 0; color: var(--ink); }
 .rota-sem-transporte { max-width: 720px; }
 .rota-sem-transporte h2 { margin: 0 0 6px; font-size: 20px; }
 .rota-sem-transporte p { margin: 0; color: var(--muted); font-size: 15px; }

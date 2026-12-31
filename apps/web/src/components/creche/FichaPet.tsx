@@ -27,8 +27,7 @@ export function FichaPet() {
   const [error, setError] = useState("");
   const [vaccineOpen, setVaccineOpen] = useState(false);
   const [personOpen, setPersonOpen] = useState(false);
-  const [pickupDraft, setPickupDraft] = useState<string | null>(null);
-  const [pickupBusy, setPickupBusy] = useState(false);
+  const [pickupOpen, setPickupOpen] = useState(false);
 
   const load = useCallback(
     () =>
@@ -58,20 +57,6 @@ export function FichaPet() {
       toast("Pessoa tirada da lista.", "ok");
     } catch (e) {
       toast(friendly(e), "error");
-    }
-  }
-
-  async function savePickup() {
-    if (pickupDraft === null || pickupBusy) return;
-    setPickupBusy(true);
-    try {
-      setF(await crecheApi.setPickup(id, pickupDraft.trim()));
-      setPickupDraft(null);
-      toast("Endereço de busca salvo.", "ok");
-    } catch (e) {
-      toast(friendly(e), "error");
-    } finally {
-      setPickupBusy(false);
     }
   }
 
@@ -174,19 +159,8 @@ export function FichaPet() {
                 {f.pickup.own ? " · endereço só deste pet" : " · endereço do tutor"}
               </p>
             )}
-            <label className="field">
-              <span>Endereço só deste pet (opcional)</span>
-              <input
-                className="input"
-                maxLength={200}
-                value={pickupDraft ?? f.pickup.own ?? ""}
-                onChange={(e) => setPickupDraft(e.target.value)}
-                placeholder="Ex.: Rua das Flores, 123"
-              />
-              <small className="cr-sub">Vazio usa o endereço do tutor: {f.pickup.tutor || "nenhum cadastrado"}.</small>
-            </label>
-            <button type="button" className="btn" disabled={pickupBusy || pickupDraft === null} onClick={() => void savePickup()}>
-              {pickupBusy ? "Salvando..." : "Salvar endereço"}
+            <button type="button" className="btn ghost" onClick={() => setPickupOpen(true)}>
+              {f.pickup.missing ? "Adicionar endereço" : "Trocar endereço"}
             </button>
           </section>
 
@@ -301,6 +275,17 @@ export function FichaPet() {
           void load();
         }}
       />
+      {pickupOpen && (
+        <PickupDrawer
+          open
+          ficha={f}
+          onClose={() => setPickupOpen(false)}
+          onDone={(next) => {
+            setPickupOpen(false);
+            setF(next);
+          }}
+        />
+      )}
       <PersonDrawer
         open={personOpen}
         petId={f.petId}
@@ -388,6 +373,101 @@ function VaccineDrawer({
           {next !== "" && next <= applied && <small className="err">O reforço precisa ser depois da aplicação</small>}
         </label>
       </div>
+    </Drawer>
+  );
+}
+
+/** Painel lateral Endereço de busca (PET-170, tela 04): endereço do tutor (padrão) ou um só deste pet. */
+function PickupDrawer({
+  open,
+  ficha,
+  onClose,
+  onDone,
+}: {
+  open: boolean;
+  ficha: PetFicha;
+  onClose: () => void;
+  onDone: (f: PetFicha) => void;
+}) {
+  const toast = useToast();
+  const [own, setOwn] = useState(!!ficha.pickup.own);
+  const [text, setText] = useState(ficha.pickup.own ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const first = ficha.tutor.name.split(" ")[0];
+  async function save(value: string) {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const next = await crecheApi.setPickup(ficha.petId, value.trim());
+      toast("Endereço de busca salvo.", "ok");
+      onDone(next);
+    } catch (e) {
+      setError(friendly(e));
+      toast(friendly(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Drawer
+      open={open}
+      title={`Endereço de busca de ${ficha.name}`}
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancelar
+          </button>
+          <ActionButton busy={busy} disabled={own && !text.trim()} onClick={() => save(own ? text : "")}>
+            Salvar endereço
+          </ActionButton>
+        </>
+      }
+    >
+      <p className="cr-sub">
+        Vale para a busca e a entrega. O padrão é o endereço que o tutor cadastra no app; aqui a creche troca só para este pet.
+      </p>
+      <label className={`cr-opcao${!own ? " on" : ""}`}>
+        <input type="radio" name="pickup-origem" checked={!own} onChange={() => setOwn(false)} />
+        <span>
+          <strong>Usar o endereço do tutor (padrão)</strong>
+          <small className="cr-sub">
+            {ficha.pickup.tutor
+              ? ficha.pickup.tutor
+              : `${first} ainda não cadastrou. Quando cadastrar no app, ${ficha.name} passa a usar esse sozinho.`}
+          </small>
+        </span>
+      </label>
+      <label className={`cr-opcao${own ? " on" : ""}`}>
+        <input type="radio" name="pickup-origem" checked={own} onChange={() => setOwn(true)} />
+        <span>
+          <strong>Outro endereço só para {ficha.name}</strong>
+        </span>
+      </label>
+      {own && (
+        <label className="field">
+          <span>Rua e número</span>
+          <input
+            className="input"
+            maxLength={200}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Ex.: Rua das Flores, 123"
+          />
+        </label>
+      )}
+      {ficha.pickup.own && !own && (
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => void save("")}>
+          Usar o do tutor
+        </button>
+      )}
+      {error && (
+        <p className="cr-error" role="alert">
+          {error}
+        </p>
+      )}
     </Drawer>
   );
 }

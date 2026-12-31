@@ -387,5 +387,28 @@ describe('agendamento pelo tutor', () => {
       await ctx.http().get('/v1/tutor/me').set('Authorization', `Bearer ${token}`).expect(200)
     ).body as TutorMe;
     expect(again.client.pickupAddress).toBe('Rua do Tutor, 200');
+
+    // PET-227: 201 caracteres é recusado e o valor salvo fica; sem sessão de tutor, 401.
+    await ctx
+      .http()
+      .put('/v1/tutor/pickup-address')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ pickupAddress: 'x'.repeat(201) })
+      .expect(400);
+    await ctx.http().put('/v1/tutor/pickup-address').send({ pickupAddress: 'Rua Invasora, 1' }).expect(401);
+    const kept = (
+      await ctx.http().get('/v1/tutor/me').set('Authorization', `Bearer ${token}`).expect(200)
+    ).body as TutorMe;
+    expect(kept.client.pickupAddress).toBe('Rua do Tutor, 200');
+    // Vazio é permitido.
+    const cleared = (
+      await ctx
+        .http()
+        .put('/v1/tutor/pickup-address')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ pickupAddress: '' })
+        .expect(200)
+    ).body as TutorMe;
+    expect(cleared.client.pickupAddress).toBe('');
   });
 });
