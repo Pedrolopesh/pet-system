@@ -91,6 +91,11 @@ describe("PET-220 · marcadores e chips dentro do cartão em 390 px", () => {
     expect(css.slice(0, css.indexOf(marca))).toMatch(/@media \(min-width: 721px\) \{[\s\S]*\.quadro-porte \{\s*position: absolute;/);
     expect(css.slice(css.indexOf(marca))).not.toMatch(/\.quadro-porte \{[^}]*position: absolute/);
   });
+  it("'Pequenos · 2' é título de grupo: texto sem caixa nem ícone, na largura da coluna", () => {
+    const t = css.slice(css.indexOf("PET-220: título de grupo do Hoje"));
+    expect(t).toMatch(/\.quadro-col \.quadro-grupo > \.turma-plate \{[^}]*width: 100%;[^}]*margin-left: 0;[^}]*background: transparent;[^}]*border: 0;/);
+    expect(t).toMatch(/\.turma-plate-service,\s*\.quadro-col \.quadro-grupo > \.turma-plate svg \{ display: none; \}/);
+  });
   it("etiquetas e avisos não passam da largura do cartão e a lista não tem marcador solto", () => {
     expect(bloco).toMatch(/\.quadro-col \.cs-extra,\s*\.quadro-col \.cs-nota \{ max-width: 100%; min-width: 0; overflow: hidden; \}/);
     expect(bloco).toMatch(/\.quadro-col \.cs-aviso \{ display: flex;[^}]*min-width: 0;/);

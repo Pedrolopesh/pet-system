@@ -512,3 +512,30 @@ textarea { font-size: 16px; }
   .quadro-col .cs-aviso > span { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
   .quadro-col .cs-aviso svg { margin-top: 2px; }
 }
+
+/* ---------- PET-220: título de grupo do Hoje ("Pequenos · 2") ---------- */
+/* Texto pequeno acima dos cartões, sem caixa e sem ícone, na largura da coluna; igual a "Filhotes" e "Médios". */
+.quadro-col .quadro-grupo > .turma-plate {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-height: 0;
+  margin-left: 0;
+  padding: 2px 4px 0 12px;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+.quadro-col .quadro-grupo > .turma-plate .turma-plate-service,
+.quadro-col .quadro-grupo > .turma-plate svg { display: none; }
+.quadro-col .quadro-grupo > .turma-plate .turma-plate-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: normal;
+}
+@media (min-width: 721px) {
+  .quadro-col .quadro-grupo > .turma-plate { min-height: 50px; align-items: flex-end; padding-bottom: 6px; }
+}
