@@ -97,6 +97,46 @@ export const transportStopMarkSchema = z
 /** "Saí da creche": só grava a hora da saída da perna (PET-196). */
 export const transportDepartureSchema = z.object({ leg: transportLegSchema });
 export type TransportDepartureInput = z.infer<typeof transportDepartureSchema>;
+
+/** Estado do carro de um atendimento com transporte (PET-197), separado do status do atendimento. */
+export const CAR_STATES = ['aguardando', 'saiu', 'pegou', 'entregou'] as const;
+export const carStateSchema = z.enum(CAR_STATES);
+export type CarState = z.infer<typeof carStateSchema>;
+
+/** A equipe avança o estado do carro na agenda: saiu, pegou ou entregou. */
+export const carStateInputSchema = z.object({ state: z.enum(['saiu', 'pegou', 'entregou']) });
+export type CarStateInput = z.infer<typeof carStateInputSchema>;
+
+/** Ajuste da previsão de busca e de entrega na agenda (ISO). */
+export const carForecastInputSchema = z
+  .object({
+    pickupForecastAt: z.iso.datetime({ offset: true }),
+    dropoffForecastAt: z.iso.datetime({ offset: true }),
+  })
+  .partial()
+  .refine((v) => v.pickupForecastAt || v.dropoffForecastAt, { message: 'informe uma previsão' });
+export type CarForecastInput = z.infer<typeof carForecastInputSchema>;
+
+export const TRANSPORT_NOTICE_KINDS = ['carro_saiu', 'faltam_paradas', 'atraso'] as const;
+export type TransportNoticeKind = (typeof TRANSPORT_NOTICE_KINDS)[number];
+
+/** Estado do carro de um atendimento, como a agenda e o portal do tutor mostram. */
+export type CarStatus = {
+  appointmentId: string;
+  petName: string;
+  carState: CarState;
+  /** Previsão de busca (a ajustada, ou o início do atendimento). */
+  pickupForecastAt: string;
+  /** Previsão de entrega (a ajustada, ou o fim do atendimento). */
+  dropoffForecastAt: string;
+  carLeftAt: string | null;
+  carPickedAt: string | null;
+  carDroppedAt: string | null;
+  /** Paradas do dia antes desta que o carro ainda não pegou (sem cancelado e sem faltou). */
+  stopsBefore: number;
+  /** Atraso em minutos contra a previsão, quando passa do limite da creche; senão null. */
+  lateMinutes: number | null;
+};
 export type TransportStopMark = z.infer<typeof transportStopMarkSchema>;
 
 /** Reordenar a rota: os ids das paradas, na ordem nova (todos os da rota, sem repetir). */

@@ -263,6 +263,7 @@ model Shop {
   supportMessages      SupportMessage[]
   transportStops       TransportStop[]
   transportDepartures  TransportDeparture[]
+  transportNotices     TransportNotice[]
   pushSubscriptions    PushSubscription[]
 
   @@map("shops")
@@ -666,8 +667,18 @@ model Appointment {
   records       MedicalRecord[]
   packageUsages PackageUsage[]
   transportStops TransportStop[]
+  transportNotices TransportNotice[]
 
-  shop             Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  /// PET-197: estado do carro, separado do status do atendimento
+  carState          CarState  @default(aguardando) @map("car_state")
+  carLeftAt         DateTime? @map("car_left_at") @db.Timestamptz
+  carPickedAt       DateTime? @map("car_picked_at") @db.Timestamptz
+  carDroppedAt      DateTime? @map("car_dropped_at") @db.Timestamptz
+  /// Previsão de busca e de entrega; vazia = vale startsAt e endsAt do atendimento
+  pickupForecastAt  DateTime? @map("pickup_forecast_at") @db.Timestamptz
+  dropoffForecastAt DateTime? @map("dropoff_forecast_at") @db.Timestamptz
+
+  shop            Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
   client           Client            @relation(fields: [clientId], references: [id], onDelete: Cascade)
   pet              Pet               @relation(fields: [petId], references: [id], onDelete: Cascade)
   service          Product           @relation(fields: [serviceId], references: [id], onDelete: Restrict)
@@ -1446,6 +1457,40 @@ model TransportStop {
   @@unique([shopId, day, leg, appointmentId])
   @@index([shopId, day, leg, position])
   @@map("transport_stops")
+}
+
+/// Estado do carro de um atendimento com transporte (PET-197)
+enum CarState {
+  aguardando
+  saiu
+  pegou
+  entregou
+}
+
+enum TransportNoticeKind {
+  carro_saiu
+  faltam_paradas
+  atraso
+}
+
+/// Evento de aviso de transporte ao tutor (PET-197). Um por atendimento e tipo: é o que impede
+/// repetir "faltam 2 paradas" a cada coleta. O canal diz como saiu (push, e-mail ou nenhum).
+model TransportNotice {
+  id            String              @id @default(uuid()) @db.Uuid
+  shopId        String              @map("shop_id") @db.Uuid
+  clientId      String              @map("client_id") @db.Uuid
+  appointmentId String              @map("appointment_id") @db.Uuid
+  kind          TransportNoticeKind
+  channel       String              @default("pendente") @db.VarChar(10)
+  devices       Int                 @default(0)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz
+
+  shop        Shop        @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@unique([appointmentId, kind])
+  @@index([shopId, clientId, createdAt])
+  @@map("transport_notices")
 }
 
 /// "Saí da creche" (PET-196): só a hora da saída, uma por loja, dia e perna. Não trava a rota

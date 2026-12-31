@@ -59,6 +59,9 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/appointments` | `appointmentInputSchema` | `Appointment` |
 | `PATCH` | `/appointments/:id` | `appointmentUpdateSchema` | `Appointment` |
 | `POST` | `/appointments/:id/status` | `appointmentStatusInputSchema` | `Appointment` |
+| `GET` | `/appointments/:id/car` | nenhuma entrada | `CarStatus` |
+| `PATCH` | `/appointments/:id/car` | `carStateInputSchema` | `CarStatus` |
+| `PATCH` | `/appointments/:id/car-forecast` | `carForecastInputSchema` | `CarStatus` |
 
 ## Creche (`/creche`)
 
@@ -265,6 +268,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/public/shops/:slug/demo` | nenhuma entrada | `TutorSession` |
 | `POST` | `/public/shops/:slug/driver/verify` | `driverVerifySchema` | `DriverSession` |
 | `GET` | `/tutor/me` | nenhuma entrada | `TutorMe` |
+| `GET` | `/tutor/transport/car` | token do tutor | `CarStatus[]` |
 | `GET` | `/tutor/diary` | `tutorDiaryQuerySchema` | `TutorDiaryPost[]` |
 | `GET` | `/tutor/calendar` | nenhuma entrada | `CalendarItem[]` |
 | `POST` | `/tutor/profile` | `tutorProfileSchema` | `TutorSession` |
