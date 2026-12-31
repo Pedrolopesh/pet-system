@@ -163,8 +163,30 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
     api.hoje.mockResolvedValue({ ...data, arrivals: [], expected: 0 });
     render(<HojeCreche />);
     await waitFor(() => expect(api.hoje).toHaveBeenCalled());
-    await screen.findAllByText(/na casa/);
+    const livre = await screen.findByTestId("agenda-livre");
+    expect(within(livre).getByText("Agenda livre pelo resto do dia")).toBeTruthy();
     expect(screen.queryByTestId("estado-vazio-01b")).toBeNull();
+  });
+
+  it("PET-207: com esperados o 01b aparece com a lista e 'Abrir agenda' leva a /app/agenda/, sem 'Agenda livre'", async () => {
+    render(<HojeCreche />);
+    const vazio = await screen.findByTestId("estado-vazio-01b");
+    expect(within(vazio).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(vazio).getByRole("link", { name: "Abrir agenda" }).getAttribute("href")).toMatch(/^\/app\/agenda\/?$/);
+    expect(screen.queryByTestId("agenda-livre")).toBeNull();
+    // não é rota nova: só o link para a agenda existente, sem botão de agendar
+    expect(within(vazio).queryByRole("button", { name: /Agendar/ })).toBeNull();
+  });
+
+  it("PET-207: com 1 pronto para buscar o 01b não aparece", async () => {
+    api.hoje.mockResolvedValue({
+      ...data,
+      ready: [pet({ appointmentId: "a8", petId: "p8", petName: "Mel", arrivedAt: "08:10", readyAt: "09:00" })],
+    });
+    render(<HojeCreche />);
+    await screen.findByText("Mel");
+    expect(screen.queryByTestId("estado-vazio-01b")).toBeNull();
+    expect(screen.queryByTestId("agenda-livre")).toBeNull();
   });
 
   it("PET-181 · 02b: vacina vencida mostra nome e data e a entrada só segue com a confirmação", async () => {
