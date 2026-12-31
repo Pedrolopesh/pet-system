@@ -17,6 +17,17 @@
   object-fit: cover;
   flex: none;
 }
+.motorista-top .motorista-marca {
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--brand);
+  color: var(--on-brand, #fff);
+  font-size: 14px;
+  font-weight: 700;
+}
 .motorista-top span {
   display: grid;
   min-width: 0;
@@ -211,7 +222,7 @@
   border-radius: 12px;
 }
 .mot-aba.on {
-  color: var(--brand-ink, #fff);
+  color: var(--on-brand, #fff);
   background: var(--brand);
   border-color: var(--brand);
 }
