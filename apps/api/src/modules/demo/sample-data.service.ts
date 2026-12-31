@@ -520,6 +520,67 @@ export class SampleDataService {
         .filter((_, i) => i % 5 === 0)
         .map((p) => p.id),
     );
+    // Pedidos pendentes de exemplo com nomes compridos: a fila de Reservas não aparece vazia na demo.
+    const demoClient = {
+      id: randomUUID(),
+      name: 'Maria Aparecida de Albuquerque Nascimento Souza',
+      petIds: [randomUUID(), randomUUID()],
+    };
+    const demoPets: [string, 'cao' | 'gato', string][] = [
+      ['Maria Antonieta da Silva', 'cao', 'Golden Retriever'],
+      ['Sebastião Bartolomeu de Albuquerque', 'gato', 'SRD'],
+    ];
+    const meiaDiaria = products.find((p) => p.name === 'Meia Diária de Creche');
+    const diariaCreche = products.find((p) => p.name === 'Diária de Creche');
+    const vanTrecho = products.find((p) => p.name === 'Transporte (por trecho)');
+    const pedidos: Prisma.BookingRequestCreateManyInput[] = [];
+    if (opts.demoToday && meiaDiaria && diariaCreche && vanTrecho) {
+      const dia = (n: number) => localDay(new Date(now.getTime() + n * 86_400_000), tz);
+      const wd = (d: string) =>
+        ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(`${d}T12:00:00Z`).getUTCDay()]!;
+      const linha = (
+        kind: 'creche' | 'meiaDiaria' | 'transporte_ida' | 'transporte_volta',
+        p: { id: string; price: number },
+        label: string,
+        day: string,
+      ) => ({ kind, productId: p.id, label, day, qty: 1, unit: p.price, total: p.price });
+      const montar = (pet: number, dias: string[], half: boolean, hours: number) => {
+        const svc = half ? meiaDiaria : diariaCreche;
+        const lines = dias.flatMap((d) => [
+          linha(half ? 'meiaDiaria' : 'creche', svc, `${svc.name} · ${wd(d)}`, d),
+          linha('transporte_ida', vanTrecho, `Transporte, ida · ${wd(d)}`, d),
+          linha('transporte_volta', vanTrecho, `Transporte, volta · ${wd(d)}`, d),
+        ]);
+        return {
+          shopId,
+          clientId: demoClient.id,
+          petId: demoClient.petIds[pet]!,
+          kind: 'creche' as const,
+          startDay: dias[0]!,
+          endDay: dias[dias.length - 1]!,
+          lines,
+          total: lines.reduce((t, l) => t + l.total, 0),
+          snapshot: {
+            input: {
+              petId: demoClient.petIds[pet]!,
+              kind: 'creche',
+              startDay: dias[0]!,
+              days: dias,
+              half,
+              extras: [],
+              transportId: vanTrecho.id,
+              ida: true,
+              volta: true,
+              single: false,
+            },
+            vanIda: null,
+            vanVolta: null,
+          } as unknown as Prisma.InputJsonValue,
+          createdAt: new Date(now.getTime() - hours * 3_600_000),
+        };
+      };
+      pedidos.push(montar(0, [dia(3), dia(4)], true, 2), montar(1, [dia(5), dia(6), dia(7)], false, 5));
+    }
     await this.prisma.$transaction([
       this.prisma.employee.createMany({
         data: employees.map((e) => ({ id: e.id, shopId, name: e.name, role: e.role })),
@@ -560,7 +621,20 @@ export class SampleDataService {
           phone: c.phone,
           email: c.email,
           createdAt: c.createdAt,
-        })),
+        })).concat(
+          pedidos.length
+            ? [
+                {
+                  id: demoClient.id,
+                  shopId,
+                  name: demoClient.name,
+                  phone: '48991999999',
+                  email: 'maria.aparecida@exemplo.com',
+                  createdAt: new Date(now.getTime() - 40 * 86_400_000),
+                },
+              ]
+            : [],
+        ),
       }),
       this.prisma.pet.createMany({
         data: clients
@@ -574,8 +648,21 @@ export class SampleDataService {
             // As quatro turmas da creche têm pets; só o primeiro fica sem peso nem porte (Sem turma).
             ...(opts.demoToday ? sizingOf(n) : null),
             ...petHealth.get(c.petIds[i]!),
-          })),
+          }))
+          .concat(
+            pedidos.length
+              ? demoPets.map(([name, species, breed], i) => ({
+                  id: demoClient.petIds[i]!,
+                  clientId: demoClient.id,
+                  name,
+                  species,
+                  breed,
+                  ...TURMA_SAMPLE[i === 0 ? 3 : 1]!,
+                }))
+              : [],
+          ),
       }),
+      ...(pedidos.length ? [this.prisma.bookingRequest.createMany({ data: pedidos })] : []),
       this.prisma.sale.createMany({ data: sales }),
       this.prisma.saleItem.createMany({ data: items }),
       this.prisma.appointment.createMany({ data: appointments }),
