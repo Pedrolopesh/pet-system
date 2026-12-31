@@ -1844,7 +1844,15 @@
 }
 
 /* PET-132: Equipe: nome em até 2 linhas (inteiro no title) e convite com alvo de 40 px. */
+.equipe .member .head > div {
+  grid-template-columns: minmax(0, 1fr);
+}
 .equipe .member-nome {
+  justify-self: stretch;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  text-overflow: clip;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;

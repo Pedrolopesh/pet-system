@@ -70,7 +70,7 @@ export default function TeamPage() {
         title="Equipe"
         subtitle={
           crecheSo
-            ? `Quem atende, com o ranking de ${month}. Quem está inativo não aparece na agenda.`
+            ? `Quem atende, com atendimentos e diárias no ranking de ${month}. Quem está inativo não aparece na agenda.`
             : `Quem atende e vende, com o ranking do mês de ${month}. Quem está inativo não aparece no caixa nem na agenda.`
         }
       >
@@ -101,7 +101,7 @@ export default function TeamPage() {
                   <strong className="member-nome" title={e.name}>
                     {e.name}
                     {i === 0 && e.active && e.revenueThisMonth > 0 && (
-                      <span className="crown" title="Mais vendas no mês">
+                      <span className="crown" title={crecheSo ? "Mais atendimentos no mês" : "Mais vendas no mês"}>
                         🏆
                       </span>
                     )}
@@ -137,7 +137,11 @@ export default function TeamPage() {
         <EmptyState
           icon="badge"
           title="Ninguém na equipe"
-          text="Cadastre quem atende para registrar vendas e montar a agenda."
+          text={
+            crecheSo
+              ? "Cadastre quem atende para registrar atendimentos e diárias e montar a agenda"
+              : "Cadastre quem atende para registrar vendas e montar a agenda."
+          }
         >
           {manage && (
             <button className="btn sm" onClick={() => openForm()}>
@@ -187,7 +191,7 @@ export default function TeamPage() {
               checked={form.active}
               onChange={(e) => setForm({ ...form, active: e.target.checked })}
             />{" "}
-            Ativo (aparece no caixa e na agenda)
+            {crecheSo ? "Ativo (aparece na agenda e nos atendimentos)" : "Ativo (aparece no caixa e na agenda)"}
           </label>
           {error && <p className="error full">{error}</p>}
         </form>
