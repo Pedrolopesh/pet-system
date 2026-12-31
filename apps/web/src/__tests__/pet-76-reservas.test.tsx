@@ -77,6 +77,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+// O jsdom não tem <dialog> modal.
+HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+
 describe("PET-76 regras da creche em Configurações", () => {
   it("creche que nunca salvou vê a sugestão preenchida, que só vale ao salvar", async () => {
     render(<RulesSettingsCard canEdit creche />);
@@ -87,6 +91,8 @@ describe("PET-76 regras da creche em Configurações", () => {
     expect(screen.getByRole("button", { name: "Sáb" }).getAttribute("aria-pressed")).toBe("false");
     expect(api.updateRules).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Salvar regras" }));
+    expect(api.updateRules).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar e salvar", hidden: true }));
     await waitFor(() =>
       expect(api.updateRules).toHaveBeenCalledWith({
         attendantCanConfirm: true,
