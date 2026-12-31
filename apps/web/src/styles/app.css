@@ -5127,5 +5127,5 @@ button.nav-title[aria-expanded="true"] svg {
 .equipe-fora-lista li > div { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: start; }
 .equipe-fora-lista strong { overflow-wrap: anywhere; }
 /* PET-212: tipos desligados ficam abaixo dos ligados, como opção secundária. */
-.settings .tipo-chip { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; min-height: 40px; white-space: nowrap; }
+.settings .tipo-chip { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; gap: 6px; min-height: 44px; white-space: nowrap; }
 .settings .tipo-chip svg { flex: none; }
