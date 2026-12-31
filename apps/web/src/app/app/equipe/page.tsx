@@ -96,15 +96,17 @@ export default function TeamPage() {
               style={{ "--i": i } as CSSProperties}
             >
               <div className="head">
-                <Avatar name={e.name} size={46} />
+                <span className="member-avatar">
+                  <Avatar name={e.name} size={46} />
+                  {i === 0 && e.active && e.revenueThisMonth > 0 && (
+                    <span className="crown" title={crecheSo ? "Mais atendimentos no mês" : "Mais vendas no mês"}>
+                      🏆
+                    </span>
+                  )}
+                </span>
                 <div>
                   <strong className="member-nome" title={e.name}>
                     {e.name}
-                    {i === 0 && e.active && e.revenueThisMonth > 0 && (
-                      <span className="crown" title={crecheSo ? "Mais atendimentos no mês" : "Mais vendas no mês"}>
-                        🏆
-                      </span>
-                    )}
                   </strong>
                   <span className={`badge${e.active ? "" : " gray"}`}>
                     {LABELS.role[e.role]}
@@ -123,7 +125,7 @@ export default function TeamPage() {
                   <strong className="num">{e.salesThisMonth}</strong>
                 </div>
                 <div>
-                  <small>{crecheSo ? "Diárias" : "Receita"}</small>
+                  <small>{crecheSo ? "Faturado em diárias" : "Receita"}</small>
                   <strong className="num">{brl(e.revenueThisMonth)}</strong>
                 </div>
               </div>

@@ -48,6 +48,10 @@ describe("PET-216 · Equipe na creche", () => {
     const { container } = render(<TeamPage />);
     await screen.findByText(NOME);
     expect(container.querySelector(".crown")?.getAttribute("title")).toBe("Mais atendimentos no mês");
+    expect(container.querySelector(".member-avatar .crown")).toBeTruthy();
+    expect(container.querySelector(".member-nome .crown")).toBeNull();
+    expect(screen.getByText("Faturado em diárias")).toBeTruthy();
+    expect(container.querySelector(".member-nome")?.getAttribute("title")).toBe(NOME);
     fireEvent.click(screen.getByLabelText(`Editar ${NOME}`));
     await screen.findByText("Ativo (aparece na agenda e nos atendimentos)", { exact: false });
     expect(container.textContent ?? "").not.toMatch(proibido);
@@ -76,11 +80,15 @@ describe("PET-216 · Equipe na creche", () => {
     const css = readFileSync(join(process.cwd(), "src/styles/design.css"), "utf8");
     const bloco = css.slice(css.indexOf(".equipe .member-nome {"));
     const regra = bloco.slice(0, bloco.indexOf("}"));
-    expect(regra).toContain("-webkit-line-clamp: 2");
+    expect(regra).not.toContain("line-clamp");
+    expect(regra).toContain("overflow: visible");
     expect(regra).toContain("white-space: normal");
     expect(regra).toContain("text-overflow: clip");
     expect(regra).toContain("overflow-wrap: anywhere");
     expect(regra).toContain("min-width: 0");
+    expect(css).toContain(".equipe .member .nums {\n  margin-top: auto;");
+    expect(css).toContain("align-self: flex-start;");
+    expect(css).toContain(".equipe .member .member-avatar .crown {\n  position: absolute;");
     expect(css).toContain(".equipe .member .head > div {\n  grid-template-columns: minmax(0, 1fr);");
   });
 });
