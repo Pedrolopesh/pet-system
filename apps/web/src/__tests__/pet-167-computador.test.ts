@@ -13,9 +13,8 @@ describe("PET-167 · computador em Atendimento e Reservas", () => {
     expect(bloco).toMatch(/grid-template-columns: minmax\(340px, 30%\) minmax\(0, 1fr\)/);
   });
 
-  it("Atendimento: o nome do tutor fica inteiro na primeira linha; pendentes e data descem", () => {
-    expect(bloco).toMatch(/\.support-item-head \{ flex-wrap: wrap; \}/);
-    expect(bloco).toMatch(/\.support-item-head strong \{ flex: 1 1 100%; overflow: visible; text-overflow: clip; white-space: normal;/);
+  it("Atendimento (PET-213): no computador o cabeçalho não quebra; nome e data seguem na primeira linha", () => {
+    expect(bloco).not.toMatch(/\.support-item-head/);
   });
 
   it("Atendimento: no computador a conversa abre ao lado e há estado vazio", () => {

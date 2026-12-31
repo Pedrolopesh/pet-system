@@ -40,11 +40,10 @@ describe("PET-133 · regras de celular que valem de verdade", () => {
     expect(creche).toMatch(/\.tq-kind button \{ min-height: 44px;/);
   });
 
-  it("em Mensagens o nome do contato quebra linha no celular em vez de cortar", () => {
+  it("em Mensagens (PET-213) nome e data ficam na mesma linha; o nome longo é cortado, sem passar da borda", () => {
     const app = css("app.css");
-    const bloco = app.slice(app.indexOf("Celular: o nome do contato quebra linha"));
-    expect(bloco).toMatch(/\.support-item-head \{ flex-wrap: wrap; \}/);
-    expect(bloco).toMatch(/white-space: normal;\s*overflow-wrap: anywhere;/);
+    expect(app).toMatch(/\.support-item-head strong \{[^}]*overflow: hidden;[^}]*white-space: nowrap;/);
+    expect(app).not.toMatch(/\.support-item-head \{\s*flex-wrap: wrap;/);
   });
 });
 
