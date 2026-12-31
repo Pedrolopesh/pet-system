@@ -55,7 +55,6 @@ import type {
   TransportSettingsInput,
   TransportRoute,
   TransportLeg,
-  TransportStopStatus,
   ShopRules,
   ShopRulesInput,
   VaccineReminderInput,
@@ -111,6 +110,7 @@ import type {
   InstagramStatus,
 } from "@petsystem/contracts";
 import type { NoticeInput, PetSizeInput, PlantaConfig, PlantaConfigInput, TurmaId, TurmasDay } from "@petsystem/contracts";
+import type { CarStatus } from "@petsystem/contracts";
 import { API_URL, ApiError, json, request, tokens } from "./http";
 
 const qs = (params: Record<string, string | number | boolean | undefined>) => {
@@ -201,6 +201,9 @@ export const agendaApi = {
   list: (from: string, days = 1, employeeId?: string) =>
     request<Appointment[]>(`/appointments${qs({ from, days, employeeId })}`),
   get: (id: string) => request<Appointment>(`/appointments/${id}`),
+  car: (id: string) => request<CarStatus>(`/appointments/${id}/car`),
+  setCar: (id: string, state: "saiu" | "pegou" | "entregou") =>
+    request<CarStatus>(`/appointments/${id}/car`, json("PATCH", { state })),
   create: (body: AppointmentInput) => request<Appointment>("/appointments", json("POST", body)),
   update: (id: string, body: AppointmentUpdate) => request<Appointment>(`/appointments/${id}`, json("PATCH", body)),
   setStatus: (id: string, status: AppointmentStatus) =>
@@ -341,8 +344,6 @@ export const transportApi = {
   route: (day: string, leg: TransportLeg) => request<TransportRoute>(`/transport/routes${qs({ day, leg })}`),
   reorder: (day: string, leg: TransportLeg, stopIds: string[]) =>
     request<TransportRoute>("/transport/routes/reorder", json("POST", { day, leg, stopIds })),
-  markStop: (id: string, status: Exclude<TransportStopStatus, "pendente">) =>
-    request<TransportRoute>(`/transport/stops/${id}`, json("PATCH", { status })),
 };
 
 export const vaccineRemindersApi = {

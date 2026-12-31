@@ -52,6 +52,7 @@ const shop = (brand: Partial<Shop> = {}): Shop => ({
   transportLateMinutes: 15,
   transportOrderRoles: ["dono", "gerente", "motorista"],
   transportEmailWithoutPush: true,
+  transportGoEarly: true,
   logoUrl: null,
   coverUrl: null,
   brandColor: null,

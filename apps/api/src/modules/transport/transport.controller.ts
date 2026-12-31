@@ -1,11 +1,10 @@
-import { Body, Controller, Get, Inject, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Inject, Patch, Post, Query } from '@nestjs/common';
 import {
   type TransportRoute,
   transportRouteQuerySchema,
   transportRouteReorderSchema,
   type TransportSettings,
   transportSettingsSchema,
-  transportStopMarkSchema,
 } from '@petsystem/contracts';
 import { ERROR_CODES } from '@petsystem/contracts';
 import type { z } from 'zod';
@@ -65,14 +64,5 @@ export class TransportController {
     return this.transport.reorder(p.shopId, body.day, body.leg, body.stopIds);
   }
 
-  /** Marca uma parada (peguei, entreguei ou pulada): qualquer usuário logado. */
-  @Patch('stops/:id')
-  markStop(
-    @CurrentPrincipal() p: Principal,
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body(new ZodValidationPipe(transportStopMarkSchema))
-    body: z.infer<typeof transportStopMarkSchema>,
-  ): Promise<TransportRoute> {
-    return this.transport.markStop(p.shopId, id, body.status);
-  }
+  // Marcar parada (peguei, entreguei, pulada) é só do motorista: ver DriverRouteController (PET-196).
 }

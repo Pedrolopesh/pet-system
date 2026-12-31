@@ -1,4 +1,4 @@
-import type { DriverRouteToday, DriverSession } from "@petsystem/contracts";
+import type { DriverRouteToday, DriverSession, TransportLeg, TransportRoute } from "@petsystem/contracts";
 import { maskPhone } from "@petsystem/contracts";
 import { API_URL, ApiError } from "./http";
 
@@ -36,7 +36,21 @@ export const driverApi = {
       body: JSON.stringify({ phone, code }),
     }),
   today: (token: string) => call<DriverRouteToday>("/driver/route/today", { token }),
+  /** "Saí da creche": só grava a hora da saída da perna. */
+  depart: (token: string, leg: TransportLeg) =>
+    call<TransportRoute>("/driver/departure", { token, method: "POST", body: JSON.stringify({ leg }) }),
+  /** Um toque por parada: peguei (ida), entreguei (volta) ou pulada, esta com o motivo. */
+  mark: (token: string, id: string, status: "peguei" | "entreguei" | "pulada", reason?: string) =>
+    call<TransportRoute>(`/driver/stops/${id}`, {
+      token,
+      method: "PATCH",
+      body: JSON.stringify(reason ? { status, reason } : { status }),
+    }),
 };
+
+/** Abre o endereço (texto livre, sem GPS nem geocodificação) no app de mapas do celular. */
+export const mapsUrl = (address: string): string =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 
 /** Telefone para a tela de entrada: 4 últimos dígitos à vista, como "(11) 9····-4321". */
 export function phoneForDisplay(phone: string): string {

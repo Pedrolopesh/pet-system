@@ -11,6 +11,7 @@ import {
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
 import { notFound } from '../../common/not-found.js';
+import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -33,6 +34,7 @@ const SETTINGS_SELECT = {
   transportLateMinutes: true,
   transportOrderRoles: true,
   transportEmailWithoutPush: true,
+  transportGoEarly: true,
 } satisfies Prisma.ShopSelect;
 
 type SettingsRow = Prisma.ShopGetPayload<{ select: typeof SETTINGS_SELECT }>;
@@ -47,6 +49,7 @@ const toSettings = (row: SettingsRow): TransportSettings => ({
   lateMinutes: row.transportLateMinutes,
   orderRoles: row.transportOrderRoles as TransportSettings['orderRoles'],
   emailWithoutPush: row.transportEmailWithoutPush,
+  goEarly: row.transportGoEarly,
 });
 
 const STOP_SELECT = {
@@ -55,6 +58,7 @@ const STOP_SELECT = {
   position: true,
   status: true,
   actualAt: true,
+  skipReason: true,
   appointment: {
     select: {
       status: true,
@@ -98,6 +102,7 @@ export class TransportService {
       lateMinutes: input.lateMinutes ?? current.lateMinutes,
       orderRoles: input.orderRoles ?? current.orderRoles,
       emailWithoutPush: input.emailWithoutPush ?? current.emailWithoutPush,
+      goEarly: input.goEarly ?? current.goEarly,
     };
     if (merged.pickupStart >= merged.pickupEnd)
       throw new AppError(422, ERROR_CODES.VALIDATION_ERROR, 'O fim da ida precisa ser depois do início');
@@ -113,6 +118,7 @@ export class TransportService {
     if (input.lateMinutes !== undefined) data.transportLateMinutes = input.lateMinutes;
     if (input.orderRoles !== undefined) data.transportOrderRoles = input.orderRoles;
     if (input.emailWithoutPush !== undefined) data.transportEmailWithoutPush = input.emailWithoutPush;
+    if (input.goEarly !== undefined) data.transportGoEarly = input.goEarly;
     if (!Object.keys(data).length) return current;
     const row = await this.prisma.shop.update({ where: { id: shopId }, data, select: SETTINGS_SELECT });
     return toSettings(row);
@@ -123,16 +129,55 @@ export class TransportService {
     const settings = await this.settings(shopId);
     const stops = await this.reconcileRoute(shopId, day, leg);
     const suggested = await this.isSuggested(shopId, day, leg, stops);
-    return this.toRoute(day, leg, settings, stops, suggested);
+    const departure = await this.prisma.transportDeparture.findUnique({
+      where: { shopId_day_leg: { shopId, day, leg } },
+      select: { departedAt: true },
+    });
+    return this.toRoute(day, leg, settings, stops, suggested, departure?.departedAt ?? null);
   }
 
-  /** Marca uma parada e grava a hora real (pulada não tem hora). Devolve a rota inteira. */
-  async markStop(shopId: string, id: string, status: TransportStopStatus): Promise<TransportRoute> {
+  /**
+   * "Saí da creche": só grava a hora da saída (a primeira vale). Não trava a rota nem entra
+   * na previsão, que segue a janela e a última parada concluída.
+   */
+  async recordDeparture(shopId: string, driverId: string, leg: TransportLeg): Promise<TransportRoute> {
+    const day = localDay(this.clock.now(), this.env.SHOP_TIMEZONE);
+    await this.prisma.transportDeparture.createMany({
+      data: [{ shopId, day, leg, driverId, departedAt: this.clock.now() }],
+      skipDuplicates: true,
+    });
+    return this.getRoute(shopId, day, leg);
+  }
+
+  /**
+   * Marca uma parada e grava a hora real (pulada não tem hora e leva o motivo). Só o motorista
+   * chama. Com "Ir antes" desligado, só a primeira parada pendente da ordem pode ser marcada.
+   * Devolve a rota inteira.
+   */
+  async markStop(
+    shopId: string,
+    id: string,
+    status: TransportStopStatus,
+    reason?: string,
+  ): Promise<TransportRoute> {
     const stop = await this.prisma.transportStop.findFirst({
       where: { id, shopId },
-      select: { id: true, day: true, leg: true, status: true },
+      select: { id: true, day: true, leg: true, status: true, position: true },
     });
     if (!stop) throw notFound('Parada');
+    if (status === 'pulada' && !reason?.trim())
+      throw new AppError(422, ERROR_CODES.VALIDATION_ERROR, 'Diga o motivo de pular a parada.');
+    const { transportGoEarly } = await this.prisma.shop.findUniqueOrThrow({
+      where: { id: shopId },
+      select: { transportGoEarly: true },
+    });
+    if (!transportGoEarly) {
+      const earlier = await this.prisma.transportStop.count({
+        where: { shopId, day: stop.day, leg: stop.leg, status: 'pendente', position: { lt: stop.position } },
+      });
+      if (earlier > 0)
+        throw new AppError(409, ERROR_CODES.VALIDATION_ERROR, 'A creche travou a ordem: marque a próxima parada da lista.');
+    }
     const allowed: Record<TransportLeg, TransportStopStatus[]> = {
       ida: ['peguei', 'pulada'],
       volta: ['entreguei', 'pulada'],
@@ -148,7 +193,11 @@ export class TransportService {
       throw new AppError(409, ERROR_CODES.STOP_ALREADY_MARKED, 'Esta parada já foi marcada.');
     const { count } = await this.prisma.transportStop.updateMany({
       where: { id, shopId, status: 'pendente' },
-      data: { status, actualAt: status === 'pulada' ? null : this.clock.now() },
+      data: {
+        status,
+        actualAt: status === 'pulada' ? null : this.clock.now(),
+        skipReason: status === 'pulada' ? reason!.trim().slice(0, 300) : null,
+      },
     });
     if (count !== 1) throw new AppError(409, ERROR_CODES.STOP_ALREADY_MARKED, 'Esta parada já foi marcada.');
     return this.getRoute(shopId, stop.day, stop.leg);
@@ -268,6 +317,7 @@ export class TransportService {
     settings: TransportSettings,
     stops: StopRow[],
     suggested: boolean,
+    departedAt: Date | null = null,
   ): TransportRoute {
     const tz = this.env.SHOP_TIMEZONE;
     const window = legWindow(settings, leg);
@@ -283,6 +333,7 @@ export class TransportService {
       day,
       leg,
       suggested,
+      departedAt: departedAt?.toISOString() ?? null,
       settings,
       stops: stops.map((s, i) => ({
         id: s.id,
@@ -295,6 +346,7 @@ export class TransportService {
         clientName: s.appointment.client.name,
         estimatedAt: forecasts[i]?.estimatedAt?.toISOString() ?? null,
         actualAt: s.actualAt?.toISOString() ?? null,
+        skipReason: s.skipReason,
         warn: forecasts[i]?.warn ?? false,
         late: forecasts[i]?.late ?? false,
       })),

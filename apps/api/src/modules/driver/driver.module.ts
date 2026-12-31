@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 
 import { ENV, type Env } from '../../config/env.js';
+import { TransportModule } from '../transport/transport.module.js';
 import {
   DriverAccountController,
   DriverPublicController,
@@ -12,6 +13,7 @@ import { DriverAuthService } from './driver-auth.service.js';
 
 @Module({
   imports: [
+    TransportModule,
     JwtModule.registerAsync({
       inject: [ENV],
       useFactory: (env: Env) => ({

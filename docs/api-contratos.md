@@ -37,6 +37,8 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/account/drivers` | `driverInviteSchema` | `DriverInvite` |
 | `POST` | `/account/drivers/:id/code` | nenhuma entrada | `DriverInvite` |
 | `GET` | `/driver/route/today` | token do motorista | `DriverRouteToday` |
+| `POST` | `/driver/departure` | `transportDepartureSchema` | `TransportRoute` |
+| `PATCH` | `/driver/stops/:id` | `transportStopMarkSchema` | `TransportRoute` |
 | `POST` | `/account/invites` | `inviteCreateSchema` | `InviteLink` |
 | `DELETE` | `/account/invites/:id` | nenhuma entrada | `void` |
 | `PATCH` | `/account/members/:id` | `memberRoleSchema` | `void` |
@@ -57,6 +59,9 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/appointments` | `appointmentInputSchema` | `Appointment` |
 | `PATCH` | `/appointments/:id` | `appointmentUpdateSchema` | `Appointment` |
 | `POST` | `/appointments/:id/status` | `appointmentStatusInputSchema` | `Appointment` |
+| `GET` | `/appointments/:id/car` | nenhuma entrada | `CarStatus` |
+| `PATCH` | `/appointments/:id/car` | `carStateInputSchema` | `CarStatus` |
+| `PATCH` | `/appointments/:id/car-forecast` | `carForecastInputSchema` | `CarStatus` |
 
 ## Creche (`/creche`)
 
@@ -263,6 +268,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/public/shops/:slug/demo` | nenhuma entrada | `TutorSession` |
 | `POST` | `/public/shops/:slug/driver/verify` | `driverVerifySchema` | `DriverSession` |
 | `GET` | `/tutor/me` | nenhuma entrada | `TutorMe` |
+| `GET` | `/tutor/transport/car` | token do tutor | `CarStatus[]` |
 | `GET` | `/tutor/diary` | `tutorDiaryQuerySchema` | `TutorDiaryPost[]` |
 | `GET` | `/tutor/calendar` | nenhuma entrada | `CalendarItem[]` |
 | `POST` | `/tutor/profile` | `tutorProfileSchema` | `TutorSession` |
@@ -287,7 +293,6 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `PATCH` | `/transport/settings` | `transportSettingsSchema` | `TransportSettings` |
 | `GET` | `/transport/routes` | `transportRouteQuerySchema` | `TransportRoute` |
 | `POST` | `/transport/routes/reorder` | `transportRouteReorderSchema` | `TransportRoute` |
-| `PATCH` | `/transport/stops/:id` | `transportStopMarkSchema` | `TransportRoute` |
 
 ## Fora do contrato
 

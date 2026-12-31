@@ -1,6 +1,6 @@
 "use client";
 
-import type { TransportLeg, TransportRoute, TransportStop, TransportStopStatus } from "@petsystem/contracts";
+import type { TransportLeg, TransportRoute, TransportStop } from "@petsystem/contracts";
 import { TRANSPORT_DEFAULTS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -41,11 +41,6 @@ export function dayTitle(day: string): string {
 
 const TIME = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const fmtTime = (iso: string | null) => (iso ? TIME.format(new Date(iso)) : null);
-
-const MARK_LABEL: Record<TransportLeg, { done: string; status: Exclude<TransportStopStatus, "pendente"> }> = {
-  ida: { done: "Peguei", status: "peguei" },
-  volta: { done: "Entreguei", status: "entreguei" },
-};
 
 /**
  * Previsão de uma parada na ordem nova, igual à regra da API: âncora na última
@@ -128,18 +123,6 @@ export function RotaDoDia() {
   }, [load]);
 
   const apply = (route: TransportRoute) => setRoutes((all) => ({ ...all, [route.leg]: route }));
-
-  async function mark(leg: TransportLeg, stop: TransportStop, status: Exclude<TransportStopStatus, "pendente">) {
-    if (busyId) return;
-    setBusyId(stop.id);
-    try {
-      apply(await transportApi.markStop(stop.id, status));
-    } catch (e) {
-      toast(friendly(e), "error");
-    } finally {
-      setBusyId(null);
-    }
-  }
 
   async function reorder(leg: TransportLeg, route: TransportRoute, newOrderIds: string[]) {
     setBusyId("__reorder__");
@@ -238,7 +221,6 @@ export function RotaDoDia() {
                 }}
                 onDropAt={(index) => setDrop({ leg, index })}
                 onDrop={(newOrderIds) => void reorder(leg, route, newOrderIds)}
-                onMark={(stop, status) => void mark(leg, stop, status)}
               />
             ))}
         </div>
@@ -259,7 +241,6 @@ function LegColumn({
   onDragEnd,
   onDropAt,
   onDrop,
-  onMark,
 }: {
   leg: TransportLeg;
   title: string;
@@ -272,7 +253,6 @@ function LegColumn({
   onDragEnd: () => void;
   onDropAt: (index: number) => void;
   onDrop: (newOrderIds: string[]) => void;
-  onMark: (stop: TransportStop, status: Exclude<TransportStopStatus, "pendente">) => void;
 }) {
   const stops = route.stops ?? [];
   const dropHere = drop?.leg === leg ? drop.index : null;
@@ -384,26 +364,6 @@ function LegColumn({
                 {stop.status === "pulada" && <span className="badge gray">Pulada</span>}
                 {stop.late && !done && <span className="badge danger">Atrasada</span>}
                 {stop.warn && !done && <span className="badge warn">Fim da rota</span>}
-                {stop.status === "pendente" && (
-                  <>
-                    <button
-                      type="button"
-                      className="btn sm"
-                      disabled={busyId !== null}
-                      onClick={() => onMark(stop, MARK_LABEL[leg].status)}
-                    >
-                      {MARK_LABEL[leg].done}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn sm ghost"
-                      disabled={busyId !== null}
-                      onClick={() => onMark(stop, "pulada")}
-                    >
-                      Pulada
-                    </button>
-                  </>
-                )}
                 <span className="rota-mover">
                   <button
                     type="button"

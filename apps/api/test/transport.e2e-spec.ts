@@ -204,39 +204,6 @@ describe('transporte (PET-191)', () => {
     expect(stop?.address).toBe('');
   });
 
-  it('qualquer usuário logado marca peguei, entreguei ou pulada e grava a hora real', async () => {
-    const route = (
-      await ctx
-        .http()
-        .get(`/v1/transport/routes?day=${DAY}&leg=ida`)
-        .set(...bearer(owner))
-        .expect(200)
-    ).body as TransportRoute;
-    const first = route.stops[0]!;
-    const marked = await ctx
-      .http()
-      .patch(`/v1/transport/stops/${first.id}`)
-      .set(...bearer(attendant))
-      .send({ status: 'peguei' })
-      .expect(200);
-    const after = (marked.body as TransportRoute).stops.find((s) => s.id === first.id)!;
-    expect(after.status).toBe('peguei');
-    expect(after.actualAt).toBe('2026-11-10T15:00:00.000Z');
-
-    const skipped = await ctx
-      .http()
-      .patch(`/v1/transport/stops/${route.stops[1]!.id}`)
-      .set(...bearer(attendant))
-      .send({ status: 'pulada' })
-      .expect(200);
-    const skippedStop = (skipped.body as TransportRoute).stops.find(
-      (s) => s.id === route.stops[1]!.id,
-    )!;
-    expect(skippedStop.status).toBe('pulada');
-    expect(skippedStop.actualAt).toBeNull();
-    expect(skippedStop.estimatedAt).toBeNull();
-  });
-
   it('reordena a rota e a previsão segue a nova ordem', async () => {
     const route = (
       await ctx
@@ -253,39 +220,6 @@ describe('transporte (PET-191)', () => {
       .send({ day: DAY, leg: 'volta', stopIds: reversed })
       .expect(201);
     expect((res.body as TransportRoute).stops.map((s) => s.id)).toEqual(reversed);
-  });
-
-  it('marcar de novo dá 409 e não muda a hora real', async () => {
-    const route = (
-      await ctx
-        .http()
-        .get(`/v1/transport/routes?day=${DAY}&leg=volta`)
-        .set(...bearer(owner))
-        .expect(200)
-    ).body as TransportRoute;
-    const first = route.stops[0]!;
-    const marked = await ctx
-      .http()
-      .patch(`/v1/transport/stops/${first.id}`)
-      .set(...bearer(attendant))
-      .send({ status: 'entreguei' })
-      .expect(200);
-    const after = (marked.body as TransportRoute).stops.find((s) => s.id === first.id)!;
-    expect(after.actualAt).toBe('2026-11-10T15:00:00.000Z');
-    await ctx
-      .http()
-      .patch(`/v1/transport/stops/${first.id}`)
-      .set(...bearer(attendant))
-      .send({ status: 'entreguei' })
-      .expect(409);
-    const again = (
-      await ctx
-        .http()
-        .get(`/v1/transport/routes?day=${DAY}&leg=volta`)
-        .set(...bearer(owner))
-        .expect(200)
-    ).body as TransportRoute;
-    expect(again.stops.find((s) => s.id === first.id)?.actualAt).toBe('2026-11-10T15:00:00.000Z');
   });
 
   it('configuração inválida devolve 422 e não grava nada', async () => {

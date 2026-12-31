@@ -12,6 +12,7 @@ const settings = {
   lateMinutes: 15,
   orderRoles: ["dono", "gerente", "motorista"] as TransportRoute["settings"]["orderRoles"],
   emailWithoutPush: true,
+  goEarly: true,
 };
 const stop = (id: string, petName: string, extra: Partial<TransportRoute["stops"][number]> = {}) => ({
   id,
@@ -24,6 +25,7 @@ const stop = (id: string, petName: string, extra: Partial<TransportRoute["stops"
   clientName: "Tutor",
   estimatedAt: "2026-12-30T10:00:00.000Z",
   actualAt: null,
+  skipReason: null,
   warn: false,
   late: false,
   ...extra,
@@ -32,6 +34,7 @@ const route = (leg: "ida" | "volta", stops: TransportRoute["stops"], suggested =
   day: "2026-12-30",
   leg,
   suggested,
+  departedAt: null,
   settings,
   stops,
 });

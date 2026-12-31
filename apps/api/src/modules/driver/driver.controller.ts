@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, ParseUUIDPipe, Patch, Post, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
   type DriverInvite,
@@ -7,6 +7,9 @@ import {
   type DriverRouteToday,
   type DriverSession,
   driverVerifySchema,
+  transportDepartureSchema,
+  type TransportRoute,
+  transportStopMarkSchema,
 } from '@petsystem/contracts';
 import { z } from 'zod';
 
@@ -15,6 +18,7 @@ import { RequiresPermission } from '../../common/permission.decorator.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { Public } from '../../common/public.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
+import { TransportService } from '../transport/transport.service.js';
 import { CurrentDriver, DriverGuard } from './driver.guard.js';
 import { DriverAuthService, type DriverClaims } from './driver-auth.service.js';
 
@@ -77,7 +81,33 @@ export class DriverPublicController {
 @UseGuards(DriverGuard)
 @Controller('driver')
 export class DriverRouteController {
-  constructor(@Inject(DriverAuthService) private readonly auth: DriverAuthService) {}
+  constructor(
+    @Inject(DriverAuthService) private readonly auth: DriverAuthService,
+    @Inject(TransportService) private readonly transport: TransportService,
+  ) {}
+
+  /** "Saí da creche": só grava a hora da saída; não trava a rota. */
+  @Post('departure')
+  @HttpCode(200)
+  departure(
+    @CurrentDriver() driver: DriverClaims,
+    @Body(new ZodValidationPipe(transportDepartureSchema)) body: z.infer<typeof transportDepartureSchema>,
+  ): Promise<TransportRoute> {
+    return this.transport.recordDeparture(driver.shopId, driver.driverId, body.leg);
+  }
+
+  /**
+   * Única marcação de parada do sistema: peguei na ida, entreguei na volta ou pulada (com motivo).
+   * Só vale para paradas da loja do motorista.
+   */
+  @Patch('stops/:id')
+  mark(
+    @CurrentDriver() driver: DriverClaims,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(transportStopMarkSchema)) body: z.infer<typeof transportStopMarkSchema>,
+  ): Promise<TransportRoute> {
+    return this.transport.markStop(driver.shopId, id, body.status, body.reason);
+  }
 
   @Get('route/today')
   today(@CurrentDriver() driver: DriverClaims): Promise<DriverRouteToday> {

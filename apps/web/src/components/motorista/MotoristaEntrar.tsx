@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Icon } from "@/components/Icon";
+import { MotoristaRota } from "@/components/motorista/MotoristaRota";
 import { useBrandTheme } from "@/lib/brand";
 import { useLoja } from "@/lib/loja";
 import { friendly } from "@/lib/messages";
@@ -133,17 +134,14 @@ export function MotoristaEntrar() {
         {checking ? (
           <p className="muted">Carregando...</p>
         ) : route ? (
-          <section aria-label="Rota do dia">
-            <h1>Rota do dia</h1>
-            <p className="muted">Olá, {route.driverName}.</p>
-            {route.stops.length === 0 && (
-              <div className="card motorista-vazio">
-                <Icon name="calendar" size={24} />
-                <strong>Sem rota hoje</strong>
-                <p>Quando a creche montar a rota, as paradas aparecem aqui.</p>
-              </div>
-            )}
-          </section>
+          <MotoristaRota
+            token={driverToken.get(slug) ?? ""}
+            initial={route}
+            onExpired={() => {
+              driverToken.clear(slug);
+              setRoute(null);
+            }}
+          />
         ) : !slug || !who.phone ? (
           <section>
             <h1>Entrar como motorista</h1>

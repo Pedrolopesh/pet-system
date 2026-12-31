@@ -159,6 +159,7 @@ export type Shop = {
   transportLateMinutes: number;
   transportOrderRoles: TransportOrderRole[];
   transportEmailWithoutPush: boolean;
+  transportGoEarly: boolean;
   /** PET-143: áreas do menu que o dono ligou ou desligou; o resto segue o tipo de negócio. */
   menuOverrides?: MenuOverrides;
 } & ShopBrand;

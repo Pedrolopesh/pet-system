@@ -15,6 +15,7 @@ import { useToast } from "@/lib/toast";
 import { hasCreche, nomeLugar } from "@/lib/theme";
 import { lastShop, publicApi, tutorApi, tutorToken } from "@/lib/tutor";
 import { PetAvatar, PetPhotoButton } from "@/components/PetPhoto";
+import { CarroDoTutor } from "./CarroDoTutor";
 import { InstallApp } from "./InstallApp";
 import { PortalFrame } from "./PortalFrame";
 import { TutorDiary } from "./TutorDiary";
@@ -223,6 +224,7 @@ function TutorShop({ slug }: { slug: string }) {
           ))}
         </div>
 
+        {tab === "proximos" && <CarroDoTutor slug={slug} />}
         {tab === "proximos" && agora.length > 0 && (
           <section className="tutor-agora" aria-labelledby="tutor-agora">
             <h2 id="tutor-agora">Agora</h2>

@@ -11,6 +11,7 @@ const ACCOUNT = {
     transportReturnEnd: "17:00", transportMinutesPerStop: 8, transportWarnStops: 2,
     transportLateMinutes: 15, transportOrderRoles: ["dono", "gerente", "motorista"],
     transportEmailWithoutPush: true,
+    transportGoEarly: true,
   },
   members: [{ id: "u1", name: "Marina Costa", email: "marina@exemplo.com", role: "dono", lastLoginAt: null }],
   invites: [],
