@@ -11,7 +11,7 @@ const me = {
   user: { id: "u1", name: "Dona", email: "d@x.com", role: "owner" },
   shop: { id: "s1", name: "Creche", slug: "creche", businessTypes: ["creche"] },
 };
-const auth = { accessToken: "acesso-demo", refreshToken: "renova-demo", expiresIn: 900, ...me };
+const auth = { accessToken: "acesso-demo", refreshToken: "renova-demo", expiresIn: 900, ...me }; // scan-allow: tokens falsos do teste
 const naoAutorizado = () => resposta(401, { code: "UNAUTHORIZED", message: "x" });
 
 beforeEach(async () => {
