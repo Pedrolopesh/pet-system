@@ -5,12 +5,13 @@ import { Cron } from '@nestjs/schedule';
 import type { BusinessType } from '@petsystem/contracts';
 
 import { Clock } from '../../common/clock.js';
+import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashPassword } from '../auth/passwords.js';
 import { PetPhotoService } from '../pet-photo/pet-photo.service.js';
 import { startingCapacity } from '../rules/booking-rules.js';
-import { SampleDataService } from './sample-data.service.js';
+import { DEMO_SEED_VERSION, SampleDataService } from './sample-data.service.js';
 
 /** E-mail reservado da conta de demonstração (não dá para cadastrar nem logar com senha). */
 export const DEMO_EMAIL = 'demo@petsystem.invalid';
@@ -127,12 +128,27 @@ export class DemoService implements OnApplicationBootstrap {
   async onApplicationBootstrap(): Promise<void> {
     if (!this.env.DEMO_DAILY_RESET) return;
     try {
-      if (!(await this.isOutOfPattern())) return;
+      if (!(await this.isOutOfPattern()) && !(await this.isSeedStale())) return;
       await this.reset();
-      this.logger.log('Loja demo fora do padrão restaurada na subida');
+      this.logger.log('Loja demo restaurada na subida (fora do padrão, de outro dia ou de outra versão da semente)');
     } catch (error) {
       this.logger.error(`Falha ao conferir a loja demo na subida: ${String(error)}`);
     }
+  }
+
+  /**
+   * PET-224: a demo é de outro dia ou foi gerada por outra versão da semente (um deploy depois das
+   * 4h deixaria a demo velha até o dia seguinte). Mesmo dia e mesma versão: false. Sem demo: false.
+   */
+  async isSeedStale(): Promise<boolean> {
+    const shop = await this.prisma.shop.findFirst({
+      where: { isDemo: true },
+      select: { demoSeedVersion: true, demoSeededAt: true },
+    });
+    if (!shop) return false;
+    if (shop.demoSeedVersion !== DEMO_SEED_VERSION || !shop.demoSeededAt) return true;
+    const tz = this.env.SHOP_TIMEZONE;
+    return localDay(shop.demoSeededAt, tz) !== localDay(this.clock.now(), tz);
   }
 
   /** Só lê a loja isDemo. Sem demo, devolve false (ela nasce no primeiro login). */

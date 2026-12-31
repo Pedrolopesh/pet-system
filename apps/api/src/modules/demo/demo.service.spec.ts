@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { Env } from '../../config/env.js';
 import type { PrismaService } from '../../prisma/prisma.service.js';
 import { DEMO_TYPES, DemoService } from './demo.service.js';
+import { DEMO_SEED_VERSION } from './sample-data.service.js';
 
 type Data = {
   businessTypes?: string[];
@@ -89,5 +90,73 @@ describe('DemoService.isOutOfPattern (PET-218)', () => {
     ['conversa de tutor qa*', { messages: [{ body: 'Oi', tutorEmail: 'QA-tutor@exemplo.test' }] }],
   ])('%s sozinho: true', async (_nome, data) => {
     expect(await makeService(data).isOutOfPattern()).toBe(true);
+  });
+});
+
+describe('DemoService na subida (PET-224)', () => {
+  const AGORA = new Date('2026-12-18T15:00:00Z'); // 12h em São Paulo
+  type Seed = { demoSeedVersion: number | null; demoSeededAt: Date | null };
+  function boot(shop: Seed | null) {
+    const prisma = {
+      shop: {
+        findFirst: (args: { select: Record<string, boolean> }) =>
+          Promise.resolve(
+            shop ? (args.select.demoSeedVersion ? shop : { id: 'demo', businessTypes: [...DEMO_TYPES] }) : null,
+          ),
+      },
+      product: { count: () => Promise.resolve(0) },
+      employee: { count: () => Promise.resolve(0) },
+      pet: { count: () => Promise.resolve(0) },
+      supportMessage: { count: () => Promise.resolve(0) },
+    };
+    const service = new DemoService(
+      prisma as unknown as PrismaService,
+      {} as never,
+      { now: () => AGORA },
+      { DEMO_DAILY_RESET: true, SHOP_TIMEZONE: 'America/Sao_Paulo' } as Env,
+      {} as never,
+    );
+    let resets = 0;
+    service.reset = () => {
+      resets++;
+      return Promise.resolve();
+    };
+    return { service, resets: () => resets };
+  }
+
+  it('dados de hoje com versão antiga: 1 reset', async () => {
+    const t = boot({ demoSeedVersion: DEMO_SEED_VERSION - 1, demoSeededAt: new Date('2026-12-18T10:00:00Z') });
+    await t.service.onApplicationBootstrap();
+    expect(t.resets()).toBe(1);
+  });
+
+  it('mesma versão e mesmo dia: 0 resets', async () => {
+    const t = boot({ demoSeedVersion: DEMO_SEED_VERSION, demoSeededAt: new Date('2026-12-18T07:00:00Z') });
+    await t.service.onApplicationBootstrap();
+    expect(t.resets()).toBe(0);
+  });
+
+  it('dados de ontem: 1 reset', async () => {
+    const t = boot({ demoSeedVersion: DEMO_SEED_VERSION, demoSeededAt: new Date('2026-12-17T15:00:00Z') });
+    await t.service.onApplicationBootstrap();
+    expect(t.resets()).toBe(1);
+  });
+
+  it('demo sem versão gravada: 1 reset', async () => {
+    const t = boot({ demoSeedVersion: null, demoSeededAt: null });
+    await t.service.onApplicationBootstrap();
+    expect(t.resets()).toBe(1);
+  });
+
+  it('sem loja demo: 0 resets', async () => {
+    const t = boot(null);
+    await t.service.onApplicationBootstrap();
+    expect(t.resets()).toBe(0);
+  });
+
+  it('falha no reset vai para o log e não derruba a subida', async () => {
+    const t = boot({ demoSeedVersion: null, demoSeededAt: null });
+    t.service.reset = () => Promise.reject(new Error('boom'));
+    await expect(t.service.onApplicationBootstrap()).resolves.toBeUndefined();
   });
 });
