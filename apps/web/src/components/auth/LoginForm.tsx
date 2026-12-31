@@ -64,15 +64,17 @@ export function LoginForm() {
   }, [me, router, entrada.estado, lojaPedida]);
 
   const faltaEmail = (v: string) => (v.trim() ? "" : "Informe seu e-mail");
-  // O foco vai para o primeiro campo com aviso.
+  // O foco vai para o primeiro campo com aviso só ao enviar: enquanto a pessoa digita, ele não sai do lugar.
+  const [pedidoDeFoco, setPedidoDeFoco] = useState(0);
   useEffect(() => {
-    if (Object.keys(faltas).length) document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus();
-  }, [faltas]);
+    if (pedidoDeFoco) document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus();
+  }, [pedidoDeFoco]);
   const faltaSenha = (v: string, nova: boolean) =>
     !v ? "Informe sua senha" : nova && v.length < 8 ? "A senha precisa ter pelo menos 8 caracteres" : "";
   function conferir(campos: Record<string, string>) {
     const f = Object.fromEntries(Object.entries(campos).filter(([, m]) => m));
     setFaltas(f);
+    if (Object.keys(f).length) setPedidoDeFoco((n) => n + 1);
     // O mesmo texto aparece no topo e junto ao campo vazio.
     setError(Object.values(f)[0] ?? "");
     return Object.keys(f).length === 0;
