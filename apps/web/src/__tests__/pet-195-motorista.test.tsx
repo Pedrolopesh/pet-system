@@ -82,13 +82,14 @@ describe("PET-195 Equipe: convidar motorista (tela 13)", () => {
     canManage = false;
     render(<EquipePage />);
     await screen.findByText("Equipe");
-    expect(screen.queryByRole("button", { name: "Convidar pessoa" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Convidar" })).toBeNull();
     expect(api.list).not.toHaveBeenCalled();
   });
 
   it("o painel mostra o que o motorista vê, gera o código e o link do WhatsApp", async () => {
     render(<EquipePage />);
-    fireEvent.click(await screen.findByRole("button", { name: "Convidar pessoa" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Convidar" }));
+    fireEvent.click(screen.getByRole("button", { name: /Entra com um código pelo WhatsApp/ }));
     expect(await screen.findByText("O motorista vê")).toBeTruthy();
     expect(screen.getByText(/Não vê preços, financeiro, fichas nem telefones dos tutores/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Wesley Pinto" } });
@@ -105,12 +106,31 @@ describe("PET-195 Equipe: convidar motorista (tela 13)", () => {
 
   it("celular inválido mostra o erro junto do campo e não envia", async () => {
     render(<EquipePage />);
-    fireEvent.click(await screen.findByRole("button", { name: "Convidar pessoa" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Convidar" }));
+    fireEvent.click(screen.getByRole("button", { name: /Entra com um código pelo WhatsApp/ }));
     fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Ana" } });
     fireEvent.change(screen.getByLabelText(/Celular com DDD/), { target: { value: "123" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar convite" }));
     expect((await screen.findByRole("alert")).textContent).toContain("10 ou 11 números");
     expect(api.invite).not.toHaveBeenCalled();
+  });
+
+  it("um só botão Convidar no topo; sem motoristas o cartão vazio tem o convite", async () => {
+    api.list.mockResolvedValue([]);
+    render(<EquipePage />);
+    expect(await screen.findByText("Nenhum motorista ainda")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Convidar" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Convidar motorista" })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Convidar" }));
+    expect(screen.getByText("Convidar para o sistema")).toBeTruthy();
+  });
+
+  it("erro ao carregar avisa no próprio bloco e oferece Tentar de novo", async () => {
+    api.list.mockRejectedValueOnce(new Error("x"));
+    render(<EquipePage />);
+    expect(await screen.findByText("Não deu para carregar os motoristas")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Wesley Pinto")).toBeTruthy();
   });
 
   it("Mandar um código novo gera outro código", async () => {

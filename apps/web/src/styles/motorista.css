@@ -149,3 +149,39 @@
 .equipe-motoristas li {
   flex-wrap: wrap;
 }
+
+.equipe-motoristas-aviso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+}
+.equipe-motoristas-aviso > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.equipe-motoristas-aviso p {
+  margin: 2px 0 0;
+}
+.equipe-motoristas .member .btn {
+  justify-self: start;
+  min-height: 40px;
+}
+.equipe-escolha {
+  display: grid;
+  gap: 12px;
+}
+.equipe-escolha-opcao {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  min-height: 64px;
+  text-align: left;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.equipe-escolha-opcao span {
+  font-size: 15px;
+}
