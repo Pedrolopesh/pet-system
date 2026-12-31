@@ -581,3 +581,8 @@ dialog > .dialog-error span {
 dialog > .dialog-error .icon-btn {
   color: inherit;
 }
+
+/* O rótulo do último dia encosta na borda por dentro, em vez de passar dela. */
+.chart .axis span:last-child {
+  justify-content: flex-end;
+}

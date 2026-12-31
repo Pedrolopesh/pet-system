@@ -539,3 +539,9 @@ textarea { font-size: 16px; }
 @media (min-width: 721px) {
   .quadro-col .quadro-grupo > .turma-plate { min-height: 50px; align-items: flex-end; padding-bottom: 6px; }
 }
+
+/* Hoje no celular: cartões separados, também quando cada um está no seu grupo. */
+@media (max-width: 760px) {
+  .quadro-col .quadro-grupo { margin-bottom: 10px; }
+  .quadro-col .quadro-grupo > ul { gap: 10px; }
+}

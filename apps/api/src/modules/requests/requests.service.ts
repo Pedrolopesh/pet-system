@@ -586,7 +586,7 @@ export class RequestsService {
       const nowFree = u && u.limit !== null ? u.limit - u.used : null;
       const full = nowFree !== null && nowFree < 1;
       checks.push({
-        text: `Van ${wd(leg.day)}: ${full ? 'cheia agora' : nowFree === null ? 'sem limite' : `${nowFree} de ${u?.limit} lugares`}`,
+        text: `Van ${leg === snap.vanVolta ? 'volta' : 'ida'} ${wd(leg.day)}: ${full ? 'cheia agora' : nowFree === null ? 'sem limite' : `${nowFree} de ${u?.limit} lugares`}`,
         tone: full ? 'danger' : 'ok',
       });
       if (full && (leg.free === null || leg.free > 0))

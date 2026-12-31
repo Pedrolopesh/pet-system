@@ -4,7 +4,8 @@ import type { PetFicha } from "@petsystem/contracts";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Avatar, Skeletons } from "@/components/ui";
+import { PetPortrait } from "@/components/design";
+import { Skeletons } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { clinicApi, crecheApi } from "@/lib/api";
 import { ApiError } from "@/lib/http";
@@ -76,7 +77,7 @@ export function FichaPet() {
         <Link href="/app/clientes/">Pets e tutores</Link> › <span>{f.name}</span>
       </nav>
       <header className="cr-ficha-head">
-        <Avatar name={f.name} size={64} />
+        <PetPortrait name={f.name} id={f.petId} breed={f.breed} size={64} />
         <div>
           <h2>
             {f.name} <i className={`cr-pill ${tone(f.vaccine.state)}`}>{f.vaccine.label}</i>
