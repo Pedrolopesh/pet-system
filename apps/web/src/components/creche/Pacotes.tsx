@@ -195,6 +195,7 @@ export function PacotesCreche() {
         state={sell}
         types={data?.types.filter((t) => t.kind !== "diaria") ?? []}
         balances={data?.balances ?? []}
+        today={data?.today ?? ""}
         onClose={() => setSell(null)}
         onDone={(msg) => {
           setSell(null);
@@ -210,12 +211,14 @@ function SellDrawer({
   state,
   types,
   balances,
+  today,
   onClose,
   onDone,
 }: {
   state: { petId: string | null } | null;
   types: PackageType[];
   balances: PackageBalanceRow[];
+  today: string;
   onClose: () => void;
   onDone: (msg: string) => void;
 }) {
@@ -250,7 +253,7 @@ function SellDrawer({
   const before = current && current.left !== null ? current.left : 0;
   const after = type && type.kind !== "mensal" ? before + (type.days ?? 0) : null;
   const until = type?.validityDays
-    ? new Date(Date.now() + type.validityDays * 86_400_000).toLocaleDateString("pt-BR")
+    ? new Date(new Date(`${today || "1970-01-01"}T12:00:00Z`).getTime() + type.validityDays * 86_400_000).toLocaleDateString("pt-BR", { timeZone: "UTC" })
     : "Sem vencimento";
   const firstName = petName.split(" · ")[0] ?? "";
 

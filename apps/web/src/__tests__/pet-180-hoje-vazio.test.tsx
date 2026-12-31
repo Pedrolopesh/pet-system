@@ -217,7 +217,7 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
     const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
     const aviso = await within(gaveta).findByTestId("aviso-02d");
     expect(within(aviso).getByText("Pacote sem saldo")).toBeTruthy();
-    expect(within(aviso).getByRole("link", { name: "Renovar pacote agora" }).getAttribute("href")).toMatch(/^\/app\/pacotes\/?$/);
+    expect(within(aviso).getByRole("link", { name: "Renovar pacote agora" }).getAttribute("href")).toMatch(/^\/app\/pacotes\/?\?pet=p1$/);
     fireEvent.click(within(gaveta).getByRole("button", { name: /Confirmar entrada/ }));
     await waitFor(() => expect(api.entry).toHaveBeenCalledTimes(1));
   });
