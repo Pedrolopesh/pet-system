@@ -59,6 +59,8 @@ export class JwtAuthGuard implements CanActivate {
       userId = verified.userId;
       sessionId = verified.sessionId;
     } catch {
+      if (await this.tokens.isDriverToken(token))
+        throw new AppError(403, ERROR_CODES.FORBIDDEN, 'O motorista só acessa a rota do dia');
       throw new AppError(401, ERROR_CODES.UNAUTHORIZED, 'Não autenticado');
     }
 

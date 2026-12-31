@@ -28,6 +28,8 @@ export type DriverInvite = {
   name: string;
   /** Só os 4 últimos dígitos aparecem; o resto vira asterisco. */
   phoneMasked: string;
+  /** Só dígitos; volta apenas para o dono, para montar o link do WhatsApp. */
+  phone: string;
   code: string;
   expiresAt: string;
   expiresInSeconds: number;
@@ -36,5 +38,16 @@ export type DriverInvite = {
 /** Sessão do motorista: token próprio, de 7 dias, que abre só a rota do dia. */
 export type DriverSession = { token: string; expiresIn: number; name: string };
 
-export const maskPhone = (phone: string): string =>
+/** Linha do motorista na Equipe: "ativo" depois do primeiro acesso, "convite_enviado" antes. */
+export type DriverListItem = {
+  id: string;
+  name: string;
+  phoneMasked: string;
+  state: 'ativo' | 'convite_enviado';
+};
+
+/** Rota do dia do motorista. Na V1 ainda não há paradas: `stops` volta vazio ("sem rota hoje"). */
+export type DriverRouteToday = { day: string; driverName: string; stops: never[] };
+
+export const maskPhone =(phone: string): string =>
   `${'*'.repeat(Math.max(0, phone.length - 4))}${phone.slice(-4)}`;

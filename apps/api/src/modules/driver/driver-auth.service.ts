@@ -5,6 +5,8 @@ import { JwtService } from '@nestjs/jwt';
 import {
   type DriverInvite,
   type DriverInviteInput,
+  type DriverListItem,
+  type DriverRouteToday,
   type DriverSession,
   ERROR_CODES,
   maskPhone,
@@ -12,6 +14,7 @@ import {
 
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
+import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
@@ -72,9 +75,53 @@ export class DriverAuthService {
       driverId: driver.id,
       name: driver.name,
       phoneMasked: maskPhone(driver.phone),
+      phone: driver.phone,
       code,
       expiresAt: expiresAt.toISOString(),
       expiresInSeconds: CODE_TTL_MS / 1000,
+    };
+  }
+
+  /** "Mandar um código novo" para um motorista já cadastrado da loja: invalida o código anterior. */
+  async reissue(shopId: string, driverId: string): Promise<DriverInvite> {
+    const driver = await this.prisma.driver.findFirst({
+      where: { id: driverId, shopId },
+      select: { name: true, phone: true },
+    });
+    if (!driver) throw new AppError(404, ERROR_CODES.NOT_FOUND, 'Motorista não encontrado');
+    return this.invite(shopId, driver);
+  }
+
+  /** Motoristas da loja para a tela Equipe; telefone sempre mascarado. */
+  async list(shopId: string): Promise<DriverListItem[]> {
+    const rows = await this.prisma.driver.findMany({
+      where: { shopId },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        phone: true,
+        codes: { where: { usedAt: { not: null } }, select: { id: true }, take: 1 },
+      },
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      phoneMasked: maskPhone(r.phone),
+      state: r.codes.length > 0 ? 'ativo' : 'convite_enviado',
+    }));
+  }
+
+  /** Rota do dia (V1): sem tabela de rota ainda, volta sem paradas. As paradas entram no PET-170. */
+  async routeToday(claims: DriverClaims): Promise<DriverRouteToday> {
+    const driver = await this.prisma.driver.findFirstOrThrow({
+      where: { id: claims.driverId, shopId: claims.shopId },
+      select: { name: true },
+    });
+    return {
+      day: localDay(this.clock.now(), this.env.SHOP_TIMEZONE),
+      driverName: driver.name,
+      stops: [],
     };
   }
 

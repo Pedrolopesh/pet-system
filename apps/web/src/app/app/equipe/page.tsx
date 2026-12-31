@@ -1,14 +1,15 @@
 "use client";
 
-import type { Employee } from "@petsystem/contracts";
+import type { DriverInvite, DriverListItem, Employee } from "@petsystem/contracts";
 import { LABELS, ROLES, roleInBusinessTypes } from "@petsystem/contracts";
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { ConvidarMotorista } from "@/components/app/ConvidarMotorista";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Avatar, EmptyState, Skeletons } from "@/components/ui";
-import { employeesApi } from "@/lib/api";
+import { driversApi, employeesApi } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
@@ -29,6 +30,31 @@ export default function TeamPage() {
   useEffect(() => {
     employeesApi.list().then(setList, (e) => toast(friendly(e), "error"));
   }, [toast]);
+
+  // PET-195: só o dono convida motorista (manageAccount); os outros papéis nem veem a seção.
+  const owner = can("manageAccount");
+  const [drivers, setDrivers] = useState<DriverListItem[] | null>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [newInvite, setNewInvite] = useState<DriverInvite | null>(null);
+  const [reissuing, setReissuing] = useState("");
+  const loadDrivers = useCallback(() => {
+    driversApi.list().then(setDrivers, (e) => toast(friendly(e), "error"));
+  }, [toast]);
+  useEffect(() => {
+    if (owner) loadDrivers();
+  }, [owner, loadDrivers]);
+  async function newCode(d: DriverListItem) {
+    setReissuing(d.id);
+    try {
+      setNewInvite(await driversApi.reissue(d.id));
+      setInviteOpen(true);
+      loadDrivers();
+    } catch (err) {
+      toast(friendly(err), "error");
+    } finally {
+      setReissuing("");
+    }
+  }
 
   // PET-212: função de tipo de negócio desligado fica fora do ranking, numa seção à parte.
   // Inativos também saem do ranking: vão para a seção à parte, com a etiqueta "Inativo".
@@ -81,6 +107,11 @@ export default function TeamPage() {
         {manage && (
           <button className="btn" onClick={() => openForm()}>
             <Icon name="plus" size={18} /> Adicionar profissional
+          </button>
+        )}
+        {owner && (
+          <button className="btn equipe-convite-motorista" onClick={() => (setNewInvite(null), setInviteOpen(true))}>
+            Convidar pessoa
           </button>
         )}
         <Link className="btn ghost equipe-convite" href="/app/configuracoes/">
@@ -182,6 +213,45 @@ export default function TeamPage() {
           </ul>
         </section>
       )}
+      {owner && (
+        <section className="equipe-motoristas" aria-label="Motoristas">
+          <h3>Motoristas</h3>
+          <p className="muted">Entram só com um código pelo WhatsApp e veem apenas a rota do dia.</p>
+          {drivers && drivers.length > 0 ? (
+            <ul className="equipe-fora-lista">
+              {drivers.map((d) => (
+                <li key={d.id} className="card">
+                  <Avatar name={d.name} size={36} />
+                  <div>
+                    <strong title={d.name}>{d.name}</strong>
+                    <span className="member-tags">
+                      <span className="badge gray">Motorista</span>
+                      <span className={`badge ${d.state === "ativo" ? "" : "gray"}`}>
+                        {d.state === "ativo" ? "Ativo" : "Convite enviado"}
+                      </span>
+                      <span className="muted small">{d.phoneMasked}</span>
+                    </span>
+                  </div>
+                  <button className="btn sm ghost" disabled={reissuing === d.id} onClick={() => void newCode(d)}>
+                    Mandar um código novo
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">{drivers ? "Nenhum motorista ainda." : "Carregando..."}</p>
+          )}
+          <button className="btn ghost" onClick={() => (setNewInvite(null), setInviteOpen(true))}>
+            <Icon name="plus" size={18} /> Convidar motorista
+          </button>
+        </section>
+      )}
+      <ConvidarMotorista
+        open={inviteOpen}
+        initial={newInvite}
+        onClose={() => setInviteOpen(false)}
+        onInvited={loadDrivers}
+      />
       <Modal
         open={formOpen}
         title={editing ? "Editar profissional" : "Novo profissional"}
