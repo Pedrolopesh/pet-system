@@ -42,7 +42,7 @@ async function apiComSessaoReal(page: Page) {
   return estado;
 }
 
-const hoje = (p: Page) => p.getByRole("heading", { name: /Hoje|Quadro do dia/ }).first();
+const hoje = (p: Page) => p.getByTestId("quadro");
 
 test("a demo abre o Hoje em /app/ e a sessão sobrevive ao recarregar", async ({ page }) => {
   const estado = await apiComSessaoReal(page);
