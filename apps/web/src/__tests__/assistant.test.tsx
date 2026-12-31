@@ -92,10 +92,17 @@ describe("assistente de IA no portal do tutor (PET-36)", () => {
   });
 
   it("a aba de atendimento começa no assistente e troca para a creche", async () => {
-    history = { messages: [] };
+    history = { messages: [], available: true };
     render(<TutorAtendimento slug="ctd" shopName="CTD" />);
     expect(await screen.findByRole("heading", { name: "Assistente virtual" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Falar com a creche" }));
     expect(await screen.findByRole("heading", { name: "Fale com a creche" })).toBeTruthy();
+  });
+
+  it("sem chave do provedor mostra direto a conversa com a creche", async () => {
+    history = { messages: [], available: false };
+    render(<TutorAtendimento slug="ctd" shopName="CTD" />);
+    expect(await screen.findByRole("heading", { name: "Fale com a creche" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Assistente virtual" })).toBeNull();
   });
 });

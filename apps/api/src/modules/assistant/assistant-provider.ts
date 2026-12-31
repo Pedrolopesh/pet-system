@@ -12,6 +12,11 @@ export type ProviderInput = { system: string; messages: ProviderTurn[] };
  */
 export abstract class AssistantProvider {
   abstract reply(input: ProviderInput): Promise<string>;
+
+  /** Há como responder nesta instalação? */
+  ready(): boolean {
+    return true;
+  }
 }
 
 /** Anthropic (Claude) pela API de mensagens. A chave fica só no ambiente do servidor. */
@@ -21,6 +26,10 @@ export class AnthropicAssistantProvider extends AssistantProvider {
 
   constructor(@Inject(ENV) private readonly env: Env) {
     super();
+  }
+
+  override ready(): boolean {
+    return Boolean(this.env.ANTHROPIC_API_KEY);
   }
 
   async reply(input: ProviderInput): Promise<string> {
