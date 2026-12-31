@@ -416,8 +416,6 @@ textarea { font-size: 16px; }
   .quadro-topo { grid-template-columns: minmax(160px, 220px) auto minmax(0, 1fr) auto auto; }
   .quadro-topo .quadro-diarios { grid-column: auto; grid-row: auto; display: flex; gap: 8px; }
   .quadro-diarios .quadro-diario { flex: 0 0 auto; padding-inline: 10px; min-height: 44px; }
-  .quadro-txt-longo { display: none; }
-  .quadro-txt-curto { display: inline; }
   .quadro-titulo p { white-space: normal; }
 }
 

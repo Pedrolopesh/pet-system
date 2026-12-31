@@ -56,7 +56,8 @@ describe("PET-211 · revisão de experiência", () => {
   const rev = css.slice(css.indexOf("PET-211 (revisão de experiência)"));
   it("notebook: Rota e Diário na linha do título, compactos", () => {
     expect(rev).toMatch(/\(min-width: 1101px\) and \(max-width: 1439px\) \{\s*\.quadro-topo \{ grid-template-columns: [^;]*auto auto; \}\s*\.quadro-topo \.quadro-diarios \{ grid-column: auto; grid-row: auto;/);
-    expect(rev).toMatch(/\.quadro-txt-longo \{ display: none; \}/);
+    // PET-213: só o diário fica no cabeçalho; o texto por extenso aparece também no notebook.
+    expect(rev).not.toMatch(/\.quadro-txt-longo \{ display: none; \}/);
   });
   it("chip do serviço extra ocupa a largura do cartão, sem ícone, e a ilustração não passa por cima do botão", () => {
     expect(rev).toMatch(/\.cs-texto > \.cs-extra,[^{]*\{ grid-column: 1 \/ -1; \}/);

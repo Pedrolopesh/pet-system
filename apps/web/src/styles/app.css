@@ -4637,6 +4637,9 @@ button.nav-title[aria-expanded="true"] svg {
 .support-thread-head .back {
   display: none;
 }
+/* PET-213: o e-mail vai para uma segunda linha, abaixo do nome. */
+.support-thread-head > div { display: grid; gap: 2px; min-width: 0; }
+.support-thread-head > div small { overflow-wrap: anywhere; }
 @media (max-width: 900px) {
   .support-layout {
     grid-template-columns: 1fr;

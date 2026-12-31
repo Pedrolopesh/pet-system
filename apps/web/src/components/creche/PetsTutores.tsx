@@ -30,7 +30,7 @@ const EMPTY_BY_FILTER: Partial<Record<PetFilter, string>> = {
 const emptyTitle = (filter: PetFilter, term: string) =>
   term ? "Nenhum pet encontrado" : filter === "todos" ? "Nenhum pet cadastrado ainda" : (EMPTY_BY_FILTER[filter] ?? "Nenhum pet encontrado");
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
-const vaccineTone = (s: PetListItem["vaccine"]) =>
+const vaccineTone = (s: Pick<PetListItem["vaccine"], "state">) =>
   s.state === "vencida" ? "danger" : s.state === "vence_em_breve" ? "warn" : s.state === "sem_registro" ? "" : "ok";
 
 export function PetsTutores({
@@ -338,13 +338,23 @@ function FichaAberta({ item, outros }: { item: PetListItem; outros: PetListItem[
       <ul className="pet-aberta-lista">
         <li>
           <span>Vacinas</span>
-          <span>
-            {f?.vaccines.length
-              ? f.vaccines.map((v) => `${v.vaccine}${v.nextDoseAt ? ` até ${brDate(v.nextDoseAt)}` : ""}`).join("; ")
-              : vacina.state === "em_dia"
-                ? "Em dia"
-                : vacina.label.replace(/\s*\([^)]*\)/g, "")}
-          </span>
+          {f?.vaccines.length ? (
+            // PET-213: uma vacina por linha, com nome, data e etiqueta de estado.
+            <div className="pet-aberta-vacinas">
+              {f.vaccines.map((v) => (
+                <div key={v.id} className="pet-aberta-vacina">
+                  <strong>{v.vaccine}</strong>
+                  <small>{v.nextDoseAt ? `até ${brDate(v.nextDoseAt)}` : "sem data"}</small>
+                  <i className={`cr-pill ${vaccineTone(v)}`}>
+                    {v.state === "vencida" || v.state === "vence_em_breve" ? <Icon name="alert" size={13} /> : null}
+                    {v.label.replace(/\s*\([^)]*\)/g, "")}
+                  </i>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <span>{vacina.state === "em_dia" ? "Em dia" : vacina.label.replace(/\s*\([^)]*\)/g, "")}</span>
+          )}
         </li>
         <li>
           <span>Pacote</span>
