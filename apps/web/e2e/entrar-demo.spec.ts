@@ -35,7 +35,9 @@ async function apiComSessaoReal(page: Page) {
       renovacoes.set(refreshToken, true);
       return json(200, { ...authTeste, ...emitir() });
     }
-    const bearer = rota.request().headers()["authorization"]?.replace("Bearer ", "");
+    // Rotas públicas (entrada por endereço da creche, por exemplo) não pedem sessão, como na API real.
+    if (caminho.startsWith("/public/") || caminho === "/auth/logout") return responderApi(rota);
+    const bearer =rota.request().headers()["authorization"]?.replace("Bearer ", "");
     if (!bearer || !acessos.has(bearer)) return json(401, { code: "UNAUTHORIZED", message: "Sem sessão." });
     return responderApi(rota);
   });
