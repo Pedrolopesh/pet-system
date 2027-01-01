@@ -47,9 +47,9 @@ describe.each([320, 375])("folha de baixo em %i px (PET-242)", (largura) => {
       </Modal>,
     );
     const box = document.querySelector(".modal-box")!;
-    expect(box.children[0].tagName).toBe("HEADER");
-    expect(box.children[1].className).toBe("modal-body");
-    expect(box.children[2].tagName).toBe("FOOTER");
+    expect(box.children[0]!.tagName).toBe("HEADER");
+    expect(box.children[1]!.className).toBe("modal-body");
+    expect(box.children[2]!.tagName).toBe("FOOTER");
     expect(screen.getByText("Salvar")).toBeTruthy();
     const c = folha("components.css", ".modal-body");
     expect(c).toMatch(/\.modal,\s*\.modal\.wide \{[^}]*width: 100%;[^}]*border-radius: 22px 22px 0 0;/);
@@ -66,8 +66,8 @@ describe.each([320, 375])("folha de baixo em %i px (PET-242)", (largura) => {
       </Overlay>,
     );
     const box = document.querySelector(".overlay-box")!;
-    expect(box.children[0].tagName).toBe("HEADER");
-    expect(box.children[1].className).toBe("overlay-body");
+    expect(box.children[0]!.tagName).toBe("HEADER");
+    expect(box.children[1]!.className).toBe("overlay-body");
     const c = folha("components.css", ".overlay {");
     expect(c).toMatch(/inset: auto 0 0 0;/);
     expect(c).toMatch(/width: 100%;/);
@@ -84,9 +84,9 @@ describe.each([320, 375])("folha de baixo em %i px (PET-242)", (largura) => {
       </Drawer>,
     );
     const box = document.querySelector(".cr-drawer-box")!;
-    expect(box.children[0].tagName).toBe("HEADER");
-    expect(box.children[1].className).toContain("cr-drawer-body");
-    expect(box.children[2].tagName).toBe("FOOTER");
+    expect(box.children[0]!.tagName).toBe("HEADER");
+    expect(box.children[1]!.className).toContain("cr-drawer-body");
+    expect(box.children[2]!.tagName).toBe("FOOTER");
     const c = folha("creche.css", ".cr-drawer {");
     expect(c).toMatch(/\.cr-drawer \{[^}]*margin: auto 0 0;[^}]*width: 100%;[^}]*border-radius: 22px 22px 0 0;/);
     expect(c).toMatch(/grid-template-rows: auto minmax\(0, 1fr\) auto;/);
