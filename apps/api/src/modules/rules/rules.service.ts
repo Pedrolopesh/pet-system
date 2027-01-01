@@ -86,14 +86,14 @@ export class RulesService {
     }
   }
 
-  /** As regras de reserva que valem de verdade: só em loja com creche, sempre da própria loja. */
+  /** As regras de reserva que valem de verdade: sempre as salvas da própria loja (ou os padrões). */
   async booking(shopId: string): Promise<BookingRules> {
     const shop = await this.prisma.shop.findUnique({
       where: { id: shopId },
       select: { businessTypes: true },
     });
     const isCreche = !!shop && isCrecheShop(shop.businessTypes);
-    const rules = isCreche ? await this.get(shopId) : DEFAULT_SHOP_RULES;
+    const rules = await this.get(shopId);
     return {
       isCreche,
       attendantCanConfirm: rules.attendantCanConfirm,

@@ -88,8 +88,11 @@ describe("PET-76 regras da creche em Configurações", () => {
     const hours = (await screen.findByLabelText("Prazo em horas")) as HTMLInputElement;
     await waitFor(() => expect(hours.value).toBe("24"));
     expect((screen.getByLabelText("O atendente também confirma") as HTMLInputElement).checked).toBe(true);
-    expect(screen.getByRole("button", { name: "Seg" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "Sáb" }).getAttribute("aria-pressed")).toBe("false");
+    // O último grupo de dias é o da van (o primeiro é o dos dias fechados).
+    const vanDays = screen.getAllByRole("button", { name: "Seg" });
+    expect(vanDays[vanDays.length - 1]!.getAttribute("aria-pressed")).toBe("true");
+    const vanSabs = screen.getAllByRole("button", { name: "Sáb" });
+    expect(vanSabs[vanSabs.length - 1]!.getAttribute("aria-pressed")).toBe("false");
     expect(api.updateRules).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Salvar regras" }));
     expect(api.updateRules).not.toHaveBeenCalled();
