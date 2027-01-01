@@ -41,7 +41,7 @@ export type InstagramQueueItem = {
   /** Quando entrou na fila. */
   importedAt: string;
   /** A mídia já está no bucket da loja (a URL da Meta expira). */
-  media: DiaryMedia[];
+  media: Omit<DiaryMedia, 'transcript' | 'transcriptState'>[];
   /** Parado na fila há mais de 2 horas: a tela avisa. */
   stale: boolean;
 };

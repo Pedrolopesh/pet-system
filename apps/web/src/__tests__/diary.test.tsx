@@ -18,8 +18,8 @@ const post: DiaryPost = {
     { id: "b", name: "Mel" },
   ],
   media: [
-    { id: "m1", kind: "foto", url: "https://midia.exemplo.com/f1.jpg", contentType: "image/jpeg", sizeBytes: 10 },
-    { id: "m2", kind: "video", url: "https://midia.exemplo.com/v1.mp4", contentType: "video/mp4", sizeBytes: 10 },
+    { id: "m1", kind: "foto", url: "https://midia.exemplo.com/f1.jpg", contentType: "image/jpeg", sizeBytes: 10, transcript: null, transcriptState: "nenhuma" as const },
+    { id: "m2", kind: "video", url: "https://midia.exemplo.com/v1.mp4", contentType: "video/mp4", sizeBytes: 10, transcript: null, transcriptState: "nenhuma" as const },
   ],
 };
 
@@ -140,7 +140,7 @@ describe("diário da creche", () => {
 });
 
 const fotos = (n: number): DiaryPost["media"] =>
-  Array.from({ length: n }, (_, i) => ({ id: `f${i}`, kind: "foto" as const, url: `https://midia.exemplo.com/${i}.jpg`, contentType: "image/jpeg", sizeBytes: 1 }));
+  Array.from({ length: n }, (_, i) => ({ id: `f${i}`, kind: "foto" as const, url: `https://midia.exemplo.com/${i}.jpg`, contentType: "image/jpeg", sizeBytes: 1, transcript: null, transcriptState: "nenhuma" as const }));
 
 describe("mídia do post (desenho 05, seção 7)", () => {
   const layout = (n: number) => render(<MediaGrid media={fotos(n)} />).container.querySelector(".media-grid")!.getAttribute("data-layout");

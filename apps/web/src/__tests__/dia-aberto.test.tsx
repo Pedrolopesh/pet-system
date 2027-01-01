@@ -28,6 +28,8 @@ const media = (id: string, kind: "foto" | "video") => ({
   url: `https://m.test/${id}`,
   contentType: kind === "foto" ? "image/jpeg" : "video/mp4",
   sizeBytes: 1,
+  transcript: null,
+  transcriptState: "nenhuma" as const,
 });
 const post = (id: string, moment: TutorPetDay["posts"][number]["moment"], caption: string, m: ReturnType<typeof media>[]) => ({
   id,

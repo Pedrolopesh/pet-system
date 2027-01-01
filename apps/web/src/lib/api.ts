@@ -107,6 +107,8 @@ import type {
   TutorNotice,
   DiaryPost,
   DiarySettings,
+  DiaryMedia,
+  TranscriptionSettings,
   InstagramActionResult,
   InstagramConnectResult,
   InstagramSettings,
@@ -171,14 +173,22 @@ export const diaryApi = {
   settings: () => request<DiarySettings>("/diary/settings"),
   list: (petId?: string) => request<DiaryPost[]>(`/diary${qs({ petId })}`),
   /** Sobe o post: fotos e vídeos no campo "files", pets em "petIds" (lista JSON) e legenda. */
-  create: (files: File[], petIds: string[], caption: string, moment: DiaryMoment | null = null) => {
+  create: (files: File[], petIds: string[], caption: string, moment: DiaryMoment | null = null, audio: File | null = null) => {
     const body = new FormData();
     body.append("petIds", JSON.stringify(petIds));
     body.append("caption", caption);
     if (moment) body.append("moment", moment);
     for (const file of files) body.append("files", file);
+    // O áudio gravado pela equipe vai num campo próprio (PET-234).
+    if (audio) body.append("audio", audio);
     return request<DiaryPost>("/diary", { method: "POST", body });
   },
+  /** Só o dono: liga ou desliga a transcrição dos áudios. Ligar exige confirmar o aviso. */
+  setTranscription: (enabled: boolean) =>
+    request<TranscriptionSettings>("/diary/transcription", json("PUT", enabled ? { enabled, acceptNotice: true } : { enabled })),
+  /** A equipe corrige o texto transcrito de um áudio. */
+  editTranscript: (mediaId: string, transcript: string) =>
+    request<DiaryMedia>(`/diary/media/${mediaId}/transcript`, json("PATCH", { transcript })),
   remove: (id: string) => request<void>(`/diary/${id}`, json("DELETE")),
   /** Tira um pet do post; com o último pet, o post e os arquivos saem. */
   removePet: (id: string, petId: string) => request<DiaryUntagResult>(`/diary/${id}/pets/${petId}`, json("DELETE")),
