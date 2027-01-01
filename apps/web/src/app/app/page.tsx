@@ -4,7 +4,7 @@ import type { Appointment, Dashboard, DueVaccine, Note, TutorNotice } from "@pet
 import { LABELS, NOTE_PRIORITIES } from "@petsystem/contracts";
 import Link from "next/link";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
-import { HojeCreche } from "@/components/creche/Hoje";
+import { PainelCreche } from "@/components/creche/PainelCreche";
 import { GettingStarted } from "@/components/app/GettingStarted";
 import { PageHeader, useLayout } from "@/components/app/PageHeader";
 import { BarChart } from "@/components/BarChart";
@@ -503,7 +503,7 @@ export default function DashboardPage() {
   const layout = useLayout();
   return layout === "creche" ? (
     <Suspense>
-      <HojeCreche />
+      <PainelCreche />
     </Suspense>
   ) : (
     <DashboardClassic />

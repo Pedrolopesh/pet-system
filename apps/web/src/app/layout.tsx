@@ -17,6 +17,7 @@ import "@/styles/hoje-156.css";
 import "@/styles/planta-157.css";
 import "@/styles/gestao.css";
 import "@/styles/motorista.css";
+import "@/styles/pet-243.css";
 import "@/styles/divida-164.css";
 import "@/styles/celular.css";
 

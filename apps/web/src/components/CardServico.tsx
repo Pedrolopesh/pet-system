@@ -40,7 +40,7 @@ export const servicoDoTitulo = (title: string): ServiceKind | null => {
 export const nomeAcessivel = (nome: string, servico: ServiceKind, extra?: string) =>
   [nome, SERVICE_LABEL[servico].toLowerCase(), extra].filter(Boolean).join(", ");
 
-export type AvisoCard = { texto: string; tom: "atencao" | "erro" };
+export type AvisoCard = { texto: string; tom: "atencao" | "erro"; umaLinha?: boolean };
 
 export function CardServico({
   servico,
@@ -132,7 +132,7 @@ export function CardServico({
             {sit && <small className="cs-situacao">{sit}</small>}
             {extra}
             {aviso && (
-              <span className={`cs-aviso ${aviso.tom}`}>
+              <span className={`cs-aviso ${aviso.tom}${aviso.umaLinha ? " uma-linha" : ""}`}>
                 <Icon name="alert" size={14} />
                 <span>{aviso.texto}</span>
               </span>

@@ -1,0 +1,41 @@
+/* PET-243: Hoje e ficha do pet, ajustes de uso no celular e no computador. */
+
+/* "falta termo" é uma etiqueta curta: uma linha só, nunca partida ao meio. */
+.quadro-col .cs-aviso.uma-linha,
+.quadro-col .cs-aviso.uma-linha > span {
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: normal;
+}
+
+/* Celular: nome e "chegou 08:00" quebram entre palavras, sem reticências e sem cortar palavra no meio. */
+@media (max-width: 720px) {
+  .quadro-col .cs-nome,
+  .quadro-col .cs-situacao {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
+
+/* Ficha: o campo de data ocupa as colunas do texto e o botão "Registrar termo" aparece inteiro. */
+.ficha-lista .quadro-termo-linha {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ficha-lista .quadro-termo-linha .input {
+  flex: 1 1 150px;
+  min-width: 0;
+  max-width: 100%;
+}
+.ficha-lista .quadro-termo-linha .btn {
+  flex: none;
+  white-space: nowrap;
+}
