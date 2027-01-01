@@ -857,3 +857,12 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
   .cr-drawer-box > header, .cr-drawer-box > footer { padding-inline: 16px; }
 }
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) { .cr-drawer[open] { animation: none; } }
+
+/* PET-251: atalhos do Painel da creche (tela 01 do PET-170): rota e ficha. Só tokens do tema. */
+.cr-atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cr-atalho { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.cr-atalho p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--muted); }
+.cr-atalho .btn { justify-self: start; }
+.cr-atalho .field { min-width: 0; }
+.cr-atalho .select { width: 100%; min-width: 0; max-width: 100%; }
+@media (max-width: 720px) { .cr-atalhos { grid-template-columns: minmax(0, 1fr); } .cr-atalho .btn { width: 100%; } }

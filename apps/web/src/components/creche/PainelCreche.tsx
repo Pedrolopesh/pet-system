@@ -1,6 +1,6 @@
 "use client";
 
-import type { CrechePainel, DaySituation, Usage } from "@petsystem/contracts";
+import type { CrechePainel, DaySituation, PetListItem, Usage } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -59,14 +59,28 @@ function Free({ usage, word, canSet }: { usage: Usage; word: string; canSet: boo
   );
 }
 
+/** Telas de destino dos atalhos do painel (PET-170): a 02 (rota) e a 04 (ficha) já estão publicadas. */
+const ROTA_PUBLICADA = true;
+const FICHA_PUBLICADA = true;
+
 export function PainelCreche() {
   const { me, can } = useSession();
   const canSet = can("manageShop");
   const [data, setData] = useState<CrechePainel | null>(null);
   const [error, setError] = useState("");
+  const [pets, setPets] = useState<PetListItem[]>([]);
+  const [petEscolhido, setPetEscolhido] = useState("");
 
   useEffect(() => {
     crecheApi.painel().then(setData, (e) => setError(friendly(e)));
+  }, []);
+
+  useEffect(() => {
+    // Só pets com id válido entram na escolha: sem id, a ficha não tem para onde ir.
+    crecheApi
+      .pets("", "todos", 1)
+      .then((lista) => setPets(lista.items.filter((p) => p.petId.trim() !== "")))
+      .catch(() => setPets([]));
   }, []);
 
   const first = me?.user.name.split(" ")[0] ?? "";
@@ -126,6 +140,68 @@ export function PainelCreche() {
                 <>
                   <strong className="muted">Nenhum</strong>
                   <small>Nos próximos 60 dias</small>
+                </>
+              )}
+            </article>
+          </section>
+
+          <section className="cr-atalhos" aria-label="Atalhos">
+            <article className="cr-atalho">
+              <h3>Rota do dia</h3>
+              <p>Paradas de ida e volta de hoje, na ordem da van.</p>
+              {ROTA_PUBLICADA ? (
+                <Link href="/app/rota/" className="btn">
+                  Rota do dia
+                </Link>
+              ) : (
+                <>
+                  <button type="button" className="btn" disabled>
+                    Rota do dia
+                  </button>
+                  <span className="cr-pill muted">em breve</span>
+                </>
+              )}
+            </article>
+            <article className="cr-atalho">
+              <h3>Ficha do pet</h3>
+              <p>Escolha um pet para abrir a ficha dele.</p>
+              {FICHA_PUBLICADA && pets.length > 0 ? (
+                <>
+                  <label className="field">
+                    <span>Pet</span>
+                    <select
+                      className="select"
+                      aria-label="Pet"
+                      value={petEscolhido}
+                      onChange={(e) => setPetEscolhido(e.target.value)}
+                    >
+                      <option value="">Escolha um pet</option>
+                      {pets.map((p) => (
+                        <option key={p.petId} value={p.petId}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {petEscolhido ? (
+                    <Link href={`/app/clientes/ficha/?id=${petEscolhido}`} className="btn">
+                      Ficha do pet
+                    </Link>
+                  ) : (
+                    <>
+                      <button type="button" className="btn" disabled>
+                        Ficha do pet
+                      </button>
+                      <small>Escolha um pet acima.</small>
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button type="button" className="btn" disabled>
+                    Ficha do pet
+                  </button>
+                  <span className="cr-pill muted">em breve</span>
                 </>
               )}
             </article>
