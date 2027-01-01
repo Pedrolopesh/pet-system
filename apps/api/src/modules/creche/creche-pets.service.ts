@@ -3,6 +3,7 @@ import {
   type authorizedSchema,
   type FichaVaccine,
   type FichaVisit,
+  type petEditSchema,
   type PetFicha,
   type PetFilter,
   type PetList,
@@ -271,6 +272,8 @@ export class CrechePetsService {
       petId: pet.id,
       name: pet.name,
       breed: pet.breed,
+      species: pet.species,
+      size: pet.size,
       summary,
       allergies: pet.allergies,
       vaccine: vaccineStatus(vaccines, today),
@@ -292,6 +295,34 @@ export class CrechePetsService {
       visits: fichaVisits.slice(0, 10),
       visitsSummary: `${thisMonth} ${thisMonth === 1 ? 'visita' : 'visitas'} neste mês`,
     };
+  }
+
+  /**
+   * Corrige pet e tutor pela ficha (PET-246). Só grava o que veio; pet de outra loja dá 404.
+   * A conferência e a gravação vão na mesma transação e filtram pela loja.
+   */
+  async edit(shopId: string, petId: string, body: z.output<typeof petEditSchema>): Promise<PetFicha> {
+    await this.prisma.$transaction(async (tx) => {
+      const pet = await tx.pet.findFirst({
+        where: { id: petId, client: { shopId } },
+        select: { clientId: true },
+      });
+      if (!pet) throw notFound('Pet');
+      const petData = {
+        ...(body.name !== undefined ? { name: body.name } : {}),
+        ...(body.breed !== undefined ? { breed: body.breed } : {}),
+        ...(body.species !== undefined ? { species: body.species } : {}),
+        ...(body.size !== undefined ? { size: body.size } : {}),
+      };
+      const clientData = {
+        ...(body.tutorName !== undefined ? { name: body.tutorName } : {}),
+        ...(body.tutorPhone !== undefined ? { phone: body.tutorPhone } : {}),
+      };
+      if (Object.keys(petData).length) await tx.pet.update({ where: { id: petId }, data: petData });
+      if (Object.keys(clientData).length)
+        await tx.client.update({ where: { id: pet.clientId }, data: clientData });
+    });
+    return this.ficha(shopId, petId);
   }
 
   /** Troca o endereço de busca do pet (PET-193): vazio volta a herdar o do tutor. */

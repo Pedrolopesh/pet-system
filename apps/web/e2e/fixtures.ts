@@ -254,6 +254,8 @@ const ficha: PetFicha = {
   petId: id(21),
   name: PET_LONGO,
   breed: "Golden retriever",
+  species: "cao",
+  size: null,
   summary: "Golden retriever, macho, 3 anos · castrado",
   allergies: "Pólen",
   vaccine: vacinaVencida,

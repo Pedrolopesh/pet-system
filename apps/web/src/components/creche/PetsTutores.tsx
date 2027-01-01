@@ -488,6 +488,7 @@ function NewPetDrawer({
     <Drawer
       open={open}
       title="Cadastrar pet"
+      sheet
       onClose={close}
       footer={
         <>
@@ -504,7 +505,7 @@ function NewPetDrawer({
         <div className="cr-alert danger" role="alert">
           <div>
             <strong>
-              Faltam {missing.length} {missing.length === 1 ? "item" : "itens"} para salvar
+              {missing.length === 1 ? "Falta 1 item" : `Faltam ${missing.length} itens`} para salvar
             </strong>
             <p>Preencha {missing.join(", ")}.</p>
           </div>

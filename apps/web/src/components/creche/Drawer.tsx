@@ -16,8 +16,11 @@ export function Drawer({
   onClose,
   footer,
   servico,
+  sheet,
   children,
 }: {
+  /** No celular abre como modal que sobe de baixo (padrão N2), em vez de gaveta. */
+  sheet?: boolean;
   open: boolean;
   title: string;
   onClose: () => void;
@@ -37,7 +40,7 @@ export function Drawer({
   return (
     <dialog
       ref={ref}
-      className="cr-drawer"
+      className={sheet ? "cr-drawer sheet" : "cr-drawer"}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
