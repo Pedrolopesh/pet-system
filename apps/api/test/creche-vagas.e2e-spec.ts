@@ -140,7 +140,12 @@ describe('Agenda de vagas (PET-23)', () => {
         .expect(201)
     ).body as ReleaseResult;
     expect(out.notified).toEqual({ petName: 'Paçoca', tutorName: 'Bruna Teles' });
-    expect((await detail(day)).used).toBe(1);
+    // A liberação cria a reserva da primeira da fila: o dia volta a ficar lotado.
+    const after = await detail(day);
+    expect(after.used).toBe(2);
+    expect(after.situation).toBe('lotada');
+    expect(after.rows.map((r) => r.petName).sort()).toEqual(['Luna', 'Paçoca']);
+    expect(after.waiting.map((w) => w.petName)).toEqual(['Bento']);
     // 04d: fica registrado quem liberou, quando e se a equipe marcou avisar o tutor.
     const freed = await ctx.prisma.appointment.findUniqueOrThrow({
       where: { id: free.appointmentId },
@@ -149,26 +154,13 @@ describe('Agenda de vagas (PET-23)', () => {
     expect(freed.releasedBy).toBeTruthy();
     expect(freed.releasedAt).toBeInstanceOf(Date);
 
-    const entry = (await detail(day)).waiting.find((w) => w.petName === 'Paçoca')!;
-    expect(entry.notified).toBe(true);
-    const done = (
-      await http()
-        .post(`/v1/creche/vagas/espera/${entry.id}/reservar`)
-        .set(...bearer(owner))
-        .send({ notify: true })
-        .expect(201)
-    ).body as ReserveResult;
-    expect(done.reserved).toEqual([day]);
-    const after = await detail(day);
-    expect(after.rows.map((r) => r.petName).sort()).toEqual(['Luna', 'Paçoca']);
-    expect(after.waiting.map((w) => w.petName)).toEqual(['Bento']);
-    // 04d: a reserva criada da fila tem o serviço e o horário da entrada e registra quem deu a vaga.
+    // A reserva criada da fila tem o serviço da diária e o horário da entrada, sem profissional.
     const created = await ctx.prisma.appointment.findUniqueOrThrow({
       where: { id: after.rows.find((r) => r.petName === 'Paçoca')!.appointmentId },
       include: { service: true },
     });
+    expect(created).toMatchObject({ status: 'agendado', employeeId: null, price: 9500 });
     expect(created.service.occupiesSlot).toBe(true);
-    expect(created.employeeId).toBeNull();
     expect(created.startsAt.toISOString()).toBe(
       (
         await ctx.prisma.appointment.findUniqueOrThrow({
@@ -179,6 +171,10 @@ describe('Agenda de vagas (PET-23)', () => {
     expect(created).toMatchObject({ releaseNotify: true });
     expect(created.releasedBy).toBeTruthy();
     expect(created.releasedAt).toBeInstanceOf(Date);
+    const taken = await ctx.prisma.waitlistEntry.findFirstOrThrow({
+      where: { petId: c, day },
+    });
+    expect(taken.status).toBe('reservada');
 
     const left = (
       await http()
@@ -260,6 +256,178 @@ describe('Agenda de vagas (PET-23)', () => {
     await week(addDays(start, 7)); // a leitura da semana mantém as fixas em dia
     expect((await detail(addDays(start, 7))).rows.some((x) => x.petName === 'Mel')).toBe(false);
     expect((await detail(addDays(start, 14))).rows.some((x) => x.petName === 'Mel')).toBe(true);
+  });
+
+  describe('PET-182#3: liberar vaga cria a reserva do primeiro da fila', () => {
+    const release = (appointmentId: string, notify = false) =>
+      http()
+        .post('/v1/creche/vagas/liberar')
+        .set(...bearer(owner))
+        .send({ appointmentId, notify });
+    const wait = (petId: string, day: string) =>
+      http()
+        .post('/v1/creche/vagas/espera')
+        .set(...bearer(owner))
+        .send({ petId, day });
+    const entryOf = async (petId: string, day: string) => {
+      const [e] = await ctx.prisma.waitlistEntry.findMany({ where: { petId, day } });
+      return e!;
+    };
+    const bath = async (petId: string, clientId: string, day: string): Promise<void> => {
+      const svc = (
+        await http()
+          .post('/v1/products')
+          .set(...bearer(owner))
+          .send({
+            category: 'servico',
+            name: `Banho ${petId.slice(0, 4)}`,
+            price: 5000,
+            cost: 0,
+            stock: null,
+            durationMinutes: 60,
+          })
+          .expect(201)
+      ).body.id;
+      const emp = (
+        await http()
+          .post('/v1/employees')
+          .set(...bearer(owner))
+          .send({ name: 'Caio', role: 'banho' })
+          .expect(201)
+      ).body.id;
+      await http()
+        .post('/v1/appointments')
+        .set(...bearer(owner))
+        .send({
+          clientId,
+          petId,
+          serviceId: svc,
+          employeeId: emp,
+          startsAt: `${day}T13:00:00.000Z`,
+        })
+        .expect(201);
+    };
+    const clientOf = async (petId: string): Promise<string> =>
+      (await ctx.prisma.pet.findUniqueOrThrow({ where: { id: petId } })).clientId;
+
+    it('fila Mel (já tem diária), Thor e Luna (só banho): reserva só para Thor e Mel sai sem duplicata', async () => {
+      const day = addDays(today, 20);
+      const a = await pet('Tutor A1', 'Rex');
+      const mel = await pet('Tutor Mel', 'Mel');
+      const thor = await pet('Tutor Thor', 'Thor2');
+      const luna = await pet('Tutor Luna', 'Luna2');
+      await reserve({ petId: a, day }).expect(201);
+      await reserve({ petId: mel, day }).expect(201);
+      await bath(luna, await clientOf(luna), day); // só banho: pode esperar
+      await wait(thor, day).expect(201);
+      await wait(luna, day).expect(201);
+      // Mel está na fila e ganhou diária antes (caso de corrida): entra primeiro na ordem.
+      const melClient = await ctx.prisma.client.findFirstOrThrow({
+        where: { id: await clientOf(mel) },
+      });
+      await ctx.prisma.waitlistEntry.create({
+        data: {
+          shopId: melClient.shopId,
+          clientId: melClient.id,
+          petId: mel,
+          day,
+          arrivalTime: '08:00',
+          createdAt: new Date('2020-01-01T00:00:00Z'),
+        },
+      });
+      const before = await detail(day);
+      expect(before.used).toBe(2);
+      const rex = before.rows.find((r) => r.petName === 'Rex')!;
+
+      await release(rex.appointmentId).expect(201);
+
+      const after = await detail(day);
+      expect(after.rows.map((r) => r.petName).sort()).toEqual(['Mel', 'Thor2']);
+      expect(after.used).toBe(2);
+      expect(after.waiting.map((w) => w.petName)).toEqual(['Luna2']);
+      expect((await entryOf(mel, day)).status).toBe('removida');
+      expect((await entryOf(thor, day)).status).toBe('reservada');
+      const created = await ctx.prisma.appointment.findFirstOrThrow({
+        where: { petId: thor, status: 'agendado' },
+        include: { service: true },
+      });
+      expect(created).toMatchObject({ employeeId: null, price: 9500 });
+      expect(created.service.name).toBe('Diária');
+      expect(created.startsAt.toISOString()).toBe(
+        (await ctx.prisma.appointment.findFirstOrThrow({ where: { petId: mel } })).startsAt.toISOString(),
+      );
+    });
+
+    it('pet com banho no dia entra na espera; pet com diária ativa é barrado', async () => {
+      const day = addDays(today, 21);
+      const a = await pet('Tutor B1', 'Bolt');
+      const b = await pet('Tutor B2', 'Nick');
+      await reserve({ petId: a, day }).expect(201);
+      await bath(b, await clientOf(b), day);
+      await wait(b, day).expect(201);
+      const res = await wait(a, day).expect(400);
+      expect(res.body.message ?? res.body.error?.message).toMatch(/já tem diária/);
+      await reserve({ petId: a, day, waitlist: true }).expect(400);
+    });
+
+    it('sem vaga livre ou com a fila vazia, liberar não cria reserva', async () => {
+      const day = addDays(today, 22);
+      const a = await pet('Tutor C1', 'Kiko');
+      const b = await pet('Tutor C2', 'Duda');
+      const c = await pet('Tutor C3', 'Mia');
+      await reserve({ petId: a, day }).expect(201);
+      await reserve({ petId: b, day }).expect(201);
+      await wait(c, day).expect(201);
+      // O limite do dia cai para 1: ao liberar uma, ainda não sobra vaga.
+      await http()
+        .post('/v1/capacity/exceptions')
+        .set(...bearer(owner))
+        .send({ day, daycareCapacity: 1 })
+        .expect(201);
+      const rows = (await detail(day)).rows;
+      await release(rows[0]!.appointmentId).expect(201);
+      const mid = await detail(day);
+      expect(mid.rows).toHaveLength(1);
+      expect(mid.waiting.map((w) => w.petName)).toEqual(['Mia']);
+      expect(await ctx.prisma.appointment.count({ where: { petId: c } })).toBe(0);
+      // Fila vazia: nada a criar.
+      await http()
+        .delete(`/v1/creche/vagas/espera/${mid.waiting[0]!.id}`)
+        .set(...bearer(owner))
+        .expect(200);
+      await release(mid.rows[0]!.appointmentId).expect(201);
+      const end = await detail(day);
+      expect(end.rows).toHaveLength(0);
+      expect(end.waiting).toEqual([]);
+    });
+
+    it('todos da fila já têm diária: nenhuma reserva nova e a vaga fica livre', async () => {
+      const day = addDays(today, 23);
+      const a = await pet('Tutor D1', 'Atlas');
+      const b = await pet('Tutor D2', 'Zoe');
+      await reserve({ petId: a, day }).expect(201);
+      await reserve({ petId: b, day }).expect(201);
+      const zoeClient = await ctx.prisma.client.findFirstOrThrow({
+        where: { id: await clientOf(b) },
+      });
+      await ctx.prisma.waitlistEntry.create({
+        data: {
+          shopId: zoeClient.shopId,
+          clientId: zoeClient.id,
+          petId: b,
+          day,
+          arrivalTime: '08:00',
+        },
+      });
+      const atlas = (await detail(day)).rows.find((r) => r.petName === 'Atlas')!;
+      await release(atlas.appointmentId).expect(201);
+      const after = await detail(day);
+      expect(after.rows.map((r) => r.petName)).toEqual(['Zoe']);
+      expect(after.used).toBe(1);
+      expect(after.situation).toBe('aberta');
+      expect(after.waiting).toEqual([]);
+      expect(await ctx.prisma.appointment.count({ where: { petId: b } })).toBe(1);
+    });
   });
 
   it('dia fechado no calendário não aceita reserva; dia passado e pet de outra loja também não', async () => {

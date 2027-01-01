@@ -547,22 +547,110 @@ export class CrecheVagasService {
         releaseNotify: body.notify,
       },
     });
-    let notified: ReleaseResult['notified'] = null;
-    if (body.notify) {
-      const next = await this.prisma.waitlistEntry.findFirst({
-        where: { shopId, day: localDay(appt.startsAt, this.tz), status: 'esperando' },
-        orderBy: { createdAt: 'asc' },
-        select: { id: true, pet: { select: { name: true, client: { select: { name: true } } } } },
-      });
-      if (next) {
-        await this.prisma.waitlistEntry.update({
-          where: { id: next.id },
-          data: { status: 'avisada', notifiedAt: this.clock.now() },
-        });
-        notified = { petName: next.pet.name, tutorName: next.pet.client.name };
-      }
-    }
+    const notified = await this.promoteFromQueue(
+      shopId,
+      localDay(appt.startsAt, this.tz),
+      body.notify,
+      userId,
+    );
     return { appointmentId: appt.id, notified };
+  }
+
+  /** Diária de creche ativa do pet no dia (banho e outros serviços com profissional não contam). */
+  private async activeDaycare(shopId: string, petId: string, day: string): Promise<boolean> {
+    const from = startOfLocalDay(new Date(`${day}T12:00:00Z`), this.tz);
+    const found = await this.prisma.appointment.findFirst({
+      where: {
+        shopId,
+        petId,
+        startsAt: { gte: from, lt: new Date(from.getTime() + DAY_MS) },
+        status: { in: BLOCKING_STATUSES },
+        service: { occupiesSlot: true, serviceLine: 'creche', performerRole: null },
+      },
+      select: { id: true },
+    });
+    return !!found;
+  }
+
+  /**
+   * Depois da liberação: com vaga livre, percorre a fila em ordem. Quem já tem diária no dia sai da
+   * fila sem reserva nova; o primeiro sem diária ganha a reserva (serviço da diária, horário da
+   * entrada) e sai da fila. Sem vaga livre, a fila não muda.
+   */
+  private async promoteFromQueue(
+    shopId: string,
+    day: string,
+    notify: boolean,
+    userId: string | null,
+  ): Promise<ReleaseResult['notified']> {
+    const entries = await this.prisma.waitlistEntry.findMany({
+      where: { shopId, day, status: { in: [...ACTIVE_WAIT] } },
+      orderBy: { createdAt: 'asc' },
+      select: {
+        id: true,
+        petId: true,
+        clientId: true,
+        arrivalTime: true,
+        pet: { select: { name: true, client: { select: { name: true } } } },
+      },
+    });
+    if (!entries.length) return null;
+    const occ = (await this.capacity.occupancy(shopId, day, 1))[0]?.daycare;
+    if (occ && occ.limit !== null && occ.used >= occ.limit) return null;
+    const service = await this.daycareService(shopId);
+    const closed = await this.closedFn(shopId);
+    for (const entry of entries) {
+      // Pega a entrada antes de agir: duas liberações ao mesmo tempo não promovem o mesmo pet.
+      const claimed = await this.prisma.waitlistEntry.updateMany({
+        where: { id: entry.id, status: { in: [...ACTIVE_WAIT] } },
+        data: { status: 'removida' },
+      });
+      if (!claimed.count) continue;
+      if (await this.activeDaycare(shopId, entry.petId, day)) continue;
+      let why: string | null;
+      try {
+        why = await this.reserveOne(
+          shopId,
+          { id: entry.petId, clientId: entry.clientId },
+          service.id,
+          service.durationMinutes,
+          day,
+          entry.arrivalTime,
+          null,
+          closed,
+        );
+      } catch (e) {
+        await this.restoreEntry(entry.id);
+        if (e instanceof AppError) continue;
+        throw e;
+      }
+      if (why) {
+        // Dia fechado ou lotado de repente: a fila fica como estava.
+        await this.restoreEntry(entry.id);
+        return null;
+      }
+      await this.prisma.waitlistEntry.update({
+        where: { id: entry.id },
+        data: { status: 'reservada', notifiedAt: notify ? this.clock.now() : null },
+      });
+      const from = startOfLocalDay(new Date(`${day}T12:00:00Z`), this.tz);
+      await this.prisma.appointment.updateMany({
+        where: {
+          shopId,
+          petId: entry.petId,
+          startsAt: { gte: from, lt: new Date(from.getTime() + DAY_MS) },
+          status: { in: BLOCKING_STATUSES },
+          service: { occupiesSlot: true, serviceLine: 'creche' },
+        },
+        data: { releasedBy: userId || null, releasedAt: this.clock.now(), releaseNotify: notify },
+      });
+      return notify ? { petName: entry.pet.name, tutorName: entry.pet.client.name } : null;
+    }
+    return null;
+  }
+
+  private async restoreEntry(id: string): Promise<void> {
+    await this.prisma.waitlistEntry.update({ where: { id }, data: { status: 'esperando' } });
   }
 
   /* ---------- lista de espera ---------- */
@@ -570,6 +658,10 @@ export class CrecheVagasService {
   async addWait(shopId: string, body: WaitBody): Promise<WaitEntry[]> {
     const pet = await this.petOrFail(shopId, body.petId);
     if (body.day < this.today()) throw bad('Escolha um dia de hoje em diante.');
+    if (await this.activeDaycare(shopId, pet.id, body.day))
+      throw bad(
+        `${pet.name} já tem diária nesse dia. Não precisa entrar na espera; veja a reserva em Agenda de vagas.`,
+      );
     const dup = await this.prisma.waitlistEntry.findFirst({
       where: { shopId, petId: pet.id, day: body.day, status: { in: [...ACTIVE_WAIT] } },
       select: { id: true },
