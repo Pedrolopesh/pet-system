@@ -80,7 +80,7 @@ export class AvailabilityService {
     const services = await this.prisma.product.findMany({
       where: { shopId: shop.id, category: 'servico', active: true, onlineBooking: true },
       orderBy: { name: 'asc' },
-    });
+    }).then((lista) => lista.filter((p) => shop.businessTypes.includes('banho') || !/banho|tosa/i.test(p.name)));
     return {
       name: shop.name,
       slug: shop.slug!,

@@ -17,6 +17,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { accountApi, calendarApi } from "@/lib/api";
+import { useServicos } from "@/lib/servicos";
 import { friendly } from "@/lib/messages";
 import {
   BOOKING_TEXTS,
@@ -144,6 +145,7 @@ export function RulesSettingsCard({
   const [form, setForm] = useState<Form>(toForm(DEFAULT_SHOP_RULES));
   const [busy, setBusy] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
+  const servicos = useServicos();
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -232,8 +234,8 @@ export function RulesSettingsCard({
 
   const itensDoResumo = (
     <>
-      <li>{summaryLines.daycare(shown("daycareSlots"), overbookCeiling(shown("daycareSlots"), percent))}</li>
-      <li>{summaryLines.boarding(shown("boardingSlots"), overbookCeiling(shown("boardingSlots"), percent))}</li>
+      {servicos.creche && <li>{summaryLines.daycare(shown("daycareSlots"), overbookCeiling(shown("daycareSlots"), percent))}</li>}
+      {servicos.hotel && <li>{summaryLines.boarding(shown("boardingSlots"), overbookCeiling(shown("boardingSlots"), percent))}</li>}
       <li>{summaryLines.van(shown("vanSeats"))}</li>
       {creche && (
         <>
@@ -317,8 +319,8 @@ export function RulesSettingsCard({
               Limites de todo o dia <span>Os mesmos da tela de vagas por dia.</span>
             </h3>
             <div className="corpo">
-              {numero("daycareSlots", "Vagas de creche")}
-              {numero("boardingSlots", "Vagas de hotel")}
+              {servicos.creche && numero("daycareSlots", "Vagas de creche")}
+              {servicos.hotel && numero("boardingSlots", "Vagas de hotel")}
               {numero("vanSeats", "Lugares na van")}
               <h4 className="reg-sub">Encaixe acima do limite</h4>
               <p className="reg-dica">Acima do limite, o encaixe só vale com a confirmação do dono ou gerente.</p>

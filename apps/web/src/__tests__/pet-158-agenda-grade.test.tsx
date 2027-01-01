@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/lib/session", () => ({
   useSession: () => ({
-    me: { user: { name: "Marina", role: "dono" }, shop: { name: "CTD", isDemo: false, businessTypes: ["petshop"], opensAt: "08:00", closesAt: "19:00" } },
+    me: { user: { name: "Marina", role: "dono" }, shop: { name: "CTD", isDemo: false, businessTypes: ["petshop", "banho"], opensAt: "08:00", closesAt: "19:00" } },
     can: () => true,
   }),
 }));

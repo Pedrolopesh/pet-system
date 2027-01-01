@@ -12,6 +12,7 @@ import {
   type HojePet,
   type HojeSearchHit,
   type PersonOption,
+  servicosDaLoja,
   type VaccineStatus,
 } from '@petsystem/contracts';
 import type { z } from 'zod';
@@ -341,7 +342,9 @@ export class CrecheDayService {
       where: { shopId, active: true, category: 'servico' },
       select: { serviceLine: true, occupiesSlot: true, performerRole: true },
     });
-    const offered: HojeNextDay['services'] =
+    const tipos = await this.prisma.shop.findUnique({ where: { id: shopId }, select: { businessTypes: true } });
+    const presta = servicosDaLoja(tipos?.businessTypes);
+    const doCatalogo: HojeNextDay['services'] =
       offeredProducts.length === 0
         ? ['creche', 'hotel', 'banho']
         : [
@@ -349,6 +352,8 @@ export class CrecheDayService {
             ...(offeredProducts.some((p) => p.occupiesSlot && p.serviceLine === 'hospedagem') ? (['hotel'] as const) : []),
             ...(offeredProducts.some((p) => p.performerRole === 'banho') ? (['banho'] as const) : []),
           ];
+    // Só o que o tipo da loja liga: desligado não vira card.
+    const offered = doCatalogo.filter((s) => presta[s]);
     const nextDays: HojeNextDay[] = occupancy.slice(1).map((o) => ({
       day: o.day,
       daycare: o.daycare,
@@ -397,7 +402,7 @@ export class CrecheDayService {
       ready,
       departed,
       left: departed.filter(vaga).length,
-      boardingSlots: { used: turmas.hotel.used, limit: turmas.hotel.limit },
+      boardingSlots: presta.hotel ? { used: turmas.hotel.used, limit: turmas.hotel.limit } : { used: turmas.hotel.used, limit: null },
       nextDays,
       vaccinesToRenew: renew,
       turmas,

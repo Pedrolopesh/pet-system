@@ -17,7 +17,7 @@ import { DEMO_SEED_VERSION, SampleDataService } from './sample-data.service.js';
 export const DEMO_EMAIL = 'demo@petsystem.invalid';
 
 /** Tipos da loja de demonstração (PET-212): sem clínica. Valem na criação, no reset e nos dados de exemplo. */
-export const DEMO_TYPES: BusinessType[] = ['petshop', 'creche'];
+export const DEMO_TYPES: BusinessType[] = ['creche', 'hotel', 'petshop', 'banho'];
 
 /**
  * Loja de demonstração pública. Qualquer pessoa entra sem senha e pode mexer à vontade: os dados

@@ -131,7 +131,7 @@ export function LoginForm() {
               name: form.name,
               email: form.email,
               password: form.password,
-              businessTypes: ["creche"],
+              businessTypes: ["creche", "hotel"],
               withSampleData: false,
             });
       if (deOutraLoja(res.shop?.slug)) return recusar();

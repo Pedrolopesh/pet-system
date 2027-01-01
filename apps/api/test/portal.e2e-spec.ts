@@ -16,6 +16,8 @@ const at = (hhmm: string, day = TOMORROW) => `${day}T${hhmm}:00-03:00`;
 beforeAll(async () => {
   ctx = await createTestApp();
   owner = await signup(ctx);
+  // Banho e tosa só aparece no agendamento público com o tipo ligado.
+  await ctx.prisma.shop.update({ where: { id: owner.shop.id }, data: { businessTypes: ['petshop', 'banho'] } });
   slug = `loja-${Date.now().toString(36)}`;
   await ctx
     .http()

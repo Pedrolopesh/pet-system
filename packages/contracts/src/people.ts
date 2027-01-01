@@ -9,11 +9,11 @@ export const ROLES = ['gerente', 'atendente', 'banho', 'veterinario', 'cuidador'
  * Tipo de negócio a que a função pertence (PET-212). Gerente, atendente e motorista valem para
  * todos os tipos (null). O profissional não tem campo próprio: o vínculo vem sempre da função.
  */
-export const ROLE_BUSINESS_TYPE: Record<(typeof ROLES)[number], 'petshop' | 'creche' | 'clinica' | null> = {
+export const ROLE_BUSINESS_TYPE: Record<(typeof ROLES)[number], 'petshop' | 'creche' | 'banho' | 'clinica' | null> = {
   gerente: null,
   atendente: null,
   motorista: null,
-  banho: 'petshop',
+  banho: 'banho',
   veterinario: 'clinica',
   cuidador: 'creche',
 };

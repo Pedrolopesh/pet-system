@@ -16,8 +16,10 @@ export const LABELS = {
   } satisfies Record<RecordKind, string>,
   sex: { macho: 'Macho', femea: 'Fêmea' } satisfies Record<(typeof PET_SEX)[number], string>,
   business: {
+    creche: 'Creche',
+    hotel: 'Hotel',
     petshop: 'Pet shop',
-    creche: 'Creche e hotel',
+    banho: 'Banho e tosa',
     clinica: 'Clínica veterinária',
   } satisfies Record<BusinessType, string>,
   userRole: { dono: 'Dono', gerente: 'Gerente', atendente: 'Atendente' } satisfies Record<

@@ -1,3 +1,4 @@
+import { temDaycare } from "@petsystem/contracts";
 import { brandTones } from "@petsystem/contracts";
 
 /**
@@ -91,10 +92,11 @@ export function resolveBrand(
   };
 }
 
-export const hasCreche =(types: readonly string[] | undefined): boolean => !!types?.includes("creche");
+/** Visual de creche: quem tem creche ou hotel. Para saber se presta um serviço, use `servicosDaLoja`. */
+export const hasCreche = (types: readonly string[] | undefined): boolean => temDaycare(types);
 
 /** PET-143: "creche" nos rótulos só quando a creche é o único tipo da loja; com mais de um tipo, "loja". */
-export const soCreche = (types: readonly string[] | undefined): boolean => hasCreche(types) && types!.length === 1;
+export const soCreche = (types: readonly string[] | undefined): boolean => hasCreche(types) && types!.every((t) => t === "creche" || t === "hotel");
 
 /** Como a interface chama o negócio: quem tem creche nunca vê "loja". */
 export const nomeLugar = (types: readonly string[] | undefined): string => (hasCreche(types) ? "creche" : "loja");

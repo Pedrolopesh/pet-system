@@ -25,11 +25,15 @@ describe('menu por tipo de negócio (PET-143)', () => {
     expect(c.vendas).toBe(false);
   });
 
-  it('sem creche o comportamento atual continua: tudo à vista, Clínica só com o tipo clínica', () => {
+  it('sem creche nem hotel: o que é de creche some; cada tipo liga o que usa', () => {
     expect(menuDefaults(['petshop']).clinica).toBe(false);
     expect(menuDefaults(['petshop']).marketing).toBe(true);
     expect(menuDefaults(['clinica']).clinica).toBe(true);
-    expect(MENU_AREAS.filter((a) => !menuDefaults(['petshop'])[a])).toEqual(['clinica']);
+    expect(MENU_AREAS.filter((a) => !menuDefaults(['petshop'])[a])).toEqual(['reservas', 'pacotes', 'vacinas', 'clinica']);
+    expect(menuDefaults(['banho']).vendas).toBe(true);
+    expect(menuDefaults(['banho']).produtos).toBe(false);
+    expect(menuDefaults(['clinica']).vacinas).toBe(true);
+    expect(menuDefaults(['hotel']).reservas).toBe(true);
   });
 
   it('o que o dono escolheu vale por cima do padrão', () => {

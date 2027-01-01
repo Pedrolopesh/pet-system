@@ -30,7 +30,7 @@ async function lojaPetShop(page: Page): Promise<void> {
           id: "00000000-0000-4000-8000-000000000001",
           name: "Loja Teste",
           isDemo: false,
-          businessTypes: ["pet_shop"],
+          businessTypes: ["petshop"],
           plan: "teste",
           trialEndsAt: "2027-01-05T12:00:00.000Z",
           opensAt: "08:00",

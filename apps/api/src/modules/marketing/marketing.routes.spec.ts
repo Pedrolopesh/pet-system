@@ -102,7 +102,7 @@ class FakePrisma {
         plan: 'teste',
         trialEndsAt: null,
         logoUrl: `${FAKE_PUBLIC_URL}/${FOLDER}logo.webp`,
-        businessTypes: ['creche'],
+        businessTypes: ['creche', 'hotel'],
         coverUrl: null,
         brandColor: '#047857',
       };

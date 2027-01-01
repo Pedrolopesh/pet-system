@@ -3,7 +3,7 @@ import { roleInBusinessTypes } from "@petsystem/contracts";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const sessao = vi.hoisted(() => ({ tipos: ["petshop", "creche"] as string[] }));
+const sessao = vi.hoisted(() => ({ tipos: ["petshop", "banho", "creche"] as string[] }));
 vi.mock("next/navigation", () => ({
   useSearchParams: () => ({ get: () => null }),
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -61,7 +61,7 @@ HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
 };
 
 beforeEach(() => {
-  sessao.tipos = ["petshop", "creche"];
+  sessao.tipos = ["petshop", "banho", "creche"];
   api.employees.list.mockResolvedValue(EQUIPE);
   api.agenda.mockResolvedValue([]);
 });
@@ -71,10 +71,11 @@ afterEach(() => {
 });
 
 describe("PET-212 · mapa função → tipo de negócio", () => {
-  it("veterinário é da clínica, banho do pet shop, cuidador da creche; gerente e atendente valem para todos", () => {
+  it("veterinário é da clínica, banho do banho e tosa, cuidador da creche; gerente e atendente valem para todos", () => {
     expect(roleInBusinessTypes("veterinario", ["clinica"])).toBe(true);
     expect(roleInBusinessTypes("veterinario", ["petshop", "creche"])).toBe(false);
-    expect(roleInBusinessTypes("banho", ["petshop"])).toBe(true);
+    expect(roleInBusinessTypes("banho", ["banho"])).toBe(true);
+    expect(roleInBusinessTypes("banho", ["petshop"])).toBe(false);
     expect(roleInBusinessTypes("banho", ["creche"])).toBe(false);
     expect(roleInBusinessTypes("cuidador", ["creche"])).toBe(true);
     expect(roleInBusinessTypes("cuidador", ["clinica"])).toBe(false);
@@ -106,7 +107,7 @@ describe("PET-212 · Equipe", () => {
   });
 
   it("clínica ligada: veterinário volta ao ranking e a seção à parte some", async () => {
-    sessao.tipos = ["petshop", "creche", "clinica"];
+    sessao.tipos = ["petshop", "banho", "creche", "clinica"];
     const { container } = render(<TeamPage />);
     await waitFor(() => expect(container.querySelectorAll(".member")).toHaveLength(3));
     expect(container.querySelector(".equipe-fora")).toBeNull();
@@ -145,7 +146,7 @@ describe("PET-212 · Agenda", () => {
   });
 
   it("clínica ligada: a coluna do veterinário volta", async () => {
-    sessao.tipos = ["petshop", "creche", "clinica"];
+    sessao.tipos = ["petshop", "banho", "creche", "clinica"];
     render(<AgendaBoard />);
     await screen.findByText("Dra. Helena Prado");
   });
@@ -162,13 +163,13 @@ describe("PET-212 · Configurações", () => {
       members: [], invites: [], usage: { users: 1, professionals: 0 },
     }) as unknown as Account;
 
-  it("chip selecionado tem o check à esquerda do texto, nos 3 tipos", async () => {
+  it("chip selecionado tem o check à esquerda do texto, em todos os tipos ligados", async () => {
     api.account.mockResolvedValue(conta(["petshop", "creche", "clinica"]));
     const { container } = render(<SettingsPage />);
     await screen.findByText("Tipos de negócio");
     const chips = Array.from(container.querySelectorAll<HTMLElement>(".tipo-chip"));
-    expect(chips).toHaveLength(3);
-    for (const c of chips) {
+    expect(chips).toHaveLength(5);
+    for (const c of chips.filter((x) => x.getAttribute("aria-pressed") === "true")) {
       expect(c.getAttribute("aria-pressed")).toBe("true");
       expect(c.firstElementChild?.tagName.toLowerCase()).toBe("svg");
       expect(c.lastChild?.nodeType).toBe(Node.TEXT_NODE);
@@ -183,12 +184,14 @@ describe("PET-212 · Configurações", () => {
     expect(container.querySelectorAll('[aria-label="Tipos de negócio"]')).toHaveLength(1);
     expect(container.textContent).not.toContain("Desligados");
     const chips = () => Array.from(container.querySelectorAll<HTMLElement>(".tipo-chip"));
-    expect(chips().map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "true", "false"]);
-    expect(chips()[2]!.textContent).toMatch(/Clínica/);
+    expect(chips().map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "true", "false", "false", "false"]);
+    expect(chips().map((c) => c.textContent).join(" ")).toMatch(/Hotel.*Banho e tosa.*Clínica/);
     expect(chips()[2]!.querySelector("svg")).toBeNull();
     fireEvent.click(chips()[2]!);
-    expect(chips().map((c) => c.getAttribute("aria-pressed"))).toEqual(["true", "true", "true"]);
-    for (const c of chips()) expect(c.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    // O clicado passa para junto dos ligados.
+    const ligados = chips().filter((c) => c.getAttribute("aria-pressed") === "true");
+    expect(ligados).toHaveLength(3);
+    for (const c of ligados) expect(c.firstElementChild?.tagName.toLowerCase()).toBe("svg");
     expect(screen.getByText("Cada tipo liga as áreas dele no menu.")).toBeTruthy();
   });
 });

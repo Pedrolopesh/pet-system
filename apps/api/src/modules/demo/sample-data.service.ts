@@ -68,7 +68,8 @@ export class SampleDataService {
   ): Promise<void> {
     const rand = seeded(seed);
     const tz = this.env.SHOP_TIMEZONE;
-    const has = (b?: BusinessType) => !b || types.includes(b);
+    // Banho e tosa tem tipo próprio, mas os exemplos antigos vêm marcados como pet shop.
+    const has = (b?: BusinessType) => !b || types.includes(b) || (b === 'petshop' && types.includes('banho'));
 
     // Loja só de creche não vende ração nem acessórios grandes: fica com petiscos e higiene.
     const retailOk = (category: string) =>

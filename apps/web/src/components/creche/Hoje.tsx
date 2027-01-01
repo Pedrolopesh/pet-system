@@ -41,6 +41,7 @@ export function resumo(data: Hoje): string {
   const casa = `${hora ? `Às ${hora}, ` : ""}${data.present.length} na casa`;
   if (c !== null && b !== null) return `${casa}. Ainda cabem ${c} na creche e ${b} no hotel.`;
   if (c !== null) return `${casa}. Ainda cabem ${c} na creche.`;
+  if (b !== null) return `${casa}. Ainda cabem ${b} no hotel.`;
   return `${casa}.`;
 }
 

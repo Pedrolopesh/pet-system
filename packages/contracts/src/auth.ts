@@ -13,7 +13,7 @@ export const signupSchema = z.object({
   email,
   password,
   /** Tipos de negócio: definem os serviços de exemplo e o que aparece primeiro no menu. */
-  businessTypes: z.array(z.enum(BUSINESS_TYPES)).min(1).max(3).default(['petshop']),
+  businessTypes: z.array(z.enum(BUSINESS_TYPES)).min(1).max(5).default(['petshop']),
   /** Preenche a loja nova com produtos, clientes e vendas de exemplo. */
   withSampleData: z.boolean().default(true),
 });

@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/app/PageHeader";
 import { Skeletons } from "@/components/ui";
 import { calendarApi, capacityApi, noticesApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
+import { useServicos } from "@/lib/servicos";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
@@ -60,6 +61,7 @@ type Form = {
 export function CalendarioCreche() {
   const toast = useToast();
   const { can } = useSession();
+  const servicos = useServicos();
   const canEdit = can("manageShop");
   const [now] = useState(() => new Date(Date.now() - 3 * 3_600_000));
   const [ym, setYm] = useState<[number, number]>([now.getUTCFullYear(), now.getUTCMonth()]);
@@ -198,7 +200,7 @@ export function CalendarioCreche() {
           Hoje
         </button>
         <div className="cal-layers" role="tablist">
-          {LAYERS.map(([k, l]) => (
+          {LAYERS.filter(([k]) => (k !== "creche" || servicos.creche) && (k !== "hotel" || servicos.hotel)).map(([k, l]) => (
             <button
               key={k}
               type="button"
@@ -257,7 +259,7 @@ export function CalendarioCreche() {
                 {inMonth && closed && its.find((i) => i.kind === "sem_creche") && (
                   <span className="cal-ev red">{its.find((i) => i.kind === "sem_creche")!.title}</span>
                 )}
-                {inMonth && o && !closed && show("creche") && (
+                {servicos.creche && inMonth && o && !closed && show("creche") && (
                   <span className={`cal-use ${tone(o.daycare.used, o.daycare.limit)}`}>
                     <span className="cal-txt">
                     Creche {o.daycare.used}
@@ -268,7 +270,7 @@ export function CalendarioCreche() {
                     </i>
                   </span>
                 )}
-                {inMonth && o && show("hotel") && (
+                {servicos.hotel && inMonth && o && show("hotel") && (
                   <span className={`cal-use ${tone(o.boarding.used, o.boarding.limit)}`}>
                     <span className="cal-txt">
                     Hotel {o.boarding.used}
@@ -323,13 +325,13 @@ export function CalendarioCreche() {
                 {dayOcc.daycare.limit !== null ? ` de ${dayOcc.daycare.limit}` : ""}
               </b>
             </li>
-            <li>
+            {servicos.hotel && (<li>
               <span>Hotel</span>
               <b>
                 {dayOcc.boarding.used}
                 {dayOcc.boarding.limit !== null ? ` de ${dayOcc.boarding.limit}` : ""}
               </b>
-            </li>
+            </li>)}
             <li>
               <span>Van</span>
               <b>

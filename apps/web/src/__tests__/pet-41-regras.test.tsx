@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ACCOUNT = {
   shop: {
-    id: "s1", name: "CTD", opensAt: "08:00", closesAt: "19:00", businessTypes: ["creche"], plan: "teste",
+    id: "s1", name: "CTD", opensAt: "08:00", closesAt: "19:00", businessTypes: ["creche", "hotel"], plan: "teste",
     trialEndsAt: null, isDemo: false, bookingEnabled: true, slug: "ctd", bookingNoticeHours: 2,
     cancelNoticeHours: 2, bookingWindowDays: 7,
   },
@@ -21,7 +21,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/lib/session", () => ({
   useSession: () => ({
-    me: { user: { id: "u1", name: "Marina", role: role.value }, shop: { id: "s1", name: "CTD", isDemo: role.demo, businessTypes: ["creche"] } },
+    me: { user: { id: "u1", name: "Marina", role: role.value }, shop: { id: "s1", name: "CTD", isDemo: role.demo, businessTypes: ["creche", "hotel"] } },
     can: (a: string) => (a === "manageShop" ? role.value !== "atendente" : true),
     reload: vi.fn(async () => undefined),
   }),
