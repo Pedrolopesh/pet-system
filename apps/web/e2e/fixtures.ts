@@ -156,6 +156,8 @@ const hojePet: HojePet = {
   arrivedAt: null,
   readyAt: null,
   departedAt: null,
+  // PET-267: o roteiro do QA mostra o cartão "Sem reserva" (itens 1 e 2 do PET-261).
+  noReservation: true,
   tutorPhone: "48999990000",
   allergies: "Pólen",
   notes: "",
@@ -184,7 +186,16 @@ const hoje: Hoje = {
   departed: [],
   left: 0,
   boardingSlots: { used: 1, limit: 4 },
-  nextDays: [],
+  // PET-267: sete dias, com dia de dois dígitos, creche fechada e hotel sem vaga, para o medir ver os chips.
+  nextDays: [
+    { day: "2026-12-27", daycare: { used: 7, limit: 10 }, boarding: { used: 2, limit: 4 }, closed: false, baths: 3 },
+    { day: "2026-12-28", daycare: { used: 0, limit: 0 }, boarding: { used: 0, limit: 0 }, closed: true, baths: 0 },
+    { day: "2026-12-29", daycare: { used: 12, limit: 15 }, boarding: { used: 10, limit: 10 }, closed: false, baths: 11 },
+    { day: "2026-12-30", daycare: { used: 1, limit: 10 }, boarding: { used: 0, limit: 0 }, closed: false, baths: 0 },
+    { day: "2026-12-31", daycare: { used: 5, limit: 10 }, boarding: { used: 3, limit: 4 }, closed: false, baths: 1 },
+    { day: "2027-01-01", daycare: { used: 0, limit: 0 }, boarding: { used: 0, limit: 0 }, closed: true, baths: 0 },
+    { day: "2027-01-02", daycare: { used: 4, limit: 10 }, boarding: { used: 1, limit: 4 }, closed: false, baths: 2 },
+  ],
   vaccinesToRenew: {
     total: 1,
     names: ["Mel de Almas de Ouro"],

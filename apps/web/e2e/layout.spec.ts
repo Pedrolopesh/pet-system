@@ -139,8 +139,16 @@ async function medirElementos(page: Page): Promise<Falha[]> {
             const c = cartao.getBoundingClientRect();
             if (t.bottom > c.bottom + 1) cortes.push(`passa da borda do cartão (texto até ${Math.round(t.bottom)}px de altura, cartão até ${Math.round(c.bottom)}px)`);
           }
+          // PET-267: o número e o rótulo dos chips de Próximos dias ficam inteiros dentro do chip.
+          const chip = el.closest(".quadro-dia-chip");
+          if (chip) {
+            const c = chip.getBoundingClientRect();
+            if (t.right > c.right + 1 || t.left < c.left - 1) cortes.push(`chip de Próximos dias cortado na horizontal (texto de ${Math.round(t.left)}px a ${Math.round(t.right)}px, chip de ${Math.round(c.left)}px a ${Math.round(c.right)}px)`);
+            if (t.bottom > c.bottom + 1 || t.top < c.top - 1) cortes.push(`chip de Próximos dias cortado na vertical (texto até ${Math.round(t.bottom)}px, chip até ${Math.round(c.bottom)}px)`);
+            if (chip.scrollWidth > chip.clientWidth + 1) cortes.push(`chip de Próximos dias com conteúdo mais largo que a caixa (${chip.scrollWidth}px > ${chip.clientWidth}px)`);
+          }
           // Caixa que esconde o que sobra: só dentro de cartão de serviço e de linha de produto, onde o nome inteiro é regra.
-          const escopo = el.closest(".cs-forma, .prod-row, .prod-linha");
+          const escopo = el.closest(".cs-forma, .prod-row, .prod-linha, .quadro-dia-chip");
           if (!escopo) continue;
           for (let a: Element | null = el; a; a = a.parentElement) {
             const sa = getComputedStyle(a);
@@ -272,6 +280,29 @@ test.describe("PET-152 · medição de layout", () => {
     const mensagem = descreverFalhas("/app/agenda", 1280, await medir(page, "/app/agenda em 1280px"));
     expect(mensagem).toMatch(/texto: p "texto cortado pela borda" \(texto cortado: cortado na vertical/);
   });
+
+  // PET-267: chips de Próximos dias (número do dia e rótulo) inteiros em 375 e 320 px; forçar o corte faz o medir falhar.
+  for (const largura of [375, 320]) {
+    test(`PET-267: /app/hoje em ${largura}px, os chips de Próximos dias não cortam texto`, async ({ page }) => {
+      await preparar(page);
+      await abrir(page, "/app/hoje", largura);
+      await expect(page.locator(".quadro-dia-chip").first()).toBeVisible();
+      // PET-261 itens 1 e 2: o cartão "Sem reserva" aparece, inteiro e sem reticências.
+      const selo = page.getByText("Sem reserva").first();
+      await expect(selo).toBeVisible();
+      expect(await selo.evaluate((e) => getComputedStyle(e).textOverflow)).not.toBe("ellipsis");
+      const cortados = (await medir(page, `/app/hoje em ${largura}px`)).filter((f) => f.regra === "texto" && f.medida.includes("chip de Próximos dias"));
+      expect(cortados, descreverFalhas("/app/hoje", largura, cortados)).toEqual([]);
+      // O medir enxerga o corte: um chip estreito com o rótulo maior que ele falha.
+      await page.evaluate(() => {
+        const chip = document.querySelector<HTMLElement>(".quadro-dia-chip")!;
+        chip.style.cssText = "width:20px;overflow:visible";
+        for (const filho of chip.querySelectorAll<HTMLElement>("b, small")) filho.style.cssText = "white-space:nowrap;overflow-wrap:normal;max-width:none";
+      });
+      const forcado = (await medir(page, `/app/hoje em ${largura}px`)).filter((f) => f.medida.includes("chip de Próximos dias"));
+      expect(forcado.length).toBeGreaterThan(0);
+    });
+  }
 
   test("um elemento largo de propósito faz o teste falhar apontando rota e elemento", async ({ page }) => {
     await preparar(page);
