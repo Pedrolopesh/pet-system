@@ -4,6 +4,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { type Appointment, ERROR_CODES } from '@petsystem/contracts';
 
 import { AppError } from '../../common/app-error.js';
+import { Clock } from '../../common/clock.js';
 import { notFound } from '../../common/not-found.js';
 import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
@@ -31,6 +32,7 @@ export class AppointmentPhotoService {
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(ENV) private readonly env: Env,
+    @Inject(Clock) private readonly clock: Clock,
     @Inject(PrivateStorage) private readonly storage: PrivateStorage,
     @Inject(PetPhotoService) private readonly photos: PetPhotoService,
     @Inject(AgendaService) private readonly agenda: AgendaService,
@@ -58,7 +60,7 @@ export class AppointmentPhotoService {
       throw error;
     }
 
-    const key = appointmentPhotoKey(shopId, localDay(new Date(), this.env.SHOP_TIMEZONE), id, photo.ext);
+    const key = appointmentPhotoKey(shopId, localDay(this.clock.now(), this.env.SHOP_TIMEZONE), id, photo.ext);
     try {
       await this.storage.put(key, photo.data, photo.contentType);
     } catch (error) {
