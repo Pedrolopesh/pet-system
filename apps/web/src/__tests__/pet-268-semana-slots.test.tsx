@@ -1,4 +1,6 @@
 import type { Appointment } from "@petsystem/contracts";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -83,6 +85,16 @@ describe("PET-268 · horários da Semana sob cartões", () => {
     const linha = parseFloat(container.querySelector(".week-grid")!.getAttribute("style")?.match(/--px:\s*([\d.]+)/)?.[1] ?? "0") * 30;
     expect(linha).toBeGreaterThan(0);
     for (const b of slots(container, 1)) expect(parseFloat(b.style.height)).toBeLessThanOrEqual(linha + 0.001);
+  });
+
+  it("a altura do botão da Semana é a da linha, sem piso fixo que a faça passar dela", () => {
+    // No jsdom a linha cai no mínimo (40 px) e o piso antigo, Math.max(40, ...), dá o mesmo número:
+    // só o código mostra a regra. O medir de ponta a ponta (layout.spec.ts) confere a posição real.
+    const fonte = readFileSync(join(process.cwd(), "src/components/app/AgendaBoard.tsx"), "utf8");
+    const semana = fonte.slice(fonte.indexOf("coberto(m)"));
+    const botao = semana.slice(semana.indexOf('className="slot"'), semana.indexOf("aria-label"));
+    expect(botao).toContain("height: ROW * px");
+    expect(botao).not.toMatch(/Math\.max\(\s*40/);
   });
 
   it("clique em horário livre abre o formulário com o dia e a hora", async () => {
