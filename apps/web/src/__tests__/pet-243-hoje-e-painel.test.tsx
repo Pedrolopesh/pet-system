@@ -30,6 +30,7 @@ const api = vi.hoisted(() => ({
   entryPrep: vi.fn(),
   exitPrep: vi.fn(),
   painel: vi.fn(),
+  pets: vi.fn().mockResolvedValue({ items: [], total: 0 }),
 }));
 vi.mock("@/lib/api", () => ({
   crecheApi: api,

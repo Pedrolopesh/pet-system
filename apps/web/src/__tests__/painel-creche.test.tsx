@@ -1,6 +1,6 @@
 import type { CrechePainel } from "@petsystem/contracts";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/session", () => ({
   useSession: () => ({
@@ -13,7 +13,8 @@ vi.mock("@/lib/session", () => ({
 }));
 
 const painel = vi.fn();
-vi.mock("@/lib/api", () => ({ crecheApi: { painel: () => painel() } }));
+const pets = vi.fn();
+vi.mock("@/lib/api", () => ({ crecheApi: { painel: () => painel(), pets: (_q: string, _f: string, page: number) => pets(page) } }));
 
 import { PainelCreche } from "@/components/creche/PainelCreche";
 
@@ -45,6 +46,9 @@ const base: CrechePainel = {
 };
 
 describe("Painel da creche (FigCraft PET-24)", () => {
+  beforeEach(() => {
+    pets.mockResolvedValue({ items: [], total: 0 });
+  });
   it("mostra os quatro números de hoje e as linhas dos próximos dias com a situação de cada um", async () => {
     painel.mockResolvedValue(base);
     render(<PainelCreche />);

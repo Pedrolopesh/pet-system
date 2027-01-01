@@ -1,6 +1,6 @@
 "use client";
 
-import type { CrechePainel, DaySituation, Usage } from "@petsystem/contracts";
+import type { CrechePainel, DaySituation, PetListItem, Usage } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -59,14 +59,52 @@ function Free({ usage, word, canSet }: { usage: Usage; word: string; canSet: boo
   );
 }
 
+/** Telas de destino dos atalhos do painel (PET-170): a 02 (rota) e a 04 (ficha) já estão publicadas. */
+const ROTA_PUBLICADA = true;
+const FICHA_PUBLICADA = true;
+
 export function PainelCreche() {
   const { me, can } = useSession();
   const canSet = can("manageShop");
   const [data, setData] = useState<CrechePainel | null>(null);
   const [error, setError] = useState("");
+  const [pets, setPets] = useState<PetListItem[]>([]);
+  const [petsEstado, setPetsEstado] = useState<"carregando" | "ok" | "erro">("carregando");
+  const [petEscolhido, setPetEscolhido] = useState("");
 
   useEffect(() => {
     crecheApi.painel().then(setData, (e) => setError(friendly(e)));
+  }, []);
+
+  useEffect(() => {
+    let vivo = true;
+    // A API pagina a lista de pets: busca todas as páginas para a escolha ter a creche inteira.
+    (async () => {
+      try {
+        const todos: PetListItem[] = [];
+        let page = 1;
+        for (;;) {
+          const lista = await crecheApi.pets("", "todos", page);
+          todos.push(...lista.items);
+          if (lista.items.length === 0 || todos.length >= lista.total || page >= 200) break;
+          page += 1;
+        }
+        // Só pets com id válido entram na escolha: sem id, a ficha não tem para onde ir.
+        const validos = todos.filter((p) => p.petId.trim() !== "");
+        if (vivo) {
+          setPets(validos);
+          setPetsEstado("ok");
+        }
+      } catch {
+        if (vivo) {
+          setPets([]);
+          setPetsEstado("erro");
+        }
+      }
+    })();
+    return () => {
+      vivo = false;
+    };
   }, []);
 
   const first = me?.user.name.split(" ")[0] ?? "";
@@ -126,6 +164,76 @@ export function PainelCreche() {
                 <>
                   <strong className="muted">Nenhum</strong>
                   <small>Nos próximos 60 dias</small>
+                </>
+              )}
+            </article>
+          </section>
+
+          <section className="cr-atalhos" aria-label="Atalhos">
+            <article className="cr-atalho">
+              <h3>Rota do dia</h3>
+              <p>Paradas de ida e volta de hoje, na ordem da van.</p>
+              {ROTA_PUBLICADA ? (
+                <Link href="/app/rota/" className="btn">
+                  Rota do dia
+                </Link>
+              ) : (
+                <>
+                  <button type="button" className="btn" disabled>
+                    Rota do dia
+                  </button>
+                  <span className="cr-pill muted">em breve</span>
+                </>
+              )}
+            </article>
+            <article className="cr-atalho">
+              <h3>Ficha do pet</h3>
+              <p>Escolha um pet para abrir a ficha dele.</p>
+              {FICHA_PUBLICADA && petsEstado === "ok" && pets.length > 0 ? (
+                <>
+                  <label className="field">
+                    <span>Pet</span>
+                    <select
+                      className="select"
+                      aria-label="Pet"
+                      value={petEscolhido}
+                      onChange={(e) => setPetEscolhido(e.target.value)}
+                    >
+                      <option value="">Escolha um pet</option>
+                      {pets.map((p) => (
+                        <option key={p.petId} value={p.petId}>
+                          {p.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {petEscolhido ? (
+                    <Link href={`/app/clientes/ficha/?id=${petEscolhido}`} className="btn">
+                      Ficha do pet
+                    </Link>
+                  ) : (
+                    <>
+                      <button type="button" className="btn" disabled>
+                        Ficha do pet
+                      </button>
+                      <small>Escolha um pet acima.</small>
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <button type="button" className="btn" disabled>
+                    Ficha do pet
+                  </button>
+                  {!FICHA_PUBLICADA ? (
+                    <span className="cr-pill muted">em breve</span>
+                  ) : petsEstado === "carregando" ? (
+                    <small>Carregando os pets…</small>
+                  ) : petsEstado === "erro" ? (
+                    <small role="alert">Não deu para carregar os pets. Atualize a página para tentar de novo.</small>
+                  ) : (
+                    <small>Nenhum pet cadastrado ainda.</small>
+                  )}
                 </>
               )}
             </article>
