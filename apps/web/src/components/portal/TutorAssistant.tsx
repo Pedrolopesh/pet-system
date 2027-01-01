@@ -7,6 +7,7 @@ import { friendly } from "@/lib/messages";
 import { tutorApi } from "@/lib/tutor";
 import { ApiError } from "@/lib/http";
 
+const EMPTY_MESSAGE = "Digite sua pergunta antes de enviar.";
 const CLOCK = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 /**
@@ -19,6 +20,7 @@ export function TutorAssistant({ slug }: { slug: string }) {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [failure, setFailure] = useState("");
+  const [emptyError, setEmptyError] = useState(false);
   const end = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
@@ -31,7 +33,13 @@ export function TutorAssistant({ slug }: { slug: string }) {
   async function send(e: FormEvent) {
     e.preventDefault();
     const body = text.trim();
-    if (!body || sending) return;
+    if (sending) return;
+    if (!body) {
+      setFailure("");
+      setEmptyError(true);
+      return;
+    }
+    setEmptyError(false);
     setSending(true);
     setFailure("");
     try {
@@ -98,6 +106,11 @@ export function TutorAssistant({ slug }: { slug: string }) {
           {failure}
         </p>
       )}
+      {emptyError && (
+        <p className="error small" role="alert">
+          {EMPTY_MESSAGE}
+        </p>
+      )}
       <form className="tutor-chat-form" onSubmit={send}>
         <label className="grow">
           <span className="sr-only">Pergunta para o assistente</span>
@@ -107,7 +120,12 @@ export function TutorAssistant({ slug }: { slug: string }) {
             maxLength={1000}
             placeholder="Ex.: quando vence a vacina do meu pet?"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            aria-invalid={emptyError || undefined}
+            aria-describedby={emptyError ? "tutor-chat-empty-error" : undefined}
+            onChange={(e) => {
+              setText(e.target.value);
+              if (emptyError) setEmptyError(false);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
@@ -115,8 +133,13 @@ export function TutorAssistant({ slug }: { slug: string }) {
               }
             }}
           />
+          {emptyError && (
+            <span id="tutor-chat-empty-error" className="error small" role="alert">
+              {EMPTY_MESSAGE}
+            </span>
+          )}
         </label>
-        <button className="btn" type="submit" disabled={sending || !text.trim()}>
+        <button className="btn" type="submit" disabled={sending}>
           {sending ? "Enviando..." : "Enviar"}
         </button>
       </form>

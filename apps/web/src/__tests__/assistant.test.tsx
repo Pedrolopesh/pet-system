@@ -51,7 +51,7 @@ describe("assistente de IA no portal do tutor (PET-36)", () => {
     expect(screen.getByText(/Para agendar ou cancelar, use os botões do portal/)).toBeTruthy();
 
     const send = screen.getByRole("button", { name: "Enviar" }) as HTMLButtonElement;
-    expect(send.disabled).toBe(true);
+    expect(send.disabled).toBe(false);
     const box = screen.getByRole("textbox");
     fireEvent.change(box, { target: { value: "  e a próxima?  " } });
     history = { messages: [...history.messages, m("3", "tutor", "e a próxima?"), m("4", "assistente", "Na sexta.")] };
@@ -59,6 +59,43 @@ describe("assistente de IA no portal do tutor (PET-36)", () => {
     expect(await screen.findByText("Na sexta.")).toBeTruthy();
     expect(ask).toHaveBeenCalledWith("e a próxima?");
     expect((box as HTMLTextAreaElement).value).toBe("");
+  });
+
+  it.each([
+    ["vazio", ""],
+    ["só com espaços", "   "],
+  ])("com o campo %s mostra o erro e não chama a API", async (_n, value) => {
+    history = { messages: [] };
+    render(<TutorAssistant slug="ctd" />);
+    const box = await screen.findByRole("textbox");
+    const send = screen.getByRole("button", { name: "Enviar" }) as HTMLButtonElement;
+    expect(send.disabled).toBe(false);
+    fireEvent.change(box, { target: { value } });
+    expect(send.disabled).toBe(false);
+    fireEvent.click(send);
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts).toHaveLength(2);
+    for (const a of alerts) expect(a.textContent).toBe("Digite sua pergunta antes de enviar.");
+    expect(box.getAttribute("aria-invalid")).toBe("true");
+    expect(ask).not.toHaveBeenCalled();
+    fireEvent.change(box, { target: { value: "oi" } });
+    expect(screen.queryAllByRole("alert")).toHaveLength(0);
+    expect(box.getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("só desabilita o botão enquanto o envio está em andamento", async () => {
+    history = { messages: [] };
+    let done: (t: AssistantThread) => void = () => {};
+    ask.mockImplementationOnce(() => new Promise<AssistantThread>((r) => (done = r)));
+    render(<TutorAssistant slug="ctd" />);
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "oi" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enviar" }));
+    const busy = (await screen.findByRole("button", { name: "Enviando..." })) as HTMLButtonElement;
+    expect(busy.disabled).toBe(true);
+    done(history);
+    await waitFor(() =>
+      expect((screen.getByRole("button", { name: "Enviar" }) as HTMLButtonElement).disabled).toBe(false),
+    );
   });
 
   it("limita a pergunta a 1000 caracteres", async () => {
