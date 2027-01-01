@@ -756,6 +756,16 @@ export class RequestsService {
     return this.view(await this.get(shopId, id));
   }
 
+  async undoPayment(shopId: string, id: string): Promise<RequestView> {
+    await this.get(shopId, id);
+    const done = await this.prisma.bookingRequest.updateMany({
+      where: { id, shopId, paidAmount: { not: null } },
+      data: { paidAmount: null, paidDay: null, paidMethod: null, receiptId: null, paidBy: null },
+    });
+    if (!done.count) throw bad('Esse pedido não tem pagamento anotado.', 409);
+    return this.view(await this.get(shopId, id));
+  }
+
   /** Confirma como o tutor pediu. `overbook` (dono e gerente) encaixa acima do limite. */
   async confirm(shopId: string, id: string, actor: Actor, overbook: boolean): Promise<RequestView> {
     const r = await this.get(shopId, id);

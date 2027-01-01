@@ -20,6 +20,7 @@ export function Pagamentos({ items, today, onSaved }: { items: RequestView[]; to
   const [form, setForm] = useState({ amount: "", day: today, method: "pix" as PaymentMethod, receipt: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [undoing, setUndoing] = useState<RequestView | null>(null);
   if (!items.length) return null;
 
   const open = (r: RequestView) => {
@@ -27,6 +28,21 @@ export function Pagamentos({ items, today, onSaved }: { items: RequestView[]; to
     setError("");
     setForm({ amount: (total(r) / 100).toFixed(2).replace(".", ","), day: today, method: "pix", receipt: "" });
   };
+
+  async function undo() {
+    if (!undoing || busy) return;
+    setBusy(true);
+    try {
+      await crecheApi.desfazerPagamento(undoing.id);
+      toast("Pagamento desfeito.", "ok");
+      await onSaved();
+    } catch (err) {
+      toast(friendly(err), "error");
+    } finally {
+      setUndoing(null);
+      setBusy(false);
+    }
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -59,7 +75,14 @@ export function Pagamentos({ items, today, onSaved }: { items: RequestView[]; to
               <small>{r.title} · {brl(total(r))}</small>
             </span>
             {r.payment ? (
-              <i className="cr-pill ok">Pago em {dm(r.payment.day)}</i>
+              <span className="tq-pago">
+                <i className="cr-pill ok">Pago em {dm(r.payment.day)}</i>
+                {can("manageShop") && (
+                  <button type="button" className="btn sm ghost" aria-label={`Desfazer pagamento de ${r.petName}, ${r.title}`} onClick={() => setUndoing(r)}>
+                    Desfazer
+                  </button>
+                )}
+              </span>
             ) : can("manageShop") ? (
               <button type="button" className="btn sm ghost" aria-label={`Registrar pagamento de ${r.petName}, ${r.title}`} onClick={() => open(r)}>
                 Registrar pagamento
@@ -70,6 +93,14 @@ export function Pagamentos({ items, today, onSaved }: { items: RequestView[]; to
           </li>
         ))}
       </ul>
+      <Modal
+        open={undoing !== null}
+        title="Desfazer pagamento"
+        onClose={() => setUndoing(null)}
+        footer={<button type="button" className="btn" disabled={busy} onClick={() => void undo()}>{busy ? "Desfazendo..." : "Desfazer pagamento"}</button>}
+      >
+        {undoing && <p>A anotação de {brl(undoing.payment?.amount ?? total(undoing))} de {undoing.petName} · {undoing.title} será apagada e o pedido volta a aguardar pagamento. Nenhum dinheiro é devolvido por aqui.</p>}
+      </Modal>
       <Modal
         open={item !== null}
         title="Registrar pagamento"

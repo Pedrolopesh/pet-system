@@ -374,4 +374,20 @@ describe('Pagamento da reserva (PET-6)', () => {
     const outra = await signup(ctx);
     await pagar(um.id, { receipt: 'ZZZ999' }, outra).expect(404);
   });
+
+  it('desfazer apaga a anotação e libera o comprovante; sem anotação responde 409', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const um = await pedido(a.token, a.petId, 14);
+    const desfazer = (who = owner) =>
+      ctx
+        .http()
+        .delete(`/v1/creche/pedidos/${um.id}/pagamento`)
+        .set(...bearer(who));
+    await desfazer().expect(409);
+    await pagar(um.id, { receipt: 'DESF001' }).expect(201);
+    await desfazer(await signup(ctx)).expect(404);
+    const limpo = (await desfazer().expect(200)).body as RequestView;
+    expect(limpo.payment).toBeNull();
+    await pagar(um.id, { receipt: 'DESF001' }).expect(201);
+  });
 });
