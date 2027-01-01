@@ -52,6 +52,8 @@ export const BOOKING_TEXTS = {
   hoursHint: "Pedido fora do prazo fica em destaque na fila. Vazio = sem prazo.",
   daysQuestion: "Em quais dias tem van?",
   daysHint: "Vale para toda semana. A exceção de uma data continua mandando.",
+  closedQuestion: "Em quais dias a creche fica fechada?",
+  closedHint: "Domingo vem fechado. Vale para toda semana; o calendário continua fechando datas avulsas.",
   overbookQuestion: "Encaixar em dia lotado pela Agenda de vagas?",
   overbookLabel: "Permitir o encaixe na Agenda de vagas",
   overbookHint: "Dono e gerente confirmam. Desligado: só lista de espera.",

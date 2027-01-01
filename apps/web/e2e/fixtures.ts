@@ -423,6 +423,7 @@ const rules: ShopRules = {
   attendantCanConfirm: true,
   responseHours: 24,
   vanWeekdays: [1, 2, 3, 4, 5],
+  closedWeekdays: [0],
   overbookOnVagas: true,
   blockExpiredVaccine: false,
   puppyMaxMonths: 12,

@@ -561,7 +561,7 @@ export class SampleDataService {
       const wd = (d: string) =>
         ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][new Date(`${d}T12:00:00Z`).getUTCDay()]!;
       const linha = (
-        kind: 'creche' | 'meiaDiaria' | 'transporte_ida' | 'transporte_volta',
+        kind: 'creche' | 'meia' | 'transporte_ida' | 'transporte_volta',
         p: { id: string; price: number },
         label: string,
         day: string,
@@ -569,7 +569,7 @@ export class SampleDataService {
       const montar = (pet: number, dias: string[], half: boolean, hours: number) => {
         const svc = half ? meiaDiaria : diariaCreche;
         const lines = dias.flatMap((d) => [
-          linha(half ? 'meiaDiaria' : 'creche', svc, `${svc.name} · ${wd(d)}`, d),
+          linha(half ? 'meia' : 'creche', svc, `${svc.name} · ${wd(d)}`, d),
           linha('transporte_ida', vanTrecho, `Transporte, ida · ${wd(d)}`, d),
           linha('transporte_volta', vanTrecho, `Transporte, volta · ${wd(d)}`, d),
         ]);

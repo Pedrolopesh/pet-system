@@ -20,6 +20,7 @@ describe('regras da creche', () => {
       attendantCanConfirm: null,
       responseHours: null,
       vanWeekdays: null,
+      closedWeekdays: [0],
       overbookOnVagas: true,
       blockExpiredVaccine: false,
       puppyMaxMonths: 12,
@@ -41,6 +42,8 @@ describe('regras da creche', () => {
     expect(shopRulesSchema.safeParse({ responseHours: null, vanWeekdays: null }).success).toBe(true);
     expect(shopRulesSchema.safeParse({ vanWeekdays: [7] }).success).toBe(false);
     expect(shopRulesSchema.parse({ vanWeekdays: [5, 1, 5] }).vanWeekdays).toEqual([1, 5]);
+    expect(shopRulesSchema.parse({ closedWeekdays: [0, 6, 0] }).closedWeekdays).toEqual([0, 6]);
+    expect(shopRulesSchema.safeParse({ closedWeekdays: [7] }).success).toBe(false);
   });
 
   it('contador do mensal: o 4º dia de um plano de 3 é diária avulsa', () => {

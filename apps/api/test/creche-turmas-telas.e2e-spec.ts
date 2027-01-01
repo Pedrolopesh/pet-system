@@ -167,7 +167,8 @@ describe('Pedidos: turma cheia com a creche com vaga (PET-120)', () => {
   });
 
   it('pet de outra turma no mesmo dia segue cabendo', async () => {
-    const day = D(5);
+    // D(5) é domingo: fechado por padrão (PET-241); usa a segunda seguinte.
+    const day = D(6);
     const a = await tutor('Ana Souza', 'Rex2');
     const m = await tutor('Rita Dias', 'Mel', 'medio');
     await book(a, day).expect(201);

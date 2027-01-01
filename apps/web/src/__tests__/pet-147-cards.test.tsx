@@ -39,7 +39,7 @@ const queue: Queue = {
       total: 42000, createdAt: new Date().toISOString(), answeredAt: null, proposal: null,
       refusedBy: null, refuseReason: "", overCapacity: false,
       checks: [{ text: "Vaga 27–30/12: 3 de 5 livres", tone: "ok" }], changed: [], fits: true,
-      canOverbook: false, vanIdaFull: false, vanVoltaFull: false, overdue: false,
+      canOverbook: false, vanIdaFull: false, vanVoltaFull: false, freeSlots: 5, slotLimit: 22, overdue: false,
     } as Queue["pending"][number],
     {
       id: "r2", petId: "p2", petName: "Maria Antonieta", breed: "Bulldog francês", species: "cao", tutorName: "Ana Beatriz de A. Lima",
@@ -48,7 +48,7 @@ const queue: Queue = {
       total: 8500, createdAt: new Date().toISOString(), answeredAt: null, proposal: null,
       refusedBy: null, refuseReason: "", overCapacity: false,
       checks: [{ text: "Vaga 28/12: 0 de 9 livres", tone: "danger" }], changed: [], fits: false,
-      canOverbook: true, vanIdaFull: false, vanVoltaFull: false, overdue: false,
+      canOverbook: true, vanIdaFull: false, vanVoltaFull: false, freeSlots: 0, slotLimit: 22, overdue: false,
     } as Queue["pending"][number],
   ],
   waitingTutor: [],

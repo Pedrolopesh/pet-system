@@ -98,6 +98,8 @@ export const proposalSchema = z.object({
   /** Datas novas (hotel: entrada e saída; creche: primeiro dia, mantendo os demais). */
   newStartDay: day.optional(),
   newEndDay: day.optional(),
+  /** Creche: trocar diária inteira por meia diária (5 horas) ou o contrário. */
+  half: z.boolean().optional(),
   message: z.string().trim().max(300).default(''),
 });
 export type ProposalInput = z.input<typeof proposalSchema>;
@@ -154,6 +156,10 @@ export type QueueItem = RequestView & {
   changed: string[];
   /** O pedido cabe sem encaixe. */
   fits: boolean;
+  /** Vagas livres até o teto de encaixe (teto menos as ocupadas); null sem limite. */
+  freeSlots: number | null;
+  /** Teto de encaixe do dia (limite × percentual); null sem limite. */
+  slotLimit: number | null;
   /** Encaixar acima do limite ainda cabe no teto da creche. */
   canOverbook: boolean;
   /** Pode tirar a van da ida. */

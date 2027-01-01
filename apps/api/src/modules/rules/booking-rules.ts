@@ -33,6 +33,11 @@ export const weekdaysToMask = (days: readonly number[]): number =>
 export const maskToWeekdays = (mask: number): number[] =>
   [0, 1, 2, 3, 4, 5, 6].filter((d) => (mask & (1 << d)) !== 0);
 
+/** O dia da semana (0 = domingo) cai num dos dias fechados da loja? */
+export function isClosedWeekday(day: string, closedWeekdays: readonly number[]): boolean {
+  return closedWeekdays.includes(new Date(`${day}T12:00:00Z`).getUTCDay());
+}
+
 /**
  * Há van no dia? O calendário "sem transporte" sempre tira. Depois vale a exceção por data (quando
  * tem lugares preenchidos) e, sem ela, o dia da semana.

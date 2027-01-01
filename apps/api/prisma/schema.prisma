@@ -737,6 +737,8 @@ model ShopRules {
   responseHours       Int?     @map("response_hours")
   /// Dias com van em bits (bit 0 = domingo)
   vanWeekdays         Int?     @map("van_weekdays")
+  /// Dias fechados para creche em bits (bit 0 = domingo); padrão 1 = só o domingo
+  closedWeekdays      Int       @default(1) @map("closed_weekdays")
   overbookOnVagas     Boolean  @default(true) @map("overbook_on_vagas")
   /// PET-119: true = não recebe pet com vacina vencida; false (padrão) = recebe, com o motivo registrado
   blockExpiredVaccine Boolean  @default(false) @map("block_expired_vaccine")

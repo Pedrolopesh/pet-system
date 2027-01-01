@@ -36,6 +36,7 @@ import { atLocalTime } from '../creche/creche.rules.js';
 import { PackageBalanceService, weeklyLimitError } from '../packages/package-balance.service.js';
 import { splitByPlan } from '../packages/package-rules.js';
 import { isOverdue } from '../rules/booking-rules.js';
+import { isClosedWeekday } from '../rules/booking-rules.js';
 import { type BookingRules, RulesService } from '../rules/rules.service.js';
 import { RequestEmails } from './request-emails.js';
 import { transportLabel } from './transport-label.js';
@@ -119,6 +120,11 @@ export class RequestsService {
       weeks.push({ from: week.from, used: week.days.size, limit: week.limit });
     }
     return weeks.length ? { weeks, singleDays } : null;
+  }
+
+  /** Dias da semana fechados para creche (domingo por padrão), lidos das regras da loja. */
+  private async closedWeekdays(shopId: string): Promise<number[]> {
+    return (await this.rules.booking(shopId)).closedWeekdays;
   }
 
   /** Com os dias da van preenchidos, pedido com transporte em dia sem van não vira reserva. */
@@ -278,6 +284,7 @@ export class RequestsService {
         (i) => i.kind === 'sem_creche' && i.startDay <= d && d <= (i.endDay ?? i.startDay),
       );
     const vanRuns = await this.rules.vanDays(shopId, from, addDays(last, 1));
+    const closedWeekdays = await this.closedWeekdays(shopId);
 
     const slotDays = hotel
       ? Array.from({ length: diff(input.startDay, input.endDay!) }, (_, i) =>
@@ -335,6 +342,8 @@ export class RequestsService {
     });
     for (const s of slotFree) {
       if (s.free !== null && s.free < 1) block(`Sem vaga em ${wd(s.day)}. Escolha outro dia.`);
+      if (!hotel && isClosedWeekday(s.day, closedWeekdays))
+        block(`A creche não abre em ${wd(s.day)}.`);
       if (!hotel && closed(s.day)) block(`A creche não abre em ${wd(s.day)}.`);
     }
 
@@ -570,10 +579,19 @@ export class RequestsService {
     );
     const limit = slotUse[0]?.limit ?? null;
     const dayFits = free === null || free >= 1;
+    // Dia fechado da loja (domingo por padrão): o pedido não cabe como está.
+    const closedDay = hotel
+      ? null
+      : slotDays.find((d) => isClosedWeekday(d, booking.closedWeekdays));
+    if (closedDay)
+      checks.push({
+        text: `A creche não abre em ${wd(closedDay)}.`,
+        tone: 'danger',
+      });
     // Lotação da turma do pet (PET-120): a mesma conta que a reserva faz, só para creche.
     const turma = hotel ? null : await this.capacity.turmaLoad(shopId, r.petId, slotDays);
     const turmaFull = !!turma && turma.used >= turma.limit;
-    const fits = dayFits && !turmaFull;
+    const fits = dayFits && !turmaFull && !closedDay;
     const label = hotel
       ? `Vaga ${r.startDay.slice(8)}–${span(r.startDay, r.endDay).split(' a ').pop()}`
       : `Vaga ${slotDays.length === 1 ? dm(slotDays[0]!) : `${slotDays.length} dias`}`;
@@ -632,11 +650,20 @@ export class RequestsService {
     }
     const ceiling = limit === null ? null : Math.ceil((limit * overbookPercent) / 100);
     const worstUsed = slotUse.reduce((m, u) => Math.max(m, u!.used), 0);
+    // Vagas livres até o teto de encaixe (teto menos as ocupadas), no pior dia do pedido.
+    const freeSlots =
+      slotUse.length && slotUse.every((u) => u!.limit !== null)
+        ? Math.min(
+            ...slotUse.map((u) => Math.ceil((u!.limit! * overbookPercent) / 100) - u!.used),
+          )
+        : null;
     return {
       ...this.view(r),
       checks,
       changed,
       fits,
+      freeSlots,
+      slotLimit: ceiling,
       // Encaixa só se cada limite estourado ainda está dentro do teto (dia e turma).
       canOverbook:
         !fits &&
@@ -743,6 +770,10 @@ export class RequestsService {
     } else if (hotel && body.newEndDay && body.newEndDay !== input.endDay) {
       input.endDay = body.newEndDay;
       changes.push(`Saída trocada para ${dm(body.newEndDay)}`);
+    }
+    if (!hotel && body.half !== undefined && body.half !== input.half) {
+      input.half = body.half;
+      changes.push(body.half ? 'Meia diária (5 horas)' : 'Diária inteira');
     }
     if (!changes.length) throw bad('Escolha pelo menos uma mudança, ou use Confirmar como pedido.');
     const q = await this.quote(shopId, r.clientId, input);
@@ -871,8 +902,21 @@ export class RequestsService {
     const note = `Pedido ${requestId.slice(0, 8)}`;
     const at = (day: string, hhmm: string) =>
       atLocalTime(startOfLocalDay(new Date(`${day}T12:00:00Z`), this.tz), hhmm);
-    const main = lines.find((l) => l.kind === 'hotel' || l.kind === 'creche' || l.kind === 'meia');
+    const main = lines.find(
+      (l) =>
+        l.kind === 'hotel' ||
+        l.kind === 'creche' ||
+        l.kind === 'meia' ||
+        (l.kind as string) === 'meiaDiaria',
+    );
     if (!main) throw bad('Pedido sem serviço principal.');
+    // Confirmar e aceitar revalidam o dia fechado: o domingo pode ter fechado depois do envio.
+    if (!hotel) {
+      const closedWeekdays = await this.closedWeekdays(shopId);
+      const closedDay = input.days.find((d) => isClosedWeekday(d, closedWeekdays));
+      if (closedDay)
+        throw bad(`A creche não abre em ${wd(closedDay)}. Escolha outro dia.`, 409);
+    }
     const create = async (
       serviceId: string,
       startsAt: Date,
@@ -913,7 +957,9 @@ export class RequestsService {
         });
         for (const d of input.days)
           await create(main.productId, at(d, '08:00'), {
-            durationMinutes: svc.durationMinutes ?? 600,
+            durationMinutes:
+              svc.durationMinutes ??
+              (main.kind === 'meia' || (main.kind as string) === 'meiaDiaria' ? 300 : 600),
             withTransport: input.ida || input.volta,
           });
       }
