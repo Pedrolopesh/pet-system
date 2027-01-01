@@ -1,7 +1,7 @@
 "use client";
 
 import { ERROR_CODES, type CloseDayResult } from "@petsystem/contracts";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { crecheApi } from "@/lib/api";
 import { ApiError } from "@/lib/http";
@@ -32,7 +32,8 @@ export function FecharDia({
   onDone: () => void;
 }) {
   const toast = useToast();
-  const [day, setDay] = useState("");
+  const [escolhido, setDay] = useState("");
+  const day = fixo ?? escolhido;
   const [passo, setPasso] = useState<Passo>("dia");
   const [reservas, setReservas] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -40,14 +41,15 @@ export function FecharDia({
   const [resultado, setResultado] = useState<CloseDayResult | null>(null);
   const diaRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    setDay(fixo ?? "");
+  // O estado volta ao começo ao fechar a gaveta, para a próxima abertura.
+  const fechaTudo = () => {
+    setDay("");
     setPasso("dia");
     setReservas(0);
     setTentou(false);
     setResultado(null);
-  }, [open, fixo]);
+    onClose();
+  };
 
   async function fechar(action?: "avisar" | "liberar", confirm = false) {
     if (!day) {
@@ -62,7 +64,7 @@ export function FecharDia({
       if (r.reservations === 0) {
         toast("Dia fechado.", "ok");
         onDone();
-        onClose();
+        fechaTudo();
       } else {
         setPasso("feito");
         onDone();
@@ -85,14 +87,14 @@ export function FecharDia({
     <Drawer
       open={open}
       title={`Fechar ${fixo ? `o dia ${dm(fixo)}` : "um dia"}`}
-      onClose={onClose}
+      onClose={fechaTudo}
       footer={
         passo === "feito" ? (
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn" onClick={fechaTudo}>
             Pronto
           </button>
         ) : passo === "escolher" ? (
-          <button type="button" className="btn ghost" onClick={onClose}>
+          <button type="button" className="btn ghost" onClick={fechaTudo}>
             Cancelar
           </button>
         ) : passo === "confirmar" ? (
@@ -106,7 +108,7 @@ export function FecharDia({
           </>
         ) : (
           <>
-            <button type="button" className="btn ghost" onClick={onClose}>
+            <button type="button" className="btn ghost" onClick={fechaTudo}>
               Cancelar
             </button>
             <ActionButton busy={busy} onClick={() => void fechar()}>

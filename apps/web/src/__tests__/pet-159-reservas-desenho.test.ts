@@ -37,7 +37,7 @@ describe("PET-159 · Reservas (ESTILO-A2 05, A3 04, A4 04)", () => {
   });
 
   it("a aba Vagas por dia junta a agenda de vagas, a faixa começa em hoje e o cabeçalho tem só uma ação em destaque", () => {
-    expect(src("components/creche/Reservas.tsx")).toMatch(/<VagasCreche \/>\s*<VagasPorDia \/>/);
+    expect(src("components/creche/Reservas.tsx")).toMatch(/<VagasDaSemana today=\{today\} semana=\{false\} \/>\s*<VagasCreche \/>/);
     const v = src("components/creche/Vagas.tsx");
     expect(v).toContain("void loadWeek(hojeBr())");
     expect(v).toContain('className="btn ghost vg-hoje"');
@@ -57,14 +57,14 @@ describe("PET-159 · Reservas (ESTILO-A2 05, A3 04, A4 04)", () => {
   it("as rotas antigas caem na mesma tela", () => {
     expect(destOf("/app/reservas/", true)).toBe("reservas");
     expect(src("app/app/pedidos/page.tsx")).toContain('aba="pedidos"');
-    expect(src("app/app/vagas-por-dia/page.tsx")).toContain('aba="vagas"');
+    expect(src("app/app/vagas-por-dia/page.tsx")).toContain('aba="vagas" vista="dia"');
     expect(src("app/app/calendario/page.tsx")).toContain('aba="calendario"');
   });
 
   it("cada aba mostra uma seção por vez: as vagas por dia saem de Pedidos e ficam na aba Vagas por dia", () => {
     const r = src("components/creche/Reservas.tsx");
     expect(r).not.toContain("rv-colunas");
-    expect(r).toMatch(/aba === "vagas" && \(\s*<div className="rv-embutido">\s*<VagasDaSemana/);
+    expect(r).toMatch(/aba === "vagas" && \(\s*<div className="rv-embutido">\s*\{vista === "dia"/);
     expect(r.slice(r.indexOf('aba === "pedidos"'), r.indexOf('aba === "vagas"'))).not.toContain("VagasDaSemana");
   });
 

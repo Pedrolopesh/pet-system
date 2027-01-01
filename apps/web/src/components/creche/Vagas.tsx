@@ -618,9 +618,11 @@ function WaitDrawer({
   const [adding, setAdding] = useState(false);
   const [added, setAdded] = useState<{ petName: string; day: string } | null>(null);
   const [busy, setBusy] = useState("");
-  useEffect(() => {
-    if (!open) setAdded(null);
-  }, [open]);
+  const fechar = () => {
+    setAdding(false);
+    setAdded(null);
+    onClose();
+  };
 
   async function remove(id: string) {
     setBusy(id);
@@ -653,14 +655,10 @@ function WaitDrawer({
     <Drawer
       open={open}
       title="Lista de espera"
-      onClose={() => {
-        setAdding(false);
-        setAdded(null);
-        onClose();
-      }}
+      onClose={fechar}
       footer={
         <>
-          <button type="button" className="btn ghost" onClick={onClose}>
+          <button type="button" className="btn ghost" onClick={fechar}>
             Fechar
           </button>
           <button type="button" className="btn" onClick={() => setAdding((v) => !v)}>

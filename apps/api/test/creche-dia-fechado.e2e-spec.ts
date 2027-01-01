@@ -141,7 +141,7 @@ describe('Fechar e reabrir o dia (PET-245)', () => {
     await as(owner).post(`/creche/vagas/dia/${addDays(a, 1)}/reabrir`).expect(200);
     const days = (await week(a)).days;
     expect(days.slice(0, 3).map((d) => d.situation)).toEqual(['fechada', 'aberta', 'fechada']);
-    const free = addDays(today, 12);
+    const free = addDays(today, 13);
     const r = (await as(owner).post('/creche/vagas/dia/fechar', { day: free }).expect(201)).body as CloseDayResult;
     expect(r).toMatchObject({ reservations: 0, action: null });
   });
