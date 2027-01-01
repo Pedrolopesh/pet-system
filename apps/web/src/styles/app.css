@@ -5077,7 +5077,7 @@ button.nav-title[aria-expanded="true"] svg {
   font: inherit;
 }
 button.week-grid-estadia {
-  min-height: 40px;
+  min-height: 44px;
   cursor: pointer;
 }
 /* PET-244: nenhum cartão passa da coluna do próprio dia. */
