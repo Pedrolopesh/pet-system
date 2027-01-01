@@ -66,12 +66,17 @@ async function newClient(session: AuthResponse, name: string, pet: string) {
   return { email, id: body.pets[0]!.id };
 }
 
+/** O relógio do teste fica parado e a API limita códigos por e-mail: o tutor entra uma vez só. */
+const tutorTokens = new Map<string, string>();
+
 async function tutorDay(email: string, petId: string): Promise<TutorPetDay> {
-  await ctx.http().post(`/v1/public/shops/${slug}/code`).send({ email }).expect(202);
-  const code = ctx.mailer.lastCode(email)!;
-  const { token } = (await ctx.http().post(`/v1/public/shops/${slug}/verify`).send({ email, code }).expect(200)).body as {
-    token: string;
-  };
+  let token = tutorTokens.get(email);
+  if (!token) {
+    await ctx.http().post(`/v1/public/shops/${slug}/code`).send({ email }).expect(202);
+    const code = ctx.mailer.lastCode(email)!;
+    token = ((await ctx.http().post(`/v1/public/shops/${slug}/verify`).send({ email, code }).expect(200)).body as { token: string }).token;
+    tutorTokens.set(email, token);
+  }
   return (
     await ctx
       .http()

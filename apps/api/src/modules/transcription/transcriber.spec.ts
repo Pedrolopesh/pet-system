@@ -75,7 +75,7 @@ describe('WhisperTranscriber (PET-234)', () => {
       'fetch',
       (_url: string, init: RequestInit) =>
         new Promise((_resolve, reject) => {
-          init.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+          init.signal?.addEventListener('abort', () => reject(new Error('tempo esgotado')));
         }),
     );
     const t = make();
