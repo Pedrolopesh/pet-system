@@ -338,3 +338,40 @@ describe('Orçamento, pedido de reserva e fila (PET-33)', () => {
     );
   });
 });
+
+describe('Pagamento da reserva (PET-6)', () => {
+  const pedido = async (token: string, petId: string, n: number) =>
+    (await send(token, { petId, kind: 'creche', startDay: D(n), days: [D(n)], extras: [] }).expect(201))
+      .body as RequestView;
+  const pagar = (id: string, over: Record<string, unknown> = {}, who = owner) =>
+    ctx
+      .http()
+      .post(`/v1/creche/pedidos/${id}/pagamento`)
+      .set(...bearer(who))
+      .send({ amount: 8000, day: D(0), method: 'pix', receipt: 'E123 abc', ...over });
+
+  it('registra sem confirmar, mostra ao tutor e recusa o mesmo comprovante em outra reserva', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const um = await pedido(a.token, a.petId, 10);
+    const dois = await pedido(a.token, a.petId, 11);
+    const pago = (await pagar(um.id).expect(201)).body as RequestView;
+    expect(pago.status).toBe('pendente');
+    expect(pago.payment).toMatchObject({ amount: 8000, method: 'pix', receipt: 'E123ABC' });
+    const list = (await ctx.http().get('/v1/tutor/reservas/pedidos').set(T(a.token)).expect(200))
+      .body as TutorRequests;
+    expect(list.requests.find((r) => r.id === um.id)!.payment).toMatchObject({ amount: 8000 });
+    await pagar(um.id, { receipt: 'OUTRO1' }).expect(409);
+    const rep = await pagar(dois.id, { receipt: 'e123abc' }).expect(409);
+    expect(JSON.stringify(rep.body)).toContain('Thor');
+    const done = (await act(dois.id, 'confirmar').expect(201)).body as RequestView;
+    expect(done.payment).toBeNull();
+    await pagar(dois.id, { day: D(2), receipt: 'FUTURO1' }).expect(400);
+  });
+
+  it('outra loja não enxerga o pedido', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const um = await pedido(a.token, a.petId, 13);
+    const outra = await signup(ctx);
+    await pagar(um.id, { receipt: 'ZZZ999' }, outra).expect(404);
+  });
+});

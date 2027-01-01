@@ -12,6 +12,7 @@ import {
   type QuoteOptions,
   type QuotePlan,
   type quoteSchema,
+  type registerPaymentSchema,
   type RequestLine,
   type RequestProposal,
   type RequestView,
@@ -83,6 +84,10 @@ const ROW = {
   overCapacity: true,
   createdAt: true,
   answeredAt: true,
+  paidAmount: true,
+  paidDay: true,
+  paidMethod: true,
+  receiptId: true,
   clientId: true,
   pet: { select: { name: true, breed: true, species: true, client: { select: { name: true } } } },
 } satisfies Prisma.BookingRequestSelect;
@@ -494,6 +499,10 @@ export class RequestsService {
       refusedBy: (r.refusedBy as 'creche' | 'tutor' | null) ?? null,
       refuseReason: r.refuseReason,
       overCapacity: r.overCapacity,
+      payment:
+        r.paidAmount !== null && r.paidDay && r.paidMethod
+          ? { amount: r.paidAmount, day: r.paidDay, method: r.paidMethod, receipt: r.receiptId ?? '' }
+          : null,
     };
   }
 
@@ -545,6 +554,11 @@ export class RequestsService {
         .filter((r) => r.status === 'confirmada' || r.status === 'recusada')
         .sort((a, b) => (b.answeredAt?.getTime() ?? 0) - (a.answeredAt?.getTime() ?? 0))
         .slice(0, 8)
+        .map((r) => this.view(r)),
+      payments: rows
+        .filter((r) => r.status === 'pendente' || r.status === 'confirmada')
+        .sort((a, b) => Number(a.paidAmount !== null) - Number(b.paidAmount !== null) || b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(0, 30)
         .map((r) => this.view(r)),
       rules: {
         daycareSlots: limits.daycareCapacity ?? shopRules.daycareSlots,
@@ -693,6 +707,53 @@ export class RequestsService {
       select: ROW,
     });
     return this.answered(shopId, r.clientId, row);
+  }
+
+  /** PET-6: anota o pagamento. Não confirma o pedido, e confirmar não marca como pago. */
+  async registerPayment(
+    shopId: string,
+    id: string,
+    userId: string,
+    input: z.output<typeof registerPaymentSchema>,
+  ): Promise<RequestView> {
+    const r = await this.get(shopId, id);
+    if (r.status !== 'pendente' && r.status !== 'confirmada')
+      throw bad('Só dá para anotar pagamento de pedido pendente ou confirmado.', 409);
+    if (r.paidAmount !== null) throw bad('Esse pedido já tem pagamento anotado.', 409);
+    if (input.day > localDay(this.clock.now(), this.tz))
+      throw bad('A data do pagamento não pode ser no futuro.');
+    const used = async () => {
+      const other = await this.prisma.bookingRequest.findFirst({
+        where: { shopId, receiptId: input.receipt },
+        select: ROW,
+      });
+      if (!other) return;
+      const v = this.view(other);
+      throw new AppError(
+        409,
+        ERROR_CODES.VALIDATION_ERROR,
+        `Esse comprovante já foi usado na reserva de ${v.petName}: ${v.title}.`,
+      );
+    };
+    await used();
+    try {
+      // A condição paidAmount null impede dois registros ao mesmo tempo no mesmo pedido.
+      const done = await this.prisma.bookingRequest.updateMany({
+        where: { id, shopId, paidAmount: null },
+        data: {
+          paidAmount: input.amount,
+          paidDay: input.day,
+          paidMethod: input.method,
+          receiptId: input.receipt,
+          paidBy: userId,
+        },
+      });
+      if (!done.count) throw bad('Esse pedido já tem pagamento anotado.', 409);
+    } catch (e) {
+      if ((e as { code?: string }).code === 'P2002') await used();
+      throw e;
+    }
+    return this.view(await this.get(shopId, id));
   }
 
   /** Confirma como o tutor pediu. `overbook` (dono e gerente) encaixa acima do limite. */

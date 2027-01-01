@@ -855,6 +855,13 @@ function Minhas({ slug }: { slug: string }) {
                 </p>
               )}
               {r.status === "confirmada" && <p className="cr-sub">A vaga está garantida. Total {brl(r.total)}.</p>}
+              {(r.status === "pendente" || r.status === "confirmada") && (
+                <p className="cr-sub">
+                  {r.payment
+                    ? `Pagamento registrado: ${brl(r.payment.amount)} em ${dm(r.payment.day)}.`
+                    : "Aguardando pagamento. Pague direto à creche e envie o comprovante."}
+                </p>
+              )}
               {r.status === "aguardando_tutor" && r.proposal && (
                 <>
                   <p className="cr-sub">A creche confirmou com mudança. A vaga só é garantida quando você aceitar.</p>

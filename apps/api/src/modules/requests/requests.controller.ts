@@ -13,12 +13,14 @@ import {
 import {
   can,
   confirmRequestSchema,
+  ERROR_CODES,
   proposalSchema,
   type Queue,
   type Quote,
   type QuoteOptions,
   quoteSchema,
   refuseSchema,
+  registerPaymentSchema,
   type RequestView,
   type TutorRequests,
 } from '@petsystem/contracts';
@@ -145,6 +147,18 @@ export class CrechePedidosController {
       { id: p.userId, allow: can(p.role, 'overbook') },
       body.overbook,
     );
+  }
+
+  @Post(':id/pagamento')
+  async payment(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(registerPaymentSchema)) body: z.output<typeof registerPaymentSchema>,
+  ): Promise<RequestView> {
+    // Dinheiro: só dono e gerente, independentemente de quem pode confirmar pedido.
+    if (!can(p.role, 'manageShop'))
+      throw new AppError(403, ERROR_CODES.FORBIDDEN, 'Só o dono e o gerente registram pagamento.');
+    return this.requests.registerPayment(p.shopId, id, p.userId, body);
   }
 
   @Post(':id/mudanca')
