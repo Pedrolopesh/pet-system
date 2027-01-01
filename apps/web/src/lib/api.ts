@@ -111,6 +111,7 @@ import type {
 } from "@petsystem/contracts";
 import type { NoticeInput, PetSizeInput, PlantaConfig, PlantaConfigInput, TurmaId, TurmasDay } from "@petsystem/contracts";
 import type { CarStatus } from "@petsystem/contracts";
+import type { CloseDayInput, CloseDayResult } from "@petsystem/contracts";
 import { API_URL, ApiError, json, request, tokens } from "./http";
 
 const qs = (params: Record<string, string | number | boolean | undefined>) => {
@@ -315,6 +316,8 @@ export const crecheApi = {
     request<RequestView>(`/creche/pedidos/${id}/recusar`, json("POST", { reason })),
   vagas: (from?: string) => request<VagasWeek>(`/creche/vagas${from ? `?from=${from}` : ""}`),
   vagasDay: (day: string) => request<VagasDayDetail>(`/creche/vagas/dia/${day}`),
+  closeDay: (body: CloseDayInput) => request<CloseDayResult>("/creche/vagas/dia/fechar", json("POST", body)),
+  reopenDay: (day: string) => request<{ day: string }>(`/creche/vagas/dia/${day}/reabrir`, json("POST", {})),
   vagasPet: (petId: string, day?: string, appointmentId?: string) =>
     request<ReservePet>(
       `/creche/vagas/pet/${petId}${day ? `?day=${day}${appointmentId ? `&appointmentId=${appointmentId}` : ""}` : ""}`,

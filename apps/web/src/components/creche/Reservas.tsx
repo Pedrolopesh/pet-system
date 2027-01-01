@@ -35,7 +35,14 @@ export const hojeBrasilia = () => new Date(Date.now() - 3 * 3_600_000).toISOStri
  * Reservas (ESTILO-A2 05 e A3 04): três abas. Cada aba mostra uma seção por vez. No computador, Pedidos mostra a fila; as
  * vagas por dia e dos dias fechados; no celular, os pedidos viram os cartões completos (ESTILO-A4 04).
  */
-export function ReservasCreche({ aba: inicial = "pedidos" }: { aba?: AbaReservas }) {
+export function ReservasCreche({
+  aba: inicial = "pedidos",
+  vista = "semana",
+}: {
+  aba?: AbaReservas;
+  /** Vagas: "semana" (Agenda de vagas) ou "dia" (limites e exceções por dia), sem repetir uma à outra. */
+  vista?: "semana" | "dia";
+}) {
   const [aba, setAba] = useState<AbaReservas>(inicial);
   const computador = useComputador();
   const [today] = useState(hojeBrasilia);
@@ -71,9 +78,14 @@ export function ReservasCreche({ aba: inicial = "pedidos" }: { aba?: AbaReservas
           ))}
         {aba === "vagas" && (
           <div className="rv-embutido">
-            <VagasDaSemana today={today} />
-            <VagasCreche />
-            <VagasPorDia />
+            {vista === "dia" ? (
+              <VagasPorDia />
+            ) : (
+              <>
+                <VagasDaSemana today={today} semana={false} />
+                <VagasCreche />
+              </>
+            )}
           </div>
         )}
         {aba === "calendario" && (

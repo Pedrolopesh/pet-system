@@ -206,8 +206,8 @@ export function VagasPorDia() {
             <p className="cr-sub">Dias diferentes do padrão</p>
             {list.length === 0 && <p className="cr-sub">Nenhuma exceção cadastrada.</p>}
             {list.map((e) => (
-              <div key={e.id} className="cal-item">
-                <span>
+              <div key={e.id} className="cal-item vp-ex">
+                <span className="vp-ex-txt">
                   <strong>{dm(e.day)}</strong>
                   <small>{e.note || "Sem observação"}</small>
                   <span className="tq-checks">
@@ -219,7 +219,7 @@ export function VagasPorDia() {
                 {canEdit && (
                   <button
                     type="button"
-                    className="btn ghost sm"
+                    className="btn ghost sm vp-ex-alterar"
                     onClick={() =>
                       setEx({
                         id: e.id,

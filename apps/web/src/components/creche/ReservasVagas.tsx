@@ -2,14 +2,14 @@
 
 import type { CalendarItem, DayOccupancy } from "@petsystem/contracts";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { calendarApi, capacityApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { useServicos } from "@/lib/servicos";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
-import { ActionButton, Drawer } from "./Drawer";
+import { FecharDia, reabrirDia } from "./FecharDia";
 
 const SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -55,7 +55,19 @@ export function diasFechados(items: CalendarItem[], from: string): { day: string
   return out.sort((a, b) => a.day.localeCompare(b.day));
 }
 
-export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?: () => void }) {
+/**
+ * Resumo dos dias e dos dias fechados. `semana={false}` esconde a lista dos 6 dias: a tela que já
+ * mostra a semana (Agenda de vagas) não repete os mesmos números.
+ */
+export function VagasDaSemana({
+  today,
+  onChanged,
+  semana = true,
+}: {
+  today: string;
+  onChanged?: () => void;
+  semana?: boolean;
+}) {
   const toast = useToast();
   const { can } = useSession();
   const servicos = useServicos();
@@ -63,10 +75,8 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
   const [occ, setOcc] = useState<DayOccupancy[] | null>(null);
   const [items, setItems] = useState<CalendarItem[]>([]);
   const [error, setError] = useState("");
-  const [form, setForm] = useState<{ day: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [tentou, setTentou] = useState(false);
-  const diaRef = useRef<HTMLInputElement>(null);
+  const [fechando, setFechando] = useState(false);
+  const [reabrindo, setReabrindo] = useState("");
 
   const load = useCallback(
     () =>
@@ -81,32 +91,15 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
   }, [load]);
 
   const fechados = diasFechados(items, today);
-  const semDia = tentou && !form?.day;
+  const fechadoNoCalendario = new Set(fechados.map((d) => d.day));
 
-  async function fechar() {
-    if (!form?.day) {
-      setTentou(true);
-      diaRef.current?.focus();
-      return;
-    }
-    setBusy(true);
-    try {
-      await calendarApi.create({
-        kind: "sem_creche",
-        startDay: form.day,
-        endDay: null,
-        title: null,
-        description: null,
-      });
-      toast("Dia fechado.", "ok");
-      setForm(null);
+  async function reabrir(day: string) {
+    setReabrindo(day);
+    if (await reabrirDia(day, toast)) {
       await load();
       onChanged?.();
-    } catch (e) {
-      toast(friendly(e), "error");
-    } finally {
-      setBusy(false);
     }
+    setReabrindo("");
   }
 
   return (
@@ -131,7 +124,7 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
           )}
         </div>
       )}
-      <ul className="rv-dias">
+      {semana && <ul className="rv-dias">
         {(occ ?? []).map((o) => {
           const l = linhaDoDia(o);
           return (
@@ -150,7 +143,11 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
               ) : (
                 <span />
               )}
-              {l.vanCheia ? (
+              {fechadoNoCalendario.has(o.day) ? (
+                <span className="rv-etiqueta fechado">
+                  <Icon name="alert" size={14} /> Dia fechado
+                </span>
+              ) : l.vanCheia ? (
                 <span className="rv-etiqueta">
                   <Icon name="alert" size={14} /> Van cheia
                 </span>
@@ -160,7 +157,7 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
             </li>
           );
         })}
-      </ul>
+      </ul>}
       <h3 className="rv-sub">Dias fechados</h3>
       {fechados.length === 0 && <p className="cr-sub">Nenhum dia fechado daqui para a frente.</p>}
       <ul className="rv-fechados">
@@ -169,40 +166,28 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
             <Icon name="alert" size={18} />
             <strong>{diaLongo(d.day)}</strong>
             <span>{d.motivo}</span>
+            {canEdit && (
+              <button type="button" className="btn ghost sm" disabled={reabrindo === d.day} onClick={() => void reabrir(d.day)}>
+                Reabrir
+              </button>
+            )}
           </li>
         ))}
       </ul>
       {canEdit && (
-        <button type="button" className="btn ghost rv-fechar" onClick={() => (setTentou(false), setForm({ day: "" }))}>
+        <button type="button" className="btn ghost rv-fechar" onClick={() => setFechando(true)}>
           <Icon name="plus" size={16} /> Fechar um dia
         </button>
       )}
-      <Drawer
-        open={!!form}
-        title="Fechar um dia"
-        onClose={() => setForm(null)}
-        footer={
-          <>
-            <button type="button" className="btn ghost" onClick={() => setForm(null)}>
-              Cancelar
-            </button>
-            <ActionButton busy={busy} onClick={() => void fechar()}>
-              Fechar o dia
-            </ActionButton>
-          </>
-        }
-      >
-        {form && (
-          <div className="tq-stack">
-            <label className="field">
-              <span>Dia</span>
-              <input ref={diaRef} className="input" type="date" min={today} value={form.day} aria-invalid={semDia ? true : undefined} aria-describedby={semDia ? "rv-dia-msg" : undefined} onChange={(e) => setForm({ ...form, day: e.target.value })} />
-              {semDia && <small id="rv-dia-msg" className="error com-icone" role="alert"><Icon name="alert" size={16} />Escolha o dia</small>}
-            </label>
-            <p className="cr-sub">A creche não recebe reservas nesse dia e o tutor vê o aviso no calendário.</p>
-          </div>
-        )}
-      </Drawer>
+      <FecharDia
+        open={fechando}
+        today={today}
+        onClose={() => setFechando(false)}
+        onDone={() => {
+          void load();
+          onChanged?.();
+        }}
+      />
     </section>
   );
 }
