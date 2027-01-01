@@ -67,6 +67,33 @@ describe("Dia aberto do pet", () => {
     expect(screen.getByText("Dia tranquilo")).toBeTruthy();
   });
 
+  it("mídia que não carrega vira espaço reservado com a mensagem e o resto do dia continua na tela", async () => {
+    diaryDay.mockResolvedValue({
+      petId: "mel",
+      day: "2026-11-10",
+      status: vazio,
+      posts: [
+        post("a", "almoco", "Comeu tudo", [{ ...media("f1", "foto"), url: "https://media.test/expirada.jpg" }]),
+        post("b", "passeio", "Passeio no pátio", [media("v1", "video")]),
+        post("c", null, "Dia tranquilo", []),
+      ],
+    });
+    const { container } = render(<TutorDiaAberto slug="c" pets={[mel]} />);
+    const foto = await screen.findByAltText("Foto 1");
+    fireEvent.error(foto);
+    expect(await screen.findByText("Não foi possível carregar")).toBeTruthy();
+    expect(screen.queryByAltText("Foto 1")).toBeNull();
+    // Os outros posts, a faixa e a outra mídia seguem na tela.
+    expect(screen.getByText("Comeu tudo")).toBeTruthy();
+    expect(screen.getByText("Passeio no pátio")).toBeTruthy();
+    expect(screen.getByText("Dia tranquilo")).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Estado do dia" })).toBeTruthy();
+    expect(container.querySelectorAll("video")).toHaveLength(1);
+    // Vídeo com erro também vira espaço reservado.
+    fireEvent.error(container.querySelector("video")!);
+    expect(screen.getAllByText("Não foi possível carregar")).toHaveLength(2);
+  });
+
   it("só com a entrada, pronto e saída aparecem como pendentes", async () => {
     diaryDay.mockResolvedValue({ petId: "mel", day: "2026-11-10", status: { ...vazio, arrivedAt: "2026-11-10T11:30:00.000Z" }, posts: [] });
     render(<TutorDiaAberto slug="c" pets={[mel]} />);

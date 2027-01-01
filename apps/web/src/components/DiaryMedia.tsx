@@ -2,6 +2,10 @@
 
 import type { DiaryMedia } from "@petsystem/contracts";
 import { useState } from "react";
+import { Icon } from "@/components/Icon";
+
+/** Texto do espaço reservado de uma mídia que não carregou (link expirado, rede ou arquivo removido). */
+export const MIDIA_NAO_CARREGOU = "Não foi possível carregar";
 
 /**
  * Fotos e vídeos de um post (ESTILO-A4, seção 7). A área tem até 180 px de altura e as fotos cobrem
@@ -10,6 +14,9 @@ import { useState } from "react";
  */
 export function MediaGrid({ media, small = false }: { media: DiaryMedia[]; small?: boolean }) {
   const [todas, setTodas] = useState(false);
+  // Mídia que deu erro vira um espaço reservado, sem tirar o resto do post da tela.
+  const [falhou, setFalhou] = useState<ReadonlySet<string>>(new Set());
+  const marcarFalha = (id: string) => setFalhou((antes) => new Set(antes).add(id));
   const total = media.length;
   const resumo = !small && !todas && total > 3;
   const mostradas = resumo ? media.slice(0, 3) : media;
@@ -19,10 +26,15 @@ export function MediaGrid({ media, small = false }: { media: DiaryMedia[]; small
     <ul className={`media-grid${small ? " small" : ""}${todas ? " todas" : ""}`} data-count={total} data-layout={small ? "mini" : total >= 3 && !todas ? "tres" : todas ? "todas" : String(total)}>
       {mostradas.map((m, i) => (
         <li key={m.id}>
-          {m.kind === "video" ? (
-            <video src={m.url} controls={!small && sozinha} muted={small || !sozinha} preload="metadata" playsInline aria-label={`Vídeo ${i + 1}`} />
+          {falhou.has(m.id) ? (
+            <div className="media-falhou" role="img" aria-label={`${m.kind === "video" ? "Vídeo" : "Foto"} ${i + 1}: ${MIDIA_NAO_CARREGOU}`}>
+              <Icon name="alert" size={small ? 16 : 20} />
+              {!small && <span>{MIDIA_NAO_CARREGOU}</span>}
+            </div>
+          ) : m.kind === "video" ? (
+            <video src={m.url} controls={!small && sozinha} muted={small || !sozinha} preload="metadata" playsInline aria-label={`Vídeo ${i + 1}`} onError={() => marcarFalha(m.id)} />
           ) : (
-            <img src={m.url} alt={`Foto ${i + 1}`} loading="lazy" />
+            <img src={m.url} alt={`Foto ${i + 1}`} loading="lazy" onError={() => marcarFalha(m.id)} />
           )}
           {resumo && i === 2 && (
             <button type="button" className="media-mais" aria-label={`Ver mais ${resto} ${resto === 1 ? "mídia" : "mídias"}`} onClick={() => setTodas(true)}>
