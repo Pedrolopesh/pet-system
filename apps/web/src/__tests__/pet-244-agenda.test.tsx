@@ -70,6 +70,17 @@ describe("PET-244 · Semana com Dia todo por coluna", () => {
     expect(container.querySelectorAll(".week-grid .wk-appt").length).toBe(1);
   });
 
+  it("diária com profissional não entra na faixa nem na conta: vira cartão na coluna do dia", async () => {
+    const comLu = { ...diaria(50), employee: { id: "e1", name: "Lu" } };
+    state.list = [diaria(1), diaria(2), comLu] as unknown as Appointment[];
+    const { container, getByRole } = render(<AgendaBoard />);
+    fireEvent.click(getByRole("button", { name: "Semana" }));
+    await waitFor(() => expect(container.querySelector(".week-grid-estadias")).toBeTruthy());
+    const celulas = container.querySelectorAll(".week-grid-estadias .week-grid-estadia");
+    expect(celulas[0]!.textContent).toBe("2 pets na creche");
+    expect(container.querySelectorAll(".week-grid .grid-body .col")[0]!.querySelectorAll(".wk-appt").length).toBe(1);
+  });
+
   it("semana sem pet de dia todo não mostra a faixa", async () => {
     state.list = [banho] as unknown as Appointment[];
     const { container, getByRole } = render(<AgendaBoard />);

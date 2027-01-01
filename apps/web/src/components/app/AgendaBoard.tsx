@@ -167,7 +167,8 @@ export function AgendaBoard() {
   const weekOf = (d: string) => weekVisible.filter((a) => toDay(new Date(a.startsAt)) === d);
   // Como no Dia: creche e hotel não têm hora na grade (vão para a faixa do dia, no topo).
   // PET-244: "Dia todo" é o atendimento sem profissional (a regra da coluna Sem profissional) de creche e hotel.
-  const emDiaTodo = (a: Appointment) => !inGrid(a) || (!a.employee && ["creche", "hotel"].includes(servicoDoAtendimento(a.service) ?? ""));
+  // Estadia com profissional não entra na faixa: vira cartão na coluna do dia, como os demais.
+  const emDiaTodo = (a: Appointment) => !a.employee && (!inGrid(a) || ["creche", "hotel"].includes(servicoDoAtendimento(a.service) ?? ""));
   const weekGridOf = (d: string) => weekOf(d).filter((a) => !emDiaTodo(a));
   const weekStaysOf = (d: string) => weekOf(d).filter(emDiaTodo);
   const petsDistintos = (list: Appointment[]) => new Set(list.map((a) => a.pet.id)).size;
