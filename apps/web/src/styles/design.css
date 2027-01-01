@@ -1124,6 +1124,14 @@
 .quadro-dia-chip.svc-banho { background: var(--svc-banho-soft); color: var(--svc-banho); }
 .quadro-dia-chip.vazio { background: var(--surface); color: var(--muted); }
 .quadro-dia-chip.vazio b { font-size: 16px; }
+/* PET-267: no celular (320 a 375 px) o número e o rótulo cabem inteiros no chip: a fonte acompanha a
+   largura, o texto quebra dentro do chip e nada é escondido. O computador (1101 px ou mais) tem a regra própria em hoje-156.css. */
+@media (max-width: 1100px) {
+  .quadro-dia-chip { padding: 6px 4px; overflow: visible; }
+  .quadro-dia-chip b { font-size: clamp(16px, 5.2vw, 20px); max-width: 100%; overflow-wrap: anywhere; word-break: normal; }
+  .quadro-dia-chip small { max-width: 100%; line-height: 1.2; overflow-wrap: anywhere; }
+  .quadro-dia-chip.vazio b { font-size: 16px; }
+}
 .quadro-prox-sub { margin: 4px 0 12px; color: var(--muted); font-size: 16px; }
 .quadro-vac-sub { margin: 4px 0 12px; color: var(--muted); font-size: 16px; }
 .quadro-vac-avisar { width: 100%; min-height: 44px; justify-content: center; margin-bottom: 12px; }
