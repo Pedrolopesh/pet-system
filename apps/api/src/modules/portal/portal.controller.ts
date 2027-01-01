@@ -195,6 +195,15 @@ export class TutorController {
     return this.tutor.book(t, body);
   }
 
+  /** Link novo da foto do atendimento (10 minutos). Atendimento de outro tutor dá 404. */
+  @Get('appointments/:id/photo')
+  appointmentPhoto(
+    @CurrentTutor() t: TutorClaims,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ photoUrl: string }> {
+    return this.tutor.appointmentPhoto(t, id);
+  }
+
   @Post('appointments/:id/cancel')
   @HttpCode(200)
   cancel(@CurrentTutor() t: TutorClaims, @Param('id', ParseUUIDPipe) id: string): Promise<TutorMe> {

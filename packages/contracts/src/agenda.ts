@@ -146,4 +146,13 @@ export type Appointment = {
   overCapacity: boolean;
   overCapacityBy: string | null;
   overCapacityAt: string | null;
+  /** Hora em que o atendimento começou (servidor, ao mover para em andamento). */
+  startedAt?: string | null;
+  /** Hora em que ficou pronto (servidor, ao mover para pronto). */
+  readyAt?: string | null;
+  /** Foto do pet pronto por link assinado de 10 minutos; null sem foto. */
+  photoUrl?: string | null;
 };
+
+/** Validade do link da foto do atendimento (PET-235): 10 minutos. */
+export const APPOINTMENT_PHOTO_URL_TTL_SECONDS = 600;

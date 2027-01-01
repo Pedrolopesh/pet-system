@@ -15,6 +15,7 @@ import { useToast } from "@/lib/toast";
 import { hasCreche, nomeLugar } from "@/lib/theme";
 import { lastShop, publicApi, tutorApi, tutorToken } from "@/lib/tutor";
 import { PetAvatar, PetPhotoButton } from "@/components/PetPhoto";
+import { BanhoEstado } from "./BanhoEstado";
 import { CarroDoTutor } from "./CarroDoTutor";
 import { InstallApp } from "./InstallApp";
 import { PortalFrame } from "./PortalFrame";
@@ -231,15 +232,17 @@ function TutorShop({ slug }: { slug: string }) {
           <section className="tutor-agora" aria-labelledby="tutor-agora">
             <h2 id="tutor-agora">Agora</h2>
             {agora.map((a) => (
-              <CardServico
-                key={a.id}
-                servico={a.serviceKind!}
-                tamanho="celular"
-                nome={a.pet.name}
-                situacao={a.service}
-                faixa={ate(a)}
-                retrato={<PetPortrait name={a.pet.name} id={a.pet.id} size={56} />}
-              />
+              <div key={a.id}>
+                <CardServico
+                  servico={a.serviceKind!}
+                  tamanho="celular"
+                  nome={a.pet.name}
+                  situacao={a.service}
+                  faixa={ate(a)}
+                  retrato={<PetPortrait name={a.pet.name} id={a.pet.id} size={56} />}
+                />
+                {a.serviceKind === "banho" && <BanhoEstado slug={slug} appointment={a} />}
+              </div>
             ))}
           </section>
         )}

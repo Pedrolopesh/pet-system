@@ -660,6 +660,10 @@ model Appointment {
   arrivedNoBalance   Boolean           @default(false) @map("arrived_no_balance")
   /// Pronto para sair (PET-119): hora em que a equipe avisou o tutor
   readyAt            DateTime?         @map("ready_at") @db.Timestamptz
+  /// Início do atendimento (PET-235): hora do servidor ao mover para em_atendimento
+  startedAt          DateTime?         @map("started_at") @db.Timestamptz
+  /// Foto do pet pronto (PET-235): só a chave no bucket privado (loja/ano/mês/...)
+  photoKey           String?           @map("photo_key") @db.VarChar(200)
   /// Pertences que vieram com o pet nesta visita (texto livre da entrada)
   belongings         String            @default("") @db.VarChar(200)
   /// Saída da creche

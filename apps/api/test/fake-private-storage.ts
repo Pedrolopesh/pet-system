@@ -29,10 +29,10 @@ export class FakePrivateStorage extends PrivateStorage {
     return Promise.resolve();
   }
 
-  signedUrl(key: string): Promise<string> {
-    this.ttls.push(PET_PHOTO_URL_TTL_SECONDS);
+  signedUrl(key: string, ttlSeconds: number = PET_PHOTO_URL_TTL_SECONDS): Promise<string> {
+    this.ttls.push(ttlSeconds);
     return Promise.resolve(
-      `${FAKE_PRIVATE_URL}/${key}?X-Amz-Expires=${PET_PHOTO_URL_TTL_SECONDS}&X-Amz-Signature=fake`,
+      `${FAKE_PRIVATE_URL}/${key}?X-Amz-Expires=${ttlSeconds}&X-Amz-Signature=fake`,
     );
   }
 

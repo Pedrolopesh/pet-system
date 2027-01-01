@@ -125,6 +125,9 @@ export const tutorApi = {
   },
   book: (slug: string, body: TutorBookingInput) => call<TutorMe>("/tutor/appointments", { ...post(body), slug }),
   cancel: (slug: string, id: string) => call<TutorMe>(`/tutor/appointments/${id}/cancel`, { ...post(), slug }),
+  /** Link novo (10 minutos) da foto do banho (PET-235). */
+  appointmentPhoto: (slug: string, id: string) =>
+    call<{ photoUrl: string }>(`/tutor/appointments/${id}/photo`, { slug }),
   /** Assistente de IA do portal (PET-36): histórico e nova pergunta. */
   assistant: {
     thread: (slug: string) => call<AssistantThread>("/tutor/assistant", { slug }),

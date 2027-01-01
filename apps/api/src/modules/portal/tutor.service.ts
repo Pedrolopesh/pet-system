@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
+  APPOINTMENT_PHOTO_URL_TTL_SECONDS,
   ERROR_CODES,
   serviceKindOf,
   type TutorAppointment,
@@ -30,6 +31,9 @@ const APPT_SELECT = {
   endsAt: true,
   status: true,
   price: true,
+  startedAt: true,
+  readyAt: true,
+  photoKey: true,
   service: { select: { name: true, serviceLine: true, occupiesSlot: true, performerRole: true } },
   pet: { select: { id: true, name: true } },
   employee: { select: { name: true } },
@@ -120,8 +124,19 @@ export class TutorService {
         take: 40,
       }),
     ]);
+    // PET-235: link da foto do atendimento, gerado na hora e válido por 10 minutos.
+    const photoUrls = new Map(
+      await Promise.all(
+        appointments.map(
+          async (a) => [a.id, await this.photos.urlFor(a.photoKey, APPOINTMENT_PHOTO_URL_TTL_SECONDS)] as const,
+        ),
+      ),
+    );
     const toAppt = (a: (typeof appointments)[number]): TutorAppointment => ({
       id: a.id,
+      startedAt: a.startedAt?.toISOString() ?? null,
+      readyAt: a.readyAt?.toISOString() ?? null,
+      photoUrl: photoUrls.get(a.id) ?? null,
       startsAt: a.startsAt.toISOString(),
       endsAt: a.endsAt.toISOString(),
       status: a.status,
@@ -249,6 +264,17 @@ export class TutorService {
       single: input.single,
     });
     return this.me(t);
+  }
+
+  /** Link novo (10 minutos) da foto de um atendimento do tutor; de outro tutor ou sem foto dá 404. */
+  async appointmentPhoto(t: TutorClaims, id: string): Promise<{ photoUrl: string }> {
+    const appt = await this.prisma.appointment.findFirst({
+      where: { id, clientId: this.clientId(t), shopId: t.shopId, photoKey: { not: null } },
+      select: { photoKey: true },
+    });
+    const photoUrl = await this.photos.urlFor(appt?.photoKey ?? null, APPOINTMENT_PHOTO_URL_TTL_SECONDS);
+    if (!photoUrl) throw notFound('Foto');
+    return { photoUrl };
   }
 
   async cancel(t: TutorClaims, id: string): Promise<TutorMe> {

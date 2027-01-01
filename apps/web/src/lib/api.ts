@@ -223,6 +223,13 @@ export const agendaApi = {
   update: (id: string, body: AppointmentUpdate) => request<Appointment>(`/appointments/${id}`, json("PATCH", body)),
   setStatus: (id: string, status: AppointmentStatus) =>
     request<Appointment>(`/appointments/${id}/status`, json("POST", { status })),
+  /** Foto do pet pronto (PET-235): multipart, campo "file". */
+  photo: (id: string, file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return request<Appointment>(`/appointments/${id}/photo`, { method: "POST", body });
+  },
+  removePhoto: (id: string) => request<Appointment>(`/appointments/${id}/photo`, json("DELETE")),
 };
 
 export const productsApi = {

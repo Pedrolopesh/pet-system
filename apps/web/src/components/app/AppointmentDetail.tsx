@@ -4,6 +4,7 @@ import type { Appointment, AppointmentStatus, ConfirmationAccess, Employee, Paym
 import { FINAL_STATUSES, LABELS, NEXT_STATUS, PAYMENTS } from "@petsystem/contracts";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { BanhoPanel } from "@/components/app/BanhoPanel";
 import { CarroNaAgenda } from "@/components/app/CarroNaAgenda";
 import { OverCapacityPrompt, useOverCapacity } from "@/components/app/OverCapacity";
 import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
@@ -198,6 +199,10 @@ export function AppointmentDetail({
             {a.notes && <div className="full"><dt>Observações</dt><dd>{a.notes}</dd></div>}
           </dl>
 
+          {a.service.serviceKind === "banho" && ["em_atendimento", "pronto", "concluido"].includes(a.status) && (
+            <BanhoPanel appointment={a} onChanged={onChanged} />
+          )}
+
           {a.withTransport && a.status !== "cancelado" && a.status !== "faltou" && <CarroNaAgenda appointmentId={a.id} />}
 
           {!final && !moving && (
@@ -209,7 +214,7 @@ export function AppointmentDetail({
               )}
               {forward.filter((s) => !(blocked && s === "confirmado")).map((s) => (
                 <button key={s} className="btn" disabled={busy} onClick={() => setStatus(s)}>
-                  {STEP_ICON[s] && <Icon name={STEP_ICON[s]!} size={16} />} {s === "concluido" ? "Concluir sem cobrar" : LABELS.status[s]}
+                  {STEP_ICON[s] && <Icon name={STEP_ICON[s]!} size={16} />} {s === "concluido" ? "Concluir sem cobrar" : a.service.serviceKind === "banho" && s === "em_atendimento" ? "Iniciar banho" : a.service.serviceKind === "banho" && s === "pronto" ? "Pet pronto" : LABELS.status[s]}
                 </button>
               ))}
             </div>

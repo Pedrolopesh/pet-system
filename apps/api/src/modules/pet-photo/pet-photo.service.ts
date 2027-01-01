@@ -40,10 +40,10 @@ export class PetPhotoService {
   ) {}
 
   /** Link assinado (expira em até 1 h) gerado na hora; null sem foto ou se o R2 não estiver pronto. */
-  async urlFor(photoKey: string | null): Promise<string | null> {
+  async urlFor(photoKey: string | null, ttlSeconds?: number): Promise<string | null> {
     if (!photoKey || !this.storage.ready) return null;
     try {
-      return await this.storage.signedUrl(photoKey);
+      return await this.storage.signedUrl(photoKey, ttlSeconds);
     } catch (error) {
       this.logger.warn(`Falha ao assinar o link de ${photoKey}: ${errorName(error)}`);
       return null;
