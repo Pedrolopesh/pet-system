@@ -222,6 +222,10 @@ model Shop {
   transportEmailWithoutPush Boolean @default(true) @map("transport_email_without_push")
   /// PET-196: "Ir antes" (o motorista marca fora da ordem). Desligado, a ordem fica travada
   transportGoEarly Boolean @default(true) @map("transport_go_early")
+  /// PET-234: transcrição dos áudios do diário por serviço externo. Nasce desligada; só o dono liga, depois do aviso, e o aceite fica gravado
+  transcriptionEnabled      Boolean   @default(false) @map("transcription_enabled")
+  transcriptionAcceptedById String?   @map("transcription_accepted_by_id") @db.Uuid
+  transcriptionAcceptedAt   DateTime? @map("transcription_accepted_at") @db.Timestamptz
   createdAt          DateTime       @default(now()) @map("created_at") @db.Timestamptz
 
   users                User[]
@@ -1129,7 +1133,15 @@ model DiaryPost {
   @@map("diary_posts")
 }
 
-/// Uma foto ou vídeo do post. O banco guarda só a URL e a chave do objeto no R2
+/// Estado da transcrição de um áudio (PET-234): nenhuma = só o áudio (recurso desligado ou sem chave)
+enum TranscriptionState {
+  nenhuma
+  pendente
+  pronta
+  falhou
+}
+
+/// Uma foto, vídeo ou áudio do post. O banco guarda só a URL e a chave do objeto no R2
 model DiaryMedia {
   id          String   @id @default(uuid()) @db.Uuid
   postId      String   @map("post_id") @db.Uuid
@@ -1142,6 +1154,10 @@ model DiaryMedia {
   sizeBytes   Int      @map("size_bytes")
   position    Int
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  /// PET-234: texto do áudio (kind = audio), estado da transcrição e quando ficou pronta. A equipe pode corrigir o texto
+  transcript      String?            @db.Text
+  transcriptState TranscriptionState @default(nenhuma) @map("transcript_state")
+  transcribedAt   DateTime?          @map("transcribed_at") @db.Timestamptz
 
   post DiaryPost @relation(fields: [postId], references: [id], onDelete: Cascade)
 

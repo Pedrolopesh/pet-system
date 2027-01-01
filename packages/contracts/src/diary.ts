@@ -21,7 +21,12 @@ export const DIARY_HARD_MAX_FILES = 20;
 export const DIARY_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
 export const DIARY_VIDEO_TYPES = ['video/mp4', 'video/quicktime', 'video/webm'] as const;
 
-export const DIARY_MEDIA_KINDS = ['foto', 'video'] as const;
+export const DIARY_AUDIO_TYPES = ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/wav'] as const;
+
+/** Duração máxima que o app deixa gravar (PET-234); o servidor confere o tamanho (limite de mídia da creche). */
+export const DIARY_AUDIO_MAX_SECONDS = 180;
+
+export const DIARY_MEDIA_KINDS = ['foto', 'video', 'audio'] as const;
 export type DiaryMediaKind = (typeof DIARY_MEDIA_KINDS)[number];
 
 export type DiaryLimits = { maxPhotoBytes: number; maxVideoBytes: number; maxPerPost: number };
@@ -56,12 +61,48 @@ export const diaryPostInputSchema = z.object({
 });
 export type DiaryPostInput = z.output<typeof diaryPostInputSchema>;
 
+/** Estado da transcrição do áudio (PET-234): nenhuma = só o áudio, sem texto. */
+export const TRANSCRIPTION_STATES = ['nenhuma', 'pendente', 'pronta', 'falhou'] as const;
+export const transcriptionStateSchema = z.enum(TRANSCRIPTION_STATES);
+export type TranscriptionState = z.infer<typeof transcriptionStateSchema>;
+
 export type DiaryMedia = {
   id: string;
   kind: DiaryMediaKind;
   url: string;
   contentType: string;
   sizeBytes: number;
+  /** Só no áudio (PET-234): texto e estado da transcrição. Fora do áudio vêm null e "nenhuma". */
+  transcript: string | null;
+  transcriptState: TranscriptionState;
+};
+
+/** PET-234: ligar ou desligar a transcrição. Ligar exige confirmar o aviso do serviço externo. */
+export const transcriptionSettingInputSchema = z
+  .object({ enabled: z.boolean(), acceptNotice: z.boolean().optional() })
+  .refine((v) => !v.enabled || v.acceptNotice === true, {
+    message: 'Para ligar, confirme o aviso de que o áudio sai para um serviço externo',
+    path: ['acceptNotice'],
+  });
+export type TranscriptionSettingInput = z.infer<typeof transcriptionSettingInputSchema>;
+
+/** PET-234: a equipe corrige o texto transcrito. */
+export const TRANSCRIPT_MAX_LENGTH = 8000;
+export const transcriptEditInputSchema = z.object({
+  transcript: z.string().trim().min(1, 'O texto não pode ficar vazio').max(TRANSCRIPT_MAX_LENGTH, 'O texto passa do tamanho máximo'),
+});
+export type TranscriptEditInput = z.infer<typeof transcriptEditInputSchema>;
+
+/** Aviso mostrado ao dono antes de ligar, igual na API e no app. */
+export const TRANSCRIPTION_NOTICE =
+  'Ao ligar, o áudio gravado pela equipe é enviado a um serviço externo de transcrição, que devolve o texto. Isso envolve dados de pessoas e pets. O aceite fica registrado com o seu nome e a data.';
+
+/** Estado da transcrição da creche (GET /diary/settings). `available` = há chave no servidor. */
+export type TranscriptionSettings = {
+  available: boolean;
+  enabled: boolean;
+  acceptedAt: string | null;
+  acceptedBy: string | null;
 };
 
 /** `species` e `breed` servem ao rosto do pet na etiqueta (PET-148). */
@@ -98,7 +139,7 @@ export type TutorDiaryPost = {
   media: DiaryMedia[];
 };
 
-export type DiarySettings = { limits: DiaryLimits; available: boolean };
+export type DiarySettings = { limits: DiaryLimits; available: boolean; transcription: TranscriptionSettings };
 
 /** Texto do limite, igual na API e no app: 10 MB, 1,5 MB. */
 export const formatBytes = (bytes: number): string =>
@@ -113,8 +154,9 @@ export const formatBytes = (bytes: number): string =>
 export function checkDiaryLimits(
   files: { size: number; contentType: string }[],
   limits: DiaryLimits,
+  hasAudio = false,
 ): string | null {
-  if (files.length === 0) return 'Envie pelo menos uma foto ou vídeo';
+  if (files.length === 0) return hasAudio ? null : 'Envie pelo menos uma foto, vídeo ou áudio';
   if (files.length > limits.maxPerPost) {
     return `Cada post pode ter no máximo ${limits.maxPerPost} mídias`;
   }
@@ -129,6 +171,11 @@ export function checkDiaryLimits(
     }
   }
   return null;
+}
+
+/** O áudio segue o limite de foto da creche (PET-12); não conta nas mídias do post. */
+export function checkAudioLimit(size: number, limits: DiaryLimits): string | null {
+  return size > limits.maxPhotoBytes ? `Cada áudio pode ter no máximo ${formatBytes(limits.maxPhotoBytes)}` : null;
 }
 
 /** Tipo da mídia pelo content-type, ou null se não for aceito. */
@@ -166,6 +213,8 @@ export const tutorDayPostSchema = z.object({
       url: z.string(),
       contentType: z.string(),
       sizeBytes: z.number().int(),
+      transcript: z.string().nullable(),
+      transcriptState: transcriptionStateSchema,
     }),
   ),
   moment: diaryMomentSchema.nullable(),

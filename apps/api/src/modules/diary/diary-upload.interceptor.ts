@@ -13,7 +13,7 @@ import {
   type NestInterceptor,
   PayloadTooLargeException,
 } from '@nestjs/common';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor } from '@nestjs/platform-express';
 import {
   DIARY_HARD_MAX_FILE_BYTES,
   DIARY_HARD_MAX_FILES,
@@ -61,11 +61,18 @@ const tempDiskStorage = {
   },
 };
 
-const MulterUpload = FilesInterceptor('files', DIARY_HARD_MAX_FILES, {
+// Campo "files" com as fotos e vídeos e campo "audio" com no máximo um áudio (PET-234).
+const MulterUpload = FileFieldsInterceptor(
+  [
+    { name: 'files', maxCount: DIARY_HARD_MAX_FILES },
+    { name: 'audio', maxCount: 1 },
+  ],
+  {
   storage: tempDiskStorage,
   // O limite de cada creche é conferido no serviço, com mensagem própria; aqui só o teto técnico.
-  limits: { fileSize: DIARY_HARD_MAX_FILE_BYTES, files: DIARY_HARD_MAX_FILES, fields: 10 },
-});
+  limits: { fileSize: DIARY_HARD_MAX_FILE_BYTES, files: DIARY_HARD_MAX_FILES + 1, fields: 10 },
+  },
+);
 
 /**
  * Recebe o envio (multipart, campo "files" e os campos de texto). O multer só barra o que passa

@@ -9,7 +9,9 @@ import {
   Inject,
   Param,
   ParseUUIDPipe,
+  Patch,
   Post,
+  Put,
   Query,
   UploadedFiles,
   UseInterceptors,
@@ -18,12 +20,19 @@ import {
   diaryPetQuerySchema,
   type DiaryPost,
   diaryPostInputSchema,
+  type DiaryMedia,
   type DiarySettings,
   type DiaryUntagResult,
+  type TranscriptEditInput,
+  transcriptEditInputSchema,
+  type TranscriptionSettingInput,
+  transcriptionSettingInputSchema,
+  type TranscriptionSettings,
 } from '@petsystem/contracts';
 import { z } from 'zod';
 
 import type { Principal } from '../../common/jwt-auth.guard.js';
+import { RequiresPermission } from '../../common/permission.decorator.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { DiaryService, type UploadedMedia } from './diary.service.js';
@@ -67,10 +76,11 @@ export class DiaryController {
   @UseInterceptors(DiaryUploadInterceptor)
   async create(
     @CurrentPrincipal() p: Principal,
-    @UploadedFiles() files: UploadedMedia[] | undefined,
+    @UploadedFiles() files: { files?: UploadedMedia[]; audio?: UploadedMedia[] } | undefined,
     @Body() body: Record<string, unknown>,
   ): Promise<DiaryPost> {
-    const uploaded = files ?? [];
+    const audio = files?.audio?.[0] ?? null;
+    const uploaded = [...(files?.files ?? []), ...(audio ? [audio] : [])];
     const parsed = diaryPostInputSchema.safeParse({
       petIds: parsePetIds(body.petIds),
       caption: typeof body.caption === 'string' ? body.caption : '',
@@ -80,7 +90,34 @@ export class DiaryController {
       await Promise.all(uploaded.map((f) => unlink(f.path).catch(() => undefined)));
       throw invalidMedia(parsed.error.issues[0]?.message ?? 'Dados inválidos');
     }
-    return this.diary.create(p, uploaded, parsed.data.petIds, parsed.data.caption, parsed.data.moment);
+    return this.diary.create(
+      p,
+      files?.files ?? [],
+      parsed.data.petIds,
+      parsed.data.caption,
+      parsed.data.moment,
+      audio,
+    );
+  }
+
+  /** Liga ou desliga a transcrição dos áudios desta creche (PET-234). Só o dono. */
+  @Put('transcription')
+  @RequiresPermission('manageTranscription')
+  setTranscription(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(transcriptionSettingInputSchema)) body: TranscriptionSettingInput,
+  ): Promise<TranscriptionSettings> {
+    return this.diary.setTranscription(p, body.enabled);
+  }
+
+  /** A equipe corrige o texto transcrito de um áudio. */
+  @Patch('media/:mediaId/transcript')
+  editTranscript(
+    @CurrentPrincipal() p: Principal,
+    @Param('mediaId', ParseUUIDPipe) mediaId: string,
+    @Body(new ZodValidationPipe(transcriptEditInputSchema)) body: TranscriptEditInput,
+  ): Promise<DiaryMedia> {
+    return this.diary.editTranscript(p, mediaId, body.transcript);
   }
 
   @Delete(':id')

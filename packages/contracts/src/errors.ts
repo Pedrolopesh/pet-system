@@ -59,6 +59,8 @@ export const ERROR_CODES = {
   INVALID_MEDIA: 'INVALID_MEDIA',
   /** O dia passa do limite semanal do mensal: só entra como diária avulsa, se for aceita. */
   WEEKLY_LIMIT: 'WEEKLY_LIMIT',
+  /** Transcrição de áudio sem chave no servidor (PET-234) ou texto que não existe para corrigir. */
+  TRANSCRIPTION_UNAVAILABLE: 'TRANSCRIPTION_UNAVAILABLE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
