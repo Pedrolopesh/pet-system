@@ -2,7 +2,7 @@
 
 import { fold } from "@/lib/search";
 import type { Client, DiaryMoment, DiaryPost, DiaryPostPet, DiarySettings } from "@petsystem/contracts";
-import { checkDiaryLimits, DIARY_MOMENT_LABELS, DIARY_MOMENTS, formatBytes } from "@petsystem/contracts";
+import { checkAudioLimit, checkDiaryLimits, DIARY_MOMENT_LABELS, DIARY_MOMENTS, formatBytes } from "@petsystem/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AudioRecorder } from "@/components/app/AudioRecorder";
 import { Folha } from "@/components/creche/Folha";
@@ -318,6 +318,7 @@ function NewPost({
   );
   const shown = options.filter((o) => fold(`${o.name} ${o.tutor}`).includes(fold(q)));
   const problem = files.length > 0 ? checkFiles(files, limits) : null;
+  const problemaAudio = audio ? checkAudioLimit(audio.size, limits) : null;
   const tutores = new Set(options.filter((o) => petIds.includes(o.id)).map((o) => o.tutorId)).size;
   const previas = useMemo(
     () => files.map((f) => (f.type.startsWith("image/") && typeof URL.createObjectURL === "function" ? URL.createObjectURL(f) : "")),
@@ -333,7 +334,7 @@ function NewPost({
     const semPet = petIds.length === 0 ? "Marque pelo menos um pet." : "";
     setErrFotos(semFoto);
     setErrPets(semPet);
-    if (semFoto || semPet || problem) return;
+    if (semFoto || semPet || problem || problemaAudio) return;
     setSaving(true);
     try {
       await diaryApi.create(files, petIds, caption.trim(), moment, audio);
@@ -429,6 +430,7 @@ function NewPost({
             setErrFotos("");
           }}
           transcricao={transcricao}
+          problema={problemaAudio}
         />
 
         <section className="ficha-secao">

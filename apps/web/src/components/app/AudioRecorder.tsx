@@ -21,7 +21,10 @@ export function AudioRecorder({
   audio,
   onChange,
   transcricao,
+  problema = null,
 }: {
+  /** Recusa do tamanho da gravação contra o limite da creche, mostrada junto do campo (PET-12). */
+  problema?: string | null;
   audio: File | null;
   onChange: (file: File | null) => void;
   /** A creche ligou a transcrição: o aviso diz que o texto aparece depois de publicar. */
@@ -123,7 +126,7 @@ export function AudioRecorder({
         Até {duracao(DIARY_AUDIO_MAX_SECONDS)}. O tutor ouve o áudio no dia do pet.
         {transcricao ? " O texto aparece depois de publicar e dá para corrigir no diário." : ""}
       </small>
-      {erro && <p className="error" role="alert">{erro}</p>}
+      {(erro || problema) && <p className="error" role="alert">{erro || `${problema}. Grave de novo, com menos tempo.`}</p>}
     </section>
   );
 }

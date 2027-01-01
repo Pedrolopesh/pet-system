@@ -80,6 +80,7 @@ export function AudioClip({ clip, onEditTranscript }: { clip: DiaryMedia; onEdit
         </div>
       ) : (
         <>
+          {clip.transcriptState === "pendente" && <p className="muted small" role="status">Transcrição em andamento. O texto aparece aqui quando ficar pronto.</p>}
           {clip.transcript && <p className="audio-clip-texto">{clip.transcript}</p>}
           {onEditTranscript && clip.transcriptState === "falhou" && (
             <p className="muted small">Não deu para transcrever este áudio. Você pode digitar o texto.</p>

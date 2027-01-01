@@ -120,6 +120,7 @@ const PURGE_ATTEMPTS = 3;
 const LIST_LIMIT = 100;
 /** Uma tentativa e no máximo uma nova para cada áudio (PET-234). */
 const TRANSCRIBE_ATTEMPTS = 2;
+const STALE_TRANSCRIPTION_MS = 10 * 60_000;
 
 /**
  * Fotos e vídeos do diário. Subir: confere limites da creche, envia ao R2 e só então grava o post.
@@ -310,6 +311,7 @@ export class DiaryService {
     moment: DiaryMoment | null = null,
     audio: UploadedMedia | null = null,
   ): Promise<DiaryPost> {
+    let keepAudioFile: string | null = null;
     try {
       if (p.isDemo) throw demoReadOnly();
       const limits = await this.limits(p.shopId);
@@ -391,10 +393,10 @@ export class DiaryService {
         });
         const audioRow = audioFile && transcribe ? row.media.find((m) => m.kind === 'audio') : undefined;
         if (audioFile && audioRow) {
-          // O post já está salvo: o que acontecer daqui em diante nunca derruba a publicação.
-          await this.transcribeAudio(audioRow.id, audioFile.path, audioFile.contentType);
-          const fresh = await this.prisma.diaryPost.findUniqueOrThrow({ where: { id: postId }, select: POST_SELECT });
-          return toPost(fresh);
+          // O post já está salvo e a resposta sai agora, com o áudio "pendente": a transcrição roda
+          // fora do pedido e o arquivo temporário só é apagado quando ela termina.
+          keepAudioFile = audioFile.path;
+          this.startTranscription(audioRow.id, audioFile.path, audioFile.contentType);
         }
         return toPost(row);
       } catch (error) {
@@ -403,9 +405,41 @@ export class DiaryService {
         throw error;
       }
     } finally {
-      const all = audio ? [...files, audio] : files;
+      const all = (audio ? [...files, audio] : files).filter((f) => f.path !== keepAudioFile);
       await Promise.all(all.map((f) => unlink(f.path).catch(() => undefined)));
     }
+  }
+
+  /** Transcrições em andamento (fora do pedido). Os testes esperam por elas com `idle()`. */
+  private readonly jobs = new Set<Promise<void>>();
+
+  private startTranscription(mediaId: string, path: string, contentType: string): void {
+    const job: Promise<void> = this.transcribeAudio(mediaId, path, contentType)
+      .catch(() => undefined)
+      .finally(() => {
+        this.jobs.delete(job);
+        return unlink(path).catch(() => undefined);
+      });
+    this.jobs.add(job);
+  }
+
+  /** Espera as transcrições que estão rodando terminarem. */
+  async idle(): Promise<void> {
+    while (this.jobs.size > 0) await Promise.all([...this.jobs]);
+  }
+
+  /**
+   * Áudio que ficou "pendente" por mais de 10 minutos (o processo caiu no meio da transcrição)
+   * passa a "falhou": o áudio continua ouvível e a equipe pode digitar o texto.
+   */
+  @Cron('*/10 * * * *')
+  async expireStaleTranscriptions(): Promise<number> {
+    const cutoff = new Date(this.clock.now().getTime() - STALE_TRANSCRIPTION_MS);
+    const done = await this.prisma.diaryMedia.updateMany({
+      where: { kind: 'audio', transcriptState: 'pendente', createdAt: { lt: cutoff } },
+      data: { transcriptState: 'falhou' },
+    });
+    return done.count;
   }
 
   /**

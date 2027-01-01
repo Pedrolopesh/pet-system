@@ -32,6 +32,8 @@ const FILE_EXT: Record<string, string> = {
 @Injectable()
 export class WhisperTranscriber extends Transcriber {
   private readonly key: string | undefined;
+  /** Tempo máximo de cada chamada; os testes usam um valor curto. */
+  timeoutMs = TIMEOUT_MS;
 
   constructor(@Inject(ENV) env: Env) {
     super();
@@ -54,7 +56,7 @@ export class WhisperTranscriber extends Transcriber {
       method: 'POST',
       headers: { Authorization: `Bearer ${this.key}` },
       body: form,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(this.timeoutMs),
     });
     if (!res.ok) throw new Error(`Serviço de transcrição respondeu ${res.status}`);
     const body = (await res.json()) as { text?: unknown };

@@ -1,5 +1,5 @@
 import type { DiaryMedia, TranscriptionSettings } from "@petsystem/contracts";
-import { TRANSCRIPTION_NOTICE } from "@petsystem/contracts";
+import { checkAudioLimit, TRANSCRIPTION_NOTICE } from "@petsystem/contracts";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -61,6 +61,17 @@ describe("áudio no dia do pet", () => {
     expect(screen.queryByText("Corrigir texto")).toBeNull();
   });
 
+  it("enquanto a transcrição não termina, tutor e equipe veem o aviso de que o texto está a caminho", () => {
+    const pendente = clip({ transcript: null, transcriptState: "pendente" });
+    const { container, unmount } = render(<MediaGrid media={[pendente]} />);
+    expect(container.querySelector("audio")).not.toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("Transcrição em andamento");
+    unmount();
+    render(<MediaGrid media={[pendente]} onEditTranscript={vi.fn()} />);
+    expect(screen.getByRole("status").textContent).toContain("Transcrição em andamento");
+    expect(screen.queryByText("Escrever texto")).toBeNull();
+  });
+
   it("sem texto, só o player aparece", () => {
     const { container } = render(<MediaGrid media={[clip({ transcript: null, transcriptState: "nenhuma" })]} />);
     expect(container.querySelector("audio")).not.toBeNull();
@@ -99,6 +110,16 @@ describe("gravar áudio ao postar", () => {
     fireEvent.click(screen.getByText("Gravar áudio"));
     expect((await screen.findByRole("alert")).textContent).toContain("não grava áudio");
     expect(screen.getByText(/O texto aparece depois de publicar/)).toBeTruthy();
+  });
+
+  it("gravação acima do limite da creche mostra a recusa junto do campo", () => {
+    const limits = { maxPhotoBytes: 1024 * 1024, maxVideoBytes: 100 * 1024 * 1024, maxPerPost: 5 };
+    const grande = new File(["x"], "gravacao.webm", { type: "audio/webm" });
+    Object.defineProperty(grande, "size", { value: 3 * 1024 * 1024 });
+    const problema = checkAudioLimit(grande.size, limits);
+    expect(problema).toBe("Cada áudio pode ter no máximo 1 MB");
+    render(<AudioRecorder audio={grande} onChange={vi.fn()} transcricao={false} problema={problema} />);
+    expect(screen.getByRole("alert").textContent).toContain("Cada áudio pode ter no máximo 1 MB");
   });
 
   it("áudio gravado pode ser tirado", () => {

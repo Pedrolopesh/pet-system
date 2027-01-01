@@ -1,6 +1,7 @@
-import type { AuthResponse, DiaryPost, DiarySettings, InviteLink, TranscriptionSettings, TutorPetDay } from '@petsystem/contracts';
+import type { AuthResponse, DiaryMedia, DiaryPost, DiarySettings, InviteLink, TranscriptionSettings, TutorPetDay } from '@petsystem/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import { DiaryService } from '../src/modules/diary/diary.service.js';
 import { bearer, createTestApp, type Ctx, NOW, PASSWORD, signup, uniqueEmail } from './helpers.js';
 
 const SLOW = 120_000;
@@ -39,6 +40,15 @@ const setTranscription = (session: AuthResponse, body: Record<string, unknown>) 
     .put('/v1/diary/transcription')
     .set(...bearer(session))
     .send(body);
+
+/** Espera as transcrições em segundo plano terminarem. */
+const settle = () => ctx.app.get(DiaryService).idle();
+
+/** A mídia de um post como a equipe vê no diário (posição 0 = primeira). */
+async function mediaOf(session: AuthResponse, postId: string, index = 0): Promise<DiaryMedia> {
+  const list = (await ctx.http().get('/v1/diary').set(...bearer(session)).expect(200)).body as DiaryPost[];
+  return list.find((p) => p.id === postId)!.media[index]!;
+}
 
 const enable = async (session: AuthResponse) =>
   setTranscription(session, { enabled: true, acceptNotice: true }).expect(200);
@@ -113,8 +123,12 @@ describe('áudio com transcrição (PET-234)', () => {
     const audio = (res.body as DiaryPost).media[0]!;
     expect(audio.kind).toBe('audio');
     expect(audio.contentType).toBe('audio/webm');
-    expect(audio.transcriptState).toBe('pronta');
-    expect(audio.transcript).toBe('Mel comeu tudo e brincou muito no parque.');
+    // A resposta sai na hora, com o áudio pendente; o texto chega quando a transcrição termina.
+    expect(audio.transcriptState).toBe('pendente');
+    await settle();
+    const done = await mediaOf(attendant, (res.body as DiaryPost).id);
+    expect(done.transcriptState).toBe('pronta');
+    expect(done.transcript).toBe('Mel comeu tudo e brincou muito no parque.');
     expect(ctx.transcriber.calls).toBe(1);
     expect(ctx.media.serve(audio.url)).not.toBeNull();
 
@@ -151,6 +165,7 @@ describe('áudio com transcrição (PET-234)', () => {
   it('duas creches: a A liga, a B continua desligada e só os áudios da A vão ao serviço', async () => {
     await enable(owner);
     await postAudio(attendant, [mel.id]).expect(201);
+    await settle();
     expect(ctx.transcriber.calls).toBe(1);
     const res = await postAudio(otherOwner, [otherPet]).expect(201);
     expect((res.body as DiaryPost).media[0]!.transcriptState).toBe('nenhuma');
@@ -184,14 +199,56 @@ describe('áudio com transcrição (PET-234)', () => {
     expect(off.enabled).toBe(false);
   }, SLOW);
 
+  it('com o serviço lento o POST volta logo com o áudio pendente, sem esperar a transcrição', async () => {
+    await enable(owner);
+    let release!: () => void;
+    ctx.transcriber.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const res = await postAudio(attendant, [mel.id]).expect(201);
+    const post = res.body as DiaryPost;
+    expect(post.media[0]!.transcriptState).toBe('pendente');
+    // O serviço ainda não respondeu e o texto ainda não existe.
+    expect((await mediaOf(attendant, post.id)).transcript).toBeNull();
+    // O tutor já vê o áudio, sem texto.
+    const day = await tutorDay(mel.email, mel.id);
+    expect(day.posts[0]!.media[0]!.transcriptState).toBe('pendente');
+    expect(day.posts[0]!.media[0]!.transcript).toBeNull();
+    release();
+    await settle();
+    expect((await mediaOf(attendant, post.id)).transcriptState).toBe('pronta');
+  }, SLOW);
+
+  it('áudio pendente há mais de 10 minutos (processo que caiu) passa a "falhou"', async () => {
+    await enable(owner);
+    let release!: () => void;
+    ctx.transcriber.gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const post = (await postAudio(attendant, [mel.id]).expect(201)).body as DiaryPost;
+    const id = post.media[0]!.id;
+    const service = ctx.app.get(DiaryService);
+    // Recém-publicado: não mexe.
+    expect(await service.expireStaleTranscriptions()).toBe(0);
+    await ctx.prisma.diaryMedia.update({ where: { id }, data: { createdAt: new Date('2020-01-01T00:00:00Z') } });
+    expect(await service.expireStaleTranscriptions()).toBe(1);
+    expect((await mediaOf(attendant, post.id)).transcriptState).toBe('falhou');
+    // Solta a chamada presa para não deixar trabalho pendurado nos outros testes.
+    release();
+    await settle();
+  }, SLOW);
+
   it('com o serviço fora do ar o post sai, o estado fica "falhou" e há uma nova tentativa só', async () => {
     await enable(owner);
     ctx.transcriber.down = true;
     const res = await postAudio(attendant, [mel.id], webm(), { files: true }).expect(201);
     const post = res.body as DiaryPost;
     expect(post.media.map((m) => m.kind)).toEqual(['foto', 'audio']);
-    expect(post.media[1]!.transcriptState).toBe('falhou');
-    expect(post.media[1]!.transcript).toBeNull();
+    expect(post.media[1]!.transcriptState).toBe('pendente');
+    await settle();
+    const failed = await mediaOf(attendant, post.id, 1);
+    expect(failed.transcriptState).toBe('falhou');
+    expect(failed.transcript).toBeNull();
     expect(ctx.transcriber.calls).toBe(2);
     expect(ctx.media.serve(post.media[1]!.url)).not.toBeNull();
     // Nenhuma tela quebra: o dia aberto do tutor continua respondendo 200.
@@ -202,6 +259,7 @@ describe('áudio com transcrição (PET-234)', () => {
   it('a equipe corrige o texto; texto vazio, áudio sem texto e outra creche são recusados', async () => {
     await enable(owner);
     const post = (await postAudio(attendant, [mel.id]).expect(201)).body as DiaryPost;
+    await settle();
     const id = post.media[0]!.id;
     const edited = await ctx
       .http()
