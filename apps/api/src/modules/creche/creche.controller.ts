@@ -44,6 +44,7 @@ import {
   readySchema,
   type ReleaseResult,
   releaseSchema,
+  type ReopenDayResult,
   type ReservePet,
   reservePetQuerySchema,
   type ReserveResult,
@@ -278,7 +279,7 @@ export class CrecheController {
   @Post('vagas/dia/:day/reabrir')
   @HttpCode(200)
   @RequiresPermission('manageShop')
-  reopenDay(@CurrentPrincipal() p: Principal, @Param('day') day: string): Promise<{ day: string }> {
+  reopenDay(@CurrentPrincipal() p: Principal, @Param('day') day: string): Promise<ReopenDayResult> {
     return this.vagas.reopenDay(p.shopId, dayParam(day));
   }
 

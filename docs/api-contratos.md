@@ -87,6 +87,8 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `GET` | `/creche/vagas/dia/:day` | nenhuma entrada | `VagasDayDetail` |
 | `GET` | `/creche/vagas/pet/:petId` | `reservePetQuerySchema` | `ReservePet` |
 | `POST` | `/creche/vagas/reservar` | `reserveSchema` | `ReserveResult` |
+| `POST` | `/creche/vagas/dia/fechar` | `closeDaySchema` | `CloseDayResult` |
+| `POST` | `/creche/vagas/dia/:day/reabrir` | nenhuma entrada | `ReopenDayResult` |
 | `POST` | `/creche/vagas/liberar` | `releaseSchema` | `ReleaseResult` |
 | `POST` | `/creche/vagas/espera` | `waitSchema` | `WaitEntry[]` |
 | `DELETE` | `/creche/vagas/espera/:id` | nenhuma entrada | `WaitEntry[]` |

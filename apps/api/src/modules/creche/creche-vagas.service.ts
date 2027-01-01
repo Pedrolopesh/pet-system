@@ -11,6 +11,7 @@ import {
   overbookVerdict,
   type ReleaseResult,
   type releaseSchema,
+  type ReopenDayResult,
   type ReservePet,
   type ReserveResult,
   type reserveSchema,
@@ -630,7 +631,7 @@ export class CrecheVagasService {
   }
 
   /** Só tira o fechamento; reserva cancelada não volta. */
-  async reopenDay(shopId: string, day: string): Promise<{ day: string }> {
+  async reopenDay(shopId: string, day: string): Promise<ReopenDayResult> {
     const changed = await this.calendar.reopenDay(shopId, day);
     if (!changed) throw bad('Esse dia não está fechado.', 409);
     return { day };

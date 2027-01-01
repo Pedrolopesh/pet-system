@@ -446,6 +446,8 @@ export const closeDaySchema = z.object({
 });
 export type CloseDayInput = z.input<typeof closeDaySchema>;
 
+export type ReopenDayResult = { day: string };
+
 export type CloseDayResult = {
   day: string;
   reservations: number;
