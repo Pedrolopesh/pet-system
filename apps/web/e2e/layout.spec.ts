@@ -304,6 +304,39 @@ test.describe("PET-152 · medição de layout", () => {
     });
   }
 
+  // PET-268: na Semana, botão de horário vazio não fica embaixo de cartão nem cobre o botão seguinte.
+  test("PET-268: /app/agenda Semana em 1425px, nenhum horário vazio sob cartão nem sobre o seguinte", async ({ page }) => {
+    await preparar(page);
+    await abrir(page, "/app/agenda", 1425);
+    await page.getByRole("button", { name: "Semana" }).click();
+    await expect(page.locator(".week-grid .wk-appt").first()).toBeVisible();
+    const { cartoes, slots, sobrepostosACartao, sobrepostosAoSeguinte } = await page.evaluate(() => {
+      const cruza = (a: DOMRect, b: DOMRect) => a.left < b.right && b.left < a.right && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+      let cartoes = 0;
+      let slots = 0;
+      const sobrepostosACartao: string[] = [];
+      const sobrepostosAoSeguinte: string[] = [];
+      for (const col of document.querySelectorAll(".week-grid .grid-body .col")) {
+        const cards = [...col.querySelectorAll(".wk-appt")].map((c) => c.getBoundingClientRect());
+        const botoes = [...col.querySelectorAll<HTMLElement>(".slot")];
+        cartoes += cards.length;
+        slots += botoes.length;
+        botoes.forEach((b, i) => {
+          const r = b.getBoundingClientRect();
+          const nome = b.getAttribute("aria-label") ?? "";
+          if (cards.some((c) => cruza(r, c))) sobrepostosACartao.push(nome);
+          const prox = botoes[i + 1];
+          if (prox && cruza(r, prox.getBoundingClientRect())) sobrepostosAoSeguinte.push(nome);
+        });
+      }
+      return { cartoes, slots, sobrepostosACartao, sobrepostosAoSeguinte };
+    });
+    expect(cartoes).toBeGreaterThan(0);
+    expect(slots).toBeGreaterThan(0);
+    expect(sobrepostosACartao).toEqual([]);
+    expect(sobrepostosAoSeguinte).toEqual([]);
+  });
+
   test("um elemento largo de propósito faz o teste falhar apontando rota e elemento", async ({ page }) => {
     await preparar(page);
     await abrir(page, "/app/hoje", 390);

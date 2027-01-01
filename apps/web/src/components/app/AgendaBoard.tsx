@@ -410,19 +410,23 @@ export function AgendaBoard() {
               <div className="hours">
                 {rows.map((m) => <span key={m} style={{ top: TOP + (m - gridStart) * px }}>{m % 60 === 0 ? hhmm(m) : ""}</span>)}
               </div>
-              {weekDays.map((d) => (
+              {weekDays.map((d) => {
+                const laid = weekLaid(d);
+                // PET-268: horário tocado por um cartão do dia não ganha botão (nem foco, nem leitor de tela).
+                const coberto = (m: number) => laid.some((l) => l.start < m + ROW && l.end > m);
+                return (
                 <div key={d} className="col">
-                  {rows.map((m) => (
+                  {rows.filter((m) => !coberto(m)).map((m) => (
                     <button
                       key={m}
                       className="slot"
-                      style={{ top: TOP + (m - gridStart) * px, height: Math.max(40, ROW * px) }}
+                      style={{ top: TOP + (m - gridStart) * px, height: ROW * px }}
                       aria-label={`Agendar ${shortDay(d)} às ${hhmm(m)}`}
                       disabled={isPastSlot(d, m)}
                       onClick={() => setDraft({ day: d, minute: m, employeeId: pro === "todos" || pro === NONE ? null : pro })}
                     />
                   ))}
-                  {weekLaid(d).map(({ a, start, end, col, cols }) => {
+                  {laid.map(({ a, start, end, col, cols }) => {
                     const sv = servicoDoAtendimento(a.service);
                     const h = Math.max(CARD_MIN, (end - start) * px - 4);
                     return (
@@ -442,7 +446,8 @@ export function AgendaBoard() {
                     );
                   })}
                 </div>
-              ))}
+                );
+              })}
               {items !== null && weekVisible.length === 0 && (
                 <div className="grid-empty">
                   <strong>Nenhum atendimento nesta semana</strong>
