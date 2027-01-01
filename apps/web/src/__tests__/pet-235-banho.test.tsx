@@ -26,7 +26,7 @@ const staff = (over: Partial<Appointment> = {}): Appointment => ({
   notes: "",
   client: { id: "c1", name: "Ana", phone: "" },
   pet: { id: "p1", name: "Thor", species: "cao", breed: "" },
-  service: { id: "s1", name: "Banho", serviceLine: "banho_tosa", occupiesSlot: false, serviceKind: "banho" },
+  service: { id: "s1", name: "Banho", serviceLine: "creche", occupiesSlot: false, serviceKind: "banho" },
   employee: null,
   saleId: null,
   source: "balcao",
