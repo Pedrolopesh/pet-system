@@ -3876,6 +3876,84 @@ tr.off td {
   color: var(--muted);
 }
 
+/* PET-232: dia aberto do pet no portal */
+.dia-aberto {
+  display: grid;
+  gap: 16px;
+}
+.dia-pets {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dia-pet {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 14px 4px 8px;
+  border: 1px solid var(--theme-dark-soft, #d9dee3);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+}
+.dia-pet[aria-selected="true"] {
+  background: var(--theme-dark);
+  border-color: var(--theme-dark);
+  color: var(--theme-dark-ink);
+}
+.dia-titulo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dia-titulo h2 {
+  margin: 0;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.dia-faixa {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.dia-faixa li {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #d9dee3;
+  font-size: 15px;
+}
+.dia-faixa li.feito {
+  background: #e4f3e8;
+  border-color: #9fd0ab;
+  color: #14532d;
+}
+.dia-faixa li.pendente {
+  color: var(--muted);
+}
+.dia-etapa-rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+.dia-grupo {
+  display: grid;
+  gap: 12px;
+}
+.dia-grupo h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
 /* ---------- tema da creche (CTD): só vale com a classe .creche; as cores vêm dos tokens ---------- */
 /* Revisão de experiência: o menu cabe em 768 px sem barra própria — por isso o espaço entre os
    grupos é enxuto e o rótulo da marca fica em uma linha só. */
