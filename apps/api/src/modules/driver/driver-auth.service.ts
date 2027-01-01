@@ -21,6 +21,8 @@ import { TransportService } from '../transport/transport.service.js';
 
 const CODE_TTL_MS = 10 * 60_000;
 const MAX_ATTEMPTS = 5;
+const MAX_CODES_PER_WINDOW = 3;
+const CODE_WINDOW_MS = 15 * 60_000;
 export const DRIVER_AUDIENCE = 'petsystem-driver';
 export const DRIVER_TTL_SECONDS = 7 * 86_400;
 
@@ -58,6 +60,16 @@ export class DriverAuthService {
         create: { shopId, name: input.name, phone: input.phone },
         update: { name: input.name },
       });
+      const recent = await tx.driverLoginCode.count({
+        where: { driverId: found.id, createdAt: { gt: new Date(now.getTime() - CODE_WINDOW_MS) } },
+      });
+      if (recent >= MAX_CODES_PER_WINDOW) {
+        throw new AppError(
+          429,
+          ERROR_CODES.CODE_LIMIT,
+          'Já foram gerados 3 códigos para este telefone nos últimos 15 minutos. Use o último ou espere um pouco para pedir outro.',
+        );
+      }
       await tx.driverLoginCode.updateMany({
         where: { driverId: found.id, usedAt: null, invalidatedAt: null },
         data: { invalidatedAt: now },

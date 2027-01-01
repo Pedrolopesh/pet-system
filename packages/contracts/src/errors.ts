@@ -7,6 +7,8 @@ export const ERROR_CODES = {
   FORBIDDEN: 'FORBIDDEN',
   NOT_FOUND: 'NOT_FOUND',
   RATE_LIMITED: 'RATE_LIMITED',
+  /** Já foram gerados 3 códigos de motorista para o telefone nos últimos 15 minutos. */
+  CODE_LIMIT: 'CODE_LIMIT',
   /** E-mail ou senha errados (mesma resposta para os dois, para não revelar contas). */
   INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
   EMAIL_TAKEN: 'EMAIL_TAKEN',

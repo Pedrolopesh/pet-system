@@ -9,6 +9,11 @@ describe("friendly", () => {
       "Estoque insuficiente de Ração.",
     );
   });
+  it("limite de códigos do motorista mostra os 15 minutos da API, não 'um minuto'", () => {
+    const msg = "Já foram gerados 3 códigos para este telefone nos últimos 15 minutos. Use o último ou espere um pouco para pedir outro.";
+    expect(friendly(new ApiError(429, "CODE_LIMIT", msg))).toBe(msg);
+    expect(friendly(new ApiError(429, "RATE_LIMITED", "x"))).toBe("Muitas tentativas. Espere um minuto e tente de novo.");
+  });
   it("lista os campos inválidos", () => {
     const err = new ApiError(400, "VALIDATION_ERROR", "Dados inválidos", { issues: [{ path: "email", message: "x" }] });
     expect(friendly(err)).toBe("Confira o campo: E-mail.");
