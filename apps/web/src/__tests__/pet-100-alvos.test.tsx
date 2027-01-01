@@ -53,7 +53,10 @@ vi.mock("@/lib/api", () => ({
 
 import { AgendaBoard } from "@/components/app/AgendaBoard";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("PET-100 alvos de clique de 40 px", () => {
   it("a caixa de marcar do cartão de avisos tem área de toque de 40x40 sem mudar o desenho", () => {
@@ -72,6 +75,9 @@ describe("PET-100 alvos de clique de 40 px", () => {
   });
 
   it("as células da grade têm no mínimo 40 px e continuam clicáveis para agendar", () => {
+    // Horário passado fica bloqueado (PET-244): o relógio fica de manhã cedo para as 10:00 estarem livres.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 28, 6, 0, 0));
     render(<AgendaBoard />);
     const slots = Array.from(document.querySelectorAll<HTMLButtonElement>("button.slot"));
     expect(slots.length).toBeGreaterThan(0);

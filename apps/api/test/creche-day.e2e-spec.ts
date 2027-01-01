@@ -291,12 +291,8 @@ describe('Hoje na creche: entrada e saída (PET-23)', () => {
       billing: 'avulsa',
     }).expect(201);
     expect(ok.body.received).toBe(true);
-    await ctx
-      .http()
-      .patch('/v1/capacity/settings')
-      .set(...bearer(owner))
-      .send({ daycareCapacity: 1 })
-      .expect(200);
+    // Direto no banco: a API recusa limite abaixo das reservas já feitas (PET-245).
+    await ctx.prisma.shop.update({ where: { id: owner.shop.id }, data: { daycareCapacity: 1 } });
     const nina = await client('Felipe Ramos', 'Nina');
     const full = await enter({
       petId: nina.pet,

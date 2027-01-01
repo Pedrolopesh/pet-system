@@ -3,12 +3,15 @@ import {
   BLOCKING_STATUSES,
   type CalendarItem,
   type CapacityConflict,
+  type CloseDayResult,
+  type closeDaySchema,
   type DaySituation,
   ERROR_CODES,
   needsSingle,
   overbookVerdict,
   type ReleaseResult,
   type releaseSchema,
+  type ReopenDayResult,
   type ReservePet,
   type ReserveResult,
   type reserveSchema,
@@ -24,6 +27,7 @@ import type { z } from 'zod';
 
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
+import { Mailer } from '../../common/mailer.js';
 import { notFound } from '../../common/not-found.js';
 import { localDay, startOfLocalDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
@@ -38,6 +42,7 @@ import { CrecheDayService } from './creche-day.service.js';
 
 type ReserveBody = z.output<typeof reserveSchema>;
 type ReleaseBody = z.output<typeof releaseSchema>;
+type CloseDayBody = z.output<typeof closeDaySchema>;
 type WaitBody = z.output<typeof waitSchema>;
 
 const DAY_MS = 86_400_000;
@@ -75,6 +80,7 @@ export class CrecheVagasService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
     @Inject(RulesService) private readonly rules: RulesService,
+    @Inject(Mailer) private readonly mailer: Mailer,
   ) {}
 
   private get tz(): string {
@@ -521,6 +527,114 @@ export class CrecheVagasService {
     const closed = await this.closedFn(shopId);
     const today = this.today();
     for (const f of fixed) await this.materialize(shopId, f.id, today, closed);
+  }
+
+  /* ---------- fechar e reabrir o dia (PET-245) ---------- */
+
+  /** Reservas de creche já feitas no dia, com quem avisar. */
+  private async dayReservations(shopId: string, day: string) {
+    const from = startOfLocalDay(new Date(`${day}T12:00:00Z`), this.tz);
+    return this.prisma.appointment.findMany({
+      where: {
+        shopId,
+        startsAt: { gte: from, lt: new Date(from.getTime() + DAY_MS) },
+        status: { in: BLOCKING_STATUSES },
+        service: { occupiesSlot: true, serviceLine: 'creche' },
+      },
+      select: {
+        id: true,
+        arrivedAt: true,
+        pet: { select: { name: true, client: { select: { name: true, email: true, phone: true } } } },
+      },
+      orderBy: { startsAt: 'asc' },
+    });
+  }
+
+  async closeDay(shopId: string, body: CloseDayBody, userId: string | null): Promise<CloseDayResult> {
+    if (body.day < this.today()) throw bad('Escolha um dia de hoje em diante.');
+    if ((await this.closedFn(shopId))(body.day)) throw bad('Esse dia já está fechado.', 409);
+    const rows = await this.dayReservations(shopId, body.day);
+    const n = rows.length;
+    if (n > 0 && !body.action)
+      throw new AppError(
+        409,
+        ERROR_CODES.CONFIRM_REQUIRED,
+        `Esse dia tem ${n} ${n === 1 ? 'reserva' : 'reservas'}. Escolha avisar os tutores ou liberar as vagas.`,
+        { reservations: n },
+      );
+    if (n > 0 && body.action === 'liberar' && !body.confirm)
+      throw new AppError(
+        409,
+        ERROR_CODES.CONFIRM_REQUIRED,
+        `Liberar cancela as ${n} reservas do dia. Confirme para cancelar.`,
+        { reservations: n },
+      );
+    await this.calendar.create(shopId, {
+      kind: 'sem_creche',
+      startDay: body.day,
+      endDay: null,
+      title: null,
+      description: null,
+    });
+    const result: CloseDayResult = {
+      day: body.day,
+      reservations: n,
+      action: n > 0 ? (body.action ?? null) : null,
+      released: 0,
+      emailed: [],
+      whatsapp: [],
+    };
+    if (!n) return result;
+    const shop = await this.prisma.shop.findUnique({ where: { id: shopId }, select: { name: true } });
+    const date = `${body.day.slice(8, 10)}/${body.day.slice(5, 7)}`;
+    if (body.action === 'liberar') {
+      for (const r of rows) {
+        // Pet que já deu entrada não é cancelado: a saída é registrada em Hoje.
+        if (r.arrivedAt) continue;
+        await this.agenda.setStatus(shopId, r.id, 'cancelado');
+        await this.prisma.appointment.update({
+          where: { id: r.id },
+          data: {
+            releasedReason: 'Dia fechado',
+            releasedBy: userId || null,
+            releasedAt: this.clock.now(),
+            releaseNotify: false,
+          },
+        });
+        result.released += 1;
+      }
+      return result;
+    }
+    for (const r of rows) {
+      const c = r.pet.client;
+      const item = { petName: r.pet.name, tutorName: c.name };
+      const text =
+        `Olá, ${c.name}! A ${shop?.name ?? 'creche'} não abre em ${date}. ` +
+        `A reserva de ${r.pet.name} para esse dia continua anotada; fale com a creche para combinar outro dia.`;
+      if (c.email) {
+        // A falha do envio não desfaz o fechamento do dia.
+        this.mailer.sendInBackground({
+          to: c.email,
+          subject: `${shop?.name ?? 'Creche'}: sem creche em ${date}`,
+          text,
+        });
+        result.emailed.push(item);
+      } else {
+        const digits = c.phone.replace(/\D/g, '');
+        result.whatsapp.push({
+          ...item,
+          link: digits.length >= 10 ? `https://wa.me/55${digits}?text=${encodeURIComponent(text)}` : null,
+        });
+      }
+    }
+    return result;
+  }
+
+  /** Só tira o fechamento; reserva cancelada não volta. */
+  async reopenDay(shopId: string, day: string): Promise<ReopenDayResult> {
+    const changed = await this.calendar.reopenDay(shopId, day);
+    if (!changed) throw bad('Esse dia não está fechado.', 409);
+    return { day };
   }
 
   /* ---------- liberar ---------- */

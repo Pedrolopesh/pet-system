@@ -16,6 +16,8 @@ import {
 import {
   authorizedSchema,
   can,
+  type CloseDayResult,
+  closeDaySchema,
   type CrechePainel,
   type EntryPrep,
   entryPrepQuerySchema,
@@ -42,6 +44,7 @@ import {
   readySchema,
   type ReleaseResult,
   releaseSchema,
+  type ReopenDayResult,
   type ReservePet,
   reservePetQuerySchema,
   type ReserveResult,
@@ -262,6 +265,22 @@ export class CrecheController {
     @Body(new ZodValidationPipe(releaseSchema)) body: z.output<typeof releaseSchema>,
   ): Promise<ReleaseResult> {
     return this.vagas.release(p.shopId, body, p.userId);
+  }
+
+  @Post('vagas/dia/fechar')
+  @RequiresPermission('manageShop')
+  closeDay(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(closeDaySchema)) body: z.output<typeof closeDaySchema>,
+  ): Promise<CloseDayResult> {
+    return this.vagas.closeDay(p.shopId, body, p.userId);
+  }
+
+  @Post('vagas/dia/:day/reabrir')
+  @HttpCode(200)
+  @RequiresPermission('manageShop')
+  reopenDay(@CurrentPrincipal() p: Principal, @Param('day') day: string): Promise<ReopenDayResult> {
+    return this.vagas.reopenDay(p.shopId, dayParam(day));
   }
 
   @Post('vagas/espera')

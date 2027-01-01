@@ -3,6 +3,7 @@
 import type { ReservePet, VagasDay, VagasDayDetail, VagasWeek, WaitEntry } from "@petsystem/contracts";
 import { needsSingle, TURMA_LABEL, weekPlanText } from "@petsystem/contracts";
 import { useCallback, useEffect, useState } from "react";
+import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Avatar, Skeletons } from "@/components/ui";
 import { crecheApi } from "@/lib/api";
@@ -12,6 +13,7 @@ import { friendly } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
+import { FecharDia, reabrirDia } from "./FecharDia";
 import { PetPicker } from "./PetPicker";
 
 const SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -57,6 +59,8 @@ export function VagasCreche() {
   const [release, setRelease] = useState<string | null>(null);
   const { can } = useSession();
   const [limitOpen, setLimitOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const [busyDia, setBusyDia] = useState(false);
 
   const loadWeek = useCallback(
     (from?: string) =>
@@ -88,6 +92,12 @@ export function VagasCreche() {
     await Promise.all([loadWeek(week?.from), loadDay()]);
   };
 
+  async function reabrir(d: string) {
+    setBusyDia(true);
+    if (await reabrirDia(d, toast)) await refresh();
+    setBusyDia(false);
+  }
+
   const current = week?.days.find((d) => d.day === day) ?? null;
   const rows = shownDetail ? (all ? shownDetail.rows : shownDetail.rows.slice(0, SHOWN)) : [];
   const firstWaiting = shownDetail?.waiting.find((w) => w.next) ?? null;
@@ -106,18 +116,20 @@ export function VagasCreche() {
             ›
           </button>
         </div>
-        <p className="vg-limite">
-          {week
-            ? week.limit === null
-              ? "Limite da creche: sem limite cadastrado"
-              : `Limite da creche: ${week.limit} pets por dia`
-            : ""}
+        <div className="vg-limite">
+          <span className="vg-limite-txt">
+            {week
+              ? week.limit === null
+                ? "Limite da creche: sem limite cadastrado"
+                : `Limite da creche: ${week.limit} pets por dia`
+              : ""}
+          </span>
           {can("manageShop") && (
             <button type="button" className="cr-link vg-alterar" onClick={() => setLimitOpen(true)}>
               Alterar limite
             </button>
           )}
-        </p>
+        </div>
         <button type="button" className="btn vg-reservar" onClick={() => setReserving(true)}>
           Reservar vaga
         </button>
@@ -174,9 +186,21 @@ export function VagasCreche() {
                       : ""}
                   </p>
                 </div>
-                <button type="button" className="btn ghost" onClick={() => setWaitOpen(true)}>
-                  Ver lista de espera
-                </button>
+                <div className="vg-acoes-dia">
+                  <button type="button" className="btn ghost" onClick={() => setWaitOpen(true)}>
+                    Ver lista de espera
+                  </button>
+                  {can("manageShop") && (current.situation === "fechada" || current.situation === "so_hotel") && (
+                    <button type="button" className="btn ghost" disabled={busyDia} onClick={() => void reabrir(current.day)}>
+                      Reabrir o dia
+                    </button>
+                  )}
+                  {can("manageShop") && current.situation !== "fechada" && current.situation !== "so_hotel" && (
+                    <button type="button" className="btn ghost" onClick={() => setClosing(true)}>
+                      Fechar este dia
+                    </button>
+                  )}
+                </div>
               </header>
 
               {current.situation === "lotada" && (
@@ -296,6 +320,13 @@ export function VagasCreche() {
           toast(msg, "ok");
           void refresh();
         }}
+      />
+      <FecharDia
+        open={closing}
+        day={day ?? undefined}
+        today={week?.today ?? hojeBr()}
+        onClose={() => setClosing(false)}
+        onDone={() => void refresh()}
       />
       <LimitDialog
         open={limitOpen}
@@ -585,7 +616,13 @@ function WaitDrawer({
 }) {
   const toast = useToast();
   const [adding, setAdding] = useState(false);
+  const [added, setAdded] = useState<{ petName: string; day: string } | null>(null);
   const [busy, setBusy] = useState("");
+  const fechar = () => {
+    setAdding(false);
+    setAdded(null);
+    onClose();
+  };
 
   async function remove(id: string) {
     setBusy(id);
@@ -605,7 +642,8 @@ function WaitDrawer({
     if (!day) return;
     try {
       await crecheApi.addWait({ petId, day });
-      toast(`${petName} entrou na lista de espera.`, "ok");
+      toast(`${petName} entrou na lista de espera de ${dm(day)}.`, "ok");
+      setAdded({ petName, day });
       setAdding(false);
       onChanged();
     } catch (e) {
@@ -617,13 +655,10 @@ function WaitDrawer({
     <Drawer
       open={open}
       title="Lista de espera"
-      onClose={() => {
-        setAdding(false);
-        onClose();
-      }}
+      onClose={fechar}
       footer={
         <>
-          <button type="button" className="btn ghost" onClick={onClose}>
+          <button type="button" className="btn ghost" onClick={fechar}>
             Fechar
           </button>
           <button type="button" className="btn" onClick={() => setAdding((v) => !v)}>
@@ -636,6 +671,12 @@ function WaitDrawer({
         <h3>{day ? long(day) : ""}</h3>
         <p className="cr-sub">{summary}</p>
       </div>
+      {added && !adding && (
+        <p className="cr-alert ok com-icone" role="status">
+          <Icon name="check" size={18} />
+          <span>{`${added.petName} entrou na lista de espera de ${dm(added.day)}.`}</span>
+        </p>
+      )}
       {adding && <PetPicker label="Pet que vai para a espera" onPick={(h) => void add(h.petId, h.petName)} />}
       {entries.length === 0 ? (
         <div className="cr-empty-box">

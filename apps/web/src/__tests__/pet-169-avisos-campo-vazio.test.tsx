@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: unknown; href: string }) => <a href={href}>{children as never}</a> }));
 const api = vi.hoisted(() => ({
   products: vi.fn(), clients: vi.fn(), employees: vi.fn(), agenda: vi.fn(),
-  occupancy: vi.fn(), calendar: vi.fn(), requestCode: vi.fn(), login: vi.fn(),
+  occupancy: vi.fn(), calendar: vi.fn(), closeDay: vi.fn(), requestCode: vi.fn(), login: vi.fn(),
 }));
 vi.mock("@/lib/api", () => ({
   productsApi: { list: api.products },
@@ -19,6 +19,7 @@ vi.mock("@/lib/api", () => ({
   salesApi: { create: vi.fn() },
   capacityApi: { occupancy: api.occupancy },
   calendarApi: { list: api.calendar, create: vi.fn() },
+  crecheApi: { closeDay: api.closeDay, reopenDay: vi.fn() },
   authApi: { requestCode: api.requestCode, login: api.login },
 }));
 vi.mock("@/lib/tutor", () => ({
@@ -35,7 +36,6 @@ vi.mock("@/lib/loja", () => ({
 }));
 vi.mock("@/components/auth/AuthShell", () => ({ useEntrada: () => ({ estado: "nenhuma" }) }));
 
-import { calendarApi } from "@/lib/api";
 import { PosBoard } from "@/components/app/PosBoard";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { VagasDaSemana } from "@/components/creche/ReservasVagas";
@@ -112,7 +112,7 @@ describe("PET-169 · aviso do que falta", () => {
     api.occupancy.mockResolvedValue([]);
     api.calendar.mockResolvedValue([]);
     render(<VagasDaSemana today="2026-12-28" />);
-    const criar = vi.mocked(calendarApi.create);
+    const criar = api.closeDay;
     fireEvent.click(await screen.findByRole("button", { name: /Fechar um dia/ }));
     const botao = screen.getByRole("button", { name: "Fechar o dia" }) as HTMLButtonElement;
     expect(botao.disabled).toBe(false);
@@ -129,9 +129,9 @@ describe("PET-169 · aviso do que falta", () => {
     fireEvent.change(campo, { target: { value: "2026-12-30" } });
     await waitFor(() => expect(screen.queryByText("Escolha o dia")).toBeNull());
     expect(campo.getAttribute("aria-invalid")).toBeNull();
-    criar.mockResolvedValue({} as never);
+    criar.mockResolvedValue({ day: "2026-12-30", reservations: 0, action: null, released: 0, emailed: [], whatsapp: [] });
     fireEvent.click(screen.getByRole("button", { name: "Fechar o dia" }));
     await waitFor(() => expect(criar).toHaveBeenCalledTimes(1));
-    expect(criar.mock.calls[0]![0]).toMatchObject({ kind: "sem_creche", startDay: "2026-12-30" });
+    expect(criar.mock.calls[0]![0]).toMatchObject({ day: "2026-12-30" });
   });
 });

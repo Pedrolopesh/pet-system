@@ -40,7 +40,7 @@ describe("PET-210 · Reservas: uma seção por aba", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Vagas por dia" }));
     expect(screen.getByRole("tab", { name: "Vagas por dia" }).getAttribute("aria-selected")).toBe("true");
-    expect(visiveis()).toEqual(["secao-vagas-por-dia", "secao-agenda-vagas", "secao-limites"]);
+    expect(visiveis()).toEqual(["secao-vagas-por-dia", "secao-agenda-vagas"]);
     expect(screen.queryByTestId("secao-pedidos")).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Calendário" }));
@@ -48,6 +48,11 @@ describe("PET-210 · Reservas: uma seção por aba", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Pedidos" }));
     expect(visiveis()).toEqual(["secao-pedidos"]);
+  });
+
+  it("PET-245: a tela Vagas por dia mostra só os limites de cada dia, sem repetir a semana da Agenda de vagas", () => {
+    render(<ReservasCreche aba="vagas" vista="dia" />);
+    expect(visiveis()).toEqual(["secao-limites"]);
   });
 
   it("no celular, Pedidos também não traz as vagas por dia", () => {

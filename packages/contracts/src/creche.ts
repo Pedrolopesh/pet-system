@@ -436,6 +436,30 @@ export type ReleaseResult = {
   notified: { petName: string; tutorName: string } | null;
 };
 
+/** Fechar o dia (PET-245): com reservas, a equipe escolhe avisar os tutores ou liberar as vagas. */
+export const closeDaySchema = z.object({
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  /** Obrigatório quando o dia tem reservas. */
+  action: z.enum(['avisar', 'liberar']).optional(),
+  /** Liberar cancela as reservas: só vale com a confirmação. */
+  confirm: z.boolean().default(false),
+});
+export type CloseDayInput = z.input<typeof closeDaySchema>;
+
+export type ReopenDayResult = { day: string };
+
+export type CloseDayResult = {
+  day: string;
+  reservations: number;
+  action: 'avisar' | 'liberar' | null;
+  /** Reservas canceladas (liberar). */
+  released: number;
+  /** Tutores que receberam o e-mail automático. */
+  emailed: { petName: string; tutorName: string }[];
+  /** Sem e-mail cadastrado: a equipe avisa por aqui, com o link do WhatsApp pronto. */
+  whatsapp: { petName: string; tutorName: string; link: string | null }[];
+};
+
 /** Pedido para o dia na lista de espera (sem reservar). */
 export const waitSchema = z.object({
   petId: z.uuid(),

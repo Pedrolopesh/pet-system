@@ -866,3 +866,36 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .cr-atalho .field { min-width: 0; }
 .cr-atalho .select { width: 100%; min-width: 0; max-width: 100%; }
 @media (max-width: 720px) { .cr-atalhos { grid-template-columns: minmax(0, 1fr); } .cr-atalho .btn { width: 100%; } }
+
+/* PET-245 · Vagas e Vagas por dia: linhas viram cartão no celular, dia fechado e fechar o dia. */
+.vg-limite { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.vg-limite-txt { min-width: 0; overflow-wrap: anywhere; }
+.vg-alterar { margin-left: 0; }
+.vg-acoes-dia { display: flex; flex-wrap: wrap; gap: 8px; }
+.vg-acoes-dia .btn { min-height: 44px; }
+.rv-etiqueta.fechado { background: var(--danger-soft); color: var(--danger); }
+.rv-fechados li { flex-wrap: wrap; }
+.rv-fechados li .btn { min-height: 44px; margin-left: 0; color: var(--ink); }
+.fd-escolha { display: grid; gap: 10px; }
+.fd-opcao { display: grid; gap: 4px; text-align: left; min-height: 64px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; }
+.fd-opcao strong { font-size: 17px; }
+.fd-opcao span { color: var(--muted); }
+.fd-opcao:disabled { opacity: 0.6; cursor: default; }
+.fd-sem-email { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fd-sem-email li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+.fd-sem-email .btn { min-height: 44px; }
+.cr-alert.com-icone { display: flex; align-items: center; gap: 10px; }
+@media (max-width: 700px) {
+  .rv-dia { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); row-gap: 6px; padding: 10px 14px; }
+  .rv-dia > strong { grid-column: 1 / -1; }
+  .rv-rec { white-space: normal; }
+  .vp-ex { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+  .vp-ex .vp-ex-txt { gap: 4px; }
+  .vp-ex .vp-ex-alterar { width: 100%; min-height: 44px; }
+}
+@media (max-width: 420px) {
+  .vg-limite { flex: 1 1 100%; flex-direction: column; align-items: flex-start; }
+  .vg-alterar { min-height: 44px; padding: 0; }
+  .vg-acoes-dia { width: 100%; }
+  .vg-acoes-dia .btn { flex: 1 1 100%; }
+}

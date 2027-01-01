@@ -135,6 +135,14 @@ const setStatus = (id: string, status: string, session: AuthResponse = owner) =>
 const setLimits = (body: Record<string, unknown>, session: AuthResponse = owner) =>
   ctx.http().patch('/v1/capacity/settings').set(...bearer(session)).send({ confirm: true, ...body });
 
+/**
+ * Preparo de cenário: grava os limites direto no banco, sem a regra do PET-245 (limite não pode
+ * ficar abaixo das reservas já feitas), porque os testes deste arquivo compartilham a loja e
+ * reservas de um teste ficam para o seguinte.
+ */
+const seedLimits = (body: Record<string, number | null>) =>
+  ctx.prisma.shop.update({ where: { id: owner.shop.id }, data: body });
+
 const exception = (body: Record<string, unknown>, session: AuthResponse = owner) =>
   ctx.http().post('/v1/capacity/exceptions').set(...bearer(session)).send(body);
 
@@ -275,7 +283,7 @@ describe('vagas e transporte por dia', () => {
   });
 
   it('cancelar devolve a vaga e o lugar na hora', async () => {
-    await setLimits({ daycareCapacity: 20, transportSeats: 2 }).expect(200);
+    await seedLimits({ daycareCapacity: 20, transportSeats: 2 });
     await book(owner, { startsAt: at(CANCEL_DAY, '09:00'), withTransport: true }).expect(201);
     const segunda = await book(owner, { startsAt: at(CANCEL_DAY, '09:00'), withTransport: true }).expect(201);
     // Van cheia: a terceira com transporte é recusada.
@@ -294,7 +302,7 @@ describe('vagas e transporte por dia', () => {
   });
 
   it('exceção em 25/12 com creche 0 recusa qualquer diária; com 12 limita o dia', async () => {
-    await setLimits({ daycareCapacity: 20, transportSeats: 6 }).expect(200);
+    await seedLimits({ daycareCapacity: 20, transportSeats: 6 });
     const fechada = await exception({ day: DAY, daycareCapacity: 0, note: 'Feriado' }).expect(201);
     const recusada = await book(owner, { startsAt: at(DAY, '09:00') }).expect(409);
     expect(recusada.body.code).toBe('CAPACITY_FULL');
@@ -346,7 +354,7 @@ describe('vagas e transporte por dia', () => {
   });
 
   it('van de 6 lugares: o 7º com transporte recebe 409; sem limite não recusa', async () => {
-    await setLimits({ daycareCapacity: null, transportSeats: 6 }).expect(200);
+    await seedLimits({ daycareCapacity: null, transportSeats: 6 });
     for (let i = 0; i < 6; i++) {
       await book(owner, { startsAt: at(VAN_DAY, '09:00'), withTransport: true }).expect(201);
     }
@@ -364,7 +372,7 @@ describe('vagas e transporte por dia', () => {
   });
 
   it('exceção com transporte 0 recusa toda reserva com transporte', async () => {
-    await setLimits({ daycareCapacity: null, transportSeats: 6 }).expect(200);
+    await seedLimits({ daycareCapacity: null, transportSeats: 6 });
     await exception({ day: NO_VAN_DAY, transportSeats: 0 }).expect(201);
     const recusada = await book(owner, { startsAt: at(NO_VAN_DAY, '09:00'), withTransport: true }).expect(409);
     expect(recusada.body.code).toBe('TRANSPORT_FULL');
@@ -421,7 +429,7 @@ describe('vagas e transporte por dia', () => {
   });
 
   it('duas reservas simultâneas na última vaga: só uma grava', async () => {
-    await setLimits({ daycareCapacity: 1, boardingCapacity: null, transportSeats: null }).expect(200);
+    await seedLimits({ daycareCapacity: 1, boardingCapacity: null, transportSeats: null });
     const results = await Promise.all([
       book(owner, { startsAt: at(RACE_DAY, '09:00') }),
       book(owner, { startsAt: at(RACE_DAY, '09:00') }),

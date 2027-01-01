@@ -147,6 +147,7 @@ export class CapacityService {
     for (const field of LIMIT_FIELDS) {
       if (input[field] !== undefined) data[field] = input[field] ?? null;
     }
+    await this.assertAboveBooked(shopId, data);
     // Tirar um limite que existe, ou zerar, muda o dia de todo mundo: pede confirmação.
     const risky = LIMIT_FIELDS.filter(
       (f) => f in data && (data[f] === null ? before[f] !== null : data[f] === 0 && before[f] !== 0),
@@ -167,6 +168,47 @@ export class CapacityService {
     return toSettings(updated);
   }
 
+  /**
+   * PET-245: o limite não pode ficar abaixo das reservas já feitas (agendado, confirmado, em
+   * atendimento ou pronto). Igual ao ocupado é aceito. Com `day`, vale para o dia da exceção; sem
+   * ele, para os próximos dias que seguem o limite da loja (os de exceção têm limite próprio).
+   */
+  private async assertAboveBooked(
+    shopId: string,
+    data: Partial<Record<LimitField, number | null>>,
+    day?: string,
+  ): Promise<void> {
+    const fields = LIMIT_FIELDS.filter((f) => data[f] !== undefined && data[f] !== null);
+    if (!fields.length) return;
+    const today = localDay(this.clock.now(), this.env.SHOP_TIMEZONE);
+    const start = day && day > today ? day : today;
+    if (day && day < today) return;
+    const rows = await this.occupancy(shopId, start, day ? 1 : 120);
+    const kind = {
+      daycareCapacity: 'daycare',
+      boardingCapacity: 'boarding',
+      transportSeats: 'transport',
+    } as const;
+    const label = {
+      daycareCapacity: 'vagas de creche',
+      boardingCapacity: 'vagas de hotel',
+      transportSeats: 'lugares na van',
+    } as const;
+    for (const f of fields) {
+      const limit = data[f] as number;
+      for (const r of rows) {
+        if (!day && r.exception && r.exception[f] !== null) continue;
+        const used = r[kind[f]].used;
+        if (used > limit)
+          throw new AppError(
+            409,
+            ERROR_CODES.VALIDATION_ERROR,
+            `Você pediu ${limit} ${label[f]}, mas já há ${used} reservas em ${r.day.slice(8, 10)}/${r.day.slice(5, 7)}. Digite ${used} ou mais, ou libere vagas antes.`,
+          );
+      }
+    }
+  }
+
   async listExceptions(shopId: string): Promise<CapacityException[]> {
     const rows = await this.prisma.capacityException.findMany({
       where: { shopId },
@@ -182,6 +224,15 @@ export class CapacityService {
       select: { id: true },
     });
     if (exists) throw exceptionExists();
+    await this.assertAboveBooked(
+      shopId,
+      {
+        daycareCapacity: input.daycareCapacity ?? null,
+        boardingCapacity: input.boardingCapacity ?? null,
+        transportSeats: input.transportSeats ?? null,
+      },
+      input.day,
+    );
     try {
       const row = await this.prisma.capacityException.create({
         data: {
@@ -217,6 +268,11 @@ export class CapacityService {
       if (input[field] !== undefined) data[field] = input[field] ?? null;
     }
     if (input.note !== undefined) data.note = input.note;
+    const currentRow = await this.prisma.capacityException.findUnique({
+      where: { id },
+      select: { day: true },
+    });
+    await this.assertAboveBooked(shopId, data, dayOf(currentRow!.day));
     const row = await this.prisma.capacityException.update({
       where: { id },
       data,

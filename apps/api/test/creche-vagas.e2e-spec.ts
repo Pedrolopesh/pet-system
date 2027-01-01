@@ -378,12 +378,20 @@ describe('Agenda de vagas (PET-23)', () => {
       await reserve({ petId: a, day }).expect(201);
       await reserve({ petId: b, day }).expect(201);
       await wait(c, day).expect(201);
-      // O limite do dia cai para 1: ao liberar uma, ainda não sobra vaga.
+      // O limite do dia cai para 1: ao liberar uma, ainda não sobra vaga. A API recusa limite abaixo
+      // das reservas (PET-245), então o caso vem de um dado antigo, gravado direto no banco.
       await http()
         .post('/v1/capacity/exceptions')
         .set(...bearer(owner))
         .send({ day, daycareCapacity: 1 })
-        .expect(201);
+        .expect(409);
+      await ctx.prisma.capacityException.create({
+        data: {
+          shopId: (await ctx.prisma.client.findFirstOrThrow({ where: { pets: { some: { id: a } } } })).shopId,
+          day: new Date(`${day}T00:00:00Z`),
+          daycareCapacity: 1,
+        },
+      });
       const rows = (await detail(day)).rows;
       await release(rows[0]!.appointmentId).expect(201);
       const mid = await detail(day);
