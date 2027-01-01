@@ -873,7 +873,7 @@ input[type="datetime-local"]::-webkit-date-and-time-value {
 .vg-alterar { margin-left: 0; }
 .vg-acoes-dia { display: flex; flex-wrap: wrap; gap: 8px; }
 .vg-acoes-dia .btn { min-height: 44px; }
-.rv-etiqueta.fechado { background: #f3dcd9; color: #8a1f17; }
+.rv-etiqueta.fechado { background: var(--danger-soft); color: var(--danger); }
 .rv-fechados li { flex-wrap: wrap; }
 .rv-fechados li .btn { min-height: 44px; margin-left: 0; color: var(--ink); }
 .fd-escolha { display: grid; gap: 10px; }
