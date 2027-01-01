@@ -11,6 +11,7 @@ import { useServicos } from "@/lib/servicos";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
+import { FecharDia } from "./FecharDia";
 
 const MONTHS = [
   "Janeiro",
@@ -73,9 +74,8 @@ export function CalendarioCreche() {
   const [selected, setSelected] = useState<string | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [busy, setBusy] = useState(false);
-  // o aviso vale só para o tipo e o período em que foi dado; mudou algum, pede de novo
-  const [aviso, setReservas] = useState<{ n: number; chave: string } | null>(null);
-  const reservas = form && aviso && aviso.chave === `${form.kind}|${form.startDay}|${form.endDay}` ? aviso.n : null;
+  // Fechar o dia usa o mesmo fluxo de Vagas: Avisar tutores ou Liberar vagas (PET-266).
+  const [fechando, setFechando] = useState<{ day?: string } | null>(null);
 
   const [y, m] = ym;
   const gridStart = useMemo(() => {
@@ -115,16 +115,8 @@ export function CalendarioCreche() {
       return [d.getUTCFullYear(), d.getUTCMonth()];
     });
 
-  async function save(confirmed = false) {
+  async function save() {
     if (!form) return;
-    if (form.kind === "sem_creche" && !confirmed) {
-      const n = reservasNoPeriodo(occ, form.startDay, form.endDay || form.startDay);
-      if (n > 0) {
-        setReservas({ n, chave: `${form.kind}|${form.startDay}|${form.endDay}` });
-        return;
-      }
-    }
-    setReservas(null);
     setBusy(true);
     try {
       await calendarApi.create({
@@ -175,7 +167,7 @@ export function CalendarioCreche() {
             <button type="button" className="btn ghost" onClick={() => open("evento", todayIso)}>
               Novo evento
             </button>
-            <button type="button" className="btn" onClick={() => open("sem_creche", todayIso)}>
+            <button type="button" className="btn" onClick={() => setFechando({})}>
               Fechar um dia
             </button>
           </>
@@ -309,7 +301,10 @@ export function CalendarioCreche() {
               <button type="button" className="btn ghost" onClick={() => open("evento", selected)}>
                 Novo evento
               </button>
-              <button type="button" className="btn" onClick={() => open("sem_creche", selected)}>
+              <button type="button" className="btn ghost" onClick={() => open("sem_transporte", selected)}>
+                Sem transporte
+              </button>
+              <button type="button" className="btn" onClick={() => setFechando({ day: selected })}>
                 Fechar este dia
               </button>
             </>
@@ -366,49 +361,21 @@ export function CalendarioCreche() {
 
       <Drawer
         open={!!form}
-        title={form?.kind === "evento" ? "Novo evento" : "Fechar um dia"}
+        title={form?.kind === "evento" ? "Novo evento" : "Dia sem transporte"}
         onClose={() => setForm(null)}
         footer={
           <>
-            <button type="button" className="btn ghost" onClick={() => (setReservas(null), setForm(null))}>
+            <button type="button" className="btn ghost" onClick={() => setForm(null)}>
               Cancelar
             </button>
-            <ActionButton busy={busy} onClick={() => void save(reservas !== null)}>
-              {reservas !== null ? "Fechar mesmo assim" : "Salvar"}
+            <ActionButton busy={busy} onClick={() => void save()}>
+              Salvar
             </ActionButton>
           </>
         }
       >
         {form && (
           <div className="tq-stack">
-            {reservas !== null && (
-              <p className="cr-error" role="alert">
-                Já há {reservas} {reservas === 1 ? "reserva de creche" : "reservas de creche"} nesse período. Fechar não
-                cancela as reservas: avise os tutores ou remarque antes. Toque em Fechar mesmo assim para confirmar.
-              </p>
-            )}
-            {form.kind !== "evento" && (
-              <div className="tq-kind" role="radiogroup" aria-label="O que fecha">
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={form.kind === "sem_creche"}
-                  className={form.kind === "sem_creche" ? "on" : ""}
-                  onClick={() => setForm({ ...form, kind: "sem_creche" })}
-                >
-                  Sem creche
-                </button>
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={form.kind === "sem_transporte"}
-                  className={form.kind === "sem_transporte" ? "on" : ""}
-                  onClick={() => setForm({ ...form, kind: "sem_transporte" })}
-                >
-                  Sem transporte
-                </button>
-              </div>
-            )}
             {form.kind === "evento" && (
               <label className="field">
                 <span>Título</span>
@@ -468,6 +435,13 @@ export function CalendarioCreche() {
           </div>
         )}
       </Drawer>
+      <FecharDia
+        open={fechando !== null}
+        day={fechando?.day}
+        today={todayIso}
+        onClose={() => setFechando(null)}
+        onDone={() => void load()}
+      />
     </div>
   );
 }
