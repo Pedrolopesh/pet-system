@@ -40,3 +40,25 @@ test("PET-269: mesma sessão, mesmo nome e mesmas iniciais em 390 e em 1440 px",
     expect(t.html).not.toContain("Patas");
   }
 });
+
+test("PET-269: em 390 px, Cadastrar pet abre como modal (imagem para o PR)", async ({ page }, info) => {
+  await page.addInitScript((slug) => {
+    window.localStorage.setItem("petsystem.refresh", "refresh-teste");
+    window.localStorage.setItem(`petsystem.tutor.${slug}`, "token-tutor");
+  }, SLUG);
+  await page.route("**/v1/**", responderApi);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(urlDaRota("/app/clientes"), { waitUntil: "domcontentloaded" });
+  await page.waitForLoadState("networkidle");
+
+  await page.getByRole("button", { name: "Novo pet" }).click();
+  const modal = page.getByRole("dialog", { name: "Cadastrar pet" });
+  await expect(modal).toBeVisible();
+  const caixa = await modal.boundingBox();
+  expect(caixa!.x).toBeGreaterThanOrEqual(0);
+  expect(caixa!.x + caixa!.width).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: info.outputPath("cadastrar-pet-390.png") });
+
+  await page.keyboard.press("Escape");
+  await expect(modal).toBeHidden();
+});
