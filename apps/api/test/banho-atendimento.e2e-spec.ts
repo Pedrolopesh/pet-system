@@ -170,6 +170,19 @@ describe('foto do atendimento', () => {
     expect(files()).toHaveLength(1);
   });
 
+  it('dois envios ao mesmo tempo deixam 1 arquivo só e o perdedor recebe 409', async () => {
+    const { appointment } = await tutorWithAppointment();
+    await status(appointment.id, 'em_atendimento').expect(201);
+    const [a, b] = await Promise.all([photo(appointment.id, await jpeg()), photo(appointment.id, await jpeg(800, 800))]);
+    expect([a.status, b.status].sort()).toEqual([201, 409]);
+    expect(files()).toHaveLength(1);
+    const row = await ctx.prisma.appointment.findUniqueOrThrow({
+      where: { id: appointment.id },
+      select: { photoKey: true },
+    });
+    expect(row.photoKey).toBe(files()[0]);
+  });
+
   it('remover apaga o arquivo e limpa a chave', async () => {
     const { appointment } = await tutorWithAppointment();
     await status(appointment.id, 'em_atendimento').expect(201);
@@ -238,6 +251,30 @@ describe('área do tutor', () => {
       .get(`/v1/tutor/appointments/${appointment.id}/photo`)
       .set('Authorization', `Bearer ${other.token}`)
       .expect(404);
+  });
+});
+
+describe('pronto depois do horário previsto', () => {
+  it('o tutor continua vendo "pronto" e a foto em próximos, mesmo com o fim previsto já passado', async () => {
+    const { appointment, token } = await tutorWithAppointment();
+    await status(appointment.id, 'em_atendimento').expect(201);
+    await status(appointment.id, 'pronto').expect(201);
+    await photo(appointment.id, await jpeg()).expect(201);
+    // O atendimento ia até 13:00Z; a equipe marcou pronto depois disso.
+    ctx.clock.set('2026-11-11T13:10:00Z');
+    const me = (
+      await ctx.http().get('/v1/tutor/me').set('Authorization', `Bearer ${token}`).expect(200)
+    ).body as TutorMe;
+    const mine = me.upcoming.find((a) => a.id === appointment.id);
+    expect(mine?.status).toBe('pronto');
+    expect(mine?.photoUrl).toContain('X-Amz-Signature');
+    expect(me.past.some((a) => a.id === appointment.id)).toBe(false);
+    // Concluído sai de próximos.
+    await status(appointment.id, 'concluido').expect(201);
+    const after = (
+      await ctx.http().get('/v1/tutor/me').set('Authorization', `Bearer ${token}`).expect(200)
+    ).body as TutorMe;
+    expect(after.upcoming.some((a) => a.id === appointment.id)).toBe(false);
   });
 });
 

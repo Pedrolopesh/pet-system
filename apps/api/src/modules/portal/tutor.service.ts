@@ -151,7 +151,14 @@ export class TutorService {
         a.startsAt.getTime() - now.getTime() >= shop.cancelNoticeHours * 3_600_000,
     });
     const upcoming = appointments
-      .filter((a) => a.endsAt > now && !['cancelado', 'faltou', 'concluido'].includes(a.status))
+      // Em andamento ou pronto fica em "próximos" mesmo depois do horário previsto: o tutor ainda
+      // precisa ver "Pronto às HH:MM" e a foto (PET-235).
+      .filter(
+        (a) =>
+          (a.endsAt > now ||
+            (['em_atendimento', 'pronto'].includes(a.status) && a.startsAt.getTime() > now.getTime() - 86_400_000)) &&
+          !['cancelado', 'faltou', 'concluido'].includes(a.status),
+      )
       .map(toAppt)
       .reverse();
     const past = appointments.filter((a) => !upcoming.some((u) => u.id === a.id)).map(toAppt);

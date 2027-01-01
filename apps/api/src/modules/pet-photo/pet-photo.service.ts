@@ -64,7 +64,8 @@ export class PetPhotoService {
     });
     if (!pet) throw notFound('Pet');
     if (!file) throw invalidPhoto('Envie uma foto no campo "file"');
-    if (!this.storage.ready) throw unavailable();
+    // A foto do pet só vale no R2: o armazenamento de teste perderia o arquivo ao reiniciar.
+    if (!this.storage.ready || !this.storage.persistent) throw unavailable();
 
     let photo;
     try {
@@ -125,7 +126,8 @@ export class PetPhotoService {
 
   /** Job de nova tentativa: apaga o que ficou pendente. Devolve quantos arquivos saíram. */
   async retryPending(): Promise<number> {
-    if (!this.storage.ready) return 0;
+    // Sem o R2 a fila espera: o armazenamento de teste não apaga arquivos reais do bucket.
+    if (!this.storage.ready || !this.storage.persistent) return 0;
     const rows = await this.prisma.pendingR2Deletion.findMany({
       orderBy: { createdAt: 'asc' },
       take: RETRY_BATCH,

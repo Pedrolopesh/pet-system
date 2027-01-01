@@ -71,11 +71,12 @@ export class AppointmentPhotoService {
         'Não foi possível guardar a foto agora. O atendimento não mudou; tente de novo em alguns minutos',
       );
     }
-    // Condicional no status: se mudou no meio do envio, o arquivo novo não fica solto.
+    // Condicional no status e na chave lida: se outro envio ou remoção passou na frente, o arquivo
+    // novo não fica solto (descartado abaixo) e a troca não deixa o antigo sem dono.
     let count = 0;
     try {
       ({ count } = await this.prisma.appointment.updateMany({
-        where: { id, shopId, status: { in: ['em_atendimento', 'pronto'] } },
+        where: { id, shopId, status: { in: ['em_atendimento', 'pronto'] }, photoKey: current.photoKey },
         data: { photoKey: key },
       }));
     } catch (error) {
@@ -97,7 +98,14 @@ export class AppointmentPhotoService {
     });
     if (!current) throw notFound('Atendimento');
     if (current.photoKey) {
-      await this.prisma.appointment.updateMany({ where: { id, shopId }, data: { photoKey: null } });
+      // Só limpa se a chave ainda é a lida: um envio que trocou a foto no meio não é desfeito.
+      const { count } = await this.prisma.appointment.updateMany({
+        where: { id, shopId, photoKey: current.photoKey },
+        data: { photoKey: null },
+      });
+      if (count !== 1) {
+        throw new AppError(409, ERROR_CODES.INVALID_STATUS, 'A foto mudou. Atualize a agenda.');
+      }
       await this.photos.discard([current.photoKey]);
     }
     return this.agenda.get(shopId, id);

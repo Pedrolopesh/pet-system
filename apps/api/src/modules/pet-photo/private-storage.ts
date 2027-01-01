@@ -17,6 +17,8 @@ import { ENV, type Env } from '../../config/env.js';
 export abstract class PrivateStorage {
   /** false quando o bucket não está configurado: o envio responde 503. */
   abstract readonly ready: boolean;
+  /** false no armazenamento de teste: o arquivo some quando a API reinicia. */
+  readonly persistent: boolean = true;
   abstract put(key: string, body: Buffer, contentType: string): Promise<void>;
   abstract remove(key: string): Promise<void>;
   /** Link de leitura assinado, válido por até 1 hora (ou pelo `ttlSeconds` pedido). */
@@ -92,6 +94,7 @@ export class R2PrivateStorage extends PrivateStorage {
 @Injectable()
 export class MemoryPrivateStorage extends PrivateStorage {
   readonly ready = true;
+  override readonly persistent = false;
   readonly files = new Map<string, { body: Buffer; contentType: string }>();
 
   put(key: string, body: Buffer, contentType: string): Promise<void> {
@@ -99,8 +102,9 @@ export class MemoryPrivateStorage extends PrivateStorage {
     return Promise.resolve();
   }
 
+  /** Chave que não está aqui (arquivo real do R2 ou de antes do reinício) falha: a exclusão fica na fila. */
   remove(key: string): Promise<void> {
-    this.files.delete(key);
+    if (!this.files.delete(key)) return Promise.reject(new Error('arquivo fora do armazenamento de teste'));
     return Promise.resolve();
   }
 
