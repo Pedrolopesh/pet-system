@@ -219,7 +219,7 @@ function TutorShop({ slug }: { slug: string }) {
         <div className="segmented" role="tablist" aria-label="Seções">
           {/* PET-143: na creche vêm primeiro reservas, pets e vacinas e o diário; o resto depois. */}
           {(hasCreche(shop.businessTypes)
-            ? ([["proximos", `Próximos (${me.upcoming.length})`], ["pets", "Pets e vacinas"], ["dia", "Dia do pet"], ["diario", "Fotos e vídeos"], ["calendario", "Calendário"], ["avisos", `Avisos (${me.notices.length})`], ["historico", "Histórico"], ["atendimento", "Fale com a creche"], ["endereco", "Endereço de busca"]] as const)
+            ? ([["proximos", `Próximos (${me.upcoming.length})`], ["pets", "Pets e vacinas"], ["diario", "Fotos e vídeos"], ["dia", "Dia do pet"], ["calendario", "Calendário"], ["avisos", `Avisos (${me.notices.length})`], ["historico", "Histórico"], ["atendimento", "Fale com a creche"], ["endereco", "Endereço de busca"]] as const)
             : ([["proximos", `Próximos (${me.upcoming.length})`], ["diario", "Fotos e vídeos"], ["avisos", `Avisos (${me.notices.length})`], ["pets", "Pets e vacinas"], ["historico", "Histórico"], ["atendimento", "Fale com a creche"], ["endereco", "Endereço de busca"]] as const)
           ).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
