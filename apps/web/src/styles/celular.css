@@ -193,6 +193,8 @@ textarea { font-size: 16px; }
 /* Financeiro por serviço: o valor tem a largura do próprio texto; no celular ele sobe para a linha do nome. */
 .cats li { grid-template-columns: minmax(96px, auto) minmax(0, 1fr) auto; }
 .cats li > span { min-width: 0; overflow-wrap: anywhere; }
+.cats li > span:first-child { display: flex; align-items: center; gap: 6px; }
+.cats li > span:first-child svg { flex: none; }
 .cats strong { white-space: nowrap; }
 @media (max-width: 640px) {
   .cats li { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
