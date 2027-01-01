@@ -9,6 +9,7 @@ import {
   diaryKindOf,
   type DiaryLimits,
   type DiaryMedia,
+  type DiaryMoment,
   type DiaryPost,
   type DiarySettings,
   ERROR_CODES,
@@ -80,6 +81,7 @@ const toPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT }>): 
   createdAt: r.createdAt.toISOString(),
   author: r.author.name,
   origin: r.origin,
+  moment: r.moment,
   pets: r.pets.map((l) => l.pet),
   media: r.media.map(toMedia),
 });
@@ -212,6 +214,7 @@ export class DiaryService {
     files: UploadedMedia[],
     petIds: string[],
     caption: string,
+    moment: DiaryMoment | null = null,
   ): Promise<DiaryPost> {
     try {
       if (p.isDemo) throw demoReadOnly();
@@ -258,6 +261,7 @@ export class DiaryService {
             authorId: p.userId,
             day: localDay(this.clock.now(), this.env.SHOP_TIMEZONE),
             caption,
+            moment,
             media: {
               create: uploaded.map((u, position) => ({
                 kind: diaryKindOf(u.file.contentType) === 'video' ? 'video' : 'foto',

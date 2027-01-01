@@ -127,3 +127,29 @@ input[type="radio"]:not(#caixa):checked::before {
 @media (max-width: 400px) {
   .frame { transform: none; max-width: 100%; }
 }
+
+/* PET-233: chips de pet e de momento no Novo post; a rolagem lateral mostra que há mais. */
+.diary-chips {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0 0 4px;
+  list-style: none;
+  overflow-x: auto;
+}
+.diary-chips li { flex: 0 0 auto; }
+.diary-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--brand-mist);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.diary-momento { display: inline-block; margin: 8px 0 0; }

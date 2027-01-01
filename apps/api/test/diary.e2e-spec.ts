@@ -232,6 +232,47 @@ describe('subir post', () => {
     expect(ok.body.media).toHaveLength(5);
   }, SLOW);
 
+  it('PET-233: o momento escolhido vale para todos os pets marcados e aparece no dia de cada um', async () => {
+    const res = await postDiary(attendant, [jpg()], [ana.bidu, beto.mel], { moment: 'passeio' }).expect(201);
+    expect((res.body as DiaryPost).moment).toBe('passeio');
+    for (const [email, petId] of [
+      [ana.email, ana.bidu],
+      [beto.email, beto.mel],
+    ] as const) {
+      const day = (
+        await ctx
+          .http()
+          .get(`/v1/tutor/diary/day?petId=${petId}`)
+          .set('Authorization', `Bearer ${await tutorToken(slug, email)}`)
+          .expect(200)
+      ).body as { posts: { id: string; moment: string | null }[] };
+      expect(day.posts).toHaveLength(1);
+      expect(day.posts[0]).toMatchObject({ id: (res.body as DiaryPost).id, moment: 'passeio' });
+    }
+    // Pet que não foi marcado não ganha o post no dia dele.
+    const rex = (
+      await ctx
+        .http()
+        .get(`/v1/tutor/diary/day?petId=${ana.rex}`)
+        .set('Authorization', `Bearer ${await tutorToken(slug, ana.email)}`)
+        .expect(200)
+    ).body as { posts: unknown[] };
+    expect(rex.posts).toHaveLength(0);
+  });
+
+  it('PET-233: sem momento o post é o relato do dia; momento inválido é recusado e nada é gravado', async () => {
+    const livre = await postDiary(attendant, [jpg()], [ana.bidu]).expect(201);
+    expect((livre.body as DiaryPost).moment).toBeNull();
+    const vazio = await postDiary(attendant, [jpg()], [ana.bidu], { moment: '' }).expect(201);
+    expect((vazio.body as DiaryPost).moment).toBeNull();
+    const before = ctx.media.files.size;
+    const ruim = await postDiary(attendant, [jpg()], [ana.bidu], { moment: 'banho' }).expect(400);
+    expect(JSON.stringify(ruim.body)).toContain('Momento inválido');
+    expect(ctx.media.files.size).toBe(before);
+    const lista = (await listDiary(attendant).expect(200)).body as DiaryPost[];
+    expect(lista).toHaveLength(2);
+  });
+
   it('exige pelo menos um pet e um arquivo', async () => {
     await postDiary(attendant, [jpg()], []).expect(400);
     await postDiary(attendant, [], [ana.bidu]).expect(400);

@@ -97,4 +97,12 @@ describe('diário de fotos e vídeos', () => {
     expect(diaryPostInputSchema.parse({ petIds: [uuid] }).caption).toBe('');
     expect(diaryPostInputSchema.safeParse({ petIds: ['x'] }).success).toBe(false);
   });
+
+  it('PET-233: momento é opcional, vira null quando falta e só aceita os quatro valores', () => {
+    const base = { petIds: [uuid], caption: '' };
+    expect(diaryPostInputSchema.parse(base).moment).toBeNull();
+    expect(diaryPostInputSchema.parse({ ...base, moment: null }).moment).toBeNull();
+    expect(diaryPostInputSchema.parse({ ...base, moment: 'descanso' }).moment).toBe('descanso');
+    expect(diaryPostInputSchema.safeParse({ ...base, moment: 'banho' }).success).toBe(false);
+  });
 });

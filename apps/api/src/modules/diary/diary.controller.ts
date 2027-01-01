@@ -74,12 +74,13 @@ export class DiaryController {
     const parsed = diaryPostInputSchema.safeParse({
       petIds: parsePetIds(body.petIds),
       caption: typeof body.caption === 'string' ? body.caption : '',
+      moment: typeof body.moment === 'string' && body.moment !== '' ? body.moment : null,
     });
     if (!parsed.success) {
       await Promise.all(uploaded.map((f) => unlink(f.path).catch(() => undefined)));
       throw invalidMedia(parsed.error.issues[0]?.message ?? 'Dados inválidos');
     }
-    return this.diary.create(p, uploaded, parsed.data.petIds, parsed.data.caption);
+    return this.diary.create(p, uploaded, parsed.data.petIds, parsed.data.caption, parsed.data.moment);
   }
 
   @Delete(':id')
