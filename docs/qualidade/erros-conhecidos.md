@@ -20,6 +20,7 @@
 | L12 | Lista crua de informações empilhadas | sem hierarquia | informação repetida vira cartão ou etiqueta | Olho |
 | L13 | Serviço difícil de reconhecer no cartão | só um detalhe pequeno | o cartão inteiro identifica creche, banho ou hotel (cor, ícone, nome) | Olho |
 | L14 | Com nomes compridos a tela quebra | teste só com nomes curtos | testar com nome de creche, pet, tutor e serviço compridos | Olho + detector |
+| L15 | Lista cinza no lugar dos cartões do sistema, e o mesmo pet aparecendo duas vezes (Hoje sem ninguém na casa) | estado vazio feito a partir de um desenho anterior ao design atual | tela ou estado novo usa os componentes do design atual; nunca uma segunda lista do que o quadro já mostra | Olho: abrir o Hoje antes da primeira entrada |
 
 ## Comportamento
 

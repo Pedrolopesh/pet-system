@@ -65,19 +65,6 @@
 
 /* PET-180 (01b): estado vazio do Hoje — ninguém chegou ainda. Só tokens do tema (--brand). */
 .quadro-vazio-01b { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 14px; padding: 18px 20px; display: grid; gap: 12px; }
-.quadro-vazio-01b h2 { margin: 0; font-size: 20px; }
-.quadro-vazio-01b-sub { margin: 0; color: var(--muted); font-size: 15px; }
-.quadro-vazio-01b-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.quadro-vazio-01b-lista li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-.quadro-vazio-01b-hora { font-weight: 800; min-width: 44px; }
-.quadro-vazio-01b-quem { flex: 1; min-width: 0; display: grid; }
-.quadro-vazio-01b-quem small { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
-.quadro-vazio-01b-lista .btn { flex: none; min-height: 40px; }
-.quadro-vazio-01b-registrar { justify-self: start; min-height: 44px; background: var(--brand); border-color: var(--brand); color: var(--on-brand, #fff); font-weight: 800; }
-@media (max-width: 620px) {
-  .quadro-vazio-01b-lista li { flex-wrap: wrap; }
-  .quadro-vazio-01b-registrar { justify-self: stretch; }
-}
 .cr-count { font-style: normal; font-size: 14px; font-weight: 700; background: var(--bg); color: var(--muted); padding: 3px 10px; border-radius: 99px; margin-left: 8px; }
 .cr-count.ok { background: var(--ok-soft); color: var(--ok); }
 .cr-head-hint { font-size: 14px; color: var(--muted); }
