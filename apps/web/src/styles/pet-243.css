@@ -39,3 +39,40 @@
   flex: none;
   white-space: nowrap;
 }
+
+/* PET-261: cartão do Hoje no celular. O selo ("Sem reserva", "Sem saldo", serviço extra) aparece inteiro e
+   desce de linha quando não cabe; nunca termina em reticências. */
+@media (max-width: 720px) {
+  .quadro-col .cs[data-tamanho="coluna"] .cs-extra,
+  .quadro-col .cs[data-tamanho="coluna"] .cs-nota {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .quadro-col .cs[data-tamanho="coluna"] .cs-extra span {
+    overflow: visible;
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+  }
+}
+
+/* Telas de 320 a 420 px: o botão desce para a linha de baixo e a coluna do texto (min-width: 0) ocupa toda a
+   largura livre ao lado da ilustração, em vez de sobrar uma coluna estreita ao lado do botão. */
+@media (max-width: 420px) {
+  .quadro-col .cs[data-tamanho="coluna"] .cs-corpo {
+    grid-template-columns: 40px minmax(0, 1fr);
+  }
+  .quadro-col .cs[data-tamanho="coluna"] .cs-texto {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .quadro-col .cs[data-tamanho="coluna"] .cs-acao {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 6px;
+  }
+}
