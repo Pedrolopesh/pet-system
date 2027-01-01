@@ -39,7 +39,6 @@ export function BanhoPanel({ appointment: a, onChanged }: { appointment: Appoint
         <div><dt>Pet pronto</dt><dd className="num">{hora(a.readyAt)}</dd></div>
       </dl>
       {a.photoUrl && (
-        // eslint-disable-next-line @next/next/no-img-element
         <img className="banho-foto" src={a.photoUrl} alt={`${a.pet.name} depois do banho`} />
       )}
       {canPhoto ? (

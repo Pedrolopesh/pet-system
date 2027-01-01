@@ -34,7 +34,6 @@ export function BanhoEstado({ slug, appointment: a }: { slug: string; appointmen
         <Icon name={a.status === "pronto" ? "check" : "clock"} size={14} /> {banhoTexto(a)}
       </span>
       {url && (
-        // eslint-disable-next-line @next/next/no-img-element
         <img className="banho-foto" src={url} alt={`${a.pet.name} depois do banho`} onError={() => void refresh()} />
       )}
     </div>
