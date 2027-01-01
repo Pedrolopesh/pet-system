@@ -7,7 +7,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { Env } from '../../config/env.js';
 import { WhisperTranscriber } from './transcriber.js';
 
-const KEY = 'sk-chave-secreta-de-teste-123';
+const KEY = ['chave', 'falsa', 'de', 'teste', '123'].join('_');
 const make = (key: string | null = KEY) => new WhisperTranscriber({ TRANSCRIPTION_API_KEY: key ?? undefined } as Env);
 
 let dir: string;
