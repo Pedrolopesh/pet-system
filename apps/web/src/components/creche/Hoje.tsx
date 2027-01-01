@@ -165,57 +165,6 @@ function ErroQuadro({ message, onRetry }: { message?: string; onRetry: () => voi
   );
 }
 
-/** Rótulo do serviço da visita, para a lista de esperados do estado vazio (01b). */
-const SERVICO_ESPERADO: Record<Hoje["arrivals"][number]["line"], string> = {
-  creche: "Creche",
-  hospedagem: "Hotel",
-  banho: "Banho",
-};
-
-/**
- * PET-180 (01b): nenhum pet chegou ainda (nenhum em "Na casa" nem "Pronto para sair").
- * Lista os esperados de hoje com hora, pet, tutor e serviço e destaca o Registrar entrada,
- * que abre a entrada do PET-53 (com a conferência de vacina do PET-67).
- */
-function EstadoVazio01b({ data, onEntry }: { data: Hoje; onEntry: (petId: string, appointmentId?: string) => void }) {
-  const primeiro = data.arrivals[0];
-  return (
-    <section className="quadro-vazio-01b" data-testid="estado-vazio-01b" aria-labelledby="vazio-01b-titulo">
-      <h2 id="vazio-01b-titulo">Nenhum pet chegou ainda</h2>
-      <p className="quadro-vazio-01b-sub">0 na casa agora. Os esperados de hoje:</p>
-      {data.arrivals.length ? (
-        <ul className="quadro-vazio-01b-lista">
-          {data.arrivals.map((p) => (
-            <li key={p.appointmentId}>
-              <span className="num quadro-vazio-01b-hora">{p.time}</span>
-              <span className="quadro-vazio-01b-quem">
-                <strong>{p.petName}</strong>
-                <small>
-                  {p.tutorName} · {SERVICO_ESPERADO[p.line]}
-                </small>
-              </span>
-              <button type="button" className="btn sm" aria-label={`Dar entrada de ${p.petName}`} onClick={() => onEntry(p.petId, p.appointmentId)}>
-                Dar entrada
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="quadro-vazio-01b-sub">Nenhum pet esperado para hoje.</p>
-      )}
-      {primeiro && (
-        <button type="button" className="btn quadro-vazio-01b-registrar" onClick={() => onEntry(primeiro.petId, primeiro.appointmentId)}>
-          Registrar entrada
-        </button>
-      )}
-      {/* PET-207: leva ao dia na agenda; não cria agendamento nem registra entrada. */}
-      <Link className="btn ghost quadro-vazio-01b-agenda" href="/app/agenda/">
-        Abrir agenda
-      </Link>
-    </section>
-  );
-}
-
 export function HojeCreche() {
   const toast = useToast();
   const [data, setData] = useState<Hoje | null>(null);
@@ -398,10 +347,7 @@ export function HojeCreche() {
         </p>
       )}
       {!data && !error && <Skeletons count={3} height={120} />}
-      {data && !error && data.isToday !== false && data.present.length === 0 && data.ready.length === 0 && data.arrivals.length > 0 && (
-        <EstadoVazio01b data={data} onEntry={(petId, appointmentId) => setEntry({ petId, ...(appointmentId ? { appointmentId } : {}) })} />
-      )}
-      {/* PET-207: sem ninguém na casa, pronto nem esperado, vale a agenda livre; o 01b não aparece junto. */}
+      {/* PET-207: sem ninguém na casa, pronto nem esperado, vale a agenda livre. Com esperados, o quadro mostra os cartões. */}
       {data && !error && data.isToday !== false && data.present.length === 0 && data.ready.length === 0 && data.arrivals.length === 0 && (
         <section className="quadro-vazio-01b" data-testid="agenda-livre">
           <EmptyState icon="calendar" title="Agenda livre pelo resto do dia" text="Nenhum atendimento por vir hoje." />

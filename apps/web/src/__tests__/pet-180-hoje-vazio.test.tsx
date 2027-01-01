@@ -114,18 +114,12 @@ afterEach(() => {
 });
 
 describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", () => {
-  it("01b: com 3 esperados e ninguém na casa, lista hora, pet, tutor e serviço e destaca Registrar entrada", async () => {
+  it("ninguém na casa e 3 esperados: o quadro mostra os cartões, sem lista à parte", async () => {
     render(<HojeCreche />);
-    const vazio = await screen.findByTestId("estado-vazio-01b");
-    expect(within(vazio).getByText("Nenhum pet chegou ainda")).toBeTruthy();
-    expect(within(vazio).getByText(/0 na casa agora/)).toBeTruthy();
-    for (const nome of ["Kiko", "Fred", "Luna"]) expect(within(vazio).getByText(nome)).toBeTruthy();
-    expect(within(vazio).getByText(/Ana Lima · Creche/)).toBeTruthy();
-    expect(within(vazio).getByText(/Davi Prado · Hotel/)).toBeTruthy();
-    expect(within(vazio).getByText(/Eva Souza · Banho/)).toBeTruthy();
-    expect(within(vazio).getByText("08:00")).toBeTruthy();
-    expect(within(vazio).getByRole("button", { name: "Registrar entrada" })).toBeTruthy();
-    // O resumo do topo também mostra zero na casa.
+    expect((await screen.findAllByRole("button", { name: /Dar entrada/ })).length).toBeGreaterThan(0);
+    for (const nome of ["Kiko", "Fred", "Luna"]) expect(screen.getAllByText(nome).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Nenhum pet chegou ainda")).toBeNull();
+    expect(screen.queryByTestId("agenda-livre")).toBeNull();
     expect(screen.getByText(/^Às \d+h\d\d, 0 na casa\./)).toBeTruthy();
   });
 
@@ -138,19 +132,19 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
     });
     render(<HojeCreche />);
     await screen.findByText("Pipoca");
-    expect(screen.queryByTestId("estado-vazio-01b")).toBeNull();
+    expect(screen.queryByText("Nenhum pet chegou ainda")).toBeNull();
   });
 
   it("01b não aparece em outro dia, mesmo sem ninguém na casa", async () => {
     api.hoje.mockResolvedValue({ ...data, today: "2026-12-25", isToday: false });
     render(<HojeCreche />);
     await screen.findByText("Kiko");
-    expect(screen.queryByTestId("estado-vazio-01b")).toBeNull();
+    expect(screen.queryByText("Nenhum pet chegou ainda")).toBeNull();
   });
 
   it("Registrar entrada abre a entrada do PET-53 e, com vacina vencida, pede a confirmação do PET-67", async () => {
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /Dar entrada/ }))[0]!);
     await waitFor(() => expect(api.entryPrep).toHaveBeenCalledWith("p1", "a1"));
     const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
     expect(within(gaveta).getByText("Antirrábica vencida desde 01/11 (há 20 dias)")).toBeTruthy();
@@ -159,23 +153,13 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
     expect(within(gaveta).getByText("Não receber hoje")).toBeTruthy();
   });
 
-  it("PET-207: sem ninguém esperado hoje o 01b não aparece", async () => {
+  it("PET-207: sem ninguém esperado hoje aparece a agenda livre", async () => {
     api.hoje.mockResolvedValue({ ...data, arrivals: [], expected: 0 });
     render(<HojeCreche />);
     await waitFor(() => expect(api.hoje).toHaveBeenCalled());
     const livre = await screen.findByTestId("agenda-livre");
     expect(within(livre).getByText("Agenda livre pelo resto do dia")).toBeTruthy();
-    expect(screen.queryByTestId("estado-vazio-01b")).toBeNull();
-  });
-
-  it("PET-207: com esperados o 01b aparece com a lista e 'Abrir agenda' leva a /app/agenda/, sem 'Agenda livre'", async () => {
-    render(<HojeCreche />);
-    const vazio = await screen.findByTestId("estado-vazio-01b");
-    expect(within(vazio).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(vazio).getByRole("link", { name: "Abrir agenda" }).getAttribute("href")).toMatch(/^\/app\/agenda\/?$/);
-    expect(screen.queryByTestId("agenda-livre")).toBeNull();
-    // não é rota nova: só o link para a agenda existente, sem botão de agendar
-    expect(within(vazio).queryByRole("button", { name: /Agendar/ })).toBeNull();
+    expect(screen.queryByText("Nenhum pet chegou ainda")).toBeNull();
   });
 
   it("PET-207: com 1 pronto para buscar o 01b não aparece", async () => {
@@ -185,13 +169,13 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
     });
     render(<HojeCreche />);
     await screen.findByText("Mel");
-    expect(screen.queryByTestId("estado-vazio-01b")).toBeNull();
+    expect(screen.queryByText("Nenhum pet chegou ainda")).toBeNull();
     expect(screen.queryByTestId("agenda-livre")).toBeNull();
   });
 
   it("PET-181 · 02b: vacina vencida mostra nome e data e a entrada só segue com a confirmação", async () => {
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /Dar entrada/ }))[0]!);
     const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
     await within(gaveta).findByText("Antirrábica vencida desde 01/11 (há 20 dias)");
     fireEvent.click(within(gaveta).getByText("Entrar mesmo assim"));
@@ -203,7 +187,7 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
   it("PET-181 · 02c: sem reserva, aviso e botão 'Registrar entrada sem reserva' que registra", async () => {
     api.entryPrep.mockResolvedValue(prep({ reserved: false, vaccine: vac }));
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /Dar entrada/ }))[0]!);
     const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
     await within(gaveta).findByText("Kiko não tem reserva hoje");
     fireEvent.click(within(gaveta).getByRole("button", { name: "Registrar entrada sem reserva" }));
@@ -213,7 +197,7 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
   it("PET-181 · 02d: sem saldo, 'Renovar pacote agora' leva a Pacotes e não trava a entrada", async () => {
     api.entryPrep.mockResolvedValue(prep({ vaccine: vac, noBalance: true }));
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /Dar entrada/ }))[0]!);
     const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
     const aviso = await within(gaveta).findByTestId("aviso-02d");
     expect(within(aviso).getByText("Pacote sem saldo")).toBeTruthy();
@@ -225,7 +209,7 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
   it("PET-181 · sem o dado do pacote (PET-44) o 02d não aparece", async () => {
     api.entryPrep.mockResolvedValue(prep({ vaccine: vac }));
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /Dar entrada/ }))[0]!);
     const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
     await within(gaveta).findByRole("button", { name: /Confirmar entrada/ });
     expect(within(gaveta).queryByTestId("aviso-02d")).toBeNull();
@@ -234,7 +218,7 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
   it("PET-181 · os 3 avisos juntos aparecem e uma só confirmação registra a entrada", async () => {
     api.entryPrep.mockResolvedValue(prep({ reserved: false, noBalance: true }));
     render(<HojeCreche />);
-    fireEvent.click(await screen.findByRole("button", { name: "Registrar entrada" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: /Dar entrada/ }))[0]!);
     const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
     await within(gaveta).findByText("Antirrábica vencida desde 01/11 (há 20 dias)");
     expect(within(gaveta).getByText("Kiko não tem reserva hoje")).toBeTruthy();
@@ -259,7 +243,7 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
 
   it("01d: busca sem resultado mostra o termo e o botão Cadastrar pet novo para /app/clientes/?novo=1", async () => {
     render(<HojeCreche />);
-    await screen.findByTestId("estado-vazio-01b");
+    await screen.findAllByRole("button", { name: /Dar entrada/ });
     fireEvent.change(screen.getByLabelText("Buscar pet ou tutor"), { target: { value: "Zzz" } });
     const link = await screen.findByRole("link", { name: "Cadastrar pet novo" });
     // O Next normaliza a barra final do href; o que importa é a rota e o ?novo=1.
@@ -270,7 +254,7 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
   it("01d: falha na busca não vira 'sem resultado' (sem hits, sem botão)", async () => {
     api.busca.mockRejectedValue(new Error("api caiu"));
     render(<HojeCreche />);
-    await screen.findByTestId("estado-vazio-01b");
+    await screen.findAllByRole("button", { name: /Dar entrada/ });
     fireEvent.change(screen.getByLabelText("Buscar pet ou tutor"), { target: { value: "Zzz" } });
     await waitFor(() => expect(api.busca).toHaveBeenCalledWith("Zzz"));
     expect(screen.queryByText(/Nenhum pet encontrado/)).toBeNull();
@@ -279,7 +263,7 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
 
   it("a busca no celular tem o texto Buscar, não só a lupa", async () => {
     render(<HojeCreche />);
-    await screen.findByTestId("estado-vazio-01b");
+    await screen.findAllByRole("button", { name: /Dar entrada/ });
     const abrir = screen.getByRole("button", { name: "Abrir a busca" });
     expect(abrir.textContent).toContain("Buscar");
   });
@@ -305,11 +289,5 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
     const celular = readFileSync(join(process.cwd(), "src/styles/celular.css"), "utf8");
     expect(celular).toMatch(/\.quadro-abas::after/);
     expect(celular).toMatch(/\.cr-chips \{\s*box-shadow: inset -18px 0 12px/);
-  });
-  it("o estado vazio usa só os tokens do tema, sem cor fixa", () => {
-    const css = readFileSync(join(process.cwd(), "src/styles/creche.css"), "utf8");
-    const bloco = css.slice(css.indexOf(".quadro-vazio-01b {"));
-    expect(bloco).toContain("var(--brand)");
-    expect(bloco.slice(0, bloco.indexOf("}"))).not.toMatch(/#[0-9a-fA-F]{3,8}/);
   });
 });
