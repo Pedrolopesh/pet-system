@@ -119,3 +119,41 @@ export const diaryKindOf = (contentType: string): DiaryMediaKind | null =>
     : (DIARY_VIDEO_TYPES as readonly string[]).includes(contentType)
       ? 'video'
       : null;
+
+/** Momento do dia em que o post foi feito (PET-232). Vazio = "relato do dia". */
+export const DIARY_MOMENTS = ['passeio', 'esteira', 'almoco', 'descanso'] as const;
+export const diaryMomentSchema = z.enum(DIARY_MOMENTS);
+export type DiaryMoment = z.infer<typeof diaryMomentSchema>;
+
+/** Rótulo de cada momento, igual na API e no app. */
+export const DIARY_MOMENT_LABELS: Record<DiaryMoment, string> = {
+  passeio: 'Passeio',
+  esteira: 'Esteira',
+  almoco: 'Almoço',
+  descanso: 'Descanso',
+};
+
+/** Query de GET /tutor/diary/day: o pet é obrigatório; sem `day`, vale hoje (fuso da creche). */
+export const tutorDayQuerySchema = z.object({
+  petId: z.uuid(),
+  day: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Dia no formato AAAA-MM-DD')
+    .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)), 'Dia inválido')
+    .optional(),
+});
+
+/** Post do dia aberto: o post do tutor com o momento (null = relato do dia). */
+export type TutorDayPost = TutorDiaryPost & { moment: DiaryMoment | null };
+
+/** Faixa de estado do atendimento do dia: horário ISO ou null (etapa pendente). */
+export type TutorDayStatus = { arrivedAt: string | null; readyAt: string | null; departedAt: string | null };
+
+/** Resposta de GET /tutor/diary/day. Dia sem post volta `posts: []`, nunca erro. */
+export type TutorPetDay = {
+  petId: string;
+  /** Dia (AAAA-MM-DD, fuso da creche). */
+  day: string;
+  status: TutorDayStatus;
+  posts: TutorDayPost[];
+};
