@@ -146,7 +146,18 @@ export type RequestView = {
   refusedBy: 'creche' | 'tutor' | null;
   refuseReason: string;
   overCapacity: boolean;
+  /** Pagamento anotado pela loja (PET-6); null ou ausente = aguardando pagamento. */
+  payment?: RequestPayment | null;
 };
+
+export type PaymentMethod = 'pix' | 'credito' | 'debito' | 'dinheiro';
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  pix: 'Pix',
+  credito: 'Cartão de crédito',
+  debito: 'Cartão de débito',
+  dinheiro: 'Dinheiro',
+};
+export type RequestPayment = { amount: number; day: string; method: PaymentMethod; receipt: string };
 
 /** Pedido na fila da creche, com a vaga e a van revalidadas agora. */
 export type QueueItem = RequestView & {
@@ -177,6 +188,8 @@ export type Queue = {
   pending: QueueItem[];
   waitingTutor: RequestView[];
   recent: RequestView[];
+  /** Pedidos pendentes e confirmados, com e sem pagamento anotado (PET-6). */
+  payments?: RequestView[];
   rules: { daycareSlots: number; boardingSlots: number; vanSeats: number; overbookPercent: number };
 };
 
@@ -185,3 +198,17 @@ export type TutorRequests = { requests: RequestView[] };
 /** Confirmar como pedido; `overbook` (dono e gerente) encaixa acima do limite. */
 export const confirmRequestSchema = z.object({ overbook: z.boolean().default(false) });
 export type ConfirmRequestInput = z.input<typeof confirmRequestSchema>;
+
+/** Anotar o pagamento de uma reserva (PET-6). O comprovante vale uma vez por loja. */
+export const registerPaymentSchema = z.object({
+  amount: z.number().int().positive('Diga o valor recebido.').max(100_000_000),
+  day: day,
+  method: z.enum(['pix', 'credito', 'debito', 'dinheiro']),
+  receipt: z
+    .string()
+    .trim()
+    .min(3, 'Escreva o identificador do comprovante.')
+    .max(80)
+    .transform((v) => v.toUpperCase().replace(/\s+/g, '')),
+});
+export type RegisterPaymentInput = z.input<typeof registerPaymentSchema>;

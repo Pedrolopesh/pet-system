@@ -9,6 +9,7 @@ import type {
   DayOccupancy,
   ProposalInput,
   Queue,
+  RegisterPaymentInput,
   RequestView,
   CapacitySettings,
   AuthorizedInput,
@@ -309,6 +310,8 @@ export const crecheApi = {
       json("PATCH", { roomKey }),
     ),
   pedidos: () => request<Queue>("/creche/pedidos"),
+  registrarPagamento: (id: string, body: RegisterPaymentInput) =>
+    request<RequestView>(`/creche/pedidos/${id}/pagamento`, json("POST", body)),
   confirmarPedido: (id: string, overbook = false) =>
     request<RequestView>(`/creche/pedidos/${id}/confirmar`, json("POST", { overbook })),
   mudarPedido: (id: string, body: ProposalInput) =>

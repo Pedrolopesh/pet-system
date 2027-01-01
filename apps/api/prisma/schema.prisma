@@ -1446,6 +1446,12 @@ model BookingRequest {
   appointmentIds String[]      @default([]) @map("appointment_ids")
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz
   answeredAt     DateTime?     @map("answered_at") @db.Timestamptz
+  /// PET-6: pagamento anotado pela loja. O dinheiro vai direto para ela; o sistema não cobra.
+  paidAmount     Int?          @map("paid_amount")
+  paidDay        String?       @map("paid_day") @db.VarChar(10)
+  paidMethod     Payment?      @map("paid_method")
+  receiptId      String?       @map("receipt_id") @db.VarChar(80)
+  paidBy         String?       @map("paid_by") @db.Uuid
 
   shop   Shop   @relation(fields: [shopId], references: [id], onDelete: Cascade)
   client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
@@ -1453,6 +1459,7 @@ model BookingRequest {
 
   @@index([shopId, status, createdAt])
   @@index([clientId, createdAt])
+  @@unique([shopId, receiptId])
   @@map("booking_requests")
 }
 

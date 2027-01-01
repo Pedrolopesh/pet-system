@@ -15,6 +15,7 @@ import { useServicos } from "@/lib/servicos";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
+import { Pagamentos } from "./Pagamentos";
 
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
 const ago = (iso: string) => {
@@ -301,6 +302,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
                 </li>
               </ul>
             </section>
+            <Pagamentos items={data.payments ?? []} today={data.today} onSaved={load} />
             {data.waitingTutor.length > 0 && (
               <section className="cr-card">
                 <h3>Aguardando o tutor</h3>
@@ -336,6 +338,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
           </aside>
         </div>
       )}
+      {data && fila && <Pagamentos items={data.payments ?? []} today={data.today} onSaved={load} />}
       <MudancaDrawer
         panel={panel?.kind === "mudanca" ? panel.item : null}
         busy={busy}
