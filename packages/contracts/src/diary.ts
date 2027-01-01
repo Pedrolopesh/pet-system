@@ -33,11 +33,28 @@ export const diaryPetQuerySchema = z.object({ petId: z.uuid().optional() });
 /** Resposta de DELETE /diary/:id/pets/:petId: se o post foi apagado por ficar sem pets. */
 export type DiaryUntagResult = { postDeleted: boolean };
 
+/** Momento do dia em que o post foi feito (PET-232). Vazio = "relato do dia". */
+export const DIARY_MOMENTS = ['passeio', 'esteira', 'almoco', 'descanso'] as const;
+export const diaryMomentSchema = z.enum(DIARY_MOMENTS, {
+  error: 'Momento inválido. Escolha passeio, esteira, almoço ou descanso, ou deixe em branco',
+});
+export type DiaryMoment = z.infer<typeof diaryMomentSchema>;
+
+/** Rótulo de cada momento, igual na API e no app. */
+export const DIARY_MOMENT_LABELS: Record<DiaryMoment, string> = {
+  passeio: 'Passeio',
+  esteira: 'Esteira',
+  almoco: 'Almoço',
+  descanso: 'Descanso',
+};
+
 export const diaryPostInputSchema = z.object({
   petIds: z.array(z.uuid()).min(1, 'Marque pelo menos um pet').max(30),
   caption: z.string().trim().max(300).default(''),
+  /** Momento do dia (PET-233); vazio = relato do dia. */
+  moment: diaryMomentSchema.nullish().transform((m) => m ?? null),
 });
-export type DiaryPostInput = z.infer<typeof diaryPostInputSchema>;
+export type DiaryPostInput = z.output<typeof diaryPostInputSchema>;
 
 export type DiaryMedia = {
   id: string;
@@ -63,6 +80,8 @@ export type DiaryPost = {
   author: string;
   /** Origem do post: subido pela creche ou importado do Instagram. */
   origin: DiaryOrigin;
+  /** Momento do dia (PET-233); null = relato do dia. */
+  moment: DiaryMoment | null;
   pets: DiaryPostPet[];
   media: DiaryMedia[];
 };
@@ -119,19 +138,6 @@ export const diaryKindOf = (contentType: string): DiaryMediaKind | null =>
     : (DIARY_VIDEO_TYPES as readonly string[]).includes(contentType)
       ? 'video'
       : null;
-
-/** Momento do dia em que o post foi feito (PET-232). Vazio = "relato do dia". */
-export const DIARY_MOMENTS = ['passeio', 'esteira', 'almoco', 'descanso'] as const;
-export const diaryMomentSchema = z.enum(DIARY_MOMENTS);
-export type DiaryMoment = z.infer<typeof diaryMomentSchema>;
-
-/** Rótulo de cada momento, igual na API e no app. */
-export const DIARY_MOMENT_LABELS: Record<DiaryMoment, string> = {
-  passeio: 'Passeio',
-  esteira: 'Esteira',
-  almoco: 'Almoço',
-  descanso: 'Descanso',
-};
 
 /** Query de GET /tutor/diary/day: o pet é obrigatório; sem `day`, vale hoje (fuso da creche). */
 export const tutorDayQuerySchema = z.object({

@@ -12,6 +12,7 @@ const post: DiaryPost = {
   createdAt: "2026-11-10T15:00:00.000Z",
   author: "Cuidadora",
   origin: "manual",
+  moment: null,
   pets: [
     { id: "a", name: "Bidu" },
     { id: "b", name: "Mel" },
@@ -212,6 +213,44 @@ describe("novo post em folha", () => {
     fireEvent.click(screen.getByLabelText("Bidu, de Lígia Moura"));
     expect(screen.getByText("3 marcados")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Publicar para 2 tutores" })).toBeTruthy();
+  });
+  it("PET-233: câmera e galeria, pets marcados em chips e momento vão no envio", async () => {
+    await abrir();
+    expect(screen.getByRole("heading", { name: "Momento" })).toBeTruthy();
+    const camera = screen.getByLabelText("Tirar foto ou gravar vídeo") as HTMLInputElement;
+    expect(camera.getAttribute("capture")).toBe("environment");
+    expect(screen.getByText("Câmera")).toBeTruthy();
+    expect(screen.getByText("Galeria")).toBeTruthy();
+    fireEvent.change(camera, { target: { files: [new File(["a"], "cam.jpg", { type: "image/jpeg" })] } });
+    expect(screen.getByText("1 de 5")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Kiko, de Ana Beatriz"));
+    fireEvent.click(screen.getByLabelText("Bidu, de Lígia Moura"));
+    const chips = document.querySelectorAll('ul[aria-label="Pets marcados"] .diary-chip');
+    expect(Array.from(chips).map((c) => c.textContent)).toEqual(["Kiko", "Bidu"]);
+    fireEvent.click(screen.getByRole("button", { name: "Tirar Bidu da marcação" }));
+    expect(screen.getByText("1 marcado")).toBeTruthy();
+    const passeio = screen.getByRole("button", { name: "Passeio" });
+    fireEvent.click(passeio);
+    expect(passeio.getAttribute("aria-pressed")).toBe("true");
+    vi.mocked(realDiaryApi.create).mockResolvedValueOnce(undefined as never);
+    fireEvent.click(screen.getByRole("button", { name: "Publicar para 1 tutor" }));
+    await waitFor(() => expect(realDiaryApi.create).toHaveBeenCalled());
+    const [arquivos, pets, , momento] = vi.mocked(realDiaryApi.create).mock.calls[0]!;
+    expect(arquivos).toHaveLength(1);
+    expect(pets).toEqual(["p2"]);
+    expect(momento).toBe("passeio");
+  });
+  it("PET-233: tocar de novo no momento tira a escolha (vira relato do dia)", async () => {
+    await abrir();
+    const esteira = screen.getByRole("button", { name: "Esteira" });
+    fireEvent.click(esteira);
+    fireEvent.click(esteira);
+    expect(esteira.getAttribute("aria-pressed")).toBe("false");
+  });
+  it("PET-233: o cartão do post mostra o momento", async () => {
+    list.mockResolvedValueOnce([{ ...post, moment: "almoco" }]);
+    render(<ToastProvider><DiaryBoard /></ToastProvider>);
+    expect(await screen.findByText("Almoço")).toBeTruthy();
   });
   it("envia as fotos escolhidas, tira miniatura pelo X e conta a legenda", async () => {
     await abrir();

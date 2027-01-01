@@ -1,8 +1,8 @@
 "use client";
 
 import { fold } from "@/lib/search";
-import type { Client, DiaryPost, DiaryPostPet, DiarySettings } from "@petsystem/contracts";
-import { checkDiaryLimits, formatBytes } from "@petsystem/contracts";
+import type { Client, DiaryMoment, DiaryPost, DiaryPostPet, DiarySettings } from "@petsystem/contracts";
+import { checkDiaryLimits, DIARY_MOMENT_LABELS, DIARY_MOMENTS, formatBytes } from "@petsystem/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Folha } from "@/components/creche/Folha";
 import { PetPortrait } from "@/components/design";
@@ -187,6 +187,7 @@ export function DiaryBoard() {
           {g.posts.map((p) => (
             <article key={p.id} className="card panel diary-post">
               <MediaGrid media={p.media} />
+              {p.moment && <span className="chip-static diary-momento">{DIARY_MOMENT_LABELS[p.moment]}</span>}
               {p.caption && <p className="diary-caption">{p.caption}</p>}
               <ul className="diary-pets" aria-label="Pets marcados">
                 {p.pets.map((pet) => (
@@ -287,6 +288,7 @@ function NewPost({
   const [files, setFiles] = useState<File[]>([]);
   const [petIds, setPetIds] = useState<string[]>([]);
   const [caption, setCaption] = useState("");
+  const [moment, setMoment] = useState<DiaryMoment | null>(null);
   const [q, setQ] = useState("");
   const [errFotos, setErrFotos] = useState("");
   const [errPets, setErrPets] = useState("");
@@ -317,7 +319,7 @@ function NewPost({
     if (semFoto || semPet || problem) return;
     setSaving(true);
     try {
-      await diaryApi.create(files, petIds, caption.trim());
+      await diaryApi.create(files, petIds, caption.trim(), moment);
       await onDone();
     } catch (err) {
       setErrEnvio(friendly(err));
@@ -330,7 +332,7 @@ function NewPost({
       open={open}
       titulo="Novo post"
       onClose={onClose}
-      dirty={files.length > 0 || petIds.length > 0 || caption.trim().length > 0}
+      dirty={files.length > 0 || petIds.length > 0 || caption.trim().length > 0 || moment !== null}
       footer={
         <button type="submit" form="novo-post" className="btn" disabled={saving}>
           {saving ? "Enviando..." : tutores > 0 ? `Publicar para ${tutores} ${tutores === 1 ? "tutor" : "tutores"}` : "Publicar"}
@@ -361,23 +363,42 @@ function NewPost({
               </li>
             ))}
             {files.length < limits.maxPerPost && (
-              <li className="diary-thumb-mais">
-                <label className="diary-thumb-add">
-                  <Icon name="camera" size={22} />
-                  <span>{files.length > 0 ? "Mais" : "Adicionar"}</span>
-                  <input
-                    type="file"
-                    multiple
-                    aria-label="Fotos e vídeos"
-                    accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"
-                    onChange={(e) => {
-                      setFiles([...files, ...Array.from(e.target.files ?? [])]);
-                      e.target.value = "";
-                      setErrFotos("");
-                    }}
-                  />
-                </label>
-              </li>
+              <>
+                <li className="diary-thumb-mais">
+                  <label className="diary-thumb-add">
+                    <Icon name="camera" size={22} />
+                    <span>Câmera</span>
+                    <input
+                      type="file"
+                      accept="image/*,video/*"
+                      capture="environment"
+                      aria-label="Tirar foto ou gravar vídeo"
+                      onChange={(e) => {
+                        setFiles([...files, ...Array.from(e.target.files ?? [])]);
+                        e.target.value = "";
+                        setErrFotos("");
+                      }}
+                    />
+                  </label>
+                </li>
+                <li className="diary-thumb-mais">
+                  <label className="diary-thumb-add">
+                    <Icon name="plus" size={22} />
+                    <span>Galeria</span>
+                    <input
+                      type="file"
+                      multiple
+                      aria-label="Fotos e vídeos"
+                      accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm"
+                      onChange={(e) => {
+                        setFiles([...files, ...Array.from(e.target.files ?? [])]);
+                        e.target.value = "";
+                        setErrFotos("");
+                      }}
+                    />
+                  </label>
+                </li>
+              </>
             )}
           </ul>
           <small className="muted diary-ajuda">Até {limits.maxPerPost} mídias; foto de até {formatBytes(limits.maxPhotoBytes)} e vídeo de até {formatBytes(limits.maxVideoBytes)}.</small>
@@ -389,6 +410,21 @@ function NewPost({
             <h4>Quem aparece</h4>
             <span className="diary-sec-nota">{petIds.length} {petIds.length === 1 ? "marcado" : "marcados"}</span>
           </div>
+          {petIds.length > 0 && (
+            <ul className="diary-chips" aria-label="Pets marcados">
+              {options
+                .filter((o) => petIds.includes(o.id))
+                .map((o) => (
+                  <li key={o.id}>
+                    <button type="button" className="diary-chip" aria-label={`Tirar ${o.name} da marcação`} onClick={() => setPetIds(petIds.filter((id) => id !== o.id))}>
+                      <PetPortrait name={o.name} id={o.id} species={o.species} breed={o.breed} size={26} />
+                      <span>{o.name}</span>
+                      <Icon name="close" size={14} />
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          )}
           <label className="diary-busca">
             <Icon name="search" size={18} />
             <input type="search" placeholder="Buscar pet ou tutor" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar pet ou tutor" />
@@ -417,6 +453,22 @@ function NewPost({
             {shown.length === 0 && <li className="diary-pick-vazio">Nenhum pet encontrado.</li>}
           </ul>
           {errPets && <p className="error" role="alert">{errPets}</p>}
+        </section>
+
+        <section className="ficha-secao">
+          <div className="diary-sec-topo">
+            <h4>Momento</h4>
+            <span className="diary-sec-nota">opcional</span>
+          </div>
+          <ul className="diary-chips" aria-label="Momento do dia">
+            {DIARY_MOMENTS.map((m) => (
+              <li key={m}>
+                <button type="button" className="chip" aria-pressed={moment === m} onClick={() => setMoment(moment === m ? null : m)}>
+                  {DIARY_MOMENT_LABELS[m]}
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="ficha-secao">

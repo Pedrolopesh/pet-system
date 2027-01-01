@@ -72,6 +72,7 @@ import type {
   ClientSupportCount,
   Pet,
   Dashboard,
+  DiaryMoment,
   DiaryUntagResult,
   Financial,
   Employee,
@@ -170,10 +171,11 @@ export const diaryApi = {
   settings: () => request<DiarySettings>("/diary/settings"),
   list: (petId?: string) => request<DiaryPost[]>(`/diary${qs({ petId })}`),
   /** Sobe o post: fotos e vídeos no campo "files", pets em "petIds" (lista JSON) e legenda. */
-  create: (files: File[], petIds: string[], caption: string) => {
+  create: (files: File[], petIds: string[], caption: string, moment: DiaryMoment | null = null) => {
     const body = new FormData();
     body.append("petIds", JSON.stringify(petIds));
     body.append("caption", caption);
+    if (moment) body.append("moment", moment);
     for (const file of files) body.append("files", file);
     return request<DiaryPost>("/diary", { method: "POST", body });
   },
