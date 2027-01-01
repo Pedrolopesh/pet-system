@@ -94,6 +94,20 @@ describe.each([320, 375])("folha de baixo em %i px (PET-242)", (largura) => {
   });
 });
 
+describe("botão principal do Overlay fica à vista (PET-242)", () => {
+  it("o .flow do atendimento e as ações dos formulários ficam presos na base da folha", () => {
+    const c = folha("components.css", ".overlay-body .flow");
+    expect(c).toMatch(/\.overlay-body \.flow,\s*\.overlay-body \.form-actions \{[^}]*position: sticky;[^}]*bottom: 0;[^}]*background: var\(--panel-bg\);/);
+    expect(c).toMatch(/\.overlay-body \.flow \.btn,\s*\.overlay-body \.form-actions \.btn \{\s*min-height: 44px;/);
+  });
+
+  it("o AppointmentDetail continua pondo os botões do fluxo dentro do Overlay", () => {
+    const src = readFileSync(join(process.cwd(), "src/components/app/AppointmentDetail.tsx"), "utf8");
+    expect(src).toMatch(/<Overlay[^>]*>\s*\{body\}/);
+    expect(src).toContain('className="flow"');
+  });
+});
+
 describe("acima de 640 px nada muda (PET-242)", () => {
   it("o Overlay e a gaveta seguem ancorados à direita fora da media query", () => {
     expect(css("components.css")).toMatch(/\.overlay \{\s*position: fixed;\s*inset: 0 0 0 auto;/);

@@ -629,6 +629,21 @@ dialog > .dialog-error .icon-btn {
     min-height: 0;
     overflow-y: auto;
   }
+  /* Botões de ação (Confirmar, Iniciar, Concluir, Salvar, Cobrar) ficam presos na base da folha e
+     sempre à vista, mesmo com o conteúdo rolando por cima. */
+  .overlay-body .flow,
+  .overlay-body .form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: 10px 0 max(10px, env(safe-area-inset-bottom, 0px));
+    background: var(--panel-bg);
+    border-top: 1px solid var(--line);
+  }
+  .overlay-body .flow .btn,
+  .overlay-body .form-actions .btn {
+    min-height: 44px;
+  }
 }
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
   .modal[open],
