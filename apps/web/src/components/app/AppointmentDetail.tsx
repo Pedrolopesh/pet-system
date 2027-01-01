@@ -27,6 +27,7 @@ const STEP_ICON: Partial<Record<AppointmentStatus, IconName>> = {
   pronto: "bell",
   concluido: "check",
 };
+const SPECIES_ICON: Record<string, string> = { cao: "🐶", gato: "🐱", outro: "🐾" };
 const TIME = new Intl.DateTimeFormat("pt-BR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 /** Detalhe do atendimento: avança o status, remarca e manda para o caixa. */
@@ -191,8 +192,8 @@ export function AppointmentDetail({
           <dl>
             <div><dt>Quando</dt><dd>{TIME.format(new Date(a.startsAt))} até {hhmm(minuteOfDay(a.endsAt))}</dd></div>
             <div><dt>Profissional</dt><dd>{a.employee?.name ?? "Sem profissional"}</dd></div>
-            <div><dt>Tutor</dt><dd>{a.client.name}{a.client.phone ? ` · ${phone(a.client.phone)}` : ""}</dd></div>
-            <div><dt>Pet</dt><dd>{a.pet.name}{a.pet.breed ? ` · ${a.pet.breed}` : ""}</dd></div>
+            <div><dt>Tutor</dt><dd className="appt-tutor"><strong>{a.client.name}</strong>{a.client.phone && <span className="num">{phone(a.client.phone)}</span>}</dd></div>
+            <div><dt>Pet</dt><dd><span aria-hidden="true">{SPECIES_ICON[a.pet.species] ?? "🐾"}</span> {a.pet.name}{a.pet.breed ? ` · ${a.pet.breed}` : ""}</dd></div>
             <div><dt>Valor</dt><dd className="num">{brl(a.price)}</dd></div>
             {a.notes && <div className="full"><dt>Observações</dt><dd>{a.notes}</dd></div>}
           </dl>

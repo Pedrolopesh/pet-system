@@ -23,6 +23,8 @@ const PX_MAX = 2; // pixels por minuto no desktop
 const NONE = "__none";
 const TOP = 14; // PET-94: espaço no topo da grade para o rótulo 08:00 não ficar atrás do cabeçalho fixo
 const CARD_MIN = 58; // altura mínima do cartão: cabe nome e serviço, e é alvo de toque
+/** Primeiro horário da grade depois de agora (horário que já começou não abre agendamento). */
+const proximoHorario = (minuto: number) => (Math.floor(minuto / 30) + 1) * 30;
 const SLICE_MIN = 120; // largura mínima de cada fatia quando atendimentos coincidem
 
 export function AgendaBoard() {
@@ -47,7 +49,7 @@ export function AgendaBoard() {
     const d = new Date();
     const o = minutesOf(me?.shop.opensAt ?? "08:00");
     const c = minutesOf(me?.shop.closesAt ?? "19:00");
-    const m = Math.min(Math.max(Math.ceil((d.getHours() * 60 + d.getMinutes()) / 30) * 30, o), c - 30);
+    const m = Math.min(Math.max(proximoHorario(d.getHours() * 60 + d.getMinutes()), o), c - 30);
     return { day: toDay(d), minute: m, employeeId: null };
   });
   const [open, setOpen] = useState<Appointment | null>(null);
@@ -164,8 +166,12 @@ export function AgendaBoard() {
   const weekVisible = visible.filter((a) => pro === "todos" || (pro === NONE ? !a.employee || !realIds.has(a.employee.id) : a.employee?.id === pro));
   const weekOf = (d: string) => weekVisible.filter((a) => toDay(new Date(a.startsAt)) === d);
   // Como no Dia: creche e hotel não têm hora na grade (vão para a faixa do dia, no topo).
-  const weekGridOf = (d: string) => weekOf(d).filter(inGrid);
-  const weekStaysOf = (d: string) => weekOf(d).filter((a) => !inGrid(a));
+  // PET-244: "Dia todo" é o atendimento sem profissional (a regra da coluna Sem profissional) de creche e hotel.
+  // Estadia com profissional não entra na faixa: vira cartão na coluna do dia, como os demais.
+  const emDiaTodo = (a: Appointment) => !a.employee && (!inGrid(a) || ["creche", "hotel"].includes(servicoDoAtendimento(a.service) ?? ""));
+  const weekGridOf = (d: string) => weekOf(d).filter((a) => !emDiaTodo(a));
+  const weekStaysOf = (d: string) => weekOf(d).filter(emDiaTodo);
+  const petsDistintos = (list: Appointment[]) => new Set(list.map((a) => a.pet.id)).size;
   const weekLaid = (d: string) =>
     layoutOverlaps(
       weekGridOf(d).map((a) => {
@@ -177,6 +183,8 @@ export function AgendaBoard() {
     );
   const isToday = day === toDay(now);
   const nowMinute = now.getHours() * 60 + now.getMinutes();
+  /** PET-244: horário de início que já passou não abre novo agendamento. */
+  const isPastSlot = (d: string, m: number) => d < toDay(now) || (d === toDay(now) && m <= nowMinute);
 
   function onSaved(a: Appointment) {
     setDraft(null);
@@ -239,7 +247,7 @@ export function AgendaBoard() {
           <button aria-pressed={view === "dia"} onClick={() => setView("dia")}>Dia</button>
           <button aria-pressed={view === "semana"} onClick={() => setView("semana")}>Semana</button>
         </div>
-        <button className="btn" onClick={() => setDraft({ day, minute: Math.max(opens, Math.min(closes - ROW, Math.ceil(nowMinute / ROW) * ROW)), employeeId: null })}>
+        <button className="btn" onClick={() => setDraft({ day, minute: Math.max(opens, Math.min(closes - ROW, proximoHorario(nowMinute))), employeeId: null })}>
           <Icon name="plus" size={18} /> Agendar
         </button>
       </div>
@@ -275,6 +283,7 @@ export function AgendaBoard() {
                       className="slot"
                       style={{ top: TOP + (m - gridStart) * px, height: Math.max(40, ROW * px) }}
                       aria-label={`Agendar às ${hhmm(m)} com ${c.name}`}
+                      disabled={isPastSlot(day, m)}
                       onClick={() => setDraft({ day, minute: m, employeeId: c.id === NONE ? null : c.id })}
                     />
                   ))}
@@ -300,7 +309,7 @@ export function AgendaBoard() {
                   <span>Toque numa hora livre da grade ou em Agendar para marcar o primeiro.</span>
                   <button
                     className="btn sm"
-                    onClick={() => setDraft({ day, minute: Math.max(opens, Math.min(closes - ROW, Math.ceil(nowMinute / ROW) * ROW)), employeeId: null })}
+                    onClick={() => setDraft({ day, minute: Math.max(opens, Math.min(closes - ROW, proximoHorario(nowMinute))), employeeId: null })}
                   >
                     <Icon name="plus" size={16} /> Agendar
                   </button>
@@ -384,13 +393,15 @@ export function AgendaBoard() {
               <div className="week-grid-head week-grid-estadias">
                 <span className="grid-hora">Dia todo</span>
                 {weekDays.map((d) => {
-                  const creche = weekStaysOf(d).filter((a) => servicoDoAtendimento(a.service) !== "hotel").length;
-                  const hotel = weekStaysOf(d).length - creche;
+                  const stays = weekStaysOf(d);
+                  if (!stays.length) return <div key={d} className="week-grid-estadia" />;
+                  const creche = petsDistintos(stays.filter((a) => servicoDoAtendimento(a.service) !== "hotel"));
+                  const hotel = petsDistintos(stays.filter((a) => servicoDoAtendimento(a.service) === "hotel"));
                   return (
-                    <div key={d} className="week-grid-estadia">
+                    <button key={d} className="week-grid-estadia" aria-label={`Ver ${shortDay(d)}: atendimentos de dia todo`} onClick={() => (setDay(d), setView("dia"))}>
                       {creche > 0 && <span className="wk-tag wk-creche">{creche} {creche === 1 ? "pet" : "pets"} na creche</span>}
                       {hotel > 0 && <span className="wk-tag wk-hotel">{hotel} {hotel === 1 ? "pet" : "pets"} no hotel</span>}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -407,6 +418,7 @@ export function AgendaBoard() {
                       className="slot"
                       style={{ top: TOP + (m - gridStart) * px, height: Math.max(40, ROW * px) }}
                       aria-label={`Agendar ${shortDay(d)} às ${hhmm(m)}`}
+                      disabled={isPastSlot(d, m)}
                       onClick={() => setDraft({ day: d, minute: m, employeeId: pro === "todos" || pro === NONE ? null : pro })}
                     />
                   ))}
