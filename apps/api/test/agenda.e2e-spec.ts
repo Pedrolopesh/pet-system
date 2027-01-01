@@ -180,6 +180,28 @@ describe('agenda', () => {
       .expect(409);
   });
 
+  it('uma venda não cobra atendimento de um tutor no nome de outro', async () => {
+    const a = await book({ startsAt: slot(13) }).expect(201);
+    const outro = await ctx
+      .http()
+      .post('/v1/clients')
+      .set(...bearer(owner))
+      .send({ name: 'Bruno', pets: [{ name: 'Mel', species: 'cao' }] })
+      .expect(201);
+    await ctx
+      .http()
+      .post('/v1/sales')
+      .set(...bearer(owner))
+      .send({
+        items: [{ productId: service, qty: 1 }],
+        clientId: outro.body.id,
+        employeeId: groomer,
+        payment: 'pix',
+        appointmentIds: [a.body.id],
+      })
+      .expect(400);
+  });
+
   it('outra loja não vê nem mexe na agenda desta', async () => {
     const a = await book({ startsAt: slot(18) }).expect(201);
     const intruder = await signup(ctx);

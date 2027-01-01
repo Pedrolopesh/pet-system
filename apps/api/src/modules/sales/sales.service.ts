@@ -143,7 +143,7 @@ export class SalesService {
       const appointments = input.appointmentIds.length
         ? await tx.appointment.findMany({
             where: { id: { in: input.appointmentIds }, shopId, saleId: null },
-            select: { id: true, petId: true, startsAt: true, status: true },
+            select: { id: true, clientId: true, petId: true, startsAt: true, status: true },
           })
         : [];
       if (appointments.length !== input.appointmentIds.length) {
@@ -152,6 +152,12 @@ export class SalesService {
           ERROR_CODES.VALIDATION_ERROR,
           'Um dos atendimentos já foi cobrado ou cancelado',
         );
+      }
+      // Uma venda cobra um tutor só; com cliente escolhido, os atendimentos têm de ser dele.
+      const donos = new Set(appointments.map((a) => a.clientId));
+      if (input.clientId) donos.add(input.clientId);
+      if (appointments.length && donos.size > 1) {
+        throw invalid('Os atendimentos cobrados precisam ser do mesmo tutor da venda');
       }
 
       const { nextSaleNumber } = await tx.shop.update({

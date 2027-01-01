@@ -101,11 +101,20 @@ export function PosBoard() {
   function change(line: Line, delta: number) {
     if (delta > 0 && available(line.product) <= 0) return;
     setCart((c) => c.map((l) => (l === line ? { ...l, qty: l.qty + delta } : l)).filter((l) => l.qty > 0));
+    if (delta > 0) return;
+    // Tirou o serviço do carrinho: o atendimento correspondente volta para "cobrar" e não sai como pago.
+    setAppointments((all) => {
+      let sobra = all.filter((a) => a.service.id === line.product.id).length - (line.qty + delta);
+      return [...all].reverse().filter((a) => a.service.id !== line.product.id || sobra-- <= 0).reverse();
+    });
   }
   function addAppointment(a: Appointment) {
     if (appointments.some((x) => x.id === a.id)) return;
     const service = products.find((p) => p.id === a.service.id);
     if (!service) return toast("O serviço deste atendimento está desativado.", "error");
+    // Uma venda é de um tutor só: juntar o de outro trocaria o cliente sem ninguém perceber.
+    const dono = appointments[0]?.client.id ?? (cart.length ? clientId : "");
+    if (dono && dono !== a.client.id) return toast(`${a.pet.name} é de outro tutor. Feche esta venda antes de cobrar.`, "error");
     setAppointments((all) => [...all, a]);
     add(service);
     setClientId(a.client.id);
@@ -257,11 +266,12 @@ export function PosBoard() {
           )}
           <div className="form">
             <label className="field"><span>Cliente</span>
-              <select className="select" value={clientId} onChange={(e) => { setClientId(e.target.value); setPetId(""); }}>
+              <select className="select" value={clientId} disabled={appointments.length > 0} onChange={(e) => { setClientId(e.target.value); setPetId(""); }}>
                 <option value="">Cliente avulso</option>
                 {clients.map((c) => <option key={c.id} value={c.id}>{c.name}{c.pets.length ? ` · ${c.pets.map((p) => p.name).join(", ")}` : ""}</option>)}
               </select>
             </label>
+            {appointments.length > 0 && <small className="muted">Para trocar o cliente, tire os atendimentos do carrinho.</small>}
             {hasPackage && (
               <label className="field"><span>Pet que vai usar o pacote ou o plano</span>
                 <select className="select" value={petId} onChange={(e) => setPetId(e.target.value)} aria-invalid={!petId}>
