@@ -371,7 +371,7 @@ describe('Agenda de vagas (PET-23)', () => {
     });
 
     it('sem vaga livre ou com a fila vazia, liberar não cria reserva', async () => {
-      const day = addDays(today, 22);
+      const day = addDays(today, 24);
       const a = await pet('Tutor C1', 'Kiko');
       const b = await pet('Tutor C2', 'Duda');
       const c = await pet('Tutor C3', 'Mia');
