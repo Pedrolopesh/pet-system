@@ -100,6 +100,7 @@ export function friendly(error: unknown): string {
         "TOO_LATE",
         "INVALID_IMAGE",
         "INVALID_MEDIA",
+        "CODE_LIMIT",
       ].includes(error.code)
     )
       return error.message.endsWith(".") ? error.message : `${error.message}.`;

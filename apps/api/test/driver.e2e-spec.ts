@@ -201,7 +201,7 @@ describe('convite de motorista (PET-208)', () => {
     const phone = `3198${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`;
     for (let i = 0; i < 3; i += 1) await invite(owner, { name: 'Limite', phone }).expect(201);
     const fourth = await invite(owner, { name: 'Limite', phone }).expect(429);
-    expect(fourth.body.code).toBe('RATE_LIMITED');
+    expect(fourth.body.code).toBe('CODE_LIMIT');
     expect(await ctx.prisma.driverLoginCode.count({ where: { driver: { phone } } })).toBe(3);
     ctx.clock.set('2026-11-10T15:15:01Z');
     try {

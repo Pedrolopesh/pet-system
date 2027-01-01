@@ -66,7 +66,7 @@ export class DriverAuthService {
       if (recent >= MAX_CODES_PER_WINDOW) {
         throw new AppError(
           429,
-          ERROR_CODES.RATE_LIMITED,
+          ERROR_CODES.CODE_LIMIT,
           'Já foram gerados 3 códigos para este telefone nos últimos 15 minutos. Use o último ou espere um pouco para pedir outro.',
         );
       }
