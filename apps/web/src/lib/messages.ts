@@ -100,6 +100,7 @@ export function friendly(error: unknown): string {
         "TOO_LATE",
         "INVALID_IMAGE",
         "INVALID_MEDIA",
+        "TRANSCRIPTION_UNAVAILABLE",
         "CODE_LIMIT",
       ].includes(error.code)
     )

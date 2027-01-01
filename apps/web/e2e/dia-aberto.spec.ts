@@ -20,6 +20,8 @@ const midia = (n: number, kind: "foto" | "video") => ({
   url: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='400'><rect width='600' height='400' fill='%23cfe3d4'/></svg>",
   contentType: kind === "foto" ? "image/jpeg" : "video/mp4",
   sizeBytes: 1,
+  transcript: null,
+  transcriptState: "nenhuma" as const,
 });
 const post = (n: number, moment: TutorPetDay["posts"][number]["moment"], caption: string, media: ReturnType<typeof midia>[], petId = MEL) => ({
   id: id(500 + n),

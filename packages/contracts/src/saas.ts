@@ -83,6 +83,8 @@ export const PERMISSIONS = {
   publishMarketing: ['dono', 'gerente'],
   /** Conectar e desconectar a conta do Instagram da creche. Liberação por pessoa vem no PET-22. */
   connectInstagram: ['dono'],
+  /** Ligar e desligar a transcrição dos áudios do diário (PET-234): envia áudio a um serviço externo. */
+  manageTranscription: ['dono'],
 } as const satisfies Record<string, readonly UserRole[]>;
 
 export const can = (role: UserRole, action: keyof typeof PERMISSIONS): boolean =>

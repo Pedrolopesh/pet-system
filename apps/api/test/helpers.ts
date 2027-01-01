@@ -17,12 +17,14 @@ import { MediaStorage } from '../src/modules/diary/media-storage.js';
 import { InstagramClient } from '../src/modules/instagram/instagram.service.js';
 import { PrivateStorage } from '../src/modules/pet-photo/private-storage.js';
 import { SupportAgent, type SupportAgentInput } from '../src/modules/support/support-agent.js';
+import { Transcriber } from '../src/modules/transcription/transcriber.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
 import { FakeBrandStorage } from './fake-brand-storage.js';
 import { FakeInstagramClient } from './fake-instagram.js';
 import { FakeMediaStorage } from './fake-media-storage.js';
 import { FakePrivateStorage } from './fake-private-storage.js';
+import { FakeTranscriber } from './fake-transcriber.js';
 
 export class TestClock extends Clock {
   constructor(private current: Date) {
@@ -102,6 +104,8 @@ export type Ctx = {
   agent: FakeSupportAgent;
   /** Provedor de IA do agente do portal (PET-36). */
   assistant: FakeAssistantProvider;
+  /** Serviço de transcrição simulado (PET-234). */
+  transcriber: FakeTranscriber;
   http: () => ReturnType<typeof request>;
 };
 
@@ -117,6 +121,7 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
   const instagram = new FakeInstagramClient();
   const agent = new FakeSupportAgent();
   const assistant = new FakeAssistantProvider();
+  const transcriber = new FakeTranscriber();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(InstagramClient)
     .useValue(instagram)
@@ -132,6 +137,8 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
     .useValue(storage)
     .overrideProvider(MediaStorage)
     .useValue(media)
+    .overrideProvider(Transcriber)
+    .useValue(transcriber)
     .overrideProvider(PrivateStorage)
     .useValue(petFiles)
     .compile();
@@ -148,6 +155,7 @@ export async function createTestApp(overrides: { mailer?: Mailer } = {}): Promis
     instagram,
     agent,
     assistant,
+    transcriber,
     prisma: app.get(PrismaService),
     http: () => request(app.getHttpServer()),
   };

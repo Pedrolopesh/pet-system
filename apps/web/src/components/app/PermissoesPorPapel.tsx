@@ -14,6 +14,7 @@ export const PERMISSION_TEXTS: Record<keyof typeof PERMISSIONS, { title: string;
   editBrand: { title: "Trocar a marca", text: "Logo, foto de capa e cores da creche." },
   publishMarketing: { title: "Publicar marketing", text: "Editar, agendar e publicar posts nas redes." },
   connectInstagram: { title: "Conectar o Instagram", text: "Ligar e desligar a conta da creche." },
+  manageTranscription: { title: "Ligar a transcrição de áudio", text: "Liberar o envio do áudio a um serviço externo, depois do aviso." },
 };
 
 const ACTIONS = Object.keys(PERMISSIONS) as (keyof typeof PERMISSIONS)[];

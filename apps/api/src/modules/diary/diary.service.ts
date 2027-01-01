@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import {
+  checkAudioLimit,
   checkDiaryLimits,
   diaryKindOf,
   type DiaryLimits,
@@ -13,6 +14,7 @@ import {
   type DiaryPost,
   type DiarySettings,
   ERROR_CODES,
+  type TranscriptionSettings,
   type TutorDayPost,
   type TutorDiaryPost,
   type TutorPetDay,
@@ -27,7 +29,8 @@ import { ENV, type Env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import type { TutorClaims } from '../portal/tutor-auth.service.js';
-import { EXTENSIONS, limitsOf, sniffContentType } from './diary.rules.js';
+import { Transcriber } from '../transcription/transcriber.js';
+import { EXTENSIONS, limitsOf, sniffAudioType, sniffContentType } from './diary.rules.js';
 import { invalidMedia } from './diary-upload.interceptor.js';
 import { MediaStorage } from './media-storage.js';
 
@@ -47,6 +50,16 @@ const unavailable = (): AppError =>
 const demoReadOnly = (): AppError =>
   new AppError(403, ERROR_CODES.DEMO_READ_ONLY, 'Na loja de demonstração isso fica desligado');
 
+const MEDIA_SELECT = {
+  id: true,
+  kind: true,
+  url: true,
+  contentType: true,
+  sizeBytes: true,
+  transcript: true,
+  transcriptState: true,
+} satisfies Prisma.DiaryMediaSelect;
+
 const POST_SELECT = {
   id: true,
   day: true,
@@ -57,21 +70,21 @@ const POST_SELECT = {
   author: { select: { name: true } },
   pets: { select: { pet: { select: { id: true, name: true, species: true, breed: true } } }, orderBy: { pet: { name: 'asc' } } },
   media: {
-    select: { id: true, kind: true, url: true, contentType: true, sizeBytes: true },
+    select: MEDIA_SELECT,
     orderBy: { position: 'asc' },
   },
 } satisfies Prisma.DiaryPostSelect;
 
-type MediaRow = Prisma.DiaryMediaGetPayload<{
-  select: { id: true; kind: true; url: true; contentType: true; sizeBytes: true };
-}>;
+type MediaRow = Prisma.DiaryMediaGetPayload<{ select: typeof MEDIA_SELECT }>;
 
 const toMedia = (m: MediaRow): DiaryMedia => ({
   id: m.id,
-  kind: m.kind === 'video' ? 'video' : 'foto',
+  kind: m.kind === 'video' ? 'video' : m.kind === 'audio' ? 'audio' : 'foto',
   url: m.url,
   contentType: m.contentType,
   sizeBytes: m.sizeBytes,
+  transcript: m.transcript,
+  transcriptState: m.transcriptState,
 });
 
 const toPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT }>): DiaryPost => ({
@@ -105,6 +118,9 @@ const toDayPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT }>
 /** Tentativas de apagar cada arquivo logo após a exclusão; o que falhar fica para a rotina. */
 const PURGE_ATTEMPTS = 3;
 const LIST_LIMIT = 100;
+/** Uma tentativa e no máximo uma nova para cada áudio (PET-234). */
+const TRANSCRIBE_ATTEMPTS = 2;
+const STALE_TRANSCRIPTION_MS = 10 * 60_000;
 
 /**
  * Fotos e vídeos do diário. Subir: confere limites da creche, envia ao R2 e só então grava o post.
@@ -120,6 +136,7 @@ export class DiaryService {
     @Inject(MediaStorage) private readonly storage: MediaStorage,
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
+    @Inject(Transcriber) private readonly transcriber: Transcriber,
   ) {}
 
   async limits(shopId: string): Promise<DiaryLimits> {
@@ -127,7 +144,84 @@ export class DiaryService {
   }
 
   async settings(shopId: string): Promise<DiarySettings> {
-    return { limits: await this.limits(shopId), available: this.storage.ready };
+    return {
+      limits: await this.limits(shopId),
+      available: this.storage.ready,
+      transcription: await this.transcriptionSettings(shopId),
+    };
+  }
+
+  /** Estado do recurso na creche: há chave no servidor, está ligado e quem aceitou o aviso. */
+  private async transcriptionSettings(shopId: string): Promise<TranscriptionSettings> {
+    const shop = await this.prisma.shop.findUnique({
+      where: { id: shopId },
+      select: {
+        transcriptionEnabled: true,
+        transcriptionAcceptedAt: true,
+        transcriptionAcceptedById: true,
+      },
+    });
+    const who = shop?.transcriptionAcceptedById
+      ? await this.prisma.user.findFirst({
+          where: { id: shop.transcriptionAcceptedById, shopId },
+          select: { name: true },
+        })
+      : null;
+    return {
+      available: this.transcriber.ready,
+      enabled: shop?.transcriptionEnabled ?? false,
+      acceptedAt: shop?.transcriptionAcceptedAt?.toISOString() ?? null,
+      acceptedBy: who?.name ?? null,
+    };
+  }
+
+  /**
+   * Liga ou desliga a transcrição da creche (só o dono, conferido na rota). Ligar exige a chave no
+   * servidor e grava quem aceitou o aviso e quando; desligar mantém o último aceite como histórico.
+   */
+  async setTranscription(p: Principal, enabled: boolean): Promise<TranscriptionSettings> {
+    if (p.isDemo) throw demoReadOnly();
+    if (enabled && !this.transcriber.ready) {
+      throw new AppError(
+        409,
+        ERROR_CODES.TRANSCRIPTION_UNAVAILABLE,
+        'A transcrição ainda não está disponível neste servidor. Peça à We Tech para cadastrar a chave do serviço',
+      );
+    }
+    await this.prisma.shop.update({
+      where: { id: p.shopId },
+      data: enabled
+        ? {
+            transcriptionEnabled: true,
+            transcriptionAcceptedById: p.userId,
+            transcriptionAcceptedAt: this.clock.now(),
+          }
+        : { transcriptionEnabled: false },
+    });
+    return this.transcriptionSettings(p.shopId);
+  }
+
+  /** A equipe corrige o texto de um áudio que já tem texto (ou que falhou, para digitar à mão). */
+  async editTranscript(p: Principal, mediaId: string, text: string): Promise<DiaryMedia> {
+    if (p.isDemo) throw demoReadOnly();
+    const media = await this.prisma.diaryMedia.findFirst({
+      where: { id: mediaId, kind: 'audio', post: { shopId: p.shopId, deletedAt: null } },
+      select: { id: true, transcriptState: true },
+    });
+    if (!media) throw notFound('Áudio');
+    if (media.transcriptState !== 'pronta' && media.transcriptState !== 'falhou') {
+      throw new AppError(
+        409,
+        ERROR_CODES.TRANSCRIPTION_UNAVAILABLE,
+        'Este áudio não tem texto para corrigir',
+      );
+    }
+    const row = await this.prisma.diaryMedia.update({
+      where: { id: media.id },
+      data: { transcript: text, transcriptState: 'pronta', transcribedAt: this.clock.now() },
+      select: MEDIA_SELECT,
+    });
+    return toMedia(row);
   }
 
   async list(shopId: string, petId?: string): Promise<DiaryPost[]> {
@@ -215,7 +309,9 @@ export class DiaryService {
     petIds: string[],
     caption: string,
     moment: DiaryMoment | null = null,
+    audio: UploadedMedia | null = null,
   ): Promise<DiaryPost> {
+    let keepAudioFile: string | null = null;
     try {
       if (p.isDemo) throw demoReadOnly();
       const limits = await this.limits(p.shopId);
@@ -225,8 +321,23 @@ export class DiaryService {
       for (const file of files) {
         checked.push({ ...file, contentType: await this.sniff(file.path) });
       }
-      const refusal = checkDiaryLimits(checked, limits);
+      const refusal = checkDiaryLimits(checked, limits, audio !== null);
       if (refusal) throw invalidMedia(refusal);
+      let audioFile: { path: string; size: number; contentType: string } | null = null;
+      if (audio) {
+        audioFile = { ...audio, contentType: await this.sniffAudio(audio.path) };
+        const audioRefusal = checkAudioLimit(audio.size, limits);
+        if (audioRefusal) throw invalidMedia(audioRefusal);
+      }
+      // O áudio vai por último: a posição dele fecha a lista de mídias do post.
+      const toStore = audioFile ? [...checked, audioFile] : checked;
+
+      // Só pede transcrição com a chave no servidor e o recurso ligado nesta creche.
+      const shop = await this.prisma.shop.findUnique({
+        where: { id: p.shopId },
+        select: { transcriptionEnabled: true },
+      });
+      const transcribe = audioFile !== null && this.transcriber.ready && shop?.transcriptionEnabled === true;
 
       // Todos os pets são da mesma loja que quem posta.
       const ids = [...new Set(petIds)];
@@ -241,7 +352,7 @@ export class DiaryService {
       const postId = randomUUID();
       const uploaded: { key: string; url: string; file: (typeof checked)[number] }[] = [];
       try {
-        for (const file of checked) {
+        for (const file of toStore) {
           const key = `${diaryFolder(p.shopId)}${postId}/${randomUUID()}.${EXTENSIONS[file.contentType]}`;
           await this.storage.put(key, file.path, file.size, file.contentType);
           uploaded.push({ key, url: this.storage.publicUrl(key), file });
@@ -263,19 +374,30 @@ export class DiaryService {
             caption,
             moment,
             media: {
-              create: uploaded.map((u, position) => ({
-                kind: diaryKindOf(u.file.contentType) === 'video' ? 'video' : 'foto',
-                objectKey: u.key,
-                url: u.url,
-                contentType: u.file.contentType,
-                sizeBytes: u.file.size,
-                position,
-              })),
+              create: uploaded.map((u, position) => {
+                const isAudio = u.file === audioFile;
+                return {
+                  kind: isAudio ? 'audio' : diaryKindOf(u.file.contentType) === 'video' ? 'video' : 'foto',
+                  objectKey: u.key,
+                  url: u.url,
+                  contentType: u.file.contentType,
+                  sizeBytes: u.file.size,
+                  position,
+                  ...(isAudio && transcribe ? { transcriptState: 'pendente' as const } : {}),
+                };
+              }),
             },
             pets: { create: ids.map((petId) => ({ petId, shopId: p.shopId })) },
           },
           select: POST_SELECT,
         });
+        const audioRow = audioFile && transcribe ? row.media.find((m) => m.kind === 'audio') : undefined;
+        if (audioFile && audioRow) {
+          // O post já está salvo e a resposta sai agora, com o áudio "pendente": a transcrição roda
+          // fora do pedido e o arquivo temporário só é apagado quando ela termina.
+          keepAudioFile = audioFile.path;
+          this.startTranscription(audioRow.id, audioFile.path, audioFile.contentType);
+        }
         return toPost(row);
       } catch (error) {
         // O banco não gravou: os arquivos novos não servem para nada.
@@ -283,7 +405,67 @@ export class DiaryService {
         throw error;
       }
     } finally {
-      await Promise.all(files.map((f) => unlink(f.path).catch(() => undefined)));
+      const all = (audio ? [...files, audio] : files).filter((f) => f.path !== keepAudioFile);
+      await Promise.all(all.map((f) => unlink(f.path).catch(() => undefined)));
+    }
+  }
+
+  /** Transcrições em andamento (fora do pedido). Os testes esperam por elas com `idle()`. */
+  private readonly jobs = new Set<Promise<void>>();
+
+  private startTranscription(mediaId: string, path: string, contentType: string): void {
+    const job: Promise<void> = this.transcribeAudio(mediaId, path, contentType)
+      .catch(() => undefined)
+      .finally(() => {
+        this.jobs.delete(job);
+        return unlink(path).catch(() => undefined);
+      });
+    this.jobs.add(job);
+  }
+
+  /** Espera as transcrições que estão rodando terminarem. */
+  async idle(): Promise<void> {
+    while (this.jobs.size > 0) await Promise.all([...this.jobs]);
+  }
+
+  /**
+   * Áudio que ficou "pendente" por mais de 10 minutos (o processo caiu no meio da transcrição)
+   * passa a "falhou": o áudio continua ouvível e a equipe pode digitar o texto.
+   */
+  @Cron('*/10 * * * *')
+  async expireStaleTranscriptions(): Promise<number> {
+    const cutoff = new Date(this.clock.now().getTime() - STALE_TRANSCRIPTION_MS);
+    const done = await this.prisma.diaryMedia.updateMany({
+      where: { kind: 'audio', transcriptState: 'pendente', createdAt: { lt: cutoff } },
+      data: { transcriptState: 'falhou' },
+    });
+    return done.count;
+  }
+
+  /**
+   * Pede o texto ao serviço externo (com uma nova tentativa) e grava o resultado. Falha nunca sobe:
+   * o estado vira "falhou" e o áudio continua ouvível. Texto vazio (sem fala) deixa só o áudio.
+   */
+  private async transcribeAudio(mediaId: string, path: string, contentType: string): Promise<void> {
+    let text: string | null = null;
+    for (let attempt = 1; attempt <= TRANSCRIBE_ATTEMPTS && text === null; attempt++) {
+      try {
+        text = await this.transcriber.transcribe(path, contentType);
+      } catch (error) {
+        // Só o nome do erro: a mensagem do serviço pode trazer dados do pedido.
+        this.logger.warn(`Transcrição falhou (tentativa ${attempt}): ${errorName(error)}`);
+      }
+    }
+    const data =
+      text === null
+        ? { transcriptState: 'falhou' as const }
+        : text === ''
+          ? { transcriptState: 'nenhuma' as const }
+          : { transcriptState: 'pronta' as const, transcript: text, transcribedAt: this.clock.now() };
+    try {
+      await this.prisma.diaryMedia.update({ where: { id: mediaId }, data });
+    } catch (error) {
+      this.logger.error(`Não gravou o estado da transcrição: ${errorName(error)}`);
     }
   }
 
@@ -384,6 +566,20 @@ export class DiaryService {
 
   private async removeAll(keys: string[]): Promise<void> {
     for (const key of keys) await this.removeWithRetry(key, 2);
+  }
+
+  /** Tipo real do áudio pelos primeiros bytes; recusa o que não é um áudio aceito. */
+  private async sniffAudio(path: string): Promise<string> {
+    const handle = await open(path, 'r');
+    try {
+      const head = Buffer.alloc(16);
+      const { bytesRead } = await handle.read(head, 0, 16, 0);
+      const type = sniffAudioType(head.subarray(0, bytesRead));
+      if (!type) throw invalidMedia('Só áudios WebM, MP4/M4A, MP3, OGG ou WAV são aceitos');
+      return type;
+    } finally {
+      await handle.close();
+    }
   }
 
   /** Tipo real do arquivo pelos primeiros bytes; recusa o que não é foto nem vídeo aceito. */

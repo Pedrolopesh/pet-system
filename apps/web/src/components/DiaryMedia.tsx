@@ -12,7 +12,91 @@ export const MIDIA_NAO_CARREGOU = "Não foi possível carregar";
  * o espaço: uma usa a largura toda, duas ficam lado a lado e três ou mais usam uma grande e duas
  * pequenas, com "+N" na última. Tocar no "+N" abre todas. As cores vêm do tema da creche.
  */
-export function MediaGrid({ media, small = false }: { media: DiaryMedia[]; small?: boolean }) {
+export function MediaGrid({
+  media: all,
+  small = false,
+  onEditTranscript,
+}: {
+  /** A fila do Instagram não tem áudio, então lá os campos da transcrição não vêm. */
+  media: (Omit<DiaryMedia, "transcript" | "transcriptState"> & Partial<Pick<DiaryMedia, "transcript" | "transcriptState">>)[];
+  small?: boolean;
+  /** Só a equipe corrige o texto do áudio (PET-234); sem isto o texto é só leitura. */
+  onEditTranscript?: (mediaId: string, text: string) => Promise<void>;
+}) {
+  const media = all.filter((m) => m.kind !== "audio").map((m) => ({ ...m, transcript: m.transcript ?? null, transcriptState: m.transcriptState ?? ("nenhuma" as const) }));
+  const audios = small ? [] : all.filter((m) => m.kind === "audio");
+  return (
+    <>
+      {media.length > 0 && <PhotoGrid media={media} small={small} />}
+      {audios.map((a) => (
+        <AudioClip key={a.id} clip={{ ...a, transcript: a.transcript ?? null, transcriptState: a.transcriptState ?? "nenhuma" }} onEditTranscript={onEditTranscript} />
+      ))}
+    </>
+  );
+}
+
+/** Áudio do post com o texto transcrito (PET-234, tela 03): ouvir, ler e, para a equipe, corrigir o texto. */
+export function AudioClip({ clip, onEditTranscript }: { clip: DiaryMedia; onEditTranscript?: (mediaId: string, text: string) => Promise<void> }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(clip.transcript ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const podeCorrigir = onEditTranscript && (clip.transcriptState === "pronta" || clip.transcriptState === "falhou");
+
+  async function save() {
+    if (!onEditTranscript) return;
+    if (draft.trim() === "") {
+      setError("Escreva o texto do áudio ou cancele.");
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      await onEditTranscript(clip.id, draft.trim());
+      setEditing(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível salvar o texto. Tente de novo.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="audio-clip">
+      <div className="audio-clip-topo">
+        <Icon name="mic" size={16} />
+        <b>Áudio da equipe</b>
+        {clip.transcriptState === "pronta" && <span className="audio-clip-tag">Transcrição automática</span>}
+      </div>
+      <audio src={clip.url} controls preload="metadata" aria-label="Ouvir áudio da equipe" />
+      {editing ? (
+        <div className="audio-clip-edit">
+          <textarea className="input" rows={4} maxLength={8000} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Texto do áudio" />
+          {error && <p className="error" role="alert">{error}</p>}
+          <div className="audio-clip-acoes">
+            <button type="button" className="btn sm" disabled={saving} onClick={() => void save()}>{saving ? "Salvando..." : "Salvar texto"}</button>
+            <button type="button" className="btn sm quiet" disabled={saving} onClick={() => { setEditing(false); setError(""); setDraft(clip.transcript ?? ""); }}>Cancelar</button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {clip.transcriptState === "pendente" && <p className="muted small" role="status">Transcrição em andamento. O texto aparece aqui quando ficar pronto.</p>}
+          {clip.transcript && <p className="audio-clip-texto">{clip.transcript}</p>}
+          {onEditTranscript && clip.transcriptState === "falhou" && (
+            <p className="muted small">Não deu para transcrever este áudio. Você pode digitar o texto.</p>
+          )}
+          {podeCorrigir && (
+            <button type="button" className="btn sm quiet" onClick={() => { setDraft(clip.transcript ?? ""); setEditing(true); }}>
+              {clip.transcript ? "Corrigir texto" : "Escrever texto"}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function PhotoGrid({ media, small }: { media: DiaryMedia[]; small: boolean }) {
   const [todas, setTodas] = useState(false);
   // Mídia que deu erro vira um espaço reservado, sem tirar o resto do post da tela.
   const [falhou, setFalhou] = useState<ReadonlySet<string>>(new Set());

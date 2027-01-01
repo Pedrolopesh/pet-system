@@ -5360,3 +5360,60 @@ button.week-grid-estadia {
   min-height: 44px;
   flex: none;
 }
+
+/* PET-234: áudio do dia do pet (player, texto e gravação) e o interruptor da transcrição. */
+.audio-clip {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  min-width: 0;
+}
+.audio-clip-topo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 15px;
+}
+.audio-clip-tag {
+  margin-left: auto;
+  font-size: 14px;
+  color: var(--muted);
+}
+.audio-clip audio,
+.audio-rec-player {
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+}
+.audio-clip-texto {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+.audio-clip-edit {
+  display: grid;
+  gap: 8px;
+}
+.audio-clip-acoes,
+.audio-rec-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.audio-clip .btn,
+.audio-rec-acoes .btn {
+  min-height: 44px;
+}
+.transcricao-settings .menu-linha {
+  flex-wrap: wrap;
+  padding: 10px 14px;
+}
+.transcricao-settings .menu-linha .small {
+  order: 4;
+  flex-basis: 100%;
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Account, BusinessType, InstagramSettings, InviteLink } from "@petsystem/contracts";
+import type { Account, BusinessType, DiarySettings, InstagramSettings, InviteLink } from "@petsystem/contracts";
 import { BUSINESS_TYPES, brl, LABELS, PLAN_INFO, PLAN_LIMITS } from "@petsystem/contracts";
 import Link from "next/link";
 import { BookingSettingsCard } from "@/components/app/BookingSettingsCard";
@@ -14,7 +14,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { Icon } from "@/components/Icon";
 import { Modal } from "@/components/Modal";
 import { Avatar, Skeletons } from "@/components/ui";
-import { accountApi, instagramApi } from "@/lib/api";
+import { accountApi, diaryApi, instagramApi } from "@/lib/api";
+import { TranscriptionSettingsCard } from "@/components/app/TranscriptionSettingsCard";
 import { hasCreche, soCreche } from "@/lib/theme";
 import { when } from "@/lib/format";
 import { friendly } from "@/lib/messages";
@@ -22,7 +23,7 @@ import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 /** PET-94: os quatro grupos do acordeão, um aberto por vez; o hash #plano abre o plano. */
-type Group = "loja" | "menu" | "agendamento" | "plano" | "pessoas" | "marca" | "regras" | "instagram";
+type Group = "loja" | "audio" | "menu" | "agendamento" | "plano" | "pessoas" | "marca" | "regras" | "instagram";
 
 export default function SettingsPage() {
   const { me, can, reload } = useSession();
@@ -49,6 +50,7 @@ export default function SettingsPage() {
   const [now] = useState(() => Date.now());
   // A seção Instagram só existe em loja com creche (PET-13).
   const [instagram, setInstagram] = useState<InstagramSettings | null>(null);
+  const [diary, setDiary] = useState<DiarySettings | null>(null);
   const creche = hasCreche(me?.shop.businessTypes);
 
   // Na navegação por link o endereço só muda depois do primeiro desenho: confere de novo aqui.
@@ -73,6 +75,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!creche) return;
     instagramApi.settings().then(setInstagram, () => undefined);
+    Promise.resolve().then(() => diaryApi.settings()).then(setDiary, () => undefined);
   }, [creche]);
 
   async function saveShop(e: FormEvent) {
@@ -284,6 +287,16 @@ export default function SettingsPage() {
           creche={creche}
           open={open === "regras"}
           onToggle={() => setOpen("regras")}
+        />
+      )}
+
+      {creche && diary && (
+        <TranscriptionSettingsCard
+          settings={diary.transcription}
+          canEdit={can("manageTranscription")}
+          onSaved={() => Promise.resolve().then(() => diaryApi.settings()).then(setDiary, () => undefined)}
+          open={open === "audio"}
+          onToggle={() => setOpen("audio")}
         />
       )}
 

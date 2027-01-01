@@ -2,8 +2,9 @@
 
 import { fold } from "@/lib/search";
 import type { Client, DiaryMoment, DiaryPost, DiaryPostPet, DiarySettings } from "@petsystem/contracts";
-import { checkDiaryLimits, DIARY_MOMENT_LABELS, DIARY_MOMENTS, formatBytes } from "@petsystem/contracts";
+import { checkAudioLimit, checkDiaryLimits, DIARY_MOMENT_LABELS, DIARY_MOMENTS, formatBytes } from "@petsystem/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { AudioRecorder } from "@/components/app/AudioRecorder";
 import { Folha } from "@/components/creche/Folha";
 import { PetPortrait } from "@/components/design";
 import { dayTitleDiario, groupByDay, horaDoPost, MediaGrid } from "@/components/DiaryMedia";
@@ -109,6 +110,17 @@ export function DiaryBoard() {
     clientsApi.list("").then(setClients, () => undefined);
   }, [load]);
 
+  // Erro daqui volta para o próprio campo de texto do áudio (o AudioClip mostra a mensagem junto).
+  async function editTranscript(mediaId: string, text: string) {
+    try {
+      await diaryApi.editTranscript(mediaId, text);
+    } catch (e) {
+      throw new Error(friendly(e));
+    }
+    toast("Texto do áudio corrigido.");
+    await load();
+  }
+
   async function confirmDelete() {
     if (!toDelete) return;
     setBusy(true);
@@ -186,7 +198,7 @@ export function DiaryBoard() {
           <h3 className="diary-day-title">{dayTitleDiario(g.day, hoje)}</h3>
           {g.posts.map((p) => (
             <article key={p.id} className="card panel diary-post">
-              <MediaGrid media={p.media} />
+              <MediaGrid media={p.media} onEditTranscript={editTranscript} />
               {p.moment && <span className="chip-static diary-momento">{DIARY_MOMENT_LABELS[p.moment]}</span>}
               {p.caption && <p className="diary-caption">{p.caption}</p>}
               <ul className="diary-pets" aria-label="Pets marcados">
@@ -216,6 +228,7 @@ export function DiaryBoard() {
           open={newOpen}
           limits={limits}
           clients={clients}
+          transcricao={Boolean(settings?.transcription.available && settings.transcription.enabled)}
           onClose={fecharNovo}
           onDone={async () => {
             fecharNovo();
@@ -276,16 +289,20 @@ function NewPost({
   open,
   limits,
   clients,
+  transcricao,
   onClose,
   onDone,
 }: {
   open: boolean;
+  /** A creche ligou a transcrição e o servidor tem a chave (PET-234). */
+  transcricao: boolean;
   limits: DiarySettings["limits"];
   clients: Client[];
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
   const [files, setFiles] = useState<File[]>([]);
+  const [audio, setAudio] = useState<File | null>(null);
   const [petIds, setPetIds] = useState<string[]>([]);
   const [caption, setCaption] = useState("");
   const [moment, setMoment] = useState<DiaryMoment | null>(null);
@@ -301,6 +318,7 @@ function NewPost({
   );
   const shown = options.filter((o) => fold(`${o.name} ${o.tutor}`).includes(fold(q)));
   const problem = files.length > 0 ? checkFiles(files, limits) : null;
+  const problemaAudio = audio ? checkAudioLimit(audio.size, limits) : null;
   const tutores = new Set(options.filter((o) => petIds.includes(o.id)).map((o) => o.tutorId)).size;
   const previas = useMemo(
     () => files.map((f) => (f.type.startsWith("image/") && typeof URL.createObjectURL === "function" ? URL.createObjectURL(f) : "")),
@@ -312,14 +330,14 @@ function NewPost({
     e.preventDefault();
     setErrEnvio("");
     // Sem foto ou sem pet o botão continua ativo: a mensagem aparece junto do campo que falta.
-    const semFoto = files.length === 0 ? "Escolha pelo menos uma foto ou vídeo para publicar." : "";
+    const semFoto = files.length === 0 && !audio ? "Escolha pelo menos uma foto ou vídeo para publicar." : "";
     const semPet = petIds.length === 0 ? "Marque pelo menos um pet." : "";
     setErrFotos(semFoto);
     setErrPets(semPet);
-    if (semFoto || semPet || problem) return;
+    if (semFoto || semPet || problem || problemaAudio) return;
     setSaving(true);
     try {
-      await diaryApi.create(files, petIds, caption.trim(), moment);
+      await diaryApi.create(files, petIds, caption.trim(), moment, audio);
       await onDone();
     } catch (err) {
       setErrEnvio(friendly(err));
@@ -332,7 +350,7 @@ function NewPost({
       open={open}
       titulo="Novo post"
       onClose={onClose}
-      dirty={files.length > 0 || petIds.length > 0 || caption.trim().length > 0 || moment !== null}
+      dirty={files.length > 0 || audio !== null || petIds.length > 0 || caption.trim().length > 0 || moment !== null}
       footer={
         <button type="submit" form="novo-post" className="btn" disabled={saving}>
           {saving ? "Enviando..." : tutores > 0 ? `Publicar para ${tutores} ${tutores === 1 ? "tutor" : "tutores"}` : "Publicar"}
@@ -404,6 +422,16 @@ function NewPost({
           <small className="muted diary-ajuda">Até {limits.maxPerPost} mídias; foto de até {formatBytes(limits.maxPhotoBytes)} e vídeo de até {formatBytes(limits.maxVideoBytes)}.</small>
           {(problem || errFotos) && <p className="error" role="alert">{problem ?? errFotos}</p>}
         </section>
+
+        <AudioRecorder
+          audio={audio}
+          onChange={(f) => {
+            setAudio(f);
+            setErrFotos("");
+          }}
+          transcricao={transcricao}
+          problema={problemaAudio}
+        />
 
         <section className="ficha-secao">
           <div className="diary-sec-topo">

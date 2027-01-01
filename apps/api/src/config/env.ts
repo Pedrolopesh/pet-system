@@ -70,6 +70,12 @@ const envSchema = z.object({
       .optional(),
   ),
   /**
+   * Chave do serviço de transcrição dos áudios do diário (PET-234). É cadastrada pela We Tech,
+   * fora do chat, no ambiente do servidor; nunca aparece em tela, log ou resposta. Sem ela, o
+   * recurso fica indisponível e o áudio só é guardado.
+   */
+  TRANSCRIPTION_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  /**
    * Bucket PRIVADO de pets e diário (PET-21), com a foto do pet (PET-35). Mesma conta e mesmas
    * chaves do R2 acima; nada é público, a leitura é por link assinado. Sem esta variável, o envio
    * de foto do pet responde 503.

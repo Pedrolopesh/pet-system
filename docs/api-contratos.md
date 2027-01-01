@@ -235,7 +235,9 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | --- | --- | --- | --- |
 | `GET` | `/diary/settings` | nenhuma entrada | `DiarySettings` |
 | `GET` | `/diary` | `diaryPetQuerySchema` | `DiaryPost[]` |
-| `POST` | `/diary` | multipart; corpo validado por `diaryPostInputSchema` | `DiaryPost` |
+| `POST` | `/diary` | multipart (campos `files` e `audio`); corpo validado por `diaryPostInputSchema` | `DiaryPost` |
+| `PUT` | `/diary/transcription` | `transcriptionSettingInputSchema` | `TranscriptionSettings` |
+| `PATCH` | `/diary/media/:mediaId/transcript` | `transcriptEditInputSchema` | `DiaryMedia` |
 | `DELETE` | `/diary/:id` | nenhuma entrada | `void` |
 | `DELETE` | `/diary/:id/pets/:petId` | nenhuma entrada | `DiaryUntagResult` |
 
