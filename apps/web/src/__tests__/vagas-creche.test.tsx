@@ -120,7 +120,7 @@ describe("Agenda de vagas (FigCraft PET-23, tela 04)", () => {
     render(<VagasCreche />);
     fireEvent.click((await screen.findAllByRole("tab"))[2]!);
     expect(
-      await screen.findByText(/Ao liberar uma vaga, você pode avisar a primeira da espera \(Paçoca, da Bruna Teles\)/),
+      await screen.findByText(/Ao liberar uma vaga, a reserva é criada sozinha para a primeira da espera que ainda não tem diária \(Paçoca, da Bruna Teles\)/),
     ).toBeTruthy();
   });
 

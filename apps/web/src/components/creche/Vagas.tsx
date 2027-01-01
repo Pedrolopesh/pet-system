@@ -185,7 +185,7 @@ export function VagasCreche() {
                     <strong>Dia lotado</strong>
                     <p>
                       {firstWaiting
-                        ? `Ao liberar uma vaga, você pode avisar a primeira da espera (${firstWaiting.petName}, da ${firstWaiting.tutorName}).`
+                        ? `Ao liberar uma vaga, a reserva é criada sozinha para a primeira da espera que ainda não tem diária (${firstWaiting.petName}, da ${firstWaiting.tutorName}).`
                         : "Ao liberar uma vaga, ela volta para quem pedir. Ponha na lista de espera quem quiser entrar."}
                       {current.canOverbook ?" Para encaixar acima do limite, use Reservar vaga." : ""}
                     </p>
@@ -656,7 +656,7 @@ function WaitDrawer({
                 {e.notified ? (
                   <i className="cr-pill ok">Já avisada</i>
                 ) : e.next ? (
-                  <i className="cr-pill info">Próxima a ser avisada</i>
+                  <i className="cr-pill info">Próxima a receber a vaga</i>
                 ) : null}
               </div>
               <button type="button" className="cr-link" disabled={busy === e.id} onClick={() => setGiving(e.id)}>
@@ -838,7 +838,7 @@ function ReleaseDialog({
       setReason("");
       onDone(
         r.notified
-          ? `Vaga liberada. ${r.notified.petName} (${r.notified.tutorName}) é a próxima da espera: avise o tutor e reserve para ela.`
+          ? `Vaga liberada. ${r.notified.petName} (${r.notified.tutorName}) entrou na vaga: a reserva já foi criada e saiu da espera.`
           : "Vaga liberada.",
       );
     } catch (e) {
@@ -891,9 +891,9 @@ function ReleaseDialog({
           <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
           <span>
             <strong>
-              Avisar {next.tutorName} que abriu vaga para {next.petName}
+              Registrar o aviso a {next.tutorName}: a vaga vai para {next.petName}
             </strong>
-            <small>{next.notified ? "Já foi avisada" : "Ela é a primeira da lista de espera"}</small>
+            <small>{next.notified ? "Já foi avisada" : "A reserva dela é criada ao liberar a vaga"}</small>
           </span>
         </label>
       )}
