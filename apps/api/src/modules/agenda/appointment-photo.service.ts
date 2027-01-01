@@ -10,8 +10,8 @@ import { localDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { PetPhotoError, processPetPhoto } from '../pet-photo/pet-photo.js';
-import { invalidPhoto } from '../pet-photo/pet-photo-upload.interceptor.js';
 import { PetPhotoService } from '../pet-photo/pet-photo.service.js';
+import { invalidPhoto } from '../pet-photo/pet-photo-upload.interceptor.js';
 import { PrivateStorage } from '../pet-photo/private-storage.js';
 import { AgendaService } from './agenda.service.js';
 

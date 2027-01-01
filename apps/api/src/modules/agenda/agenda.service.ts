@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
-  APPOINTMENT_PHOTO_URL_TTL_SECONDS,
   type Appointment,
+  APPOINTMENT_PHOTO_URL_TTL_SECONDS,
   type appointmentInputSchema,
   type AppointmentStatus,
   type AppointmentUpdate,
@@ -54,6 +54,8 @@ export const APPOINTMENT_SELECT = {
 } satisfies Prisma.AppointmentSelect;
 
 type Row = Prisma.AppointmentGetPayload<{ select: typeof APPOINTMENT_SELECT }>;
+// A chave do arquivo não sai da API: o cliente recebe só o link assinado.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const toAppointment = ({ photoKey: _key, ...a }: Row, photoUrl: string | null = null): Appointment => ({
   ...a,
   photoUrl,

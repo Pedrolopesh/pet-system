@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 
+import { ENV, type Env } from '../../config/env.js';
 import { PetPhotoController } from './pet-photo.controller.js';
 import { PetPhotoService } from './pet-photo.service.js';
 import { PetPhotoUploadInterceptor } from './pet-photo-upload.interceptor.js';
-import { ENV, type Env } from '../../config/env.js';
 import { PrivateStorage, privateStorageFor } from './private-storage.js';
 
 @Module({
