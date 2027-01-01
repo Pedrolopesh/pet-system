@@ -1,6 +1,7 @@
 import type { Category, DayPoint, Payment, Report } from '@petsystem/contracts';
 
 import { lastDays, localDay } from '../../common/time.js';
+import { allocateProportionally } from './allocate.js';
 
 export type ReportSale = {
   at: Date;
@@ -75,10 +76,14 @@ export function buildReport(input: {
     emp.sales += 1;
     employees.set(s.employee.id, emp);
 
-    // O desconto da venda é dividido entre os itens na proporção do valor de cada um.
-    const gross = s.items.reduce((sum, i) => sum + i.unitPrice * i.qty, 0) || 1;
-    for (const i of s.items) {
-      const value = Math.round((i.unitPrice * i.qty * s.total) / gross);
+    // O desconto da venda é dividido entre os itens na proporção do valor de cada um,
+    // usando maiores restos para que as cotas somem exatamente o total da venda.
+    const values = allocateProportionally(
+      s.items.map((i) => i.unitPrice * i.qty),
+      s.total,
+    );
+    s.items.forEach((i, index) => {
+      const value = values[index] ?? 0;
       const p = products.get(i.productId) ?? {
         productId: i.productId,
         name: i.name,
@@ -89,7 +94,7 @@ export function buildReport(input: {
       p.revenue += value;
       products.set(i.productId, p);
       categories.set(i.category, (categories.get(i.category) ?? 0) + value);
-    }
+    });
   }
 
   const byRevenue = <T extends { revenue: number }>(a: T, b: T) => b.revenue - a.revenue;

@@ -94,6 +94,25 @@ describe('buildReport', () => {
     expect(r.byDay[0]).toEqual({ day: '2026-11-04', revenue: 0, sales: 0 });
   });
 
+  it('arredonda o rateio por maiores restos para produtos e categorias somarem a receita', () => {
+    const items = [
+      { productId: 'p1', name: 'A', category: 'racao' as const, qty: 1, unitPrice: 1000 },
+      { productId: 'p2', name: 'B', category: 'servico' as const, qty: 1, unitPrice: 1000 },
+      { productId: 'p3', name: 'C', category: 'higiene' as const, qty: 1, unitPrice: 1000 },
+    ];
+    const r = buildReport({
+      sales: [sale('2026-11-10T14:00:00Z', items, { total: 10000, discount: 0, cost: 0 })],
+      previousRevenue: 0,
+      end,
+      days: 7,
+      timeZone: 'America/Sao_Paulo',
+    });
+    expect(r.revenue).toBe(10000);
+    expect(r.topProducts.map((p) => p.revenue)).toEqual([3334, 3333, 3333]);
+    expect(r.topProducts.reduce((s, p) => s + p.revenue, 0)).toBe(r.revenue);
+    expect(r.byCategory.reduce((s, c) => s + c.revenue, 0)).toBe(r.revenue);
+  });
+
   it('período vazio não divide por zero', () => {
     const r = buildReport({
       sales: [],
