@@ -10,7 +10,7 @@ test("Fechar um dia sem data avisa, foca o campo e não chama a API", async ({ p
   const criacoes: string[] = [];
   await page.route("**/v1/**", (rota) => {
     const req = rota.request();
-    if (req.method() === "POST" && new URL(req.url()).pathname.endsWith("/calendario")) criacoes.push(req.url());
+    if (req.method() === "POST" && new URL(req.url()).pathname.endsWith("/vagas/dia/fechar")) criacoes.push(req.url());
     return responderApi(rota);
   });
   await page.setViewportSize({ width: 1280, height: 900 });

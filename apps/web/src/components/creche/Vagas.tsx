@@ -197,7 +197,7 @@ export function VagasCreche() {
                   )}
                   {can("manageShop") && current.situation !== "fechada" && current.situation !== "so_hotel" && (
                     <button type="button" className="btn ghost" onClick={() => setClosing(true)}>
-                      Fechar o dia
+                      Fechar este dia
                     </button>
                   )}
                 </div>
