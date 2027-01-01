@@ -20,6 +20,8 @@ export type ShopRules = {
   responseHours: number | null;
   /** Dias da semana com van (0 = domingo). null = não preenchido: todos os dias. */
   vanWeekdays: number[] | null;
+  /** Dias da semana fechados para creche (0 = domingo). Padrão: só o domingo. */
+  closedWeekdays: number[];
   /** Em dia lotado, o dono e o gerente encaixam também pela Agenda de vagas. */
   overbookOnVagas: boolean;
   /**
@@ -47,6 +49,7 @@ export const DEFAULT_SHOP_RULES: Readonly<ShopRules> = {
   attendantCanConfirm: null,
   responseHours: null,
   vanWeekdays: null,
+  closedWeekdays: [0],
   overbookOnVagas: true,
   blockExpiredVaccine: false,
   puppyMaxMonths: 12,
@@ -117,6 +120,10 @@ export const shopRulesSchema = z
       .max(7)
       .transform((days) => [...new Set(days)].sort())
       .nullable(),
+    closedWeekdays: z
+      .array(z.number().int().min(0).max(6))
+      .max(7)
+      .transform((days) => [...new Set(days)].sort()),
     overbookOnVagas: z.boolean(),
     blockExpiredVaccine: z.boolean(),
     puppyMaxMonths: z.number().int().min(1).max(36),

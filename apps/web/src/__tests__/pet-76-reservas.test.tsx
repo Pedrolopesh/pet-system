@@ -29,6 +29,7 @@ const UNSAVED = {
   attendantCanConfirm: null,
   responseHours: null,
   vanWeekdays: null,
+  closedWeekdays: [0],
   puppyMaxMonths: 12,
   smallMaxKg: 10,
   mediumMaxKg: 20,

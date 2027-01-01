@@ -28,6 +28,7 @@ const SELECT = {
   attendantCanConfirm: true,
   responseHours: true,
   vanWeekdays: true,
+  closedWeekdays: true,
   overbookOnVagas: true,
   blockExpiredVaccine: true,
   puppyMaxMonths: true,
@@ -39,16 +40,20 @@ const SELECT = {
   turmaSlotsGrandes: true,
 } as const;
 
-type Row = Omit<ShopRules, 'vanWeekdays'> & { vanWeekdays: number | null };
+type Row = Omit<ShopRules, 'vanWeekdays' | 'closedWeekdays'> & {
+  vanWeekdays: number | null;
+  closedWeekdays: number;
+};
 
 const toRules = (row: Row): ShopRules => ({
   ...row,
   vanWeekdays: row.vanWeekdays === null ? null : maskToWeekdays(row.vanWeekdays),
+  closedWeekdays: maskToWeekdays(row.closedWeekdays),
 });
 
 export type BookingRules = Pick<
   ShopRules,
-  'attendantCanConfirm' | 'responseHours' | 'vanWeekdays'
+  'attendantCanConfirm' | 'responseHours' | 'vanWeekdays' | 'closedWeekdays'
 > & { isCreche: boolean };
 
 /**
@@ -94,6 +99,7 @@ export class RulesService {
       attendantCanConfirm: rules.attendantCanConfirm,
       responseHours: rules.responseHours,
       vanWeekdays: rules.vanWeekdays,
+      closedWeekdays: rules.closedWeekdays,
     };
   }
 
@@ -155,12 +161,13 @@ export class RulesService {
         'Na loja de demonstração isso fica desligado',
       );
     }
-    const { vanWeekdays, ...rest } = defined(input);
+    const { vanWeekdays, closedWeekdays, ...rest } = defined(input);
     const patch = {
       ...rest,
       ...(vanWeekdays === undefined
         ? {}
         : { vanWeekdays: vanWeekdays === null ? null : weekdaysToMask(vanWeekdays) }),
+      ...(closedWeekdays === undefined ? {} : { closedWeekdays: weekdaysToMask(closedWeekdays) }),
     };
     const { daycareSlots, boardingSlots, vanSeats, overbookPercent } = DEFAULT_SHOP_RULES;
     // Um número só: os limites daqui são os mesmos da Agenda de vagas (shops.*_capacity e transport_seats).

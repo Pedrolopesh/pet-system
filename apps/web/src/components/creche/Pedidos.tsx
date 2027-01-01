@@ -107,6 +107,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
       {data && fila && (
         <FilaPedidos
           pending={data.pending}
+          waitingTutor={data.waitingTutor}
           allowed={allowed}
           busy={busy}
           onConfirm={(it) => void run(it.id, () => crecheApi.confirmarPedido(it.id), "Pedido confirmado e reserva criada.")}
@@ -351,6 +352,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
 
 function FilaPedidos({
   pending,
+  waitingTutor,
   allowed,
   busy,
   onConfirm,
@@ -360,6 +362,7 @@ function FilaPedidos({
   onConfirmAll,
 }: {
   pending: QueueItem[];
+  waitingTutor: RequestView[];
   allowed: boolean;
   busy: string;
   onEncaixar: (it: QueueItem) => void;
@@ -420,6 +423,23 @@ function FilaPedidos({
                   <PetPortrait name={it.petName} id={it.petId} breed={it.breed} {...(it.species ? { species: it.species } : {})} size={48} />
                 </div>
                 <p className="rv-pedido-tutor">Tutor: {it.tutorName}</p>
+                <ul className="tq-prices">
+                  {it.lines.map((l, i) => (
+                    <li key={`${l.productId}-${i}`}>
+                      <span>{l.label}</span>
+                      <b>{brl(l.total)}</b>
+                    </li>
+                  ))}
+                </ul>
+                <div className="tq-total">
+                  <span>Total</span>
+                  <b>{brl(it.total)}</b>
+                </div>
+                {it.freeSlots !== null && it.slotLimit !== null && (
+                  <p className="rv-pedido-vagas">
+                    Vagas livres: {it.freeSlots} de {it.slotLimit} (teto de encaixe)
+                  </p>
+                )}
                 {allowed && (
                   <div className="rv-pedido-mais">
                     <button type="button" className="btn ghost sm" onClick={() => onMudar(it)}>
@@ -445,6 +465,21 @@ function FilaPedidos({
           Confirmar {ready.length === 1 ? "o pedido" : `os ${ready.length} pedidos`}
         </ActionButton>
       )}
+      {waitingTutor.length > 0 && (
+        <section className="cr-card" aria-labelledby="rv-aguardando-t">
+          <h3 id="rv-aguardando-t">Aguardando o tutor</h3>
+          <ul className="tq-prices">
+            {waitingTutor.map((r) => (
+              <li key={r.id}>
+                <span>
+                  {r.petName} · {r.title}
+                </span>
+                <b>{brl(r.proposal?.total ?? r.total)}</b>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </section>
   );
 }
@@ -460,7 +495,7 @@ function MudancaDrawer({
   onClose: () => void;
   onSend: (
     it: QueueItem,
-    body: { removeLegs: ("ida" | "volta")[]; newStartDay?: string; newEndDay?: string; message: string },
+    body: { removeLegs: ("ida" | "volta")[]; newStartDay?: string; newEndDay?: string; half?: boolean; message: string },
   ) => void;
 }) {
   return <MudancaBody key={item?.id ?? "x"} item={item} busy={busy} onClose={onClose} onSend={onSend} />;
@@ -477,14 +512,16 @@ function MudancaBody({
   onClose: () => void;
   onSend: (
     it: QueueItem,
-    body: { removeLegs: ("ida" | "volta")[]; newStartDay?: string; newEndDay?: string; message: string },
+    body: { removeLegs: ("ida" | "volta")[]; newStartDay?: string; newEndDay?: string; half?: boolean; message: string },
   ) => void;
 }) {
   const hasIda = !!item?.lines.some((l) => l.kind === "transporte_ida");
   const hasVolta = !!item?.lines.some((l) => l.kind === "transporte_volta");
+  const originalHalf = !!item?.lines.some((l) => l.kind === "meia");
   const [legs, setLegs] = useState<("ida" | "volta")[]>(item?.vanIdaFull ? ["ida"] : []);
   const [start, setStart] = useState(item?.startDay ?? "");
   const [end, setEnd] = useState(item?.endDay ?? "");
+  const [half, setHalf] = useState(originalHalf);
   const [message, setMessage] = useState("");
   const hotel = item?.kind === "hotel";
   const toggle = (leg: "ida" | "volta") => setLegs((l) => (l.includes(leg) ? l.filter((x) => x !== leg) : [...l, leg]));
@@ -506,6 +543,7 @@ function MudancaBody({
                   removeLegs: legs,
                   ...(start !== item.startDay ? { newStartDay: start } : {}),
                   ...(hotel && end !== item.endDay ? { newEndDay: end } : {}),
+                  ...(!hotel && half !== originalHalf ? { half } : {}),
                   message,
                 })
               }
@@ -544,6 +582,27 @@ function MudancaBody({
                   </span>
                 </label>
               )}
+            </fieldset>
+          )}
+          {!hotel && (
+            <fieldset className="tq-stack">
+              <legend>
+                <strong>Serviço</strong>
+              </legend>
+              <label className={`tq-svc${!half ? " on" : ""}`}>
+                <input type="radio" name="servico-mudanca" checked={!half} onChange={() => setHalf(false)} />
+                <span>
+                  <strong>Diária inteira</strong>
+                  <small>Entrada 8h, saída 18h</small>
+                </span>
+              </label>
+              <label className={`tq-svc${half ? " on" : ""}`}>
+                <input type="radio" name="servico-mudanca" checked={half} onChange={() => setHalf(true)} />
+                <span>
+                  <strong>Meia diária</strong>
+                  <small>5 horas, no dia marcado</small>
+                </span>
+              </label>
             </fieldset>
           )}
           <div className="cr-two">

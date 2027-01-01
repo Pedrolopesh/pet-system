@@ -9,7 +9,7 @@ vi.mock("@/lib/api", () => ({
   accountApi: {
     rules: vi.fn(async () => ({
       daycareSlots: 25, boardingSlots: 6, vanSeats: 8, overbookPercent: 110, overbookOnVagas: true, blockExpiredVaccine: false,
-      attendantCanConfirm: false, responseHours: 24, vanWeekdays: [1], puppyMaxMonths: 12, smallMaxKg: 10, mediumMaxKg: 20,
+      attendantCanConfirm: false, responseHours: 24, vanWeekdays: [1], closedWeekdays: [0], puppyMaxMonths: 12, smallMaxKg: 10, mediumMaxKg: 20,
       turmaSlotsFilhotes: null, turmaSlotsPequenos: null, turmaSlotsMedios: null, turmaSlotsGrandes: null,
     })),
     updateRules: vi.fn(),

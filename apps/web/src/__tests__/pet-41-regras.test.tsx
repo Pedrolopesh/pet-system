@@ -44,7 +44,7 @@ beforeEach(() => {
   role.demo = false;
   api.rules.mockReset().mockResolvedValue({
     daycareSlots: 25, boardingSlots: 15, vanSeats: 10, overbookPercent: 110,
-    attendantCanConfirm: true, responseHours: 24, vanWeekdays: [1, 2, 3, 4, 5], puppyMaxMonths: 12, smallMaxKg: 10, mediumMaxKg: 20, turmaSlotsFilhotes: null, turmaSlotsPequenos: null, turmaSlotsMedios: null, turmaSlotsGrandes: null,
+    attendantCanConfirm: true, responseHours: 24, vanWeekdays: [1, 2, 3, 4, 5], closedWeekdays: [0], puppyMaxMonths: 12, smallMaxKg: 10, mediumMaxKg: 20, turmaSlotsFilhotes: null, turmaSlotsPequenos: null, turmaSlotsMedios: null, turmaSlotsGrandes: null,
   });
   api.updateRules.mockReset();
 });

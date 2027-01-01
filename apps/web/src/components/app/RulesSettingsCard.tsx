@@ -34,6 +34,8 @@ type Form = Record<RuleField, string> & {
   attendant: boolean;
   hours: string;
   days: number[];
+  /** Dias da semana fechados para creche (0 = domingo). */
+  closedDays: number[];
   overbook: boolean;
   block: boolean;
   /** Turmas (PET-120): faixas e lotação de cada turma (vazio = sem número, não bloqueia). */
@@ -65,6 +67,7 @@ const toForm = (r: ShopRules): Form => {
     attendant: r.attendantCanConfirm ?? SUGGESTED_BOOKING_RULES.attendantCanConfirm,
     hours: String(r.responseHours ?? (untouched ? SUGGESTED_BOOKING_RULES.responseHours : "")),
     days: r.vanWeekdays ?? SUGGESTED_BOOKING_RULES.vanWeekdays,
+    closedDays: r.closedWeekdays ?? [0],
     overbook: r.overbookOnVagas,
     block: r.blockExpiredVaccine,
     puppy: String(r.puppyMaxMonths),
@@ -109,6 +112,8 @@ function bookingChanges(saved: ShopRules, form: Form): ShopRulesInput {
   const hours = form.hours.trim() === "" ? null : parseIn(form.hours, RESPONSE_HOURS_RANGE);
   if (hours !== (saved.responseHours ?? null)) body.responseHours = hours;
   if (saved.vanWeekdays == null || form.days.join() !== saved.vanWeekdays.join()) body.vanWeekdays = form.days;
+  if (saved.closedWeekdays && form.closedDays.join() !== [...saved.closedWeekdays].sort().join())
+    body.closedWeekdays = form.closedDays;
   if (form.overbook !== saved.overbookOnVagas) body.overbookOnVagas = form.overbook;
   if (form.block !== saved.blockExpiredVaccine) body.blockExpiredVaccine = form.block;
   const t = turmaState(form);
@@ -228,6 +233,13 @@ export function RulesSettingsCard({
     setForm({
       ...form,
       days: form.days.includes(d) ? form.days.filter((x) => x !== d) : [...form.days, d].sort(),
+    });
+  const toggleClosedDay = (d: number) =>
+    setForm({
+      ...form,
+      closedDays: form.closedDays.includes(d)
+        ? form.closedDays.filter((x) => x !== d)
+        : [...form.closedDays, d].sort(),
     });
 
   const itensDoResumo = (
@@ -402,6 +414,15 @@ export function RulesSettingsCard({
                 ))}
               </div>
               <small className="muted">{BOOKING_TEXTS.daysHint}</small>
+              <h4 className="reg-sub">Dias fechados para creche</h4>
+              <div className="chips rules-days" role="group" aria-label="Dias fechados para creche">
+                {WEEKDAY_NAMES.map((name, d) => (
+                  <button key={name} type="button" className="chip" disabled={locked} aria-pressed={form.closedDays.includes(d)} onClick={() => toggleClosedDay(d)}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <small className="muted">Domingo fechado por padrão. Vale para toda semana; o calendário continua fechando datas avulsas.</small>
               <h4 className="reg-sub">Dias fechados</h4>
               <ul className="reg-lista">
                 {fechados.length === 0 && <li className="reg-vazio">Nenhum dia fechado por enquanto.</li>}
@@ -558,6 +579,24 @@ export function RulesSettingsCard({
                       ? "Use um número inteiro de 0 a 500 ou deixe vazio."
                       : "Vazio = sem número definido: a turma só conta os pets e não bloqueia nada."}
                   </small>
+                </div>
+                <div className="rules-q">
+                  <h4>Dias fechados para creche</h4>
+                  <div className="chips rules-days" role="group" aria-label="Dias fechados para creche">
+                    {WEEKDAY_NAMES.map((name, d) => (
+                      <button
+                        key={name}
+                        type="button"
+                        className="chip"
+                        disabled={locked}
+                        aria-pressed={form.closedDays.includes(d)}
+                        onClick={() => toggleClosedDay(d)}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                  <small className="muted">Domingo fechado por padrão. Vale para toda semana.</small>
                 </div>
                 <div className="rules-q">
                   <h4>{BOOKING_TEXTS.hoursQuestion}</h4>

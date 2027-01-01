@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { splitByPlan } from '../packages/package-rules.js';
 import {
   canConfirmReservations,
+  isClosedWeekday,
   isOverdue,
   maskToWeekdays,
   vanRunsOn,
@@ -57,6 +58,14 @@ describe('dias com van', () => {
   });
 });
 
+describe('dias fechados da loja', () => {
+  it('domingo é fechado por padrão; segunda não', () => {
+    expect(isClosedWeekday('2027-01-03', [0])).toBe(true);
+    expect(isClosedWeekday('2027-01-04', [0])).toBe(false);
+    expect(isClosedWeekday('2027-01-03', [])).toBe(false);
+    expect(isClosedWeekday('2027-01-04', [0, 1])).toBe(true);
+  });
+});
 describe('mensal com limite semanal', () => {
   it('plano de 3 dias: o 4º da semana vira diária avulsa; dia já contado não conta de novo', () => {
     const booked = new Set(['2026-12-28', '2026-12-29']);
