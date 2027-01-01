@@ -106,7 +106,7 @@ describe('restauração das 4h da demo (PET-177)', () => {
     await ctx.app.get(DemoService).reset();
 
     const after = await prisma.shop.findUniqueOrThrow({ where: { id: shop.id }, select: { businessTypes: true } });
-    expect([...after.businessTypes].sort()).toEqual(['creche', 'petshop']);
+    expect([...after.businessTypes].sort()).toEqual(['banho', 'creche', 'hotel', 'petshop']);
     expect(await prisma.employee.count({ where: { shopId: shop.id, role: 'veterinario' } })).toBe(0);
     expect(await prisma.product.count({ where: { shopId: shop.id, performerRole: 'veterinario' } })).toBe(0);
     expect(await prisma.sale.count({ where: { shopId: shop.id } })).toBeGreaterThan(0);

@@ -885,7 +885,7 @@ export function Quadro({
             <ul className="quadro-dias">
               {data.nextDays.map((d) => {
                 const [sem, num] = splitDayLabel(d.day);
-                const services = d.services?.length ? d.services : (["creche", "hotel", "banho"] as const);
+                const services = d.services ?? (["creche", "hotel", "banho"] as const);
                 // Total do dia (computador): reservas de creche, hotel e banho; dia sem nada fica esmaecido.
                 const total =
                   (services.includes("creche") && !d.closed ? d.daycare.used : 0) +

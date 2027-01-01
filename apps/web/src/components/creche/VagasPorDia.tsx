@@ -9,6 +9,7 @@ import { capacityApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
 import { parseLimit, saveLimits } from "@/lib/limit";
 import { RULES_TEXTS } from "@/lib/rules-texts";
+import { useServicos } from "@/lib/servicos";
 import { useSession } from "@/lib/session";
 import { hasCreche } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
@@ -35,6 +36,7 @@ type Ex = { id: string | null; day: string; daycare: string; boarding: string; v
 export function VagasPorDia() {
   const toast = useToast();
   const { can, me } = useSession();
+  const servicos = useServicos();
   const canEdit = can("manageShop");
   const [settings, setSettings] = useState<CapacitySettings | null>(null);
   const [form, setForm] = useState({ daycare: "", boarding: "", van: "" });
@@ -155,7 +157,7 @@ export function VagasPorDia() {
             <h3>Limites de todo dia</h3>
             <p className="cr-sub">Vale para todos os dias, menos as exceções ao lado. Vazio = sem limite.</p>
             <div className="cr-two">
-              <label className="field">
+              {servicos.creche && (<label className="field">
                 <span>Vagas de creche</span>
                 <input
                   className="input"
@@ -164,8 +166,8 @@ export function VagasPorDia() {
                   value={form.daycare}
                   onChange={(e) => setForm({ ...form, daycare: e.target.value })}
                 />
-              </label>
-              <label className="field">
+              </label>)}
+              {servicos.hotel && (<label className="field">
                 <span>Vagas de hotel</span>
                 <input
                   className="input"
@@ -174,7 +176,7 @@ export function VagasPorDia() {
                   value={form.boarding}
                   onChange={(e) => setForm({ ...form, boarding: e.target.value })}
                 />
-              </label>
+              </label>)}
             </div>
             <label className="field">
               <span>Lugares na van</span>
@@ -210,7 +212,7 @@ export function VagasPorDia() {
                   <small>{e.note || "Sem observação"}</small>
                   <span className="tq-checks">
                     {chip("Creche", e.daycareCapacity)}
-                    {chip("Hotel", e.boardingCapacity)}
+                    {servicos.hotel && chip("Hotel", e.boardingCapacity)}
                     {chip("Van", e.transportSeats)}
                   </span>
                 </span>
@@ -273,7 +275,7 @@ export function VagasPorDia() {
               </label>
             )}
             <div className="cr-two">
-              <label className="field">
+              {servicos.creche && (<label className="field">
                 <span>Creche</span>
                 <input
                   className="input"
@@ -282,8 +284,8 @@ export function VagasPorDia() {
                   value={ex.daycare}
                   onChange={(e) => setEx({ ...ex, daycare: e.target.value })}
                 />
-              </label>
-              <label className="field">
+              </label>)}
+              {servicos.hotel && (<label className="field">
                 <span>Hotel</span>
                 <input
                   className="input"
@@ -292,7 +294,7 @@ export function VagasPorDia() {
                   value={ex.boarding}
                   onChange={(e) => setEx({ ...ex, boarding: e.target.value })}
                 />
-              </label>
+              </label>)}
             </div>
             <label className="field">
               <span>Lugares na van</span>

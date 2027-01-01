@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 import { calendarApi, capacityApi } from "@/lib/api";
 import { friendly } from "@/lib/messages";
+import { useServicos } from "@/lib/servicos";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
@@ -57,6 +58,7 @@ export function diasFechados(items: CalendarItem[], from: string): { day: string
 export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?: () => void }) {
   const toast = useToast();
   const { can } = useSession();
+  const servicos = useServicos();
   const canEdit = can("manageShop");
   const [occ, setOcc] = useState<DayOccupancy[] | null>(null);
   const [items, setItems] = useState<CalendarItem[]>([]);
@@ -135,12 +137,12 @@ export function VagasDaSemana({ today, onChanged }: { today: string; onChanged?:
           return (
             <li key={o.day} className="rv-dia">
               <strong>{diaCurto(o.day)}</strong>
-              <span className={`rv-rec creche${l.crecheFechada ? " off" : ""}`}>
+              {servicos.creche && (<span className={`rv-rec creche${l.crecheFechada ? " off" : ""}`}>
                 <Icon name="paw" size={16} /> {l.creche}
-              </span>
-              <span className={`rv-rec hotel${l.hotelFechado ? " off" : ""}`}>
+              </span>)}
+              {servicos.hotel && (<span className={`rv-rec hotel${l.hotelFechado ? " off" : ""}`}>
                 <Icon name="home" size={16} /> {l.hotel}
-              </span>
+              </span>)}
               {l.van ? (
                 <span className={`rv-rec van${l.vanFechada ? " off" : ""}`}>
                   <Icon name="arrow" size={16} /> {l.van}

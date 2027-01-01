@@ -15,6 +15,7 @@ import {
   type RequestLine,
   type RequestProposal,
   type RequestView,
+  servicosDaLoja,
   TURMA_LABEL,
   type TutorRequests,
   weekPlanText,
@@ -154,17 +155,28 @@ export class RequestsService {
       (p) =>
         p.serviceLine === 'creche' && p.occupiesSlot && p.billingType === 'diaria' && isHalf(p),
     );
+    const loja = await this.prisma.shop.findUnique({ where: { id: shopId }, select: { businessTypes: true } });
+    const presta = servicosDaLoja(loja?.businessTypes);
     const hotels = products.filter((p) => p.serviceLine === 'hospedagem' && p.occupiesSlot);
-    const hotel = hotels[0];
+    const hotel = presta.hotel ? hotels[0] : undefined;
     const transport = products.filter((p) => p.billingType === 'transporte');
     const extras = products.filter(
       (p) =>
         !p.occupiesSlot &&
         p.serviceLine === 'creche' &&
         p.billingType === 'diaria' &&
-        !/consulta|vacina|cl[ií]nic/i.test(p.name),
+        !/consulta|vacina|cl[ií]nic/i.test(p.name) &&
+        (presta.banho || !/banho|tosa/i.test(p.name)),
     );
-    return { products, daycare, half, hotel, transport, extras, offer };
+    return {
+      products,
+      daycare: presta.creche ? daycare : undefined,
+      half: presta.creche ? half : undefined,
+      hotel,
+      transport,
+      extras,
+      offer,
+    };
   }
 
   async options(shopId: string, clientId: string): Promise<QuoteOptions> {

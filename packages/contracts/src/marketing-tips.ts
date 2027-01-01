@@ -223,8 +223,9 @@ export function buildMarketingTips(
 /** Segmentos de dica que uma loja vê, pelo tipo de negócio (a creche também é hotel). */
 export function tipSegmentsFor(businessTypes: readonly string[]): TipSegment[] {
   const out: TipSegment[] = [];
-  if (businessTypes.includes('creche')) out.push('creche', 'hotel');
-  if (businessTypes.includes('petshop')) out.push('petshop');
+  if (businessTypes.includes('creche')) out.push('creche');
+  if (businessTypes.includes('hotel')) out.push('hotel');
+  if (businessTypes.includes('petshop') || businessTypes.includes('banho')) out.push('petshop');
   if (businessTypes.includes('clinica')) out.push('clinica');
   return out.length > 0 ? out : ['petshop'];
 }

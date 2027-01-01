@@ -92,7 +92,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
               : { estado: "inexistente" };
   const shop = entrada.estado === "loja" ? entrada.shop : null;
 
-  useBrandTheme(shop, shop?.businessTypes ?? ["creche"]);
+  useBrandTheme(shop, shop?.businessTypes ?? ["creche", "hotel"]);
   return (
     <EntradaContext.Provider value={entrada}>
       <main className="auth creche">

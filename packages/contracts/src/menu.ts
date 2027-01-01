@@ -58,19 +58,29 @@ const CRECHE_LIGADAS: MenuArea[] = [
 ];
 
 /**
- * Padrão de cada área para os tipos da loja: a soma do que cada tipo usa. Sem creche, o menu de
- * sempre (tudo, menos Clínica, que só entra com o tipo clínica).
+ * Padrão de cada área para os tipos da loja: a soma do que cada tipo usa. Creche e hotel usam o menu
+ * de creche; pet shop liga venda, estoque e marketing; banho e tosa liga a venda; clínica liga o prontuário.
  */
 export function menuDefaults(types: readonly string[]): Record<MenuArea, boolean> {
-  const on = new Set<MenuArea>(types.includes('creche') ? CRECHE_LIGADAS : MENU_AREAS);
+  const daycare = types.some((t) => t === 'creche' || t === 'hotel');
+  const sempre: MenuArea[] = ['avisos', 'calendario', 'equipe', 'relatorios', 'financeiro'];
+  const on = new Set<MenuArea>(daycare ? CRECHE_LIGADAS : sempre);
+  if (!daycare) {
+    on.add('diario');
+    on.add('instagram');
+    on.add('marketing');
+  }
   if (types.includes('petshop')) {
     on.add('vendas');
     on.add('produtos');
-    // Pet shop sozinho já vê Marketing hoje: quem soma pet shop à creche não o perde.
     on.add('marketing');
   }
-  if (types.includes('clinica')) on.add('clinica');
-  else on.delete('clinica');
+  // É por Vender que banho e consulta são cobrados quando não há creche nem hotel.
+  if ((types.includes('banho') || types.includes('clinica')) && !daycare) on.add('vendas');
+  if (types.includes('clinica')) {
+    on.add('clinica');
+    on.add('vacinas');
+  }
   return Object.fromEntries(MENU_AREAS.map((a) => [a, on.has(a)])) as Record<MenuArea, boolean>;
 }
 

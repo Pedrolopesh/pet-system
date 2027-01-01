@@ -4,9 +4,20 @@ import type { ShopBrand } from './brand.js';
 import { type MenuOverrides, menuOverridesSchema } from './menu.js';
 import type { TransportOrderRole } from './transport.js';
 
-export const BUSINESS_TYPES = ['petshop', 'creche', 'clinica'] as const;
+export const BUSINESS_TYPES = ['creche', 'hotel', 'petshop', 'banho', 'clinica'] as const;
 export const businessTypeSchema = z.enum(BUSINESS_TYPES);
 export type BusinessType = z.infer<typeof businessTypeSchema>;
+
+/** Serviços que a loja presta, pelo tipo de negócio. Card, filtro e opção de um serviço desligado não aparecem. */
+export const servicosDaLoja = (types: readonly string[] | undefined) => ({
+  creche: !!types?.includes('creche'),
+  hotel: !!types?.includes('hotel'),
+  banho: !!types?.includes('banho'),
+});
+
+/** Visual e rotina de creche (quadro do dia, reservas): vale para creche ou hotel. */
+export const temDaycare = (types: readonly string[] | undefined): boolean =>
+  !!types?.some((t) => t === 'creche' || t === 'hotel');
 
 export const PLANS = ['teste', 'basico', 'pro'] as const;
 export type Plan = (typeof PLANS)[number];
@@ -109,7 +120,7 @@ const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'horário HH:MM');
 export const shopSettingsSchema = z
   .object({
     name: z.string().trim().min(1).max(80),
-    businessTypes: z.array(businessTypeSchema).min(1).max(3),
+    businessTypes: z.array(businessTypeSchema).min(1).max(5),
     opensAt: time,
     closesAt: time,
     menuOverrides: menuOverridesSchema,

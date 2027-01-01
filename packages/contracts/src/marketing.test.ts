@@ -103,8 +103,9 @@ describe('dicas de marketing (PET-17)', () => {
     });
   });
 
-  it('creche também vê hotel; loja sem tipo cai em pet shop', () => {
-    expect(tipSegmentsFor(['creche'])).toEqual(['creche', 'hotel']);
+  it('creche e hotel têm cada um as suas dicas; loja sem tipo cai em pet shop', () => {
+    expect(tipSegmentsFor(['creche'])).toEqual(['creche']);
+    expect(tipSegmentsFor(['creche', 'hotel'])).toEqual(['creche', 'hotel']);
     expect(tipSegmentsFor(['clinica'])).toEqual(['clinica']);
     expect(tipSegmentsFor([])).toEqual(['petshop']);
   });

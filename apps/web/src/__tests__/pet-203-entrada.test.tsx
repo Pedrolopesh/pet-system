@@ -61,7 +61,7 @@ describe("PET-203: entrada com frase de exemplo e erros no topo e junto ao campo
     fireEvent.click(screen.getByRole("button", { name: "Criar conta e começar" }));
     await waitFor(() =>
       expect(api.signup).toHaveBeenCalledWith(
-        expect.objectContaining({ businessTypes: ["creche"], withSampleData: false, shopName: "Creche do Bairro" }),
+        expect.objectContaining({ businessTypes: ["creche", "hotel"], withSampleData: false, shopName: "Creche do Bairro" }),
       ),
     );
     expect(container.querySelectorAll("form input").length).toBe(4);

@@ -5,7 +5,7 @@
 import { DEFAULT_SHOP_RULES, type UserRole } from '@petsystem/contracts';
 
 export const isCrecheShop = (businessTypes: readonly string[]): boolean =>
-  businessTypes.includes('creche');
+  businessTypes.includes('creche') || businessTypes.includes('hotel');
 
 /** Vagas de partida da creche nova (valor recomendado, o dono ajusta); loja sem creche não recebe. */
 export const startingCapacity = (businessTypes: readonly string[]): { daycareCapacity?: number } =>

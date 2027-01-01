@@ -45,6 +45,8 @@ enum BusinessType {
   petshop
   creche
   clinica
+  hotel
+  banho
 }
 
 enum Plan {

@@ -32,6 +32,8 @@ const product = (body: Record<string, unknown>) =>
 beforeAll(async () => {
   ctx = await createTestApp();
   owner = await signup(ctx);
+  // A loja precisa prestar os serviços que o teste pede (tipos de negócio).
+  await ctx.prisma.shop.update({ where: { id: owner.shop.id }, data: { businessTypes: ['creche', 'hotel', 'banho'] } });
   slug = `ctd-${Date.now().toString(36)}`;
   await ctx
     .http()

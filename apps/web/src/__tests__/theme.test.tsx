@@ -151,11 +151,11 @@ describe("menu por tipo de negócio", () => {
     expect(m.groups[2]?.items.map((i) => i.label)).toEqual(["Equipe", "Atendimento", "Marketing", "Configurações"]);
   });
 
-  it("só clínica: a Clínica fica no grupo Pets e o menu segue com as 13 páginas", () => {
+  it("só clínica: a Clínica fica no grupo Pets e o menu segue com as 12 páginas", () => {
     const m = menuFor(["clinica"], everything);
     expect(m.creche).toBe(false);
     expect(m.groups.flatMap((g) => g.items.map((i) => i.label))).toContain("Clínica");
-    expect(m.top.length + m.groups.reduce((n, g) => n + g.items.length, 0)).toBe(13);
+    expect(m.top.length + m.groups.reduce((n, g) => n + g.items.length, 0)).toBe(12);
   });
 
   it("o menu da creche respeita as permissões de hoje: sem gerenciar a loja, sai Relatórios", () => {

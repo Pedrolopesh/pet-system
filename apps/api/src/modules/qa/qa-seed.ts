@@ -84,7 +84,7 @@ export async function seedQaShops(prisma: PrismaClient): Promise<string[]> {
         data: {
           name: def.name,
           slug: def.slug,
-          businessTypes: ['creche'],
+          businessTypes: ['creche', 'hotel'],
           plan: 'basico',
           bookingEnabled: true,
           daycareCapacity: def.rules.daycareSlots,

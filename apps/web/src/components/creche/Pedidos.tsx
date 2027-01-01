@@ -11,6 +11,7 @@ import { Skeletons } from "@/components/ui";
 import { accountApi, crecheApi } from "@/lib/api";
 import { brl } from "@/lib/format";
 import { friendly } from "@/lib/messages";
+import { useServicos } from "@/lib/servicos";
 import { useSession } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
@@ -40,6 +41,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [busy, setBusy] = useState("");
   const { can } = useSession();
+  const servicos = useServicos();
   const [access, setAccess] = useState<ConfirmationAccess | null>(null);
   useEffect(() => {
     accountApi.confirmation().then(setAccess, (e) => setError(friendly(e)));
@@ -280,14 +282,14 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
             <section className="cr-card">
               <h3>Regras em vigor</h3>
               <ul className="tq-prices">
-                <li>
+                {servicos.creche && (<li>
                   <span>Vagas de creche por dia</span>
                   <b>{data.rules.daycareSlots}</b>
-                </li>
-                <li>
+                </li>)}
+                {servicos.hotel && (<li>
                   <span>Vagas de hotel por noite</span>
                   <b>{data.rules.boardingSlots}</b>
-                </li>
+                </li>)}
                 <li>
                   <span>Lugares na van</span>
                   <b>{data.rules.vanSeats}</b>
