@@ -271,10 +271,28 @@ describe('limpeza das fotos', () => {
   it('zerar a demo deixa 0 fotos da loja demo', async () => {
     await ctx.http().post('/v1/auth/demo').expect(200);
     const shop = await ctx.prisma.shop.findFirstOrThrow({ where: { isDemo: true }, select: { id: true } });
-    const appt = await ctx.prisma.appointment.findFirstOrThrow({ where: { shopId: shop.id }, select: { id: true } });
+    // O atendimento nasce aqui: os dados de exemplo da demo dependem da data e podem vir sem atendimento.
+    const client = await ctx.prisma.client.create({ data: { shopId: shop.id, name: 'Tutor do teste do banho' } });
+    const pet = await ctx.prisma.pet.create({ data: { clientId: client.id, name: 'Bidu', species: 'cao' } });
+    const service = await ctx.prisma.product.create({
+      data: { shopId: shop.id, name: 'Banho do teste', category: 'servico', price: 5000, cost: 1500 },
+    });
+    const appt = await ctx.prisma.appointment.create({
+      data: {
+        shopId: shop.id,
+        clientId: client.id,
+        petId: pet.id,
+        serviceId: service.id,
+        startsAt: new Date('2026-11-11T12:00:00Z'),
+        endsAt: new Date('2026-11-11T13:00:00Z'),
+        status: 'em_atendimento',
+        price: 5000,
+      },
+    });
     const key = `${shop.id}/2026/11/${appt.id}-teste.jpg`;
     await ctx.petFiles.put(key, Buffer.from('x'), 'image/jpeg');
     await ctx.prisma.appointment.update({ where: { id: appt.id }, data: { photoKey: key } });
+    expect(ctx.petFiles.list(shop.id)).toHaveLength(1);
     await ctx.app.get(DemoService).reset();
     expect(ctx.petFiles.list(shop.id)).toHaveLength(0);
   });
