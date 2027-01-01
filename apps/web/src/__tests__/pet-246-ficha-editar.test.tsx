@@ -23,13 +23,18 @@ const base: PetFicha = {
 
 let current = base;
 const editPet = vi.fn(async (_id: string, body: Record<string, unknown>) => {
+  // Como a API: só muda o que veio na requisição.
   current = {
     ...current,
-    name: body.name as string,
-    breed: body.breed as string,
-    species: body.species as PetFicha["species"],
-    size: (body.size ?? null) as PetFicha["size"],
-    tutor: { ...current.tutor, name: body.tutorName as string, phone: "(11) 97777-6666" },
+    name: (body.name as string | undefined) ?? current.name,
+    breed: (body.breed as string | undefined) ?? current.breed,
+    species: (body.species as PetFicha["species"] | undefined) ?? current.species,
+    size: "size" in body ? ((body.size ?? null) as PetFicha["size"]) : current.size,
+    tutor: {
+      ...current.tutor,
+      name: (body.tutorName as string | undefined) ?? current.tutor.name,
+      phone: body.tutorPhone ? "(11) 97777-6666" : current.tutor.phone,
+    },
   };
   return current;
 });
