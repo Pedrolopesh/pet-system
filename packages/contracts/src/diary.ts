@@ -143,17 +143,39 @@ export const tutorDayQuerySchema = z.object({
     .optional(),
 });
 
+const isoOrNull = z.iso.datetime().nullable();
+
 /** Post do dia aberto: o post do tutor com o momento (null = relato do dia). */
-export type TutorDayPost = TutorDiaryPost & { moment: DiaryMoment | null };
+export const tutorDayPostSchema = z.object({
+  id: z.uuid(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  caption: z.string(),
+  createdAt: z.iso.datetime(),
+  origin: z.enum(['manual', 'instagram']),
+  pets: z.array(z.object({ id: z.uuid(), name: z.string(), species: z.string().optional(), breed: z.string().optional() })),
+  media: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: z.enum(DIARY_MEDIA_KINDS),
+      url: z.string(),
+      contentType: z.string(),
+      sizeBytes: z.number().int(),
+    }),
+  ),
+  moment: diaryMomentSchema.nullable(),
+});
+export type TutorDayPost = z.infer<typeof tutorDayPostSchema>;
 
 /** Faixa de estado do atendimento do dia: horário ISO ou null (etapa pendente). */
-export type TutorDayStatus = { arrivedAt: string | null; readyAt: string | null; departedAt: string | null };
+export const tutorDayStatusSchema = z.object({ arrivedAt: isoOrNull, readyAt: isoOrNull, departedAt: isoOrNull });
+export type TutorDayStatus = z.infer<typeof tutorDayStatusSchema>;
 
 /** Resposta de GET /tutor/diary/day. Dia sem post volta `posts: []`, nunca erro. */
-export type TutorPetDay = {
-  petId: string;
+export const tutorPetDaySchema = z.object({
+  petId: z.uuid(),
   /** Dia (AAAA-MM-DD, fuso da creche). */
-  day: string;
-  status: TutorDayStatus;
-  posts: TutorDayPost[];
-};
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  status: tutorDayStatusSchema,
+  posts: z.array(tutorDayPostSchema),
+});
+export type TutorPetDay = z.infer<typeof tutorPetDaySchema>;

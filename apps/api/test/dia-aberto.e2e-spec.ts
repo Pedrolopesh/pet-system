@@ -1,4 +1,5 @@
-import type { AuthResponse, TutorPetDay } from '@petsystem/contracts';
+import { type AuthResponse, type DiaryMoment, type TutorPetDay, tutorPetDaySchema } from '@petsystem/contracts';
+import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { bearer, createTestApp, type Ctx, NOW, signup, uniqueEmail } from './helpers.js';
@@ -41,7 +42,7 @@ async function token(email: string): Promise<string> {
 const getDay = (tk: string, query: string) =>
   ctx.http().get(`/v1/tutor/diary/day${query}`).set('Authorization', `Bearer ${tk}`);
 
-async function post(petIds: string[], moment: string | null, media: number, kind = 'foto', day = DAY) {
+async function post(petIds: string[], moment: DiaryMoment | null, media: number, kind = 'foto', day = DAY) {
   const author = await ctx.prisma.user.findFirstOrThrow({ where: { shopId: owner.shop.id } });
   return ctx.prisma.diaryPost.create({
     data: {
@@ -120,13 +121,82 @@ beforeEach(async () => {
   await ctx.prisma.appointment.deleteMany();
 });
 
+describe('migration do momento (aditiva)', () => {
+  const sql = readFileSync(
+    new URL('../prisma/migrations/20270101130000_momento_do_post_do_diario/migration.sql', import.meta.url),
+    'utf8',
+  );
+  const statements = sql
+    .split('\n')
+    .filter((l) => !l.trim().startsWith('--'))
+    .join('\n')
+    .split(';')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  class Rollback extends Error {}
+
+  it('sobre posts que já existem nada muda, o momento fica nulo e o banco só aceita os 4 valores', async () => {
+    const author = await ctx.prisma.user.findFirstOrThrow({ where: { shopId: owner.shop.id } });
+    const shopId = owner.shop.id;
+    const seen: { before: unknown[]; after: unknown[]; counts: number[]; rejected: boolean }[] = [];
+    await ctx.prisma
+      .$transaction(
+        async (tx) => {
+          // Volta ao banco de antes da migration (dentro da transação, desfeita no fim).
+          await tx.$executeRawUnsafe('ALTER TABLE "diary_posts" DROP COLUMN "moment"');
+          await tx.$executeRawUnsafe('DROP TYPE "DiaryMoment"');
+          const p1 = '11111111-1111-4111-8111-111111111111';
+          const p2 = '22222222-2222-4222-8222-222222222222';
+          for (const [pid, caption] of [[p1, 'Manhã no pátio'], [p2, 'Soneca']] as const) {
+            await tx.$executeRaw`INSERT INTO diary_posts (id, shop_id, author_id, day, caption) VALUES (${pid}::uuid, ${shopId}::uuid, ${author.id}::uuid, ${DAY}, ${caption})`;
+            await tx.$executeRaw`INSERT INTO diary_post_pets (post_id, pet_id, shop_id) VALUES (${pid}::uuid, ${ana.bidu}::uuid, ${shopId}::uuid)`;
+            await tx.$executeRaw`INSERT INTO diary_media (id, post_id, kind, object_key, url, content_type, size_bytes, position) VALUES (gen_random_uuid(), ${pid}::uuid, 'foto', ${`k/${pid}`}, 'https://m.test/x.jpg', 'image/jpeg', 10, 0)`;
+          }
+          const snap = async () =>
+            (await tx.$queryRawUnsafe<{ r: Record<string, unknown> }[]>('SELECT to_jsonb(p) AS r FROM diary_posts p ORDER BY id')).map((x) => x.r);
+          const count = async (t: string) =>
+            Number((await tx.$queryRawUnsafe<{ n: bigint }[]>(`SELECT count(*) AS n FROM ${t}`))[0]!.n);
+          const before = await snap();
+          const countsBefore = [await count('diary_media'), await count('diary_post_pets')];
+          for (const s of statements) await tx.$executeRawUnsafe(s);
+          const after = await snap();
+          const countsAfter = [await count('diary_media'), await count('diary_post_pets')];
+          const rejected = await tx
+            .$executeRaw`UPDATE diary_posts SET moment = 'banho' WHERE id = ${p1}::uuid`.then(() => false, () => true);
+          seen.push({ before, after, counts: [...countsBefore, ...countsAfter], rejected });
+          throw new Rollback();
+        },
+        { timeout: 60_000 },
+      )
+      .catch((e: unknown) => {
+        if (!(e instanceof Rollback)) throw e;
+      });
+
+    const { before, after, counts, rejected } = seen[0]!;
+    expect(before).toHaveLength(2);
+    expect(after).toHaveLength(2);
+    // Mesmas colunas e valores de antes; só a coluna nova aparece, e vazia.
+    expect(after.map((r) => ({ ...(r as object), moment: undefined }))).toEqual(
+      before.map((r) => ({ ...(r as object), moment: undefined })),
+    );
+    expect(after.every((r) => (r as { moment: unknown }).moment === null)).toBe(true);
+    expect(Object.keys(after[0] as object).filter((k) => !(k in (before[0] as object)))).toEqual(['moment']);
+    expect(counts).toEqual([2, 2, 2, 2]);
+    expect(rejected).toBe(true);
+    // A transação foi desfeita: o banco de teste segue com a coluna.
+    const cols = await ctx.prisma.$queryRaw<{ column_name: string }[]>`SELECT column_name FROM information_schema.columns WHERE table_name = 'diary_posts' AND column_name = 'moment'`;
+    expect(cols).toHaveLength(1);
+  });
+});
+
 describe('dia aberto do pet', () => {
   it('o dia da Mel traz os 3 posts com momento e as 3 mídias', async () => {
     await post([beto.mel], 'almoco', 2);
     await post([beto.mel], 'passeio', 1, 'video');
     await post([beto.mel], null, 0);
     const res = await getDay(await token(beto.email), `?petId=${beto.mel}`).expect(200);
-    const day = res.body as TutorPetDay;
+    // A resposta real cumpre o contrato Zod (momento só dos quatro valores ou null).
+    const day = tutorPetDaySchema.parse(res.body);
     expect(day.day).toBe(DAY);
     expect(day.posts.map((p) => p.moment)).toEqual(['almoco', 'passeio', null]);
     const almoco = day.posts.find((p) => p.moment === 'almoco')!;

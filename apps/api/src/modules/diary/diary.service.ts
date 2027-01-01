@@ -9,8 +9,6 @@ import {
   diaryKindOf,
   type DiaryLimits,
   type DiaryMedia,
-  type DiaryMoment,
-  diaryMomentSchema,
   type DiaryPost,
   type DiarySettings,
   ERROR_CODES,
@@ -96,14 +94,10 @@ const toTutorPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT 
   media: r.media.map(toMedia),
 });
 
-const toMoment = (v: string | null): DiaryMoment | null => {
-  const r = diaryMomentSchema.safeParse(v);
-  return r.success ? r.data : null;
-};
-
+/** O banco só guarda os quatro momentos (enum); post sem momento volta null. */
 const toDayPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT }>): TutorDayPost => ({
   ...toTutorPost(r),
-  moment: toMoment(r.moment),
+  moment: r.moment,
 });
 
 /** Tentativas de apagar cada arquivo logo após a exclusão; o que falhar fica para a rotina. */
