@@ -18,7 +18,8 @@ const cap = vi.hoisted(() => ({
 }));
 const cal = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), remove: vi.fn() }));
 const notices = vi.hoisted(() => ({ list: vi.fn(), send: vi.fn() }));
-vi.mock("@/lib/api", () => ({ capacityApi: cap, calendarApi: cal, noticesApi: notices }));
+const crecheApi = vi.hoisted(() => ({ closeDay: vi.fn(), reopenDay: vi.fn() }));
+vi.mock("@/lib/api", () => ({ capacityApi: cap, calendarApi: cal, noticesApi: notices, crecheApi }));
 
 import { CalendarioCreche } from "@/components/creche/Calendario";
 import { VagasPorDia } from "@/components/creche/VagasPorDia";
@@ -59,17 +60,13 @@ describe("Vagas por dia", () => {
 });
 
 describe("Calendário", () => {
-  it("fechar um dia cria o item e o aviso ao tutor", async () => {
-    cal.create.mockResolvedValue({});
-    notices.send.mockResolvedValue({});
+  it("fechar um dia sem reservas fecha pela API de fechar dia (PET-266)", async () => {
+    crecheApi.closeDay.mockResolvedValue({ day: "2027-01-15", reservations: 0, action: null, released: 0, emailed: [], whatsapp: [] });
     render(<CalendarioCreche />);
     await waitFor(() => expect(cal.list).toHaveBeenCalled());
     fireEvent.click(screen.getByRole("button", { name: "Fechar um dia" }));
     fireEvent.change(await screen.findByLabelText("Dia"), { target: { value: "2027-01-15" } });
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
-    await waitFor(() =>
-      expect(cal.create).toHaveBeenCalledWith(expect.objectContaining({ kind: "sem_creche", startDay: "2027-01-15" })),
-    );
-    expect(notices.send).toHaveBeenCalledWith({ text: "Dia sem creche: 15/01.", day: "2027-01-15" });
+    fireEvent.click(screen.getByRole("button", { name: "Fechar o dia" }));
+    await waitFor(() => expect(crecheApi.closeDay).toHaveBeenCalledWith({ day: "2027-01-15", action: undefined, confirm: false }));
   });
 });

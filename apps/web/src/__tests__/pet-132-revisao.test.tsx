@@ -82,7 +82,10 @@ describe("PET-132 · revisão: demais itens", () => {
     expect(reservasNoPeriodo(occ as never, "2027-01-10", "2027-01-10")).toBe(1);
     expect(reservasNoPeriodo(occ as never, "2027-01-10", "2027-01-11")).toBe(3);
     expect(reservasNoPeriodo(occ as never, "2027-02-01", "2027-02-01")).toBe(0);
-    expect(lerSrc("components/creche/Calendario.tsx")).toContain("Fechar mesmo assim");
+    expect(lerSrc("components/creche/Calendario.tsx")).not.toContain("Fechar mesmo assim");
+    expect(lerSrc("components/creche/Calendario.tsx")).toContain("FecharDia");
+    expect(lerSrc("components/creche/FecharDia.tsx")).toContain("Avisar tutores");
+    expect(lerSrc("components/creche/FecharDia.tsx")).toContain("Liberar vagas");
   });
 
   it("Pacote existente: a validade só é exigida na criação (pacote sem prazo edita e pausa)", () => {
