@@ -28,23 +28,25 @@ const ETAPAS = [
  */
 export function TutorDiaAberto({ slug, pets }: { slug: string; pets: TutorMe["pets"] }) {
   const [petId, setPetId] = useState(pets[0]?.id ?? "");
-  const [data, setData] = useState<TutorPetDay | null>(null);
-  const [failure, setFailure] = useState("");
   const [tentativa, setTentativa] = useState(0);
+  // A resposta guarda a chave do pedido: trocar de pet ou tentar de novo volta a "carregando" sem setState no efeito.
+  const [res, setRes] = useState<{ key: string; data?: TutorPetDay; failure?: string } | null>(null);
+  const key = `${slug}|${petId}|${tentativa}`;
+  const atual = res?.key === key ? res : null;
+  const data = atual?.data ?? null;
+  const failure = atual?.failure ?? "";
 
   useEffect(() => {
     if (!petId) return;
     let vivo = true;
-    setData(null);
-    setFailure("");
     tutorApi.diaryDay(slug, petId).then(
-      (d) => vivo && setData(d),
-      (e) => vivo && setFailure(friendly(e)),
+      (d) => vivo && setRes({ key, data: d }),
+      (e) => vivo && setRes({ key, failure: friendly(e) }),
     );
     return () => {
       vivo = false;
     };
-  }, [slug, petId, tentativa]);
+  }, [slug, petId, key]);
 
   if (pets.length === 0)
     return <EmptyState icon="paw" title="Nenhum pet cadastrado" text="Cadastre seu pet em “Pets e vacinas” para acompanhar o dia dele aqui." />;
