@@ -203,7 +203,7 @@ export class CapacityService {
           throw new AppError(
             409,
             ERROR_CODES.VALIDATION_ERROR,
-            `Já há ${used} reservas em ${r.day.slice(8, 10)}/${r.day.slice(5, 7)}, então o limite de ${label[f]} não pode ficar abaixo de ${used}. Digite ${used} ou mais, ou libere vagas antes.`,
+            `Você pediu ${limit} ${label[f]}, mas já há ${used} reservas em ${r.day.slice(8, 10)}/${r.day.slice(5, 7)}. Digite ${used} ou mais, ou libere vagas antes.`,
           );
       }
     }

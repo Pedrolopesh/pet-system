@@ -158,7 +158,11 @@ describe('Limite abaixo das reservas já feitas (PET-245)', () => {
     const day = addDays(today, 5);
     await fourReservations(day);
     const low = await as(owner).patch('/capacity/settings', { daycareCapacity: 3 }).expect(409);
-    expect(JSON.stringify(low.body)).toContain('não pode ficar abaixo de 4');
+    // A mensagem traz o que foi pedido e quantas reservas ocupam o dia.
+    const msg = JSON.stringify(low.body);
+    expect(msg).toContain('Você pediu 3 vagas de creche');
+    expect(msg).toContain('já há 4 reservas em');
+    expect(msg).toContain('Digite 4 ou mais');
     await as(owner).patch('/capacity/settings', { daycareCapacity: 4 }).expect(200);
 
     await as(owner)
