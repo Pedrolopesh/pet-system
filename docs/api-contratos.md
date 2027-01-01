@@ -59,6 +59,8 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/appointments` | `appointmentInputSchema` | `Appointment` |
 | `PATCH` | `/appointments/:id` | `appointmentUpdateSchema` | `Appointment` |
 | `POST` | `/appointments/:id/status` | `appointmentStatusInputSchema` | `Appointment` |
+| `POST` | `/appointments/:id/photo` | multipart, campo `file` (JPEG, PNG ou WebP, até 5 MB) | `Appointment` |
+| `DELETE` | `/appointments/:id/photo` | nenhuma entrada | `Appointment` |
 | `GET` | `/appointments/:id/car` | nenhuma entrada | `CarStatus` |
 | `PATCH` | `/appointments/:id/car` | `carStateInputSchema` | `CarStatus` |
 | `PATCH` | `/appointments/:id/car-forecast` | `carForecastInputSchema` | `CarStatus` |
@@ -291,6 +293,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `PUT` | `/tutor/pets/:petId/photo` | multipart, campo `file` (JPEG, PNG ou WebP, até 5 MB) | `TutorMe` |
 | `POST` | `/tutor/appointments` | `tutorBookingSchema` | `TutorMe` |
 | `POST` | `/tutor/appointments/:id/cancel` | nenhuma entrada | `TutorMe` |
+| `GET` | `/tutor/appointments/:id/photo` | nenhuma entrada | `TutorAppointmentPhoto` |
 
 ## Aviso de vacina (`/vaccine-reminders`)
 

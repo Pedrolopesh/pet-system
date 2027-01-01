@@ -4,6 +4,7 @@ import {
   ERROR_CODES,
   serviceKindOf,
   type TutorAppointment,
+  type TutorAppointmentPhoto,
   type tutorBookingSchema,
   type TutorMe,
   type TutorNotice,
@@ -267,7 +268,7 @@ export class TutorService {
   }
 
   /** Link novo (10 minutos) da foto de um atendimento do tutor; de outro tutor ou sem foto dá 404. */
-  async appointmentPhoto(t: TutorClaims, id: string): Promise<{ photoUrl: string }> {
+  async appointmentPhoto(t: TutorClaims, id: string): Promise<TutorAppointmentPhoto> {
     const appt = await this.prisma.appointment.findFirst({
       where: { id, clientId: this.clientId(t), shopId: t.shopId, photoKey: { not: null } },
       select: { photoKey: true },

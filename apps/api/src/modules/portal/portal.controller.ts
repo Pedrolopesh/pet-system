@@ -21,6 +21,7 @@ import {
   type PublicShopEntry,
   type Slots,
   slotsQuerySchema,
+  type TutorAppointmentPhoto,
   tutorBookingSchema,
   tutorCodeRequestSchema,
   tutorCodeVerifySchema,
@@ -200,7 +201,7 @@ export class TutorController {
   appointmentPhoto(
     @CurrentTutor() t: TutorClaims,
     @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<{ photoUrl: string }> {
+  ): Promise<TutorAppointmentPhoto> {
     return this.tutor.appointmentPhoto(t, id);
   }
 

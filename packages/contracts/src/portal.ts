@@ -193,6 +193,9 @@ export type TutorAppointment = {
   photoUrl?: string | null;
 };
 
+/** Link novo (10 minutos) da foto de um atendimento do tutor. */
+export type TutorAppointmentPhoto = { photoUrl: string };
+
 export type TutorMe = {
   shop: PublicShop;
   /** `pickupAddress` é o endereço de busca do tutor (PET-193); o portal edita só ele. */
