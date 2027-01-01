@@ -548,7 +548,7 @@ export async function responderApi(route: Route): Promise<void> {
   if (path === "/capacity/settings") return json({ daycareCapacity: 10, boardingCapacity: 4, transportSeats: 6 });
   if (path === "/capacity/occupancy") return json([]);
   if (path === "/capacity/exceptions") return json([]);
-  if (path === "/diary/settings") return json({ limits: { maxPhotoBytes: 10485760, maxVideoBytes: 104857600, maxPerPost: 5 }, available: true });
+  if (path === "/diary/settings") return json({ limits: { maxPhotoBytes: 10485760, maxVideoBytes: 104857600, maxPerPost: 5 }, available: true, transcription: { available: true, enabled: false, acceptedAt: null, acceptedBy: null } });
   if (path === "/diary") return json([]);
   if (path === "/instagram/status") return json({ state: "desconectada", intervalMinutes: 120, canEdit: true, lastSyncAt: null, lastSyncError: null, queue: [] } satisfies InstagramStatus);
   if (path === "/instagram/settings") return json({ connection: { state: "desconectada", intervalMinutes: 120, canEdit: true } } satisfies InstagramSettings);
