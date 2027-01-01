@@ -12,6 +12,7 @@ import { TransportSettingsCard } from "@/components/app/TransportSettingsCard";
 import { PageHeader } from "@/components/app/PageHeader";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/Icon";
+import { Modal } from "@/components/Modal";
 import { Avatar, Skeletons } from "@/components/ui";
 import { accountApi, instagramApi } from "@/lib/api";
 import { hasCreche, soCreche } from "@/lib/theme";
@@ -26,6 +27,8 @@ type Group = "loja" | "menu" | "agendamento" | "plano" | "pessoas" | "marca" | "
 export default function SettingsPage() {
   const { me, can, reload } = useSession();
   // Um hash conhecido abre o grupo; um hash desconhecido deixa o primeiro grupo (sua loja) aberto.
+  // Tirar o acesso de alguém sempre passa por uma confirmação.
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const [open, setOpen] = useState<Group>(() => {
     const hash = typeof window !== "undefined" ? window.location.hash.replace("#", "") : "";
     return hash === "plano" || hash === "regras" || hash === "menu" ? hash : "loja";
@@ -403,7 +406,7 @@ export default function SettingsPage() {
                       <button
                         className="icon-btn"
                         aria-label={`Remover ${m.name}`}
-                        onClick={() => act(() => accountApi.removeMember(m.id), `${m.name} não tem mais acesso.`)}
+                        onClick={() => setRemoving({ id: m.id, name: m.name })}
                       >
                         <Icon name="trash" size={16} />
                       </button>
@@ -414,6 +417,31 @@ export default function SettingsPage() {
                 </li>
               ))}
             </ul>
+            <Modal
+              open={removing !== null}
+              title="Remover acesso"
+              onClose={() => setRemoving(null)}
+              footer={
+                <>
+                  <button type="button" className="btn ghost" onClick={() => setRemoving(null)}>
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn danger"
+                    onClick={() => {
+                      const m = removing!;
+                      setRemoving(null);
+                      void act(() => accountApi.removeMember(m.id), `${m.name} não tem mais acesso.`);
+                    }}
+                  >
+                    Remover acesso
+                  </button>
+                </>
+              }
+            >
+              <p>{removing?.name} deixa de entrar no sistema desta loja. Para voltar, precisa de um novo convite.</p>
+            </Modal>
             {owner && !me.shop.isDemo && (
               <div className="invite">
                 <h4>Convidar alguém</h4>
