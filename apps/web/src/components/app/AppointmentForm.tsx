@@ -8,7 +8,7 @@ import { OverCapacityPrompt, useOverCapacity } from "@/components/app/OverCapaci
 import { PlanOffer, usePlanOffer } from "@/components/app/PlanOffer";
 import { Modal } from "@/components/Modal";
 import { agendaApi } from "@/lib/api";
-import { hhmm, isPastDay, localIso, minutesOf } from "@/lib/dates";
+import { hhmm, isPastDay, localIso, minutesOf, toDay } from "@/lib/dates";
 import { brl } from "@/lib/format";
 import { ApiError } from "@/lib/http";
 import { friendly } from "@/lib/messages";
@@ -113,6 +113,11 @@ function Form({
     if (!service) return setError("Escolha o serviço.");
     if (!day) return setError("Escolha o dia do agendamento.");
     if (isPastDay(day)) return setError("Esse dia já passou. Escolha hoje ou um dia à frente no campo Dia.");
+    // PET-244: horário de hoje que já começou não abre agendamento (a API segue aceitando; a trava é da tela).
+    const agora = new Date();
+    const agoraMin = agora.getHours() * 60 + agora.getMinutes();
+    if (day === toDay(agora) && minutesOf(time) <= agoraMin)
+      return setError(`Esse horário de hoje já passou. Escolha um horário depois de ${hhmm(agoraMin)} ou outro dia.`);
     setBusy(true);
     try {
       const created = await agendaApi.create({

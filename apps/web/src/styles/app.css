@@ -5067,8 +5067,47 @@ button.nav-title[aria-expanded="true"] svg {
   display: grid;
   align-content: start;
   gap: 4px;
+  min-width: 0;
   padding: 6px;
+  border: 0;
   border-left: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+button.week-grid-estadia {
+  min-height: 40px;
+  cursor: pointer;
+}
+/* PET-244: nenhum cartão passa da coluna do próprio dia. */
+.week-grid .col {
+  min-width: 0;
+  overflow: hidden;
+}
+.slot:disabled {
+  cursor: not-allowed;
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--line) 6px 7px);
+  opacity: 0.55;
+}
+.slot:disabled::after {
+  content: none;
+}
+/* PET-244: tutor e telefone na mesma linha; em tela estreita o telefone quebra para baixo sem cortar. */
+.appt-detail dd.appt-tutor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+/* PET-244: os selos de situação cabem inteiros em 320 px (podem quebrar linha). */
+.status-pill,
+.pills-row .badge,
+.list-appt .badge,
+.cs .cs-nota {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .wk-tag {
   display: block;
