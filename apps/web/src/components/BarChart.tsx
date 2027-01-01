@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type PointerEvent } from "react";
 import { type DayPoint } from "@petsystem/contracts";
 import { brl, dayLabel } from "@/lib/format";
 
@@ -13,6 +13,11 @@ export function BarChart({ points, height = 200 }: { points: DayPoint[]; height?
   const step = Math.max(1, Math.ceil(points.length / (longRange ? 6 : 8)));
   const active = hover ?? points.length - 1;
   const current = points[active];
+  // Em 30 dias no celular cada barra tem 8 px: o toque vale na área toda e escolhe o dia pela posição.
+  const pick = (e: PointerEvent<HTMLDivElement>) => {
+    const { left, width } = e.currentTarget.getBoundingClientRect();
+    if (width > 0) setHover(Math.min(points.length - 1, Math.max(0, Math.floor(((e.clientX - left) / width) * points.length))));
+  };
 
   return (
     <figure className="chart" style={{ "--h": `${height}px` } as CSSProperties}>
@@ -24,7 +29,7 @@ export function BarChart({ points, height = 200 }: { points: DayPoint[]; height?
           </span>
         </figcaption>
       )}
-      <div className="bars" role="img" aria-label={`Receita por dia nos últimos ${points.length} dias`} onMouseLeave={() => setHover(null)}>
+      <div className="bars" role="img" aria-label={`Receita por dia nos últimos ${points.length} dias`} onMouseLeave={() => setHover(null)} onPointerDown={pick} onPointerMove={pick}>
         {points.map((p, i) => (
           <button
             key={p.day}
