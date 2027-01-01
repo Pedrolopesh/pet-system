@@ -106,7 +106,6 @@ describe('PATCH /creche/pets/:id, editar pet e tutor pela ficha (PET-246)', () =
       ...thorBefore,
       name: 'Thor II',
       size: null,
-      updatedAt: thorAfter.updatedAt,
     });
     expect(thorAfter.photoKey).toBe('pets/thor.jpg');
     expect(thorAfter.pickupAddress).toBe('Rua do Thor, 5');

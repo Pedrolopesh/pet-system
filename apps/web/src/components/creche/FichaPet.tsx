@@ -285,17 +285,19 @@ export function FichaPet() {
         </div>
       </div>
 
-      <VaccineDrawer
-        open={vaccineOpen}
-        petId={f.petId}
-        preset={vaccinePreset}
-        onClose={() => setVaccineOpen(false)}
-        onDone={() => {
-          setVaccineOpen(false);
-          toast("Vacina registrada.", "ok");
-          void load();
-        }}
-      />
+      {vaccineOpen && (
+        <VaccineDrawer
+          open
+          petId={f.petId}
+          preset={vaccinePreset}
+          onClose={() => setVaccineOpen(false)}
+          onDone={() => {
+            setVaccineOpen(false);
+            toast("Vacina registrada.", "ok");
+            void load();
+          }}
+        />
+      )}
       {editOpen && (
         <EditDrawer
           ficha={f}
@@ -347,10 +349,8 @@ function VaccineDrawer({
   onDone: () => void;
 }) {
   const toast = useToast();
+  // A gaveta só existe aberta (ver FichaPet): o nome sugerido entra como valor inicial.
   const [vaccine, setVaccine] = useState(preset);
-  useEffect(() => {
-    if (open) setVaccine(preset);
-  }, [open, preset]);
   const [applied, setApplied] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
