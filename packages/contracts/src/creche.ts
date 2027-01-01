@@ -1,10 +1,10 @@
 import { z } from 'zod';
 
 import type { Usage } from './capacity.js';
-import { optionalText } from './common.js';
+import { optionalText, requiredText } from './common.js';
 import type { PlantaConfig } from './planta.js';
 import type { DayPlan } from './rules.js';
-import type { PetSize, TurmaId, TurmasDay } from './turmas.js';
+import { PET_SIZES, type PetSize, type TurmaId, type TurmasDay } from './turmas.js';
 
 /** Situação de um dia da creche no painel do dono. */
 export type DaySituation = 'aberta' | 'lotada' | 'fechada' | 'so_hotel';
@@ -547,6 +547,9 @@ export type PetFicha = {
   petId: string;
   name: string;
   breed: string;
+  species: 'cao' | 'gato' | 'outro';
+  /** Porte escolhido à mão (null: a turma sai do peso e da idade). */
+  size: PetSize | null;
   /** "Golden retriever, macho, 3 anos · castrado" (só o que existe). */
   summary: string;
   allergies: string;
@@ -582,7 +585,8 @@ export const authorizedSchema = z.object({
     .string()
     .trim()
     .transform((v) => v.replace(/\D/g, ''))
-    .pipe(z.string().max(11))
+    // Vazio é permitido; preenchido, 10 ou 11 dígitos (DDD e número), igual ao do tutor.
+    .refine((v) => v === '' || /^\d{10,11}$/.test(v), 'Telefone com DDD: 10 ou 11 dígitos')
     .default(''),
 });
 export type AuthorizedInput = z.input<typeof authorizedSchema>;
@@ -592,6 +596,25 @@ export const petPickupSchema = z.object({
   pickupAddress: optionalText(200),
 });
 export type PetPickupInput = z.input<typeof petPickupSchema>;
+
+/**
+ * Correção do pet e do tutor pela ficha (PET-246). Todo campo é opcional: o que não vier não muda.
+ * O PUT /clients/:id segue só para o cadastro completo.
+ */
+export const petEditSchema = z.object({
+  name: requiredText(40).optional(),
+  breed: z.string().trim().max(40).optional(),
+  species: z.enum(['cao', 'gato', 'outro']).optional(),
+  size: z.enum(PET_SIZES).nullable().optional(),
+  tutorName: requiredText(80).optional(),
+  tutorPhone: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/\D/g, ''))
+    .refine((v) => /^\d{10,11}$/.test(v), 'Telefone com DDD: 10 ou 11 dígitos')
+    .optional(),
+});
+export type PetEditInput = z.input<typeof petEditSchema>;
 
 export type PackageType = {
   productId: string;

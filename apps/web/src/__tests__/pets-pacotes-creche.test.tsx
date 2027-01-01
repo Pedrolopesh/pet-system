@@ -149,6 +149,18 @@ describe("Pets e tutores (FigCraft PET-23, tela 05)", () => {
     expect(await within(drawer).findByText("Faltam 3 itens para salvar")).toBeTruthy();
   });
 
+  it("PET-246: com 1 item faltando o aviso diz 'Falta 1 item para salvar' e a gaveta é modal no celular", async () => {
+    render(<PetsTutores />);
+    fireEvent.click(await screen.findByRole("button", { name: "Novo pet" }));
+    const drawer = await screen.findByRole("dialog", { name: "Cadastrar pet" });
+    expect(drawer.className).toContain("sheet");
+    const box = (label: RegExp) => within(drawer).getByText(label).closest("label")!.querySelector("input")!;
+    fireEvent.change(box(/Nome do pet/), { target: { value: "Pipoca" } });
+    fireEvent.change(box(/Nome do tutor/), { target: { value: "Cris" } });
+    fireEvent.click(within(drawer).getByRole("button", { name: "Salvar pet" }));
+    expect(await within(drawer).findByText("Falta 1 item para salvar")).toBeTruthy();
+  });
+
   it("PET-153: nascimento em mês futuro é recusado antes de criar tutor e pet", async () => {
     const { clientsApi } = await import("@/lib/api");
     render(<PetsTutores />);

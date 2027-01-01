@@ -1,6 +1,6 @@
 "use client";
 
-import type { PetFicha } from "@petsystem/contracts";
+import type { PetFicha, PetSize } from "@petsystem/contracts";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -27,6 +27,8 @@ export function FichaPet() {
   const [f, setF] = useState<PetFicha | null>(null);
   const [error, setError] = useState("");
   const [vaccineOpen, setVaccineOpen] = useState(false);
+  const [vaccinePreset, setVaccinePreset] = useState("");
+  const [editOpen, setEditOpen] = useState(false);
   const [personOpen, setPersonOpen] = useState(false);
   const [pickupOpen, setPickupOpen] = useState(false);
 
@@ -77,7 +79,7 @@ export function FichaPet() {
         <Link href="/app/clientes/">Pets e tutores</Link> › <span>{f.name}</span>
       </nav>
       <header className="cr-ficha-head">
-        <PetPortrait name={f.name} id={f.petId} breed={f.breed} size={64} />
+        <PetPortrait name={f.name} id={f.petId} species={f.species} breed={f.breed} size={64} />
         <div>
           <h2>
             {f.name} <i className={`cr-pill ${tone(f.vaccine.state)}`}>{f.vaccine.label}</i>
@@ -86,6 +88,9 @@ export function FichaPet() {
           {f.allergies && <p className="cr-allergy">Alergias: {f.allergies}</p>}
         </div>
         <div className="cr-ficha-actions">
+          <button type="button" className="btn ghost" onClick={() => setEditOpen(true)}>
+            Editar ficha
+          </button>
           <Link className="btn" href={`/app/hoje/?entrada=${f.petId}`}>
             Registrar entrada
           </Link>
@@ -103,7 +108,14 @@ export function FichaPet() {
               a(o) {first}.
             </p>
           </div>
-          <button type="button" className="btn ghost" onClick={() => setVaccineOpen(true)}>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => {
+              setVaccinePreset(f.vaccine.vaccine ?? "");
+              setVaccineOpen(true);
+            }}
+          >
             Atualizar vacina
           </button>
         </div>
@@ -200,7 +212,14 @@ export function FichaPet() {
           <section className="cr-card">
             <header>
               <h3>Carteira de vacina</h3>
-              <button type="button" className="cr-link" onClick={() => setVaccineOpen(true)}>
+              <button
+                type="button"
+                className="cr-link"
+                onClick={() => {
+                  setVaccinePreset("");
+                  setVaccineOpen(true);
+                }}
+              >
                 Adicionar vacina
               </button>
             </header>
@@ -269,6 +288,7 @@ export function FichaPet() {
       <VaccineDrawer
         open={vaccineOpen}
         petId={f.petId}
+        preset={vaccinePreset}
         onClose={() => setVaccineOpen(false)}
         onDone={() => {
           setVaccineOpen(false);
@@ -276,6 +296,17 @@ export function FichaPet() {
           void load();
         }}
       />
+      {editOpen && (
+        <EditDrawer
+          ficha={f}
+          onClose={() => setEditOpen(false)}
+          onDone={(next) => {
+            setEditOpen(false);
+            setF(next);
+            toast("Ficha atualizada.", "ok");
+          }}
+        />
+      )}
       {pickupOpen && (
         <PickupDrawer
           open
@@ -304,16 +335,22 @@ export function FichaPet() {
 function VaccineDrawer({
   open,
   petId,
+  preset,
   onClose,
   onDone,
 }: {
   open: boolean;
   petId: string;
+  /** Nome da vacina que já vem preenchido (o campo segue editável). */
+  preset: string;
   onClose: () => void;
   onDone: () => void;
 }) {
   const toast = useToast();
-  const [vaccine, setVaccine] = useState("");
+  const [vaccine, setVaccine] = useState(preset);
+  useEffect(() => {
+    if (open) setVaccine(preset);
+  }, [open, preset]);
   const [applied, setApplied] = useState("");
   const [next, setNext] = useState("");
   const [busy, setBusy] = useState(false);
@@ -488,8 +525,11 @@ function PersonDrawer({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
+  const phoneDigits = phone.replace(/\D/g, "");
+  // Telefone é opcional; preenchido, precisa de DDD e número (10 ou 11 dígitos).
+  const phoneBad = phoneDigits !== "" && !/^\d{10,11}$/.test(phoneDigits);
   async function submit() {
-    if (!name.trim() || busy) return;
+    if (!name.trim() || phoneBad || busy) return;
     setBusy(true);
     try {
       const f = await crecheApi.addAuthorized(petId, { name: name.trim(), phone });
@@ -512,7 +552,7 @@ function PersonDrawer({
           <button type="button" className="btn ghost" onClick={onClose}>
             Cancelar
           </button>
-          <ActionButton busy={busy} disabled={!name.trim()} onClick={submit}>
+          <ActionButton busy={busy} disabled={!name.trim() || phoneBad} onClick={submit}>
             Salvar pessoa
           </ActionButton>
         </>
@@ -537,8 +577,149 @@ function PersonDrawer({
           maxLength={16}
           onChange={(e) => setPhone(e.target.value)}
           placeholder="(11) 98765-4321"
+          aria-invalid={phoneBad}
         />
+        {phoneBad && (
+          <small className="err" role="alert">
+            Telefone com DDD e número: 10 ou 11 dígitos. Confira os números ou deixe em branco.
+          </small>
+        )}
       </label>
+    </Drawer>
+  );
+}
+
+const PORTES: { value: PetSize | ""; label: string }[] = [
+  { value: "", label: "Automático (pelo peso e a idade)" },
+  { value: "filhote", label: "Filhote" },
+  { value: "pequeno", label: "Pequeno" },
+  { value: "medio", label: "Médio" },
+  { value: "grande", label: "Grande" },
+];
+
+/** Editar ficha (PET-246): corrige pet e tutor; a API só muda o que vai na requisição. */
+function EditDrawer({
+  ficha,
+  onClose,
+  onDone,
+}: {
+  ficha: PetFicha;
+  onClose: () => void;
+  onDone: (f: PetFicha) => void;
+}) {
+  const toast = useToast();
+  const [name, setName] = useState(ficha.name);
+  const [breed, setBreed] = useState(ficha.breed);
+  const [species, setSpecies] = useState(ficha.species);
+  const [size, setSize] = useState<PetSize | "">(ficha.size ?? "");
+  const [tutor, setTutor] = useState(ficha.tutor.name);
+  const [phone, setPhone] = useState(ficha.tutor.phone);
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const digitsOnly = phone.replace(/\D/g, "");
+  const phoneOk = /^\d{10,11}$/.test(digitsOnly);
+  const missing = [
+    !name.trim() && "o nome do pet",
+    !tutor.trim() && "o nome do tutor",
+    !phoneOk && "o telefone do tutor (DDD e número)",
+  ].filter(Boolean) as string[];
+
+  async function submit() {
+    setTried(true);
+    if (missing.length || busy) return;
+    setBusy(true);
+    try {
+      const next = await crecheApi.editPet(ficha.petId, {
+        name: name.trim(),
+        breed: breed.trim(),
+        species,
+        size: size || null,
+        tutorName: tutor.trim(),
+        tutorPhone: digitsOnly,
+      });
+      onDone(next);
+    } catch (e) {
+      toast(friendly(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Drawer
+      open
+      title="Editar ficha"
+      onClose={onClose}
+      footer={
+        <>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Cancelar
+          </button>
+          <ActionButton busy={busy} onClick={submit}>
+            Salvar ficha
+          </ActionButton>
+        </>
+      }
+    >
+      {tried && missing.length > 0 && (
+        <div className="cr-alert danger" role="alert">
+          <div>
+            <strong>{missing.length === 1 ? "Falta 1 item" : `Faltam ${missing.length} itens`} para salvar</strong>
+            <p>Preencha {missing.join(", ")}.</p>
+          </div>
+        </div>
+      )}
+      <h3>Pet</h3>
+      <div className="cr-two">
+        <label className={`field${tried && !name.trim() ? " bad" : ""}`}>
+          <span>Nome do pet *</span>
+          <input className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
+          {tried && !name.trim() && <small className="err">Preencha o nome do pet</small>}
+        </label>
+        <label className="field">
+          <span>Raça</span>
+          <input className="input" value={breed} maxLength={40} onChange={(e) => setBreed(e.target.value)} />
+        </label>
+      </div>
+      <div className="cr-two">
+        <label className="field">
+          <span>Espécie</span>
+          <select className="select" value={species} onChange={(e) => setSpecies(e.target.value as typeof species)}>
+            <option value="cao">Cão</option>
+            <option value="gato">Gato</option>
+            <option value="outro">Outro</option>
+          </select>
+        </label>
+        <label className="field">
+          <span>Porte</span>
+          <select className="select" value={size} onChange={(e) => setSize(e.target.value as typeof size)}>
+            {PORTES.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <h3>Tutor</h3>
+      <div className="cr-two">
+        <label className={`field${tried && !tutor.trim() ? " bad" : ""}`}>
+          <span>Nome do tutor *</span>
+          <input className="input" value={tutor} maxLength={80} onChange={(e) => setTutor(e.target.value)} />
+          {tried && !tutor.trim() && <small className="err">Preencha o nome do tutor</small>}
+        </label>
+        <label className={`field${tried && !phoneOk ? " bad" : ""}`}>
+          <span>Telefone do tutor *</span>
+          <input
+            className="input"
+            inputMode="tel"
+            value={phone}
+            maxLength={16}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="(11) 98765-4321"
+          />
+          {tried && !phoneOk && <small className="err">Telefone com DDD e número: 10 ou 11 dígitos</small>}
+        </label>
+      </div>
     </Drawer>
   );
 }

@@ -95,6 +95,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/creche/vagas/espera/:id/reservar` | `promoteSchema` | `ReserveResult` |
 | `GET` | `/creche/pets` | nenhuma entrada (`q`, `filter` e `page` na query) | `PetList` |
 | `GET` | `/creche/pets/:id` | nenhuma entrada | `PetFicha` |
+| `PATCH` | `/creche/pets/:id` | `petEditSchema` | `PetFicha` |
 | `PATCH` | `/creche/pets/:id/endereco` | `petPickupSchema` | `PetFicha` |
 | `POST` | `/creche/pets/:id/autorizados` | `authorizedSchema` | `PetFicha` |
 | `DELETE` | `/creche/pets/:id/autorizados/:personId` | nenhuma entrada | `PetFicha` |

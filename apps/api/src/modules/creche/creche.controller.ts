@@ -32,6 +32,7 @@ import {
   type MoveRoomResult,
   moveRoomSchema,
   type Pacotes,
+  petEditSchema,
   type PetFicha,
   type PetList,
   petPickupSchema,
@@ -325,6 +326,16 @@ export class CrecheController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<PetFicha> {
     return this.pets.ficha(p.shopId, id);
+  }
+
+  /** Corrige nome, raça, espécie e porte do pet e nome e telefone do tutor; o resto não muda (PET-246). */
+  @Patch('pets/:id')
+  editPet(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body(new ZodValidationPipe(petEditSchema)) body: z.output<typeof petEditSchema>,
+  ): Promise<PetFicha> {
+    return this.pets.edit(p.shopId, id, body);
   }
 
   /** Troca o endereço de busca do pet (PET-193): vazio volta a herdar o do tutor. */

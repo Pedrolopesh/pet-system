@@ -12,6 +12,7 @@ import type {
   RequestView,
   CapacitySettings,
   AuthorizedInput,
+  PetEditInput,
   CrechePainel,
   EntryInput,
   EntryPrep,
@@ -331,6 +332,8 @@ export const crecheApi = {
   pets: (q: string, filter: PetFilter, page: number) =>
     request<PetList>(`/creche/pets${qs({ q, filter, page: String(page) })}`),
   ficha: (id: string) => request<PetFicha>(`/creche/pets/${id}`),
+  /** Corrige pet e tutor pela ficha (PET-246); o que não vai na requisição não muda. */
+  editPet: (id: string, body: PetEditInput) => request<PetFicha>(`/creche/pets/${id}`, json("PATCH", body)),
   /** Troca o endereço de busca do pet (PET-193): vazio volta a herdar o do tutor. */
   setPickup: (id: string, pickupAddress: string) =>
     request<PetFicha>(`/creche/pets/${id}/endereco`, json("PATCH", { pickupAddress })),

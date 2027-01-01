@@ -10,7 +10,7 @@ import { useBrandTheme } from "@/lib/brand";
 import { usePublicarMarca } from "@/lib/marca";
 import { initials } from "@/lib/format";
 import { destinosFor, destOf, menuFor, menuPath, NAV, porAssunto, visibleNav, type DestKey, type NavItem } from "@/lib/menu";
-import { CTD_THEME, soCreche } from "@/lib/theme";
+import { soCreche } from "@/lib/theme";
 import type { IconName } from "@/components/Icon";
 import { useSession } from "@/lib/session";
 
@@ -27,9 +27,10 @@ const TITLES: Record<string, string> = {
 const SOBRA: Record<string, string> = { "/app/vender/": "Vender", "/app/produtos/": "Produtos", "/app/relatorios/": "Relatórios" };
 
 /** Logo da creche: o da loja, o do tema ou, se o arquivo não carregar, as iniciais do nome. */
-function CrecheMark({ name, src }: { name: string; src: string }) {
+function CrecheMark({ name, src }: { name: string; src: string | null }) {
   const [failed, setFailed] = useState(false);
-  if (failed)
+  // Sem logo próprio: iniciais da loja, nunca o logo de outra creche (PET-246).
+  if (failed || !src)
     return (
       <span className="creche-mark" aria-hidden="true">
         {initials(name)}
@@ -216,7 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <header className="topbar">
         {menu.creche ? (
           <Link href="/app/" className="brand" aria-label={me.shop.name}>
-            <CrecheMark name={me.shop.name} src={me.shop.logoUrl ?? CTD_THEME.logo} />
+            <CrecheMark name={me.shop.name} src={me.shop.logoUrl ?? null} />
             <span className="brand-text">
               <strong>{me.shop.name}</strong>
               <small>{soCrecheLoja ? "Painel da creche" : "Painel da loja"}</small>
