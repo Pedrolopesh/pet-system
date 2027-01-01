@@ -43,6 +43,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+// O rascunho é de 31/12/2026: o relógio fica na véspera para o dia não virar passado.
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2026-12-30T12:00:00-03:00"));
+
 describe("PET-115 encaixe em dia lotado", () => {
   it("confirma o encaixe por um botão na própria tela", async () => {
     api.create.mockRejectedValueOnce(new ApiError(409, "CAPACITY_FULL", WARNING, { needsConfirmation: true }));

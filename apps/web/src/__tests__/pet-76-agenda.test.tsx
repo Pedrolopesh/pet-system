@@ -35,6 +35,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+// O rascunho é de 31/12/2026: o relógio fica na véspera para o dia não virar passado.
+vi.useFakeTimers({ toFake: ["Date"] });
+vi.setSystemTime(new Date("2026-12-30T12:00:00-03:00"));
+
 describe("PET-76 novo agendamento na Agenda", () => {
   it("mostra o contador e só agenda o 4º dia com a diária avulsa aceita", async () => {
     render(
