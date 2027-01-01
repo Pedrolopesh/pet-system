@@ -75,7 +75,7 @@ export default function SettingsPage() {
   useEffect(() => {
     if (!creche) return;
     instagramApi.settings().then(setInstagram, () => undefined);
-    diaryApi.settings().then(setDiary, () => undefined);
+    Promise.resolve().then(() => diaryApi.settings()).then(setDiary, () => undefined);
   }, [creche]);
 
   async function saveShop(e: FormEvent) {
@@ -294,7 +294,7 @@ export default function SettingsPage() {
         <TranscriptionSettingsCard
           settings={diary.transcription}
           canEdit={can("manageTranscription")}
-          onSaved={() => diaryApi.settings().then(setDiary, () => undefined)}
+          onSaved={() => Promise.resolve().then(() => diaryApi.settings()).then(setDiary, () => undefined)}
           open={open === "audio"}
           onToggle={() => setOpen("audio")}
         />

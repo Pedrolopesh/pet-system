@@ -5380,14 +5380,14 @@ button.week-grid-estadia {
 }
 .audio-clip-tag {
   margin-left: auto;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--muted);
 }
 .audio-clip audio,
 .audio-rec-player {
   width: 100%;
   max-width: 100%;
-  min-height: 40px;
+  min-height: 44px;
 }
 .audio-clip-texto {
   margin: 0;
@@ -5407,7 +5407,7 @@ button.week-grid-estadia {
 }
 .audio-clip .btn,
 .audio-rec-acoes .btn {
-  min-height: 40px;
+  min-height: 44px;
 }
 .transcricao-settings .menu-linha {
   flex-wrap: wrap;

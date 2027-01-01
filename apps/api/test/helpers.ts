@@ -14,10 +14,10 @@ import {
 } from '../src/modules/assistant/assistant-provider.js';
 import { BrandStorage } from '../src/modules/brand/brand-storage.js';
 import { MediaStorage } from '../src/modules/diary/media-storage.js';
-import { Transcriber } from '../src/modules/transcription/transcriber.js';
 import { InstagramClient } from '../src/modules/instagram/instagram.service.js';
 import { PrivateStorage } from '../src/modules/pet-photo/private-storage.js';
 import { SupportAgent, type SupportAgentInput } from '../src/modules/support/support-agent.js';
+import { Transcriber } from '../src/modules/transcription/transcriber.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { setupApp } from '../src/setup-app.js';
 import { FakeBrandStorage } from './fake-brand-storage.js';

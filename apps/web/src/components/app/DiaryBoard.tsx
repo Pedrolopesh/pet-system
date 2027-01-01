@@ -329,7 +329,7 @@ function NewPost({
     e.preventDefault();
     setErrEnvio("");
     // Sem foto ou sem pet o botão continua ativo: a mensagem aparece junto do campo que falta.
-    const semFoto = files.length === 0 && !audio ? "Escolha pelo menos uma foto ou vídeo para publicar, ou grave um áudio." : "";
+    const semFoto = files.length === 0 && !audio ? "Escolha pelo menos uma foto ou vídeo para publicar." : "";
     const semPet = petIds.length === 0 ? "Marque pelo menos um pet." : "";
     setErrFotos(semFoto);
     setErrPets(semPet);

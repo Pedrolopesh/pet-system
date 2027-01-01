@@ -31,7 +31,7 @@ const clientsList = vi.fn((): Promise<unknown[]> => Promise.resolve([]));
 vi.mock("@/lib/api", async (orig) => ({
   ...(await orig<typeof import("@/lib/api")>()),
   diaryApi: {
-    settings: () => Promise.resolve({ limits: { maxPhotoBytes: 10485760, maxVideoBytes: 104857600, maxPerPost: 5 }, available: envioLigado }),
+    settings: () => Promise.resolve({ limits: { maxPhotoBytes: 10485760, maxVideoBytes: 104857600, maxPerPost: 5 }, available: envioLigado, transcription: { available: false, enabled: false, acceptedAt: null, acceptedBy: null } }),
     list: () => list(),
     create: vi.fn(),
     remove: (id: string) => remove(id),

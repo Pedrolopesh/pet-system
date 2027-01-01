@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  checkAudioLimit,
+  checkDiaryLimits,
   DIARY_DEFAULT_LIMITS,
   DIARY_MOMENT_LABELS,
   DIARY_MOMENTS,
@@ -8,6 +10,8 @@ import {
   diaryMomentSchema,
   diaryPostInputSchema,
   formatBytes,
+  transcriptEditInputSchema,
+  transcriptionSettingInputSchema,
   tutorDayQuerySchema,
   tutorPetDaySchema,
 } from './index.js';
@@ -21,7 +25,7 @@ const dayPost = (moment: unknown) => ({
   createdAt: '2026-11-10T15:00:00.000Z',
   origin: 'manual',
   pets: [{ id: uuid, name: 'Mel' }],
-  media: [{ id: uuid, kind: 'foto', url: 'https://m.test/a.jpg', contentType: 'image/jpeg', sizeBytes: 10 }],
+  media: [{ id: uuid, kind: 'foto', url: 'https://m.test/a.jpg', contentType: 'image/jpeg', sizeBytes: 10, transcript: null, transcriptState: 'nenhuma' }],
   moment,
 });
 const dayOf = (posts: unknown[], status: unknown = { arrivedAt: null, readyAt: null, departedAt: null }) => ({
@@ -104,5 +108,26 @@ describe('diário de fotos e vídeos', () => {
     expect(diaryPostInputSchema.parse({ ...base, moment: null }).moment).toBeNull();
     expect(diaryPostInputSchema.parse({ ...base, moment: 'descanso' }).moment).toBe('descanso');
     expect(diaryPostInputSchema.safeParse({ ...base, moment: 'banho' }).success).toBe(false);
+  });
+});
+
+describe('áudio e transcrição (PET-234)', () => {
+  it('ligar exige confirmar o aviso; desligar não', () => {
+    expect(transcriptionSettingInputSchema.safeParse({ enabled: true }).success).toBe(false);
+    expect(transcriptionSettingInputSchema.safeParse({ enabled: true, acceptNotice: false }).success).toBe(false);
+    expect(transcriptionSettingInputSchema.safeParse({ enabled: true, acceptNotice: true }).success).toBe(true);
+    expect(transcriptionSettingInputSchema.safeParse({ enabled: false }).success).toBe(true);
+  });
+
+  it('o texto corrigido não pode ficar vazio', () => {
+    expect(transcriptEditInputSchema.safeParse({ transcript: '   ' }).success).toBe(false);
+    expect(transcriptEditInputSchema.parse({ transcript: ' Oi ' }).transcript).toBe('Oi');
+  });
+
+  it('o áudio segue o limite de foto da creche e sozinho já vale como post', () => {
+    expect(checkAudioLimit(1000, { ...DIARY_DEFAULT_LIMITS, maxPhotoBytes: 500 })).toMatch(/áudio/);
+    expect(checkAudioLimit(500, { ...DIARY_DEFAULT_LIMITS, maxPhotoBytes: 500 })).toBeNull();
+    expect(checkDiaryLimits([], DIARY_DEFAULT_LIMITS, true)).toBeNull();
+    expect(checkDiaryLimits([], DIARY_DEFAULT_LIMITS)).not.toBeNull();
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { DIARY_AUDIO_MAX_SECONDS } from "@petsystem/contracts";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
 
 /** "0:42" a partir de segundos. */
@@ -34,17 +34,8 @@ export function AudioRecorder({
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
-  const [url, setUrl] = useState("");
-
-  useEffect(() => {
-    if (!audio || typeof URL.createObjectURL !== "function") {
-      setUrl("");
-      return;
-    }
-    const u = URL.createObjectURL(audio);
-    setUrl(u);
-    return () => URL.revokeObjectURL(u);
-  }, [audio]);
+  const url = useMemo(() => (audio && typeof URL.createObjectURL === "function" ? URL.createObjectURL(audio) : ""), [audio]);
+  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
 
   const parar = useCallback(() => {
     if (timer.current) clearInterval(timer.current);
