@@ -17,7 +17,7 @@ vi.mock("@/lib/session", () => ({
 const painel = vi.fn();
 const pets = vi.fn();
 vi.mock("@/lib/api", () => ({
-  crecheApi: { painel: () => painel(), pets: () => pets() },
+  crecheApi: { painel: () => painel(), pets: (_q: string, _f: string, page: number) => pets(page) },
 }));
 
 import { PainelCreche } from "@/components/creche/PainelCreche";
@@ -55,7 +55,7 @@ const pet = (over: Partial<PetListItem>): PetListItem => ({
 describe("PET-251: atalhos da tela 01 do PET-170 no Painel da creche", () => {
   beforeEach(() => {
     painel.mockResolvedValue(base);
-    pets.mockResolvedValue({ items: [pet({ petId: "p1", name: "Nina" }), pet({ petId: "", name: "Sem id" })] });
+    pets.mockResolvedValue({ items: [pet({ petId: "p1", name: "Nina" }), pet({ petId: "", name: "Sem id" })], total: 2 });
   });
 
   it("Rota do dia é um link ativo para a tela 02, sem 'em breve'", async () => {
@@ -78,13 +78,44 @@ describe("PET-251: atalhos da tela 01 do PET-170 no Painel da creche", () => {
     expect(ficha.getAttribute("href")).toMatch(/\/app\/clientes\/ficha\/?\?id=p1$/);
   });
 
-  it("sem pets, a ficha fica desativada com 'em breve' e não vira link", async () => {
-    pets.mockResolvedValue({ items: [] });
+  it("sem pets, a ficha fica desativada, sem 'em breve' (a tela já existe)", async () => {
+    pets.mockResolvedValue({ items: [], total: 0 });
     render(<PainelCreche />);
     const atalhos = await screen.findByRole("region", { name: "Atalhos" });
-    await waitFor(() => expect(within(atalhos).getByText("em breve")).toBeTruthy());
+    await within(atalhos).findByText("Nenhum pet cadastrado ainda.");
+    expect(within(atalhos).queryByText("em breve")).toBeNull();
     expect(within(atalhos).getByRole("button", { name: "Ficha do pet" })).toBeTruthy();
     expect(within(atalhos).queryByRole("link", { name: "Ficha do pet" })).toBeNull();
+  });
+
+  it("enquanto os pets carregam e quando a busca falha, não mostra 'em breve'", async () => {
+    let falha: (e: Error) => void = () => {};
+    pets.mockReturnValue(new Promise((_, rej) => (falha = rej)));
+    render(<PainelCreche />);
+    const atalhos = await screen.findByRole("region", { name: "Atalhos" });
+    expect(within(atalhos).getByText("Carregando os pets…")).toBeTruthy();
+    expect(within(atalhos).queryByText("em breve")).toBeNull();
+    falha(new Error("rede"));
+    await within(atalhos).findByText(/Não deu para carregar os pets/);
+    expect(within(atalhos).queryByText("em breve")).toBeNull();
+    expect((within(atalhos).getByRole("button", { name: "Ficha do pet" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("creche com mais de 10 pets: busca todas as páginas e o pet da última página pode ser escolhido", async () => {
+    const todos = Array.from({ length: 23 }, (_, i) =>
+      pet({ petId: `id${i}`, name: i === 22 ? "Zoe" : `Pet ${String(i + 1).padStart(2, "0")}` }),
+    );
+    pets.mockImplementation((page: number) =>
+      Promise.resolve({ items: todos.slice((page - 1) * 10, page * 10), total: 23, page, pageSize: 10 }),
+    );
+    render(<PainelCreche />);
+    const atalhos = await screen.findByRole("region", { name: "Atalhos" });
+    await within(atalhos).findByRole("option", { name: "Zoe" });
+    expect(within(atalhos).getAllByRole("option")).toHaveLength(24);
+    expect(pets).toHaveBeenCalledTimes(3);
+    fireEvent.change(within(atalhos).getByLabelText("Pet"), { target: { value: "id22" } });
+    const ficha = await within(atalhos).findByRole("link", { name: "Ficha do pet" });
+    expect(ficha.getAttribute("href")).toMatch(/\/app\/clientes\/ficha\/?\?id=id22$/);
   });
 
   it("o /app/ continua com um painel só: sem quadro do Hoje nem blocos repetidos", async () => {

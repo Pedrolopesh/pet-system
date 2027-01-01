@@ -69,6 +69,7 @@ export function PainelCreche() {
   const [data, setData] = useState<CrechePainel | null>(null);
   const [error, setError] = useState("");
   const [pets, setPets] = useState<PetListItem[]>([]);
+  const [petsEstado, setPetsEstado] = useState<"carregando" | "ok" | "erro">("carregando");
   const [petEscolhido, setPetEscolhido] = useState("");
 
   useEffect(() => {
@@ -76,11 +77,34 @@ export function PainelCreche() {
   }, []);
 
   useEffect(() => {
-    // Só pets com id válido entram na escolha: sem id, a ficha não tem para onde ir.
-    crecheApi
-      .pets("", "todos", 1)
-      .then((lista) => setPets(lista.items.filter((p) => p.petId.trim() !== "")))
-      .catch(() => setPets([]));
+    let vivo = true;
+    // A API pagina a lista de pets: busca todas as páginas para a escolha ter a creche inteira.
+    (async () => {
+      try {
+        const todos: PetListItem[] = [];
+        let page = 1;
+        for (;;) {
+          const lista = await crecheApi.pets("", "todos", page);
+          todos.push(...lista.items);
+          if (lista.items.length === 0 || todos.length >= lista.total || page >= 200) break;
+          page += 1;
+        }
+        // Só pets com id válido entram na escolha: sem id, a ficha não tem para onde ir.
+        const validos = todos.filter((p) => p.petId.trim() !== "");
+        if (vivo) {
+          setPets(validos);
+          setPetsEstado("ok");
+        }
+      } catch {
+        if (vivo) {
+          setPets([]);
+          setPetsEstado("erro");
+        }
+      }
+    })();
+    return () => {
+      vivo = false;
+    };
   }, []);
 
   const first = me?.user.name.split(" ")[0] ?? "";
@@ -165,7 +189,7 @@ export function PainelCreche() {
             <article className="cr-atalho">
               <h3>Ficha do pet</h3>
               <p>Escolha um pet para abrir a ficha dele.</p>
-              {FICHA_PUBLICADA && pets.length > 0 ? (
+              {FICHA_PUBLICADA && petsEstado === "ok" && pets.length > 0 ? (
                 <>
                   <label className="field">
                     <span>Pet</span>
@@ -201,7 +225,15 @@ export function PainelCreche() {
                   <button type="button" className="btn" disabled>
                     Ficha do pet
                   </button>
-                  <span className="cr-pill muted">em breve</span>
+                  {!FICHA_PUBLICADA ? (
+                    <span className="cr-pill muted">em breve</span>
+                  ) : petsEstado === "carregando" ? (
+                    <small>Carregando os pets…</small>
+                  ) : petsEstado === "erro" ? (
+                    <small role="alert">Não deu para carregar os pets. Atualize a página para tentar de novo.</small>
+                  ) : (
+                    <small>Nenhum pet cadastrado ainda.</small>
+                  )}
                 </>
               )}
             </article>
