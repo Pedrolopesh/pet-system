@@ -57,4 +57,21 @@ describe("PET-246 · topo da creche", () => {
     const { container } = render(<AppShell>x</AppShell>);
     expect(container.querySelector<HTMLImageElement>("img.creche-mark")!.src).toBe("https://img.exemplo.com/l.webp");
   });
+
+  it("PET-269: o mesmo me mostra o nome e as iniciais de cada loja, sem logo nem nome de outra creche", () => {
+    const casos: [string, string][] = [
+      ["Patas & Cia", "PC"],
+      ["CTD - Centro de Treinamento Canino", "CC"],
+    ];
+    for (const [nome, sigla] of casos) {
+      as(shop({ name: nome }));
+      const { container, unmount } = render(<AppShell>x</AppShell>);
+      expect(container.querySelector(".topbar .brand-text strong")!.textContent).toBe(nome);
+      expect(container.querySelector("span.creche-mark")!.textContent).toBe(sigla);
+      expect(container.querySelector("img.creche-mark")).toBeNull();
+      expect(container.innerHTML).not.toContain("ctd-logo.png");
+      if (nome === "Patas & Cia") expect(container.textContent).not.toContain("Centro de Treinamento Canino");
+      unmount();
+    }
+  });
 });
