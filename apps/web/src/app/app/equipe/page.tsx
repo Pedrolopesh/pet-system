@@ -312,16 +312,19 @@ export default function TeamPage() {
           </button>
         }
       >
-        <form id="emp-form" className="form-grid" onSubmit={save}>
+        {/* noValidate: o aviso do navegador não aparece no iPhone; a mensagem é a nossa, junto do campo. */}
+        <form id="emp-form" className="form-grid" onSubmit={save} noValidate>
           <label className="field full">
             <span>Nome</span>
             <input
               className="input"
               required
               maxLength={80}
+              aria-invalid={!!error && !form.name.trim()}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
             />
+            {error && !form.name.trim() && <small className="error" role="alert">{error}</small>}
           </label>
           <label className="field">
             <span>Função</span>
@@ -345,7 +348,7 @@ export default function TeamPage() {
             />{" "}
             {crecheSo ? "Ativo (aparece na agenda e nos atendimentos)" : "Ativo (aparece no caixa e na agenda)"}
           </label>
-          {error && <p className="error full">{error}</p>}
+          {error && form.name.trim() && <p className="error full" role="alert">{error}</p>}
         </form>
       </Modal>
     </div>

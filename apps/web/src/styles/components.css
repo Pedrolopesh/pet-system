@@ -190,6 +190,7 @@
   font-size: 14px;
 }
 .chart .bars {
+  touch-action: pan-y;
   display: flex;
   align-items: flex-end;
   gap: clamp(2px, 0.6vw, 6px);
