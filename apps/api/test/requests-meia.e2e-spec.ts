@@ -158,6 +158,60 @@ describe('PET-241: meia diária de creche', () => {
     expect(rows.every((r) => r.service.name === 'Meia Diária de Creche')).toBe(true);
   });
 
+  it('pedido gravado pela demonstração com linhas "meiaDiaria" confirma: 2 atendimentos e R$ 110,00', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const pet = await ctx.prisma.pet.findUniqueOrThrow({
+      where: { id: a.petId },
+      select: { clientId: true, client: { select: { shopId: true } } },
+    });
+    const meia = await ctx.prisma.product.findFirstOrThrow({
+      where: { shopId: pet.client.shopId, name: 'Meia Diária de Creche' },
+    });
+    const dias = ['2027-01-14', '2027-01-15'];
+    const lines = dias.map((d) => ({
+      kind: 'meiaDiaria',
+      productId: meia.id,
+      label: `Meia Diária de Creche · ${d}`,
+      day: d,
+      qty: 1,
+      unit: 5500,
+      total: 5500,
+    }));
+    const row = await ctx.prisma.bookingRequest.create({
+      data: {
+        shopId: pet.client.shopId,
+        clientId: pet.clientId,
+        petId: a.petId,
+        kind: 'creche',
+        startDay: dias[0]!,
+        endDay: dias[1]!,
+        lines,
+        total: 11000,
+        snapshot: {
+          input: {
+            petId: a.petId,
+            kind: 'creche',
+            startDay: dias[0],
+            days: dias,
+            half: true,
+            extras: [],
+            transportId: null,
+            ida: false,
+            volta: false,
+            single: false,
+          },
+          vanIda: null,
+          vanVolta: null,
+        },
+      },
+    });
+    const done = (await act(row.id, 'confirmar').expect(201)).body as RequestView;
+    expect(done).toMatchObject({ status: 'confirmada', total: 11000 });
+    const rows = await agenda(dias[0]!, 2);
+    expect(rows).toHaveLength(2);
+    expect(rows.every((r) => r.service.name === 'Meia Diária de Creche')).toBe(true);
+  });
+
   it('confirmar com mudança de meia para diária recalcula para 2 × R$ 80,00 e só garante a vaga ao aceitar', async () => {
     const a = await tutor('Ana Souza', 'Thor');
     const sent = (

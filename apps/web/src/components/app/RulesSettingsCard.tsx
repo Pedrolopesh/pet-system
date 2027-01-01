@@ -414,15 +414,15 @@ export function RulesSettingsCard({
                 ))}
               </div>
               <small className="muted">{BOOKING_TEXTS.daysHint}</small>
-              <h4 className="reg-sub">Dias fechados para creche</h4>
-              <div className="chips rules-days" role="group" aria-label="Dias fechados para creche">
+              <h4 className="reg-sub">{BOOKING_TEXTS.closedQuestion}</h4>
+              <div className="chips rules-days" role="group" aria-label={BOOKING_TEXTS.closedQuestion}>
                 {WEEKDAY_NAMES.map((name, d) => (
                   <button key={name} type="button" className="chip" disabled={locked} aria-pressed={form.closedDays.includes(d)} onClick={() => toggleClosedDay(d)}>
                     {name}
                   </button>
                 ))}
               </div>
-              <small className="muted">Domingo fechado por padrão. Vale para toda semana; o calendário continua fechando datas avulsas.</small>
+              <small className="muted">{BOOKING_TEXTS.closedHint}</small>
               <h4 className="reg-sub">Dias fechados</h4>
               <ul className="reg-lista">
                 {fechados.length === 0 && <li className="reg-vazio">Nenhum dia fechado por enquanto.</li>}
@@ -581,8 +581,8 @@ export function RulesSettingsCard({
                   </small>
                 </div>
                 <div className="rules-q">
-                  <h4>Dias fechados para creche</h4>
-                  <div className="chips rules-days" role="group" aria-label="Dias fechados para creche">
+                  <h4>{BOOKING_TEXTS.closedQuestion}</h4>
+                  <div className="chips rules-days" role="group" aria-label={BOOKING_TEXTS.closedQuestion}>
                     {WEEKDAY_NAMES.map((name, d) => (
                       <button
                         key={name}
@@ -596,7 +596,7 @@ export function RulesSettingsCard({
                       </button>
                     ))}
                   </div>
-                  <small className="muted">Domingo fechado por padrão. Vale para toda semana.</small>
+                  <small className="muted">{BOOKING_TEXTS.closedHint}</small>
                 </div>
                 <div className="rules-q">
                   <h4>{BOOKING_TEXTS.hoursQuestion}</h4>
