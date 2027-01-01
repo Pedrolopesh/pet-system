@@ -12,14 +12,16 @@ import {
   type DiaryPost,
   type DiarySettings,
   ERROR_CODES,
+  type TutorDayPost,
   type TutorDiaryPost,
+  type TutorPetDay,
 } from '@petsystem/contracts';
 
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
 import type { Principal } from '../../common/jwt-auth.guard.js';
 import { notFound } from '../../common/not-found.js';
-import { localDay } from '../../common/time.js';
+import { localDay, startOfLocalDay } from '../../common/time.js';
 import { ENV, type Env } from '../../config/env.js';
 import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
@@ -50,6 +52,7 @@ const POST_SELECT = {
   caption: true,
   createdAt: true,
   origin: true,
+  moment: true,
   author: { select: { name: true } },
   pets: { select: { pet: { select: { id: true, name: true, species: true, breed: true } } }, orderBy: { pet: { name: 'asc' } } },
   media: {
@@ -89,6 +92,12 @@ const toTutorPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT 
   origin: r.origin,
   pets: r.pets.map((l) => l.pet),
   media: r.media.map(toMedia),
+});
+
+/** O banco só guarda os quatro momentos (enum); post sem momento volta null. */
+const toDayPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT }>): TutorDayPost => ({
+  ...toTutorPost(r),
+  moment: r.moment,
 });
 
 /** Tentativas de apagar cada arquivo logo após a exclusão; o que falhar fica para a rotina. */
@@ -148,6 +157,54 @@ export class DiaryService {
       },
     });
     return rows.map(toTutorPost);
+  }
+
+  /**
+   * Dia aberto do pet (PET-232): posts do dia e faixa de estado do atendimento. O escopo vem do token
+   * do portal: pet de outro tutor ou de outra loja dá 404. Dia sem post volta lista vazia.
+   */
+  async dayForTutor(t: TutorClaims, petId: string, day?: string): Promise<TutorPetDay> {
+    if (!t.clientId) throw notFound('Pet');
+    const tz = this.env.SHOP_TIMEZONE;
+    const mine = { clientId: t.clientId, client: { shopId: t.shopId } };
+    const pet = await this.prisma.pet.findFirst({ where: { id: petId, ...mine }, select: { id: true } });
+    if (!pet) throw notFound('Pet');
+
+    const theDay = day ?? localDay(this.clock.now(), tz);
+    const from = startOfLocalDay(new Date(`${theDay}T12:00:00Z`), tz);
+    const to = new Date(from.getTime() + 86_400_000);
+
+    const [rows, visits] = await Promise.all([
+      this.prisma.diaryPost.findMany({
+        where: { shopId: t.shopId, deletedAt: null, day: theDay, pets: { some: { petId, pet: mine } } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        take: LIST_LIMIT,
+        select: { ...POST_SELECT, pets: { ...POST_SELECT.pets, where: { pet: mine } } },
+      }),
+      this.prisma.appointment.findMany({
+        where: {
+          shopId: t.shopId,
+          clientId: t.clientId,
+          petId,
+          status: { notIn: ['cancelado', 'faltou'] },
+          startsAt: { lt: to },
+          endsAt: { gt: from },
+        },
+        orderBy: { startsAt: 'asc' },
+        select: { arrivedAt: true, readyAt: true, departedAt: true },
+      }),
+    ]);
+    const visit = visits.find((v) => v.arrivedAt) ?? visits[0];
+    return {
+      petId,
+      day: theDay,
+      status: {
+        arrivedAt: visit?.arrivedAt?.toISOString() ?? null,
+        readyAt: visit?.readyAt?.toISOString() ?? null,
+        departedAt: visit?.departedAt?.toISOString() ?? null,
+      },
+      posts: rows.map(toDayPost),
+    };
   }
 
   async create(

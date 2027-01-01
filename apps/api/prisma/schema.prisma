@@ -1091,6 +1091,14 @@ enum DiaryOrigin {
   instagram
 }
 
+/// Momento do dia do post do diário (PET-232); post sem momento é o relato do dia
+enum DiaryMoment {
+  passeio
+  esteira
+  almoco
+  descanso
+}
+
 /// Post do diário: fotos e vídeos do dia com os pets marcados (PET-12). Apagar é lógico: o post some do diário, guarda quem apagou e quando, e os arquivos saem do R2 em seguida (purged_at marca o fim)
 model DiaryPost {
   id          String      @id @default(uuid()) @db.Uuid
@@ -1106,9 +1114,11 @@ model DiaryPost {
   purgedAt    DateTime?   @map("purged_at") @db.Timestamptz
   /// Origem do post (PET-13); posts antigos são manuais
   origin      DiaryOrigin @default(manual) @map("origin")
+  /// Momento do dia (PET-232): passeio, esteira, almoco ou descanso; vazio = relato do dia
+  moment      DiaryMoment? @map("moment")
 
   shop      Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  author    User              @relation("DiaryAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+  author   User              @relation("DiaryAuthor", fields: [authorId], references: [id], onDelete: Restrict)
   deletedBy User?             @relation("DiaryDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   media     DiaryMedia[]
   pets      DiaryPostPet[]

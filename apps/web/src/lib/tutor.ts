@@ -10,6 +10,7 @@ import type {
   AssistantThread,
   TutorConversation,
   TutorDiaryPost,
+  TutorPetDay,
   Slots,
   TutorBookingInput,
   TutorMe,
@@ -105,6 +106,9 @@ export const tutorApi = {
   pushSubscribe: (slug: string, body: PushSubscriptionJSON) => call<unknown>("/tutor/push/inscricoes", { ...post(body), slug }),
   /** Diário de fotos e vídeos dos pets do tutor (só leitura). */
   calendar: (slug: string) => call<CalendarItem[]>("/tutor/calendar", { slug }),
+  /** Dia aberto do pet (PET-232): posts do dia por momento e faixa de estado. */
+  diaryDay: (slug: string, petId: string, day?: string) =>
+    call<TutorPetDay>(`/tutor/diary/day?petId=${encodeURIComponent(petId)}${day ? `&day=${encodeURIComponent(day)}` : ""}`, { slug }),
   diary: (slug: string, petId?: string) =>
     call<TutorDiaryPost[]>(`/tutor/diary${petId ? `?petId=${encodeURIComponent(petId)}` : ""}`, { slug }),
   profile: (slug: string, body: TutorProfileInput) => call<TutorSession>("/tutor/profile", { ...post(body), slug }),

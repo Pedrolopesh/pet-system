@@ -1,8 +1,73 @@
 import { describe, expect, it } from 'vitest';
 
-import { DIARY_DEFAULT_LIMITS, diaryKindOf, diaryPostInputSchema, formatBytes } from './index.js';
+import {
+  DIARY_DEFAULT_LIMITS,
+  DIARY_MOMENT_LABELS,
+  DIARY_MOMENTS,
+  diaryKindOf,
+  diaryMomentSchema,
+  diaryPostInputSchema,
+  formatBytes,
+  tutorDayQuerySchema,
+  tutorPetDaySchema,
+} from './index.js';
 
 const uuid = '0b6f1f3e-6a8e-4d3c-9f55-2b1f8e0c9a11';
+
+const dayPost = (moment: unknown) => ({
+  id: uuid,
+  day: '2026-11-10',
+  caption: 'Comeu tudo',
+  createdAt: '2026-11-10T15:00:00.000Z',
+  origin: 'manual',
+  pets: [{ id: uuid, name: 'Mel' }],
+  media: [{ id: uuid, kind: 'foto', url: 'https://m.test/a.jpg', contentType: 'image/jpeg', sizeBytes: 10 }],
+  moment,
+});
+const dayOf = (posts: unknown[], status: unknown = { arrivedAt: null, readyAt: null, departedAt: null }) => ({
+  petId: uuid,
+  day: '2026-11-10',
+  status,
+  posts,
+});
+
+describe('resposta do dia aberto (PET-232)', () => {
+  it('aceita post com momento, post sem momento (null) e dia sem post', () => {
+    expect(tutorPetDaySchema.safeParse(dayOf([dayPost('almoco')])).success).toBe(true);
+    expect(tutorPetDaySchema.safeParse(dayOf([dayPost(null)])).success).toBe(true);
+    expect(tutorPetDaySchema.safeParse(dayOf([])).success).toBe(true);
+  });
+
+  it('recusa momento fora dos quatro, inclusive com acento ou maiúscula', () => {
+    expect(tutorPetDaySchema.safeParse(dayOf([dayPost('banho')])).success).toBe(false);
+    expect(tutorPetDaySchema.safeParse(dayOf([dayPost('Almoço')])).success).toBe(false);
+    expect(tutorPetDaySchema.safeParse(dayOf([dayPost(undefined)])).success).toBe(false);
+  });
+
+  it('a faixa de estado exige as três etapas, com horário ISO ou null', () => {
+    const iso = '2026-11-10T11:30:00.000Z';
+    expect(tutorPetDaySchema.safeParse(dayOf([], { arrivedAt: iso, readyAt: iso, departedAt: iso })).success).toBe(true);
+    expect(tutorPetDaySchema.safeParse(dayOf([], { arrivedAt: iso, readyAt: null })).success).toBe(false);
+    expect(tutorPetDaySchema.safeParse(dayOf([], { arrivedAt: 'ontem', readyAt: null, departedAt: null })).success).toBe(false);
+  });
+});
+
+describe('dia aberto do pet (PET-232)', () => {
+  it('o momento aceita só passeio, esteira, almoço e descanso', () => {
+    expect([...DIARY_MOMENTS]).toEqual(['passeio', 'esteira', 'almoco', 'descanso']);
+    expect(diaryMomentSchema.safeParse('almoco').success).toBe(true);
+    expect(diaryMomentSchema.safeParse('banho').success).toBe(false);
+    expect(DIARY_MOMENT_LABELS.almoco).toBe('Almoço');
+  });
+
+  it('a consulta exige o pet e aceita o dia opcional no formato AAAA-MM-DD', () => {
+    expect(tutorDayQuerySchema.safeParse({ petId: uuid }).success).toBe(true);
+    expect(tutorDayQuerySchema.safeParse({ petId: uuid, day: '2026-11-10' }).success).toBe(true);
+    expect(tutorDayQuerySchema.safeParse({}).success).toBe(false);
+    expect(tutorDayQuerySchema.safeParse({ petId: uuid, day: '10/11/2026' }).success).toBe(false);
+    expect(tutorDayQuerySchema.safeParse({ petId: uuid, day: '2026-13-45' }).success).toBe(false);
+  });
+});
 
 describe('diário de fotos e vídeos', () => {
   it('os limites padrão são 10 MB por foto, 100 MB por vídeo e 5 mídias', () => {

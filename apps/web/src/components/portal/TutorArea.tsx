@@ -19,6 +19,7 @@ import { CarroDoTutor } from "./CarroDoTutor";
 import { InstallApp } from "./InstallApp";
 import { PortalFrame } from "./PortalFrame";
 import { TutorCalendario } from "./TutorCalendario";
+import { TutorDiaAberto } from "./TutorDiaAberto";
 import { TutorDiary } from "./TutorDiary";
 import { TutorLogin } from "./TutorLogin";
 import { TutorAtendimento } from "./TutorAtendimento";
@@ -50,9 +51,9 @@ function TutorShop({ slug }: { slug: string }) {
   // "Agora" compara com a hora da abertura da tela; o portal recarrega os dados ao voltar para ele.
   const [nowMs] = useState(() => Date.now());
   // O menu de baixo da tela de reservas volta para a aba pedida (?tab=avisos ou ?tab=pets); a área só aparece depois do login.
-  const [tab, setTab] = useState<"proximos" | "calendario" | "diario" | "avisos" | "pets" | "historico" | "atendimento" | "mais" | "endereco">(() => {
+  const [tab, setTab] = useState<"proximos" | "calendario" | "dia" | "diario" | "avisos" | "pets" | "historico" | "atendimento" | "mais" | "endereco">(() => {
     const t = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
-    return t === "calendario" || t === "avisos" || t === "pets" || t === "mais" || t === "endereco" ? t : "proximos";
+    return t === "calendario" || t === "dia" || t === "avisos" || t === "pets" || t === "mais" || t === "endereco" ? t : "proximos";
   });
   const [newPet, setNewPet] = useState<{ name: string; species: "cao" | "gato" | "outro"; breed: string } | null>(null);
   const [pickupDraft, setPickupDraft] = useState<string | null>(null);
@@ -218,7 +219,7 @@ function TutorShop({ slug }: { slug: string }) {
         <div className="segmented" role="tablist" aria-label="Seções">
           {/* PET-143: na creche vêm primeiro reservas, pets e vacinas e o diário; o resto depois. */}
           {(hasCreche(shop.businessTypes)
-            ? ([["proximos", `Próximos (${me.upcoming.length})`], ["pets", "Pets e vacinas"], ["diario", "Fotos e vídeos"], ["calendario", "Calendário"], ["avisos", `Avisos (${me.notices.length})`], ["historico", "Histórico"], ["atendimento", "Fale com a creche"], ["endereco", "Endereço de busca"]] as const)
+            ? ([["proximos", `Próximos (${me.upcoming.length})`], ["pets", "Pets e vacinas"], ["diario", "Fotos e vídeos"], ["dia", "Dia do pet"], ["calendario", "Calendário"], ["avisos", `Avisos (${me.notices.length})`], ["historico", "Histórico"], ["atendimento", "Fale com a creche"], ["endereco", "Endereço de busca"]] as const)
             : ([["proximos", `Próximos (${me.upcoming.length})`], ["diario", "Fotos e vídeos"], ["avisos", `Avisos (${me.notices.length})`], ["pets", "Pets e vacinas"], ["historico", "Histórico"], ["atendimento", "Fale com a creche"], ["endereco", "Endereço de busca"]] as const)
           ).map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>
@@ -256,6 +257,7 @@ function TutorShop({ slug }: { slug: string }) {
           </section>
         )}
 
+        {tab === "dia" && <TutorDiaAberto slug={slug} pets={me.pets} />}
         {tab === "diario" && <TutorDiary slug={slug} />}
         {tab === "calendario" && <TutorCalendario slug={slug} pets={me.pets} />}
 

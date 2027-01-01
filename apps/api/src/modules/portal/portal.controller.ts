@@ -24,9 +24,11 @@ import {
   tutorBookingSchema,
   tutorCodeRequestSchema,
   tutorCodeVerifySchema,
+  tutorDayQuerySchema,
   type TutorDiaryPost,
   tutorDiaryQuerySchema,
   type TutorMe,
+  type TutorPetDay,
   tutorPetSchema,
   tutorPickupSchema,
   tutorProfileSchema,
@@ -130,6 +132,15 @@ export class TutorController {
     @Query(new ZodValidationPipe(tutorDiaryQuerySchema)) q: z.infer<typeof tutorDiaryQuerySchema>,
   ): Promise<TutorDiaryPost[]> {
     return this.diaryService.listForTutor(t, q.petId);
+  }
+
+  /** Dia aberto do pet (PET-232): posts do dia por momento e a faixa de estado. Só leitura. */
+  @Get('diary/day')
+  diaryDay(
+    @CurrentTutor() t: TutorClaims,
+    @Query(new ZodValidationPipe(tutorDayQuerySchema)) q: z.infer<typeof tutorDayQuerySchema>,
+  ): Promise<TutorPetDay> {
+    return this.diaryService.dayForTutor(t, q.petId, q.day);
   }
 
   /** Calendário da creche do tutor (só leitura): dias sem creche, sem transporte e eventos. */

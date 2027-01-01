@@ -119,3 +119,63 @@ export const diaryKindOf = (contentType: string): DiaryMediaKind | null =>
     : (DIARY_VIDEO_TYPES as readonly string[]).includes(contentType)
       ? 'video'
       : null;
+
+/** Momento do dia em que o post foi feito (PET-232). Vazio = "relato do dia". */
+export const DIARY_MOMENTS = ['passeio', 'esteira', 'almoco', 'descanso'] as const;
+export const diaryMomentSchema = z.enum(DIARY_MOMENTS);
+export type DiaryMoment = z.infer<typeof diaryMomentSchema>;
+
+/** Rótulo de cada momento, igual na API e no app. */
+export const DIARY_MOMENT_LABELS: Record<DiaryMoment, string> = {
+  passeio: 'Passeio',
+  esteira: 'Esteira',
+  almoco: 'Almoço',
+  descanso: 'Descanso',
+};
+
+/** Query de GET /tutor/diary/day: o pet é obrigatório; sem `day`, vale hoje (fuso da creche). */
+export const tutorDayQuerySchema = z.object({
+  petId: z.uuid(),
+  day: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Dia no formato AAAA-MM-DD')
+    .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)), 'Dia inválido')
+    .optional(),
+});
+
+const isoOrNull = z.iso.datetime().nullable();
+
+/** Post do dia aberto: o post do tutor com o momento (null = relato do dia). */
+export const tutorDayPostSchema = z.object({
+  id: z.uuid(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  caption: z.string(),
+  createdAt: z.iso.datetime(),
+  origin: z.enum(['manual', 'instagram']),
+  pets: z.array(z.object({ id: z.uuid(), name: z.string(), species: z.string().optional(), breed: z.string().optional() })),
+  media: z.array(
+    z.object({
+      id: z.uuid(),
+      kind: z.enum(DIARY_MEDIA_KINDS),
+      url: z.string(),
+      contentType: z.string(),
+      sizeBytes: z.number().int(),
+    }),
+  ),
+  moment: diaryMomentSchema.nullable(),
+});
+export type TutorDayPost = z.infer<typeof tutorDayPostSchema>;
+
+/** Faixa de estado do atendimento do dia: horário ISO ou null (etapa pendente). */
+export const tutorDayStatusSchema = z.object({ arrivedAt: isoOrNull, readyAt: isoOrNull, departedAt: isoOrNull });
+export type TutorDayStatus = z.infer<typeof tutorDayStatusSchema>;
+
+/** Resposta de GET /tutor/diary/day. Dia sem post volta `posts: []`, nunca erro. */
+export const tutorPetDaySchema = z.object({
+  petId: z.uuid(),
+  /** Dia (AAAA-MM-DD, fuso da creche). */
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  status: tutorDayStatusSchema,
+  posts: z.array(tutorDayPostSchema),
+});
+export type TutorPetDay = z.infer<typeof tutorPetDaySchema>;

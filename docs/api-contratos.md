@@ -281,6 +281,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `GET` | `/tutor/me` | nenhuma entrada | `TutorMe` |
 | `GET` | `/tutor/transport/car` | token do tutor | `CarStatus[]` |
 | `GET` | `/tutor/diary` | `tutorDiaryQuerySchema` | `TutorDiaryPost[]` |
+| `GET` | `/tutor/diary/day` | `tutorDayQuerySchema` | `TutorPetDay` |
 | `GET` | `/tutor/calendar` | nenhuma entrada | `CalendarItem[]` |
 | `POST` | `/tutor/profile` | `tutorProfileSchema` | `TutorSession` |
 | `POST` | `/tutor/pets` | `tutorPetSchema` | `TutorMe` |
