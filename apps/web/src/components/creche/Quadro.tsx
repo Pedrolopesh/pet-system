@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { Folha } from "./Folha";
 import Link from "next/link";
 import { TurmaFix } from "./TurmaFix";
-import { CardServico, nomeAcessivel } from "@/components/CardServico";
+import { CardServico, nomeAcessivel, type AvisoCard } from "@/components/CardServico";
 import { GuideRail, PetPortrait, SERVICE_LABEL, ServiceIcon, TurmaPlate, type ServiceKind, type Turma } from "@/components/design";
 import { Icon } from "@/components/Icon";
 import { toDay } from "@/lib/dates";
@@ -99,10 +99,12 @@ const alertOf = (p: HojePet, col: Column) =>
  * Etiqueta de aviso do cartão, sempre com o que houve: quem ficou desde ontem diz isso (e o botão do
  * cartão dá o próximo passo); vacina vencida e termo ficam como antes.
  */
-function avisoDe(p: HojePet, col: Column): { texto: string; tom: "erro" | "atencao" } | null {
+function avisoDe(p: HojePet, col: Column): AvisoCard | null {
   if (col === "casa" && p.carriedOver) return { texto: baseLine(p, col), tom: "atencao" };
   if (!alertOf(p, col)) return null;
-  return { texto: lineOf(p, col), tom: p.vaccine.state === "vencida" ? "erro" : "atencao" };
+  const texto = lineOf(p, col);
+  // "falta termo" é curto: fica numa linha só (PET-243); se não couber ao lado do nome, o cartão já o põe embaixo.
+  return { texto, tom: p.vaccine.state === "vencida" ? "erro" : "atencao", ...(texto === "falta termo" ? { umaLinha: true } : {}) };
 }
 
 /** Texto da linha de situação da etiqueta, sempre com o motivo escrito (nunca só cor). */
@@ -566,7 +568,12 @@ function Ficha({
                     type="button"
                     className="btn ghost quadro-btn"
                     disabled={busy || !termDay || termFuture}
-                    onClick={() => run(() => crecheApi.setTerm(pet.petId, termDay), "Termo registrado.")}
+                    onClick={() =>
+                      run(async () => {
+                        await crecheApi.setTerm(pet.petId, termDay);
+                        setTermOpen(false);
+                      }, pet.termSignedOn ? "Data do termo corrigida." : "Termo registrado.")
+                    }
                   >
                     {pet.termSignedOn ? "Corrigir termo" : "Registrar termo"}
                   </button>
@@ -844,7 +851,7 @@ export function Quadro({
                 onDirtyChange={setFolhaSujo}
                 onEntry={closeAnd(onEntry)}
                 onExit={closeAnd(onExit)}
-                onChanged={closeAnd(onChanged)}
+                onChanged={onChanged}
               />
               {!readOnly && <div className="quadro-ficha-acoes">{rodapeDaEtapa(dock.pet, dock.col, acoesFicha(dock.pet))}</div>}
             </div>
@@ -873,7 +880,7 @@ export function Quadro({
             onDirtyChange={setFolhaSujo}
             onEntry={closeAnd(onEntry)}
             onExit={closeAnd(onExit)}
-            onChanged={closeAnd(onChanged)}
+            onChanged={onChanged}
           />
         )}
       </Folha>

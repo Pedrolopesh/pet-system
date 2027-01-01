@@ -3,14 +3,14 @@ import { responderApi, SLUG } from "./fixtures";
 
 /** PET-166: o quadro de Hoje no computador, nas três larguras do aceite, sem nada sobre nada. */
 for (const largura of [1280, 1440, 1920]) {
-  test(`/app em ${largura}px: busca, setas e data separadas; colunas sem sobra`, async ({ page }) => {
+  test(`/app/hoje em ${largura}px: busca, setas e data separadas; colunas sem sobra`, async ({ page }) => {
     await page.addInitScript((slug) => {
       window.localStorage.setItem("petsystem.refresh", "refresh-teste");
       window.localStorage.setItem(`petsystem.tutor.${slug}`, "token-tutor");
     }, SLUG);
     await page.route("**/v1/**", responderApi);
     await page.setViewportSize({ width: largura, height: 827 });
-    await page.goto("/app/", { waitUntil: "domcontentloaded" });
+    await page.goto("/app/hoje/", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle");
     await expect(page.getByTestId("quadro")).toBeVisible();
 
