@@ -1,6 +1,6 @@
 "use client";
 
-import type { PetFicha, PetSize } from "@petsystem/contracts";
+import type { PetEditInput, PetFicha, PetSize } from "@petsystem/contracts";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -617,7 +617,9 @@ function EditDrawer({
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const digitsOnly = phone.replace(/\D/g, "");
-  const phoneOk = /^\d{10,11}$/.test(digitsOnly);
+  // Tutor cadastrado sem telefone continua podendo salvar outros campos: o telefone só é conferido se mudou.
+  const phoneChanged = digitsOnly !== ficha.tutor.phone.replace(/\D/g, "");
+  const phoneOk = !phoneChanged || /^\d{10,11}$/.test(digitsOnly);
   const missing = [
     !name.trim() && "o nome do pet",
     !tutor.trim() && "o nome do tutor",
@@ -629,14 +631,15 @@ function EditDrawer({
     if (missing.length || busy) return;
     setBusy(true);
     try {
-      const next = await crecheApi.editPet(ficha.petId, {
-        name: name.trim(),
-        breed: breed.trim(),
-        species,
-        size: size || null,
-        tutorName: tutor.trim(),
-        tutorPhone: digitsOnly,
-      });
+      // Só o que mudou vai na requisição: o que não vai, não muda.
+      const body: PetEditInput = {};
+      if (name.trim() !== ficha.name) body.name = name.trim();
+      if (breed.trim() !== ficha.breed) body.breed = breed.trim();
+      if (species !== ficha.species) body.species = species;
+      if ((size || null) !== ficha.size) body.size = size || null;
+      if (tutor.trim() !== ficha.tutor.name) body.tutorName = tutor.trim();
+      if (phoneChanged) body.tutorPhone = digitsOnly;
+      const next = await crecheApi.editPet(ficha.petId, body);
       onDone(next);
     } catch (e) {
       toast(friendly(e), "error");

@@ -112,6 +112,17 @@ describe("PET-246 · ficha do pet", () => {
     expect(editPet).not.toHaveBeenCalled();
   });
 
+  it("tutor sem telefone: editar só a raça salva e manda só a raça", async () => {
+    current = { ...base, tutor: { ...base.tutor, phone: "" } };
+    render(<FichaPet />);
+    fireEvent.click(await screen.findByRole("button", { name: "Editar ficha" }));
+    const d = await screen.findByRole("dialog", { name: "Editar ficha" });
+    fireEvent.change(field(d, /Raça/), { target: { value: "Siamês" } });
+    fireEvent.click(within(d).getByRole("button", { name: "Salvar ficha" }));
+    await waitFor(() => expect(editPet).toHaveBeenCalledWith("pet-1", { breed: "Siamês" }));
+    expect(within(d).queryByText(/para salvar/)).toBeNull();
+  });
+
   it("'Atualizar vacina' abre com o nome da vacina vencida preenchido (e editável)", async () => {
     render(<FichaPet />);
     fireEvent.click(await screen.findByRole("button", { name: "Atualizar vacina" }));
