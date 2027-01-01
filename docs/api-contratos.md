@@ -118,6 +118,7 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | `POST` | `/creche/pedidos/:id/mudanca` | `proposalSchema` | `RequestView` |
 | `POST` | `/creche/pedidos/:id/recusar` | `refuseSchema` | `RequestView` |
 | `POST` | `/creche/pedidos/:id/pagamento` | `registerPaymentSchema` | `RequestView` |
+| `DELETE` | `/creche/pedidos/:id/pagamento` | — | `RequestView` |
 
 ## Pacotes e saldo (`/packages`)
 

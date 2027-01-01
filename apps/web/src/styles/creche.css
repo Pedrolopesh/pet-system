@@ -918,5 +918,6 @@ nav.cr-crumb > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tq-pagamentos li > span { display: grid; min-width: 0; flex: 1 1 140px; }
 .tq-pagamentos small { color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
 .tq-pagamentos .btn { min-height: 40px; }
+.tq-pagamentos li > span.tq-pago { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tq-pagamento-form { display: grid; gap: 12px; }
 .tq-pagamento-form .input, .tq-pagamento-form .select { width: 100%; min-width: 0; }

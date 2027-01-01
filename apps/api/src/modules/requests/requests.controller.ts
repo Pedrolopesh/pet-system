@@ -1,15 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Inject,
-  Module,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Inject, Module, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
 import {
   can,
   confirmRequestSchema,
@@ -159,6 +148,17 @@ export class CrechePedidosController {
     if (!can(p.role, 'manageShop'))
       throw new AppError(403, ERROR_CODES.FORBIDDEN, 'Só o dono e o gerente registram pagamento.');
     return this.requests.registerPayment(p.shopId, id, p.userId, body);
+  }
+
+  /** Desfaz uma anotação de pagamento feita por engano; o comprovante volta a ficar livre. */
+  @Delete(':id/pagamento')
+  async undoPayment(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<RequestView> {
+    if (!can(p.role, 'manageShop'))
+      throw new AppError(403, ERROR_CODES.FORBIDDEN, 'Só o dono e o gerente desfazem pagamento.');
+    return this.requests.undoPayment(p.shopId, id);
   }
 
   @Post(':id/mudanca')

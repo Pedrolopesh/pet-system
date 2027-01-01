@@ -322,6 +322,7 @@ export const crecheApi = {
       json("PATCH", { roomKey }),
     ),
   pedidos: () => request<Queue>("/creche/pedidos"),
+  desfazerPagamento: (id: string) => request<RequestView>(`/creche/pedidos/${id}/pagamento`, { method: "DELETE" }),
   registrarPagamento: (id: string, body: RegisterPaymentInput) =>
     request<RequestView>(`/creche/pedidos/${id}/pagamento`, json("POST", body)),
   confirmarPedido: (id: string, overbook = false) =>
