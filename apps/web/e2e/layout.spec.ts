@@ -297,7 +297,7 @@ test.describe("PET-152 · medição de layout", () => {
       await page.evaluate(() => {
         const chip = document.querySelector<HTMLElement>(".quadro-dia-chip")!;
         chip.style.cssText = "width:20px;overflow:visible";
-        chip.querySelector<HTMLElement>("b")!.style.cssText = "white-space:nowrap;overflow-wrap:normal";
+        for (const filho of chip.querySelectorAll<HTMLElement>("b, small")) filho.style.cssText = "white-space:nowrap;overflow-wrap:normal;max-width:none";
       });
       const forcado = (await medir(page, `/app/hoje em ${largura}px`)).filter((f) => f.medida.includes("chip de Próximos dias"));
       expect(forcado.length).toBeGreaterThan(0);
