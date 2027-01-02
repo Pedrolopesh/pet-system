@@ -237,6 +237,10 @@ entrada"); a coluna "Saída" traz o tipo exportado por `packages/contracts`. O t
 | Método | Caminho | Entrada | Saída |
 | --- | --- | --- | --- |
 | `GET` | `/diary/settings` | nenhuma entrada | `DiarySettings` |
+| `GET` | `/diary/config` | nenhuma entrada | `DiaryConfigState` |
+| `POST` | `/diary/config/review` | `diaryConfigReviewInputSchema` | `DiaryConfigReview` |
+| `PUT` | `/diary/config` | `diaryConfigSaveInputSchema` (só grava o que passou pela conferência) | `DiaryConfigState` |
+| `GET` | `/diary/summary` | `diarySummaryQuerySchema` | `DiarySummary` |
 | `GET` | `/diary` | `diaryPetQuerySchema` | `DiaryPost[]` |
 | `POST` | `/diary` | multipart (campos `files` e `audio`); corpo validado por `diaryPostInputSchema` | `DiaryPost` |
 | `PUT` | `/diary/transcription` | `transcriptionSettingInputSchema` | `TranscriptionSettings` |
