@@ -339,6 +339,35 @@ describe('resumo do dia por pet (tela 04)', () => {
     expect(m.lastMoment).toBe('esteira');
   }, SLOW);
 
+  it('hospedagem de 3 dias: no 2º dia a chegada do 1º não conta, e o total é só o que foi gravado no dia', async () => {
+    const clientId = (await ctx.prisma.pet.findUniqueOrThrow({ where: { id: mel.id } })).clientId;
+    const day = new Date(NOW).getTime();
+    const startsAt = new Date(day - 86_400_000);
+    const endsAt = new Date(day + 86_400_000);
+    await ctx.prisma.appointment.create({
+      data: { shopId: owner.shop.id, clientId, petId: mel.id, serviceId: crecheId, startsAt, endsAt, price: 8000, arrivedAt: startsAt },
+    });
+    // Banho que começou ontem e ainda cruza hoje.
+    await ctx.prisma.appointment.create({
+      data: { shopId: owner.shop.id, clientId, petId: mel.id, serviceId, startsAt, endsAt, price: 5000, startedAt: startsAt, status: 'em_atendimento' },
+    });
+
+    const vazio = (await summary(owner)).pets.find((p) => p.petId === mel.id)!;
+    // O pet continua na lista, mas sem registro que não existe no dia.
+    expect(vazio.breakdown).toEqual({ arrival: 0, posts: 0, bath: 0 });
+    expect(vazio.records).toBe(0);
+    expect(vazio.lastRecordAt).toBeNull();
+    expect(vazio.lastRecordKind).toBeNull();
+
+    await post(attendant, [mel.id], { moment: 'passeio' }).expect(201);
+    const s = await summary(owner);
+    const m = s.pets.find((p) => p.petId === mel.id)!;
+    const posts = await ctx.prisma.diaryPostPet.count({ where: { petId: mel.id, post: { deletedAt: null, day: s.day } } });
+    expect(m.records - posts).toBe(0);
+    expect(m.breakdown).toEqual({ arrival: 0, posts: 1, bath: 0 });
+    expect(m.lastRecordKind).toBe('foto');
+  }, SLOW);
+
   it('é só da creche: a outra loja não enxerga estes pets, e dia sem nada volta lista vazia', async () => {
     await post(attendant, [mel.id]).expect(201);
     const other = await summary(otherOwner);

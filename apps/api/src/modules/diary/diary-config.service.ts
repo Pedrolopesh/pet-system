@@ -180,8 +180,11 @@ export class DiaryConfigService {
       // Transporte e serviços que não são creche, hotel nem banho não entram no diário.
       if (kind === null) continue;
       const acc = touch(v.pet);
-      if (v.arrivedAt) acc.arrivals.push(v.arrivedAt);
-      if (kind === 'banho' && v.startedAt) acc.baths.push(v.startedAt);
+      // Só conta o que foi gravado neste dia: a hospedagem que cruza o dia traz o pet para a lista,
+      // mas a chegada de sexta não é registro de sábado.
+      const inDay = (d: Date | null): d is Date => d !== null && d >= from && d < to;
+      if (inDay(v.arrivedAt)) acc.arrivals.push(v.arrivedAt);
+      if (kind === 'banho' && inDay(v.startedAt)) acc.baths.push(v.startedAt);
     }
     const audioDone = new Set<string>();
     for (const post of posts) {
