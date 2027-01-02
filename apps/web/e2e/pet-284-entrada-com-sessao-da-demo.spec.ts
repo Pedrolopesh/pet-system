@@ -28,6 +28,8 @@ async function abrir(page: Page, largura: number, logoUrl: string | null) {
       body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64"),
     }),
   );
+  // Sessão da demo aberta: o refresh fica no localStorage e o app o troca por uma sessão em /auth/refresh.
+  await page.addInitScript((token) => window.localStorage.setItem("petsystem.refresh", token), authDemo.refreshToken);
   await page.route("**/v1/**", async (rota) => {
     const caminho = new URL(rota.request().url()).pathname.replace(/^\/v1/, "");
     const json = (corpo: unknown) => rota.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(corpo) });
