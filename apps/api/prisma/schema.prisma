@@ -254,6 +254,7 @@ model Shop {
   notificationOutbox   NotificationOutbox[]
   marketingPosts       MarketingPost[]
   diaryPosts           DiaryPost[]
+  diaryConfig          ShopDiaryConfig?
   diaryPostPets        DiaryPostPet[]
   calendarItems        CalendarItem[]
   packagePurchases     PackagePurchase[]
@@ -1145,6 +1146,26 @@ enum TranscriptionState {
   falhou
 }
 
+/// Configuração de momentos e áudio do diário (PET-236). Sem linha = o padrão (tudo ligado) vale. Desligar vale só para registros novos
+model ShopDiaryConfig {
+  shopId            String   @id @map("shop_id") @db.Uuid
+  momentPasseio     Boolean  @default(true) @map("moment_passeio")
+  momentEsteira     Boolean  @default(true) @map("moment_esteira")
+  momentAlmoco      Boolean  @default(true) @map("moment_almoco")
+  momentDescanso    Boolean  @default(true) @map("moment_descanso")
+  momentBanho       Boolean  @default(true) @map("moment_banho")
+  audioRecord       Boolean  @default(true) @map("audio_record")
+  audioTranscribe   Boolean  @default(true) @map("audio_transcribe")
+  audioTutorListens Boolean  @default(true) @map("audio_tutor_listens")
+  /// Quando cada opção foi desligada pela última vez ({ momentEsteira: "2027-01-02T10:00:00.000Z" })
+  offSince          Json     @default("{}") @map("off_since")
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  shop Shop @relation(fields: [shopId], references: [id], onDelete: Cascade)
+
+  @@map("shop_diary_config")
+}
+
 /// Uma foto, vídeo ou áudio do post. O banco guarda só a URL e a chave do objeto no R2
 model DiaryMedia {
   id          String   @id @default(uuid()) @db.Uuid
@@ -1162,6 +1183,8 @@ model DiaryMedia {
   transcript      String?            @db.Text
   transcriptState TranscriptionState @default(nenhuma) @map("transcript_state")
   transcribedAt   DateTime?          @map("transcribed_at") @db.Timestamptz
+  /// PET-236: o tutor pode ouvir este áudio? Gravado na hora do post, a partir da configuração da creche; mudar a configuração depois não altera o que já foi gravado
+  tutorListens    Boolean            @default(true) @map("tutor_listens")
 
   post DiaryPost @relation(fields: [postId], references: [id], onDelete: Cascade)
 

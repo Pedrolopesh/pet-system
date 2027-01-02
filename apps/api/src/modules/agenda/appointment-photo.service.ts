@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { type Appointment, ERROR_CODES } from '@petsystem/contracts';
+import { type Appointment, diaryConfigOf, ERROR_CODES } from '@petsystem/contracts';
 
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
@@ -44,6 +44,17 @@ export class AppointmentPhotoService {
       select: { status: true, photoKey: true },
     });
     if (!current) throw notFound('Atendimento');
+    // PET-236: com o momento "Banho" desligado, a foto nova não entra; o que já foi gravado fica.
+    const cfg = diaryConfigOf(
+      await this.prisma.shopDiaryConfig.findUnique({ where: { shopId }, select: { momentBanho: true } }),
+    );
+    if (!cfg.momentBanho) {
+      throw new AppError(
+        409,
+        ERROR_CODES.DIARY_OPTION_OFF,
+        'O momento "Banho" está desligado na configuração do diário. Ligue em Configuração para registrar a foto',
+      );
+    }
     if (!['em_atendimento', 'pronto'].includes(current.status)) {
       throw new AppError(
         409,

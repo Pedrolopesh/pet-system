@@ -61,6 +61,8 @@ export const ERROR_CODES = {
   WEEKLY_LIMIT: 'WEEKLY_LIMIT',
   /** Transcrição de áudio sem chave no servidor (PET-234) ou texto que não existe para corrigir. */
   TRANSCRIPTION_UNAVAILABLE: 'TRANSCRIPTION_UNAVAILABLE',
+  DIARY_OPTION_OFF: 'DIARY_OPTION_OFF',
+  DIARY_CONFIG_NOT_REVIEWED: 'DIARY_CONFIG_NOT_REVIEWED',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
