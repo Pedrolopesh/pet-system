@@ -206,31 +206,11 @@ describe("PET-243: entrada e saída", () => {
   });
 });
 
-describe("PET-243: /app/ mostra o Painel da creche", () => {
-  it("a raiz do app usa o PainelCreche e não o quadro do Hoje", () => {
+describe("PET-283: /app/ é o quadro do Hoje", () => {
+  it("a raiz do app usa o quadro do Hoje e não o painel de cartões", () => {
     const src = readFileSync(join(process.cwd(), "src/app/app/page.tsx"), "utf8");
-    expect(src).toMatch(/import \{ PainelCreche \} from "@\/components\/creche\/PainelCreche"/);
-    expect(src).toMatch(/<PainelCreche \/>/);
-    expect(src).not.toMatch(/HojeCreche/);
-  });
-
-  it("o painel tem os blocos do desenho: vagas, hotel, transporte, próximos 7 dias e Para resolver", async () => {
-    api.painel.mockResolvedValue({
-      today: "2026-12-24",
-      daycare: { used: 4, limit: 20 },
-      boarding: { used: 1, limit: 5 },
-      transport: { available: true, pets: 2, seats: { used: 2, limit: 6 } },
-      nextClosed: null,
-      week: [],
-      tasks: [],
-      birthdays: [],
-    });
-    const { PainelCreche } = await import("@/components/creche/PainelCreche");
-    render(<PainelCreche />);
-    for (const t of ["Creche hoje", "Hotel hoje", "Transporte hoje", "Próximo dia fechado", "Próximos 7 dias", "Para resolver"]) {
-      expect(await screen.findByText(t)).toBeTruthy();
-    }
-    expect(screen.getByText("Abrir calendário")).toBeTruthy();
-    expect(screen.queryByText("Na casa")).toBeNull();
+    expect(src).toMatch(/import \{ HojeCreche \} from "@\/components\/creche\/Hoje"/);
+    expect(src).toMatch(/<HojeCreche \/>/);
+    expect(src).not.toMatch(/PainelCreche/);
   });
 });

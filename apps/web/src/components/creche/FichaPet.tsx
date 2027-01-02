@@ -91,7 +91,7 @@ export function FichaPet() {
           <button type="button" className="btn ghost" onClick={() => setEditOpen(true)}>
             Editar ficha
           </button>
-          <Link className="btn" href={`/app/hoje/?entrada=${f.petId}`}>
+          <Link className="btn" href={`/app/?entrada=${f.petId}`}>
             Registrar entrada
           </Link>
         </div>

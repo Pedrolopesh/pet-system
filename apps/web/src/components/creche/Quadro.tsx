@@ -135,6 +135,16 @@ export function fmtFone(v: string): string {
   return v;
 }
 
+/**
+ * PET-283: a hora de chegada vem só de Appointment.arrivedAt (HojePet.arrivedAt). A hora combinada
+ * (`time`) é a previsão e nunca aparece como "chegou": sem entrada registrada, não há hora de chegada.
+ */
+export const chegadaDe = (p: Pick<HojePet, "arrivedAt">): string | null => p.arrivedAt || null;
+export const chegouEm = (p: Pick<HojePet, "arrivedAt">): string => {
+  const h = chegadaDe(p);
+  return h ? `chegou ${h}` : "na casa";
+};
+
 export function baseLine(p: HojePet, col: Column): string {
   if (col === "caminho" || col === "casa") {
     // Virada do dia: segue na casa até alguém registrar a saída; o aviso leva ao botão de saída.
@@ -142,7 +152,7 @@ export function baseLine(p: HojePet, col: Column): string {
     // Nome curto da vacina ("V10 vencida"); sem o nome, o aviso genérico.
     if (p.vaccine.state === "vencida") return p.vaccine.vaccine ? `${shortVaccineName(p.vaccine.vaccine)} vencida` : "Vacina vencida";
     if (!p.termSignedOn) return "falta termo";
-    return col === "caminho" ? `chega ${p.time}` : `chegou ${p.arrivedAt ?? p.time}`;
+    return col === "caminho" ? `chega ${p.time}` : chegouEm(p);
   }
   if (col === "pronto") return `pronto ${p.readyAt ?? ""}`.trim();
   return p.departedAt ? `saiu às ${p.departedAt}` : "saída sem horário";
@@ -459,7 +469,7 @@ function Ficha({
     { rotulo: "Vacinas", href: "/app/vacinas/", icone: "syringe" },
   ];
   const hoje: [string, string][] = [
-    ["Chegada", pet.arrivedAt ?? pet.time],
+    ["Chegada", chegadaDe(pet) ?? "sem horário"],
     ...(pet.readyAt ? ([["Pronto", pet.readyAt]] as [string, string][]) : []),
     ...(pet.departedAt ? ([["Saída", pet.departedAt]] as [string, string][]) : []),
     ["Pacote", pet.balance],

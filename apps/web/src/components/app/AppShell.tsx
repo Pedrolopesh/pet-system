@@ -41,9 +41,9 @@ function CrecheMark({ name, src }: { name: string; src: string | null }) {
 }
 
 /** PET-213: rótulos e ordem das subabas da creche. */
-const SUB_ROTULO: Record<string, string> = { "/app/hoje/": "Quadro do dia", "/app/rota/": "Rota do dia", "/app/clientes/": "Pets e tutores" };
+const SUB_ROTULO: Record<string, string> = { "/app/": "Quadro do dia", "/app/rota/": "Rota do dia", "/app/clientes/": "Pets e tutores" };
 const SUB_ORDEM: Partial<Record<DestKey, string[]>> = {
-  hoje: ["/app/hoje/", "/app/rota/"],
+  hoje: ["/app/", "/app/rota/"],
   pets: ["/app/clientes/", "/app/vacinas/", "/app/diario/"],
 };
 function subTelas(items: NavItem[], dest: DestKey, creche: boolean): NavItem[] {
@@ -56,7 +56,6 @@ function subTelas(items: NavItem[], dest: DestKey, creche: boolean): NavItem[] {
 /** Subaba ativa; o painel antigo (/app/) acende Quadro do dia e a ficha do pet acende Pets e tutores. */
 function subAtiva(href: string, path: string, dest: DestKey): boolean {
   if (path === href || (href === "/app/clinica/" && path.startsWith("/app/clinica/"))) return true;
-  if (dest === "hoje" && path === "/app/") return href === "/app/hoje/";
   return dest === "pets" && href === "/app/clientes/" && path.startsWith("/app/clientes/");
 }
 
@@ -87,7 +86,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const types = me?.shop.businessTypes ?? [];
   const hrefOf: Record<DestKey, string> = {
-    hoje: menu.creche ? "/app/hoje/" : "/app/",
+    hoje: "/app/",
     agenda: "/app/agenda/",
     reservas: menu.creche ? "/app/reservas/" : "/app/agenda/?novo=1",
     pets: "/app/clientes/",
@@ -142,14 +141,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const gestaoAtual = gestaoGroups.find((g) => g.items.some((i) => path === i.href || (i.href === "/app/clinica/" && path.startsWith("/app/clinica/")))) ?? gestaoGroups[0];
   const gestaoAberto = gestaoGroup ?? gestaoAtual?.title ?? null;
   // Celular: o Mais traz o Painel e, por destino, as telas que a barra de baixo não alcança.
-  const painel = navItems.find((i) => i.href === "/app/");
+  // Na creche o "/app/" é o Hoje, que já está na barra de baixo: não repete no Mais.
+  const painel = menu.creche ? undefined : navItems.find((i) => i.href === "/app/");
   const maisGroups = destinations
     .filter((d) => d.key !== "hoje" && !(d.key === "agenda" && noAtalhos("agenda")))
     .map((d) => ({ key: d.key, title: d.label, items: navItems.filter((i) => destOf(i.href, menu.creche) === d.key) }))
     .filter((g) => g.items.length > 0);
   // Rota do dia é do destino Hoje, mas a barra de baixo não a alcança: entra no Mais.
   const hojeExtras = navItems.filter(
-    (i) => destOf(i.href, menu.creche) === "hoje" && i.href !== "/app/" && i.href !== "/app/hoje/",
+    (i) => destOf(i.href, menu.creche) === "hoje" && i.href !== "/app/",
   );
   if (hojeExtras.length) maisGroups.unshift({ key: "hoje", title: "Hoje", items: hojeExtras });
 
@@ -160,8 +160,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (ready && !me) router.replace(`/entrar/?next=${encodeURIComponent(path)}`);
   }, [ready, me, router, path]);
   useEffect(() => {
-    document.title = `${TITLES[path] ?? "Pet System"} · Pet System`;
-  }, [path]);
+    document.title = `${(menu.creche && path === "/app/" ? "Hoje" : TITLES[path]) ?? "Pet System"} · Pet System`;
+  }, [path, menu.creche]);
 
   if (!me)
     return (

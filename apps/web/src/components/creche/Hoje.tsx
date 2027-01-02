@@ -12,6 +12,7 @@ import { brl } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
+import { FaixaDoDia } from "./FaixaDoDia";
 import { Planta } from "./Planta";
 import { Quadro } from "./Quadro";
 
@@ -340,6 +341,8 @@ export function HojeCreche() {
           </Link>
         </div>
       </div>
+
+      {data && data.isToday !== false && <FaixaDoDia data={data} />}
 
       {error && !data && <ErroQuadro message={error} onRetry={() => void load()} />}
       {error && data && (

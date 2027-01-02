@@ -15,7 +15,6 @@ export type NavItem = {
 /** Páginas que existem hoje. Para pet shop e clínica é o menu inteiro; na creche só uma parte. */
 export const NAV: NavItem[] = [
   { href: "/app/", label: "Painel", icon: "home" },
-  { href: "/app/hoje/", label: "Hoje", icon: "paw", creche: true },
   { href: "/app/rota/", label: "Rota do dia", icon: "arrow", creche: true },
   { href: "/app/reservas/", label: "Reservas", icon: "reservas", creche: true, area: "reservas" },
   { href: "/app/vagas/", label: "Agenda de vagas", icon: "reservas", creche: true, area: "reservas" },
@@ -58,7 +57,7 @@ export const NAV: NavItem[] = [
    quatro no topo e grupos de até três itens. */
 const CRECHE_TOP_HREFS = ["/app/"];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  { title: "Dia a dia", hrefs: ["/app/hoje/", "/app/rota/", "/app/agenda/", "/app/diario/", "/app/reservas/", "/app/calendario/"] },
+  { title: "Dia a dia", hrefs: ["/app/", "/app/rota/", "/app/agenda/", "/app/diario/", "/app/reservas/", "/app/calendario/"] },
   {
     title: "Cadastro",
     hrefs: [
@@ -96,7 +95,6 @@ export const DESTINOS: { key: DestKey; label: string; icon: IconName }[] = [
 /** A que destino cada tela pertence. Tela fora da lista cai em Gestão. */
 const DEST_OF: Record<string, DestKey> = {
   "/app/": "hoje",
-  "/app/hoje/": "hoje",
   "/app/rota/": "hoje",
   "/app/agenda/": "agenda",
   "/app/reservas/": "reservas",
@@ -164,12 +162,17 @@ export function visibleNav(
 ): NavItem[] {
   // PET-143: o padrão vem da soma dos tipos da loja; o que o dono ligou ou desligou vale por cima.
   const areas = menuAreasOn(businessTypes, overrides);
-  return NAV.filter(
-    (n) =>
-      (!n.needs || can(n.needs)) &&
-      (!n.area || areas[n.area]) &&
-      (!n.creche || hasCreche(businessTypes)) &&
-      !(hasCreche(businessTypes) && FORA_DA_CRECHE.includes(n.href)),
+  const creche = hasCreche(businessTypes);
+  return (
+    NAV.filter(
+      (n) =>
+        (!n.needs || can(n.needs)) &&
+        (!n.area || areas[n.area]) &&
+        (!n.creche || creche) &&
+        !(creche && FORA_DA_CRECHE.includes(n.href)),
+    )
+      // PET-283: na creche o "/app/" é o quadro do Hoje; o nome "Painel" não sobra ao lado dele.
+      .map((n) => (creche && n.href === "/app/" ? { ...n, label: "Hoje", icon: "paw" as const } : n))
   );
 }
 
