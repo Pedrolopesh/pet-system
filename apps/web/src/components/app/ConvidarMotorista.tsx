@@ -31,11 +31,23 @@ export function ConvidarMotorista({
   const [form, setForm] = useState({ name: "", phone: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
   // `initial` só vale na montagem: quem usa o painel troca a `key` para abrir com outro código.
   const [result, setResult] = useState<DriverInvite | null>(initial ?? null);
   const slug = me?.shop.slug ?? "";
 
+  async function copyLink(url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setError("");
+    } catch {
+      setError("Não consegui copiar. Selecione o link e copie à mão, ou use o botão do WhatsApp.");
+    }
+  }
+
   function close() {
+    setCopied(false);
     setResult(null);
     setError("");
     setForm({ name: "", phone: "" });
@@ -45,6 +57,7 @@ export function ConvidarMotorista({
   async function run(action: () => Promise<DriverInvite>) {
     setBusy(true);
     setError("");
+    setCopied(false);
     try {
       setResult(await action());
       onInvited();
@@ -147,6 +160,11 @@ export function ConvidarMotorista({
             <p className="error com-icone" role="alert">
               <Icon name="alert" size={16} /> Defina o endereço da sua página em Configurações para montar o link do WhatsApp.
             </p>
+          )}
+          {entry && (
+            <button type="button" className="btn ghost" onClick={() => void copyLink(entry)}>
+              <Icon name="copy" size={16} /> {copied ? "Link copiado" : "Copiar link"}
+            </button>
           )}
           <button type="button" className="btn ghost" disabled={busy} onClick={() => void run(() => driversApi.reissue(result.driverId))}>
             {busy ? "Gerando..." : "Mandar um código novo"}
