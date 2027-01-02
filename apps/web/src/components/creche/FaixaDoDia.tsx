@@ -33,7 +33,9 @@ export function FaixaDoDia({ data }: { data: Hoje }) {
   const areas = me?.shop ? menuAreasOn(me.shop.businessTypes, me.shop.menuOverrides) : null;
   const servicos = data.nextDays[0]?.services ?? (["creche", "hotel", "banho"] as const);
   const temHotel = servicos.includes("hotel");
-  const temVan = !!data.van || (painel ? painel.transport.seats.limit !== null : false);
+  // Mesma regra da API: lugares 0 ou vazio significam que a creche não tem van.
+  const temVan = !!data.van || (painel?.transport.seats.limit ?? 0) > 0;
+  const aniversarios = painel?.birthdays ?? [];
   const tarefas = painel?.tasks ?? [];
 
   return (
@@ -82,6 +84,11 @@ export function FaixaDoDia({ data }: { data: Hoje }) {
           <Icon name="clock" size={18} /> Próximos 7 dias
         </a>
       </nav>
+      {aniversarios.length > 0 && (
+        <p className="faixa-aniversario">
+          Hoje: {aniversarios.length} {aniversarios.length === 1 ? "pet faz" : "pets fazem"} aniversário. {aniversarios.join(", ")}.
+        </p>
+      )}
       {tarefas.length > 0 && (
         <details className="faixa-pendencias">
           <summary>

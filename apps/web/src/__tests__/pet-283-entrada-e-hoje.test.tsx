@@ -87,6 +87,30 @@ describe("PET-283: /app/ abre o quadro do Hoje com a faixa de números", () => {
     expect(txt).not.toContain("Van");
   });
 
+  it("van com 0 lugares cadastrados e sem pets no dia não aparece", async () => {
+    api.painel.mockResolvedValue(painel({ transport: { available: false, pets: 0, seats: { used: 0, limit: 0 } }, tasks: [] }));
+    render(<FaixaDoDia data={hoje({ van: null })} />);
+    await waitFor(() => expect(screen.getByRole("list", { name: "Números do dia" }).textContent).toContain("Pendências0"));
+    expect(screen.getByRole("list", { name: "Números do dia" }).textContent).not.toContain("Van");
+  });
+
+  it("van cadastrada que não roda hoje mostra 'Não roda'", async () => {
+    api.painel.mockResolvedValue(painel({ transport: { available: false, pets: 0, seats: { used: 0, limit: 6 } }, tasks: [] }));
+    render(<FaixaDoDia data={hoje({ van: null })} />);
+    expect(await screen.findByText("Não roda")).toBeTruthy();
+  });
+
+  it("os aniversários do dia continuam na tela, só quando existem", async () => {
+    api.painel.mockResolvedValue(painel({ birthdays: ["Rex", "Mel"] }));
+    const { unmount } = render(<FaixaDoDia data={hoje()} />);
+    expect(await screen.findByText(/Hoje: 2 pets fazem aniversário\. Rex, Mel\./)).toBeTruthy();
+    unmount();
+    api.painel.mockResolvedValue(painel({ birthdays: [] }));
+    render(<FaixaDoDia data={hoje()} />);
+    await waitFor(() => expect(screen.getByRole("list", { name: "Números do dia" }).textContent).toContain("Pendências1"));
+    expect(screen.queryByText(/aniversário/)).toBeNull();
+  });
+
   it("atalho de área desligada pelo dono some", () => {
     api.painel.mockResolvedValue(painel());
     sessao.overrides = { calendario: false, avisos: false };
