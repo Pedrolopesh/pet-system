@@ -134,6 +134,7 @@ beforeEach(async () => {
   ctx.transcriber.reset();
   ctx.clock.set(NOW);
   await ctx.prisma.diaryPost.deleteMany();
+  await ctx.prisma.appointment.deleteMany({ where: { shopId: owner.shop.id } });
   await ctx.prisma.shopDiaryConfig.deleteMany();
   await ctx.prisma.shop.updateMany({
     data: { transcriptionEnabled: false, transcriptionAcceptedAt: null, transcriptionAcceptedById: null },

@@ -1,4 +1,7 @@
 
+-- AlterTable
+ALTER TABLE "diary_media" ADD COLUMN     "tutor_listens" BOOLEAN NOT NULL DEFAULT true;
+
 -- CreateTable
 CREATE TABLE "shop_diary_config" (
     "shop_id" UUID NOT NULL,
