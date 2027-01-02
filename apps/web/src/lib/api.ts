@@ -72,6 +72,11 @@ import type {
   ClientSupportCount,
   Pet,
   Dashboard,
+  DiaryConfig,
+  DiaryConfigKey,
+  DiaryConfigReview,
+  DiaryConfigState,
+  DiarySummary,
   DiaryMoment,
   DiaryUntagResult,
   Financial,
@@ -189,6 +194,12 @@ export const diaryApi = {
   /** A equipe corrige o texto transcrito de um áudio. */
   editTranscript: (mediaId: string, transcript: string) =>
     request<DiaryMedia>(`/diary/media/${mediaId}/transcript`, json("PATCH", { transcript })),
+  /** PET-236: configuração de momentos e áudio (tela 18) e o passo de conferir antes de salvar. */
+  config: () => request<DiaryConfigState>("/diary/config"),
+  reviewConfig: (config: DiaryConfig) => request<DiaryConfigReview>("/diary/config/review", json("POST", { config })),
+  saveConfig: (config: DiaryConfig, reviewed: DiaryConfigKey[]) => request<DiaryConfigState>("/diary/config", json("PUT", { config, reviewed })),
+  /** PET-236: resumo do dia por pet (tela 04). Sem dia, vale hoje. */
+  summary: (day?: string) => request<DiarySummary>(`/diary/summary${qs({ day })}`),
   remove: (id: string) => request<void>(`/diary/${id}`, json("DELETE")),
   /** Tira um pet do post; com o último pet, o post e os arquivos saem. */
   removePet: (id: string, petId: string) => request<DiaryUntagResult>(`/diary/${id}/pets/${petId}`, json("DELETE")),

@@ -1,9 +1,9 @@
 "use client";
 
 import type { Appointment } from "@petsystem/contracts";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/Icon";
-import { agendaApi } from "@/lib/api";
+import { agendaApi, diaryApi } from "@/lib/api";
 import { hhmm, minuteOfDay } from "@/lib/dates";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
@@ -16,7 +16,12 @@ export function BanhoPanel({ appointment: a, onChanged }: { appointment: Appoint
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const canPhoto = a.status === "em_atendimento" || a.status === "pronto";
+  // PET-236: com o momento Banho desligado, a foto nova não entra (a que já existe continua aparecendo).
+  const [banhoLigado, setBanhoLigado] = useState(true);
+  useEffect(() => {
+    diaryApi.settings().then((s) => setBanhoLigado(s.config?.momentBanho !== false), () => undefined);
+  }, []);
+  const canPhoto = banhoLigado && (a.status === "em_atendimento" || a.status === "pronto");
 
   async function run(action: () => Promise<Appointment>, done: string) {
     setBusy(true);
@@ -64,9 +69,11 @@ export function BanhoPanel({ appointment: a, onChanged }: { appointment: Appoint
           )}
         </div>
       ) : (
-        <p className="muted small">A foto entra quando o banho começar.</p>
+        <p className="muted small">
+          {banhoLigado ? "A foto entra quando o banho começar." : "O momento Banho está desligado em Configuração de momentos e áudio. A foto nova não entra."}
+        </p>
       )}
-      <p className="muted small">JPEG, PNG ou WebP, até 5 MB.</p>
+      {banhoLigado && <p className="muted small">JPEG, PNG ou WebP, até 5 MB.</p>}
       {error && <p className="error" role="alert">{error}</p>}
     </section>
   );

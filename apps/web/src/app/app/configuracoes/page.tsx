@@ -291,6 +291,16 @@ export default function SettingsPage() {
       )}
 
       {creche && diary && (
+        <Link href="/app/configuracoes/momentos/" className="card panel rise mom-atalho">
+          <span className="acc-title">
+            <h3>Momentos e áudio do diário</h3>
+            <p className="muted small">Liga e desliga passeio, esteira, almoço, descanso, banho e o áudio. O padrão já vale.</p>
+          </span>
+          <Icon name="chevron" size={18} />
+        </Link>
+      )}
+
+      {creche && diary && (
         <TranscriptionSettingsCard
           settings={diary.transcription}
           canEdit={can("manageTranscription")}
