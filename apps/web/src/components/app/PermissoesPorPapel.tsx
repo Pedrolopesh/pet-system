@@ -8,7 +8,7 @@ import { useSession } from "@/lib/session";
 
 /** Texto de cada ação em português simples. Só leitura: as regras vêm de PERMISSIONS (contracts). */
 export const PERMISSION_TEXTS: Record<keyof typeof PERMISSIONS, { title: string; text: string }> = {
-  manageAccount: { title: "Convidar e remover pessoas", text: "Trocar o plano e os dados da loja." },
+  manageAccount: { title: "Convidar e remover pessoas", text: "Convidar e remover pessoas, trocar o plano e os dados da loja." },
   manageShop: { title: "Gerir a loja", text: "Serviços, preços, pacotes, equipe, financeiro e relatórios." },
   overbook: { title: "Encaixar acima do limite", text: "Passar do limite de vagas ou de transporte, depois do aviso." },
   editBrand: { title: "Trocar a marca", text: "Logo, foto de capa e cores da creche." },

@@ -5152,6 +5152,8 @@ button.nav-title[aria-expanded="true"] svg {
   display: none;
 }
 .week-grid-estadias {
+  /* Sem display: grid a faixa "Dia todo" empilhava todos os dias na coluna de segunda. */
+  display: grid;
   position: static;
   border-bottom: 1px solid var(--line);
 }
@@ -5632,5 +5634,13 @@ button.week-grid-estadia {
   .resumo-lado {
     grid-column: 1 / -1;
     justify-content: flex-start;
+  }
+}
+
+/* Botão de texto longo quebra dentro da caixa em tela de 320 px. */
+@media (max-width: 380px) {
+  [aria-label="Dica da semana"] .row-actions .btn {
+    max-width: 100%;
+    white-space: normal;
   }
 }
