@@ -5442,6 +5442,33 @@ button.week-grid-estadia {
 }
 
 /* PET-236: resumo do dia (tela 04) e configuração de momentos e áudio (tela 18) */
+.diary-hub {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.diary-abas {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.diary-aba {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.diary-aba[aria-selected="true"] {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand, #fff);
+}
 .resumo-dia,
 .mom-config {
   display: grid;

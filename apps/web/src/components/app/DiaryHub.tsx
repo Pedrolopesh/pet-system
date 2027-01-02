@@ -16,11 +16,11 @@ export function DiaryHub() {
   };
   return (
     <div className="diary-hub">
-      <div className="tabs" role="tablist" aria-label="Diário">
-        <button type="button" role="tab" aria-selected={aba === "resumo"} className={`tab${aba === "resumo" ? " on" : ""}`} onClick={() => ir("resumo")}>
+      <div className="diary-abas" role="tablist" aria-label="Diário">
+        <button type="button" role="tab" aria-selected={aba === "resumo"} className="diary-aba" onClick={() => ir("resumo")}>
           Resumo do dia
         </button>
-        <button type="button" role="tab" aria-selected={aba === "mural"} className={`tab${aba === "mural" ? " on" : ""}`} onClick={() => ir("mural")}>
+        <button type="button" role="tab" aria-selected={aba === "mural"} className="diary-aba" onClick={() => ir("mural")}>
           Mural
         </button>
       </div>
