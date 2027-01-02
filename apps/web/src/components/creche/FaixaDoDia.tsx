@@ -22,7 +22,10 @@ export function FaixaDoDia({ data }: { data: Hoje }) {
   const [painel, setPainel] = useState<CrechePainel | null>(null);
 
   useEffect(() => {
-    crecheApi.painel().then(setPainel, (e) => toast(friendly(e), "error"));
+    // Dentro do then, para qualquer falha (até de chamada) virar aviso e nunca derrubar o quadro.
+    Promise.resolve()
+      .then(() => crecheApi.painel())
+      .then((p) => setPainel(p ?? null), (e) => toast(friendly(e), "error"));
     // Carrega uma vez: o aviso de erro não pode refazer a chamada.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
