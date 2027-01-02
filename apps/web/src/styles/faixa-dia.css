@@ -21,7 +21,7 @@
   border-radius: 10px;
   color: var(--ink);
 }
-.faixa-num small { flex-basis: 100%; font-size: 13px; font-weight: 700; color: var(--muted); }
+.faixa-num small { flex-basis: 100%; font-size: 14px; font-weight: 700; color: var(--muted); }
 .faixa-num b { font-family: var(--font); font-size: 18px; font-weight: 800; }
 .faixa-num span { font-size: 14px; color: var(--muted); }
 .faixa-atalhos { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
