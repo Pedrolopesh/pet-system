@@ -5417,3 +5417,26 @@ button.week-grid-estadia {
   order: 4;
   flex-basis: 100%;
 }
+
+/* PET-235: banho ligado ao atendimento (detalhe da equipe e portal do tutor) */
+.banho-panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.banho-panel .btn {
+  min-height: 44px;
+}
+.banho-estado {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+.banho-foto {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  max-height: 320px;
+  object-fit: cover;
+  border-radius: 12px;
+}

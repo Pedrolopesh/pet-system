@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Inject,
   Module,
@@ -9,6 +10,8 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   agendaQuerySchema,
@@ -25,14 +28,18 @@ import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { CapacityModule } from '../capacity/capacity.module.js';
 import { PackageBalanceModule } from '../packages/package-balance.module.js';
+import { PetPhotoModule } from '../pet-photo/pet-photo.module.js';
+import { PetPhotoUploadInterceptor } from '../pet-photo/pet-photo-upload.interceptor.js';
 import { RulesService } from '../rules/rules.service.js';
 import { type Actor,AgendaService } from './agenda.service.js';
+import { AppointmentPhotoService } from './appointment-photo.service.js';
 
 @Controller('appointments')
 export class AgendaController {
   constructor(
     @Inject(AgendaService) private readonly agenda: AgendaService,
     @Inject(RulesService) private readonly rules: RulesService,
+    @Inject(AppointmentPhotoService) private readonly photos: AppointmentPhotoService,
   ) {}
 
   @Get()
@@ -81,9 +88,33 @@ export class AgendaController {
     if (body.status === 'confirmado') await this.rules.assertCanConfirm(p.shopId, p.role);
     return this.agenda.setStatus(p.shopId, id, body.status);
   }
+
+  /** Foto do pet pronto (PET-235): qualquer pessoa da equipe logada envia ou troca. */
+  @Post(':id/photo')
+  @UseInterceptors(PetPhotoUploadInterceptor)
+  uploadPhoto(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: { buffer: Buffer } | undefined,
+  ): Promise<Appointment> {
+    return this.photos.upload(p.shopId, id, file?.buffer);
+  }
+
+  @Delete(':id/photo')
+  removePhoto(
+    @CurrentPrincipal() p: Principal,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Appointment> {
+    return this.photos.remove(p.shopId, id);
+  }
 }
 
-@Module({ imports: [CapacityModule, PackageBalanceModule], controllers: [AgendaController], providers: [AgendaService], exports: [AgendaService] })
+@Module({
+  imports: [CapacityModule, PackageBalanceModule, PetPhotoModule],
+  controllers: [AgendaController],
+  providers: [AgendaService, AppointmentPhotoService, PetPhotoUploadInterceptor],
+  exports: [AgendaService],
+})
 export class AgendaModule {}
 
 /** Quem pode encaixar acima do limite: dono e gerente (permissão overbook). */

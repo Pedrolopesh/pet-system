@@ -40,10 +40,10 @@ export class PetPhotoService {
   ) {}
 
   /** Link assinado (expira em até 1 h) gerado na hora; null sem foto ou se o R2 não estiver pronto. */
-  async urlFor(photoKey: string | null): Promise<string | null> {
+  async urlFor(photoKey: string | null, ttlSeconds?: number): Promise<string | null> {
     if (!photoKey || !this.storage.ready) return null;
     try {
-      return await this.storage.signedUrl(photoKey);
+      return await this.storage.signedUrl(photoKey, ttlSeconds);
     } catch (error) {
       this.logger.warn(`Falha ao assinar o link de ${photoKey}: ${errorName(error)}`);
       return null;
@@ -64,7 +64,8 @@ export class PetPhotoService {
     });
     if (!pet) throw notFound('Pet');
     if (!file) throw invalidPhoto('Envie uma foto no campo "file"');
-    if (!this.storage.ready) throw unavailable();
+    // A foto do pet só vale no R2: o armazenamento de teste perderia o arquivo ao reiniciar.
+    if (!this.storage.ready || !this.storage.persistent) throw unavailable();
 
     let photo;
     try {
@@ -125,7 +126,8 @@ export class PetPhotoService {
 
   /** Job de nova tentativa: apaga o que ficou pendente. Devolve quantos arquivos saíram. */
   async retryPending(): Promise<number> {
-    if (!this.storage.ready) return 0;
+    // Sem o R2 a fila espera: o armazenamento de teste não apaga arquivos reais do bucket.
+    if (!this.storage.ready || !this.storage.persistent) return 0;
     const rows = await this.prisma.pendingR2Deletion.findMany({
       orderBy: { createdAt: 'asc' },
       take: RETRY_BATCH,

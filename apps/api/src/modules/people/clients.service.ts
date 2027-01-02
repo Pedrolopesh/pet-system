@@ -127,6 +127,12 @@ export class ClientsService {
         select: { photoKey: true },
       });
       removedKeys.push(...gone.map((p) => p.photoKey));
+      // PET-235: as fotos dos atendimentos do pet saem junto (o banco apaga os atendimentos em cascata).
+      const goneAppointments = await tx.appointment.findMany({
+        where: { clientId: id, pet: { id: { notIn: keep } }, photoKey: { not: null } },
+        select: { photoKey: true },
+      });
+      removedKeys.push(...goneAppointments.map((a) => a.photoKey));
       await tx.pet.deleteMany({ where: { clientId: id, id: { notIn: keep } } });
       for (const pet of pets) {
         if (pet.id) {
@@ -174,8 +180,13 @@ export class ClientsService {
       where: { clientId: id, client: { shopId } },
       select: { photoKey: true },
     });
+    // PET-235: o banco apaga os atendimentos em cascata, então as chaves das fotos são lidas antes.
+    const appointments = await this.prisma.appointment.findMany({
+      where: { clientId: id, shopId, photoKey: { not: null } },
+      select: { photoKey: true },
+    });
     const { count } = await this.prisma.client.deleteMany({ where: { id, shopId } });
     if (count !== 1) throw notFound('Cliente');
-    await this.photos.discard(pets.map((p) => p.photoKey));
+    await this.photos.discard([...pets.map((p) => p.photoKey), ...appointments.map((a) => a.photoKey)]);
   }
 }

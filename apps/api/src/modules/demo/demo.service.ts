@@ -87,6 +87,13 @@ export class DemoService implements OnApplicationBootstrap {
         select: { objectKey: true },
       })
     ).map((media) => media.objectKey);
+    // PET-235: as fotos dos atendimentos também (o banco apaga os atendimentos em cascata).
+    const appointmentKeys = (
+      await this.prisma.appointment.findMany({
+        where: { shopId: shop.id, photoKey: { not: null } },
+        select: { photoKey: true },
+      })
+    ).map((a) => a.photoKey);
     await this.prisma.$transaction([
       // PET-212: a demo que já existe em produção perde a clínica no primeiro reset.
       this.prisma.shop.update({ where: { id: shop.id }, data: { businessTypes: DEMO_TYPES } }),
@@ -117,7 +124,7 @@ export class DemoService implements OnApplicationBootstrap {
       // Só o Visitante fica: as sessões abertas dele continuam valendo.
       this.prisma.user.deleteMany({ where: { shopId: shop.id, email: { not: DEMO_EMAIL } } }),
     ]);
-    await this.photos.discard([...photoKeys, ...diaryKeys]);
+    await this.photos.discard([...photoKeys, ...diaryKeys, ...appointmentKeys]);
     await this.samples.fill(shop.id, this.clock.now(), DEMO_TYPES, undefined, { demoToday: true });
   }
 

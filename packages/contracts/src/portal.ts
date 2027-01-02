@@ -187,7 +187,14 @@ export type TutorAppointment = {
   cancellable: boolean;
   /** Serviço do card (creche, hotel ou banho); null para van e consulta. Calculado na API. */
   serviceKind: TutorServiceKind | null;
+  /** Início e fim do atendimento (hora do servidor) e a foto do pet pronto, por link de 10 minutos. */
+  startedAt?: string | null;
+  readyAt?: string | null;
+  photoUrl?: string | null;
 };
+
+/** Link novo (10 minutos) da foto de um atendimento do tutor. */
+export type TutorAppointmentPhoto = { photoUrl: string };
 
 export type TutorMe = {
   shop: PublicShop;

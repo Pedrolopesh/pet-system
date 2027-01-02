@@ -21,6 +21,7 @@ import {
   type PublicShopEntry,
   type Slots,
   slotsQuerySchema,
+  type TutorAppointmentPhoto,
   tutorBookingSchema,
   tutorCodeRequestSchema,
   tutorCodeVerifySchema,
@@ -193,6 +194,15 @@ export class TutorController {
     @Body(new ZodValidationPipe(tutorBookingSchema)) body: z.infer<typeof tutorBookingSchema>,
   ): Promise<TutorMe> {
     return this.tutor.book(t, body);
+  }
+
+  /** Link novo da foto do atendimento (10 minutos). Atendimento de outro tutor dá 404. */
+  @Get('appointments/:id/photo')
+  appointmentPhoto(
+    @CurrentTutor() t: TutorClaims,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<TutorAppointmentPhoto> {
+    return this.tutor.appointmentPhoto(t, id);
   }
 
   @Post('appointments/:id/cancel')

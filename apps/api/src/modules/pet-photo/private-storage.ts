@@ -17,10 +17,12 @@ import { ENV, type Env } from '../../config/env.js';
 export abstract class PrivateStorage {
   /** false quando o bucket não está configurado: o envio responde 503. */
   abstract readonly ready: boolean;
+  /** false no armazenamento de teste: o arquivo some quando a API reinicia. */
+  readonly persistent: boolean = true;
   abstract put(key: string, body: Buffer, contentType: string): Promise<void>;
   abstract remove(key: string): Promise<void>;
-  /** Link de leitura assinado, válido por até 1 hora. */
-  abstract signedUrl(key: string): Promise<string>;
+  /** Link de leitura assinado, válido por até 1 hora (ou pelo `ttlSeconds` pedido). */
+  abstract signedUrl(key: string, ttlSeconds?: number): Promise<string>;
 }
 
 /** Cloudflare R2 pela API compatível com S3: mesma conta e credencial, bucket privado próprio. */
@@ -76,11 +78,43 @@ export class R2PrivateStorage extends PrivateStorage {
     });
   }
 
-  signedUrl(key: string): Promise<string> {
+  signedUrl(key: string, ttlSeconds: number = PET_PHOTO_URL_TTL_SECONDS): Promise<string> {
     // O cast contorna cópias duplicadas dos tipos do smithy entre o client-s3 e o presigner.
     const client = this.s3 as unknown as Parameters<typeof getSignedUrl>[0];
     return getSignedUrl(client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
-      expiresIn: PET_PHOTO_URL_TTL_SECONDS,
+      expiresIn: ttlSeconds,
     });
   }
 }
+
+/**
+ * Armazenamento de teste (PET-235): sem a configuração do R2 os arquivos ficam em memória e somem
+ * quando a API reinicia. Serve para subir a API sem o bucket; produção usa o R2.
+ */
+@Injectable()
+export class MemoryPrivateStorage extends PrivateStorage {
+  readonly ready = true;
+  override readonly persistent = false;
+  readonly files = new Map<string, { body: Buffer; contentType: string }>();
+
+  put(key: string, body: Buffer, contentType: string): Promise<void> {
+    this.files.set(key, { body, contentType });
+    return Promise.resolve();
+  }
+
+  /** Chave que não está aqui (arquivo real do R2 ou de antes do reinício) falha: a exclusão fica na fila. */
+  remove(key: string): Promise<void> {
+    if (!this.files.delete(key)) return Promise.reject(new Error('arquivo fora do armazenamento de teste'));
+    return Promise.resolve();
+  }
+
+  signedUrl(key: string, ttlSeconds: number = PET_PHOTO_URL_TTL_SECONDS): Promise<string> {
+    return Promise.resolve(`memory://privado/${key}?expires=${ttlSeconds}`);
+  }
+}
+
+/** R2 quando o bucket privado está configurado; senão o armazenamento de teste. */
+export const privateStorageFor = (env: Env): PrivateStorage => {
+  const r2 = new R2PrivateStorage(env);
+  return r2.ready ? r2 : new MemoryPrivateStorage();
+};

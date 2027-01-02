@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import {
   type Appointment,
+  APPOINTMENT_PHOTO_URL_TTL_SECONDS,
   type appointmentInputSchema,
   type AppointmentStatus,
   type AppointmentUpdate,
@@ -26,6 +27,7 @@ import {
 import { CapacityService } from '../capacity/capacity.service.js';
 import { hhmmOf, vaccineStatus } from '../creche/creche.rules.js';
 import { PackageBalanceService, weeklyLimitError } from '../packages/package-balance.service.js';
+import { PetPhotoService } from '../pet-photo/pet-photo.service.js';
 
 export const APPOINTMENT_SELECT = {
   id: true,
@@ -42,6 +44,9 @@ export const APPOINTMENT_SELECT = {
   overCapacity: true,
   overCapacityBy: true,
   overCapacityAt: true,
+  startedAt: true,
+  readyAt: true,
+  photoKey: true,
   client: { select: { id: true, name: true, phone: true } },
   pet: { select: { id: true, name: true, species: true, breed: true } },
   service: { select: { id: true, name: true, serviceLine: true, occupiesSlot: true, performerRole: true } },
@@ -49,8 +54,13 @@ export const APPOINTMENT_SELECT = {
 } satisfies Prisma.AppointmentSelect;
 
 type Row = Prisma.AppointmentGetPayload<{ select: typeof APPOINTMENT_SELECT }>;
-export const toAppointment = (a: Row): Appointment => ({
+// A chave do arquivo não sai da API: o cliente recebe só o link assinado.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export const toAppointment = ({ photoKey: _key, ...a }: Row, photoUrl: string | null = null): Appointment => ({
   ...a,
+  photoUrl,
+  startedAt: a.startedAt?.toISOString() ?? null,
+  readyAt: a.readyAt?.toISOString() ?? null,
   service: {
     id: a.service.id,
     name: a.service.name,
@@ -95,7 +105,13 @@ export class AgendaService {
     @Inject(ENV) private readonly env: Env,
     @Inject(CapacityService) private readonly capacity: CapacityService,
     @Inject(PackageBalanceService) private readonly packages: PackageBalanceService,
+    @Inject(PetPhotoService) private readonly photos: PetPhotoService,
   ) {}
+
+  /** Monta o atendimento com o link da foto (10 minutos), gerado na hora. */
+  private async present(row: Row): Promise<Appointment> {
+    return toAppointment(row, await this.photos.urlFor(row.photoKey, APPOINTMENT_PHOTO_URL_TTL_SECONDS));
+  }
 
   /** Atendimentos de `days` dias locais a partir de `from` (YYYY-MM-DD). */
   async list(
@@ -115,7 +131,7 @@ export class AgendaService {
       select: APPOINTMENT_SELECT,
       orderBy: { startsAt: 'asc' },
     });
-    return rows.map(toAppointment);
+    return Promise.all(rows.map((r) => this.present(r)));
   }
 
   async get(shopId: string, id: string): Promise<Appointment> {
@@ -124,7 +140,7 @@ export class AgendaService {
       select: APPOINTMENT_SELECT,
     });
     if (!row) throw notFound('Atendimento');
-    return toAppointment(row);
+    return this.present(row);
   }
 
   async create(
@@ -192,7 +208,7 @@ export class AgendaService {
         select: APPOINTMENT_SELECT,
       });
     });
-    return toAppointment(row);
+    return this.present(row);
   }
 
   /** Remarca, troca o profissional ou edita a observação. Atendimento encerrado não muda. */
@@ -270,7 +286,7 @@ export class AgendaService {
         select: APPOINTMENT_SELECT,
       });
     });
-    return toAppointment(row);
+    return this.present(row);
   }
 
   /** Avança no fluxo (agendado → confirmado → em atendimento → pronto → concluído) ou cancela. */
@@ -324,6 +340,10 @@ export class AgendaService {
         `Não dá para passar de "${LABELS.status[current.status]}" para "${LABELS.status[status]}"`,
       );
     }
+    // PET-235: a hora de início e a de fim vêm do servidor, só de uma transição válida.
+    const now = new Date();
+    if (status === 'em_atendimento') stamps.startedAt = now;
+    if (status === 'pronto') stamps.readyAt = current.readyAt ?? now;
     // Condicional no status de origem: duas mudanças ao mesmo tempo não pulam etapas. A baixa do
     // pacote (se houver) acontece na mesma transação, uma vez só por atendimento (PET-44).
     await this.prisma.$transaction(async (tx) => {
@@ -344,7 +364,7 @@ export class AgendaService {
         startsAt: appointment.startsAt,
       });
     });
-    return toAppointment(
+    return this.present(
       await this.prisma.appointment.findUniqueOrThrow({
         where: { id },
         select: APPOINTMENT_SELECT,
