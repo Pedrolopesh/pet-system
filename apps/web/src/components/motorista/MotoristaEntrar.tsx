@@ -18,7 +18,7 @@ import { friendly } from "@/lib/messages";
 import { driverApi, driverToken, phoneForDisplay } from "@/lib/motorista";
 import { publicApi } from "@/lib/tutor";
 import { initials } from "@/lib/format";
-import { CTD_THEME, hasCreche } from "@/lib/theme";
+import { hasCreche } from "@/lib/theme";
 
 const DIGITS = 6;
 
@@ -35,9 +35,9 @@ function readFragment(hash: string): { phone: string; name: string } {
  * entrar, o aparelho guarda a sessão própria e mostra só a rota do dia ("sem rota hoje" na V1).
  */
 /** Logo da loja; se o arquivo não carregar, as iniciais do nome. */
-function Marca({ src, name }: { src: string; name: string }) {
+function Marca({ src, name }: { src?: string | null; name: string }) {
   const [falhou, setFalhou] = useState(false);
-  if (falhou)
+  if (falhou || !src)
     return (
       <span className="motorista-marca" aria-hidden="true">
         {initials(name)}
@@ -141,7 +141,7 @@ export function MotoristaEntrar() {
   return (
     <div className={`motorista${creche ? " creche" : ""}`}>
       <header className="motorista-top">
-        <Marca key={shop?.logoUrl ?? "padrao"} src={shop?.logoUrl ?? CTD_THEME.logo} name={shopName} />
+        <Marca key={shop?.logoUrl ?? "padrao"} src={shop?.logoUrl} name={shopName} />
         <span>
           <strong>{shopName.split(" - ")[0]}</strong>
           <small>{shopName}</small>

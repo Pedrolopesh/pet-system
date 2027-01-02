@@ -184,9 +184,10 @@ describe("cabeçalho do portal do tutor", () => {
       </PortalFrame>,
     );
     expect(container.querySelector(".portal.creche")).not.toBeNull();
-    expect(container.querySelector<HTMLImageElement>(".portal-brand img.portal-logo")!.getAttribute("src")).toBe(
-      CTD_THEME.logo,
-    );
+    // Sem logo próprio: iniciais da loja, nunca o logo da CTD (PET-271).
+    expect(container.querySelector(".portal-brand img")).toBeNull();
+    expect(container.querySelector(".portal-brand .portal-mark")!.textContent).toBe("C");
+    expect(container.innerHTML).not.toContain("ctd-logo.png");
     expect(container.querySelector(".portal-name strong")!.textContent).toBe("CTD");
     expect(screen.getByText("Portal do tutor")).toBeTruthy();
     expect(container.querySelector(".portal-tutor")!.textContent).toContain("Ana Souza");

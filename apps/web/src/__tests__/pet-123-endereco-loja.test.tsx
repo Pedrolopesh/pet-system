@@ -230,7 +230,8 @@ describe("PET-123: revisão de experiência da entrada", () => {
     expect(await screen.findByRole("heading", { name: "Entrar em CTD Creche" })).toBeTruthy();
     // Nome no lado escuro e no topo do celular, ambos com o logo da creche.
     expect(container.querySelectorAll(".auth-marca").length).toBe(2);
-    expect(container.querySelectorAll(".auth-marca img").length).toBe(2);
+    expect(container.querySelectorAll(".auth-marca img").length).toBe(0);
+    expect(container.querySelectorAll(".auth-marca .auth-marca-mark").length).toBe(2);
     expect(container.querySelector(".auth-side .logo")).toBeNull();
     expect(container.querySelector(".mobile-logo .logo")).toBeNull();
     expect(screen.getByRole("link", { name: "Feito com Pet System" }).getAttribute("href")).toBe("/");
