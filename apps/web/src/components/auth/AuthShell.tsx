@@ -33,7 +33,7 @@ export function Marca({ shop, light }: { shop: PublicShopEntry | null; light: bo
   return (
     <span className="auth-marca">
       {falhou || !src ? (
-        <span className="auth-marca-mark" aria-hidden="true">
+        <span className="auth-marca-mark">
           {initials(shop.name)}
         </span>
       ) : (
@@ -96,7 +96,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
   return (
     <EntradaContext.Provider value={entrada}>
       <main className="auth creche">
-        <section className="auth-side" aria-hidden="true">
+        <section className="auth-side">
           {shop ? (
             <span className="back">
               <Marca shop={shop} light />
@@ -111,7 +111,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
             <p>Painel da creche, agenda e portal do tutor.</p>
             <small>Entre com e-mail e senha ou com um código enviado por e-mail.</small>
           </div>
-          <div className="auth-pets">
+          <div className="auth-pets" aria-hidden="true">
             <PetPortrait name="Bolinha" id="auth-1" size={120} />
             <PetPortrait name="Nina" id="auth-2" species="gato" size={120} />
             <PetPortrait name="Thor" id="auth-3" size={120} />
