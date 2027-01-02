@@ -8,6 +8,7 @@ import { Component, type ReactNode, useCallback, useEffect, useState } from "rea
 import { Icon } from "@/components/Icon";
 import { Avatar, EmptyState, Skeletons } from "@/components/ui";
 import { crecheApi } from "@/lib/api";
+import { brl } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
@@ -498,8 +499,8 @@ export function EntryDrawer({
     ? action === "nao_receber"
       ? `Não receber ${prep?.pet.name ?? ""} hoje`
       : "Registrar entrada com aviso"
-    : prep && !prep.reserved
-      ? "Registrar entrada sem reserva"
+    : prep?.noBalance
+      ? "Confirmar como diária avulsa"
       : `Confirmar entrada ${prep ? `d${/a$/i.test(prep.pet.name) ? "a" : "o"} ${prep.pet.name}` : ""}`;
 
   return (
@@ -538,7 +539,7 @@ export function EntryDrawer({
             <Avatar name={prep.pet.name} size={52} />
             <div>
               <h3>{prep.pet.name}</h3>
-              <p>{prep.pet.breed || "Sem raça informada"}</p>
+              <p>{prep.pet.summary || prep.pet.breed || "Sem raça informada"}</p>
               <p>
                 Tutor: {prep.pet.tutorName}
                 {prep.pet.tutorPhone ? ` · ${prep.pet.tutorPhone}` : ""}
@@ -570,7 +571,7 @@ export function EntryDrawer({
               <div className="cr-alert warn">
                 <div>
                   <strong>{prep.pet.name} não tem reserva hoje</strong>
-                  <p>Ele pode entrar se houver vaga livre no dia. A entrada fica marcada como sem reserva.</p>
+                  <p>Ele pode entrar se houver vaga livre no dia.</p>
                 </div>
               </div>
               {noSlot ? (
@@ -586,7 +587,12 @@ export function EntryDrawer({
                     <strong>
                       Tem vaga{prep.slots.limit !== null ? `: ${prep.slots.limit - prep.slots.used} livres hoje` : ""}
                     </strong>
-                    <p>Com {prep.pet.name}, o dia fica com mais uma vaga ocupada.</p>
+                    <p>
+                      {prep.slots.limit !== null
+                        ? `Com ${prep.pet.name}, ficam ${prep.slots.limit - prep.slots.used - 1}. `
+                        : `Com ${prep.pet.name}, o dia fica com mais uma vaga ocupada. `}
+                      Se o dia estiver lotado, a entrada fica bloqueada.
+                    </p>
                   </div>
                 </div>
               )}
@@ -598,12 +604,13 @@ export function EntryDrawer({
             <div className="cr-alert warn" data-testid="aviso-02d">
               <div>
                 <strong>Pacote sem saldo</strong>
-                <p>A entrada é registrada e fica marcada como sem saldo. Nada é cobrado agora.</p>
+                <p>
+                  {prep.lastPackTotal
+                    ? `As ${prep.lastPackTotal} diárias do pacote já foram usadas.`
+                    : "As diárias do pacote já foram usadas."}{" "}
+                  Esta visita conta como diária avulsa.
+                </p>
               </div>
-              {/* 07b: abre o mesmo painel de venda e renovação, já com este pet. */}
-              <Link className="btn sm" href={`/app/pacotes/?pet=${prep.petId}`}>
-                Renovar pacote agora
-              </Link>
             </div>
           )}
 
@@ -690,58 +697,50 @@ export function EntryDrawer({
                 <input type="radio" name="bill" checked={billing === "avulsa"} onChange={() => setBilling("avulsa")} />
                 <span>
                   <strong>Diária avulsa</strong>
-                  <small>Anotada para cobrar depois</small>
+                  <small>
+                    {prep.dailyPrice ? `${brl(prep.dailyPrice)}, anotado para cobrar depois` : "Anotada para cobrar depois"}
+                  </small>
                 </span>
               </label>
             </fieldset>
           ) : null}
 
-          <fieldset className="cr-choices">
-            <legend>Quem trouxe</legend>
-            {prep.bringers.map((b) => (
-              <label key={b.name} className={bringer.kind !== "outro" && bringer.name === b.name ? "on" : ""}>
-                <input
-                  type="radio"
-                  name="who"
-                  checked={bringer.kind !== "outro" && bringer.name === b.name}
-                  onChange={() => setBringer({ kind: b.kind, name: b.name })}
-                />
-                <span>
-                  <strong>{b.name}</strong>
-                  <small>{b.label}</small>
-                </span>
-              </label>
-            ))}
-            <label className={bringer.kind === "outro" ? "on" : ""}>
-              <input
-                type="radio"
-                name="who"
-                checked={bringer.kind === "outro"}
-                onChange={() => setBringer({ kind: "outro", name: "" })}
-              />
-              <span>
-                <strong>Outra pessoa</strong>
-                <small>Anote o nome e o documento</small>
-              </span>
-            </label>
-            {bringer.kind === "outro" && (
-              <input
-                className="input"
-                value={other}
-                maxLength={80}
-                onChange={(e) => setOther(e.target.value)}
-                placeholder="Nome e documento de quem trouxe"
-                aria-label="Nome de quem trouxe"
-              />
-            )}
-          </fieldset>
-
           <div className="cr-two">
+            <label className="field">
+              <span>Quem trouxe</span>
+              <select
+                className="input"
+                value={bringer.kind === "outro" ? "__outro" : bringer.name}
+                onChange={(e) => {
+                  const b = prep.bringers.find((x) => x.name === e.target.value);
+                  setBringer(b ? { kind: b.kind, name: b.name } : { kind: "outro", name: "" });
+                }}
+              >
+                {prep.bringers.map((b) => (
+                  <option key={b.name} value={b.name}>
+                    {b.name} ({b.kind === "tutor" ? "tutor" : "autorizado"})
+                  </option>
+                ))}
+                <option value="__outro">Outra pessoa</option>
+              </select>
+            </label>
             <label className="field">
               <span>Horário de chegada</span>
               <input className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-              <small>Preenchido com a hora de agora</small>
             </label>
+          </div>
+          {bringer.kind === "outro" && (
+            <input
+              className="input"
+              value={other}
+              maxLength={80}
+              onChange={(e) => setOther(e.target.value)}
+              placeholder="Nome e documento de quem trouxe"
+              aria-label="Nome de quem trouxe"
+            />
+          )}
+
+          <div className="cr-two">
             <label className="field">
               <span>Pertences (opcional)</span>
               <input
@@ -764,7 +763,7 @@ export function EntryDrawer({
             </label>
           </div>
 
-          {(after !== null || !prep.reserved) && !(expired && action === "nao_receber") && (
+          {(after !== null || !prep.reserved || prep.noBalance) && !(expired && action === "nao_receber") && (
             <div className="cr-confirm">
               <p>Ao confirmar</p>
               {after !== null && prep.balance && (
@@ -777,6 +776,27 @@ export function EntryDrawer({
                     </b>
                   </span>
                 </div>
+              )}
+              {prep.noBalance && (
+                <>
+                  <div>
+                    <span>{prep.lastPackTotal ? `Pacote ${prep.lastPackTotal} diárias` : "Pacote"}</span>
+                    <span className="cr-conf-bad">
+                      {prep.lastPackTotal ? `0 de ${prep.lastPackTotal} · sem saldo` : "sem saldo"}
+                    </span>
+                  </div>
+                  <div>
+                    <span>Esta visita</span>
+                    <span className="cr-conf-warn">Diária avulsa{prep.dailyPrice ? ` · ${brl(prep.dailyPrice)}` : ""}</span>
+                  </div>
+                  <p className="cr-conf-note">
+                    Ou renove agora com {prep.pet.tutorName.split(" ")[0]}. Esta visita já sai do pacote novo.
+                  </p>
+                  {/* 07b: abre o mesmo painel de venda e renovação, já com este pet. */}
+                  <Link className="btn" href={`/app/pacotes/?pet=${prep.petId}`}>
+                    Renovar pacote agora
+                  </Link>
+                </>
               )}
               {!prep.reserved && prep.slots.limit !== null && (
                 <div>

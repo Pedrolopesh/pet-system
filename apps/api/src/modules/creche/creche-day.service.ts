@@ -669,6 +669,9 @@ export class CrecheDayService {
         id: true,
         name: true,
         breed: true,
+        sex: true,
+        birthDate: true,
+        size: true,
         clientId: true,
         client: { select: { name: true, phone: true } },
       },
@@ -722,12 +725,40 @@ export class CrecheDayService {
     }
     const occ = (await this.capacity.occupancy(shopId, today, 1))[0]!;
     const noBalance = await this.hasNoBalance(shopId, petId);
+    // PET-273 (02d): só leitura, para o texto do desenho; nada é cobrado nem baixado aqui.
+    let lastPackTotal: number | null = null;
+    let dailyPrice: number | null = null;
+    if (noBalance) {
+      const last = await this.prisma.packagePurchase.findFirst({
+        where: { shopId, petId, kind: 'pacote' },
+        orderBy: { purchasedAt: 'desc' },
+        select: { daysBought: true },
+      });
+      lastPackTotal = last?.daysBought ?? null;
+    }
+    if (noBalance || !appt) {
+      const daily = await this.prisma.product.findFirst({
+        where: { shopId, active: true, serviceLine: 'creche', billingType: 'diaria', category: 'servico' },
+        orderBy: { createdAt: 'asc' },
+        select: { price: true },
+      });
+      dailyPrice = daily?.price ?? null;
+    }
+    const sexo = pet.sex === 'macho' ? 'macho' : pet.sex === 'femea' ? 'fêmea' : '';
+    const porte = pet.size ? ` · porte ${pet.size === 'medio' ? 'médio' : pet.size}` : '';
+    const summary =
+      [pet.breed || 'Sem raça informada', sexo, ageText(pet.birthDate, today)]
+        .filter(Boolean)
+        .join(', ') + porte;
     return {
       petId,
       appointmentId: appt?.id ?? null,
+      lastPackTotal,
+      dailyPrice,
       pet: {
         name: pet.name,
         breed: pet.breed,
+        summary,
         line: appt ? lineOfService(appt.service) : 'creche',
         tutorName: pet.client.name,
         tutorPhone: pet.client.phone,

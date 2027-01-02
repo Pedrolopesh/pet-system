@@ -201,9 +201,20 @@ export type PersonOption = { kind: 'tutor' | 'autorizado'; name: string; label: 
 export type EntryPrep = {
   petId: string;
   appointmentId: string | null;
-  pet: { name: string; breed: string; line: string; tutorName: string; tutorPhone: string };
+  pet: {
+    name: string;
+    breed: string;
+    line: string;
+    tutorName: string;
+    tutorPhone: string;
+    /** PET-273: linha do desenho, ex.: "Pug, macho, 2 anos · porte pequeno". */
+    summary?: string;
+  };
   vaccine: VaccineStatus;
   reserved: boolean;
+  /** PET-273 (02d): diárias do último pacote e valor da diária avulsa em centavos (só leitura, nada é cobrado). */
+  lastPackTotal?: number | null;
+  dailyPrice?: number | null;
   /** PET-181 (02d): já teve pacote e hoje não resta diária. Só lido do pacote (PET-44). */
   noBalance?: boolean;
   /** Vaga livre hoje (só importa na visita sem reserva). */
