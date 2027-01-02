@@ -6,7 +6,6 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { PetPortrait } from "@/components/design";
 import { Logo } from "@/components/Logo";
 import { initials } from "@/lib/format";
-import { CTD_THEME } from "@/lib/theme";
 import { useBrandTheme } from "@/lib/brand";
 import { useLojaDoCaminho } from "@/lib/loja";
 import { ApiError } from "@/lib/http";
@@ -26,13 +25,14 @@ const EntradaContext = createContext<Entrada>({ estado: "nenhuma" });
 export const useEntrada = () => useContext(EntradaContext);
 
 /** Logo e nome da creche (ou o logo do Pet System quando o endereço não traz creche). */
-function Marca({ shop, light }: { shop: PublicShopEntry | null; light: boolean }) {
+export function Marca({ shop, light }: { shop: PublicShopEntry | null; light: boolean }) {
   const [falhou, setFalhou] = useState(false);
   if (!shop) return <Logo light={light} />;
-  const src = shop.logoUrl ?? CTD_THEME.logo;
+  // Sem logo próprio: iniciais da loja, nunca o logo de outra creche (PET-271).
+  const src = shop.logoUrl;
   return (
     <span className="auth-marca">
-      {falhou ? (
+      {falhou || !src ? (
         <span className="auth-marca-mark" aria-hidden="true">
           {initials(shop.name)}
         </span>

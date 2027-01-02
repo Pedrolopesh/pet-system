@@ -10,14 +10,14 @@ import { useBrandTheme } from "@/lib/brand";
 import { usePublicarMarca } from "@/lib/marca";
 import { initials } from "@/lib/format";
 import { lojaLink, useLoja } from "@/lib/loja";
-import { CTD_THEME, hasCreche } from "@/lib/theme";
+import { hasCreche } from "@/lib/theme";
 
 export type PortalShop = Partial<ShopBrand> & { name: string; businessTypes?: readonly string[] };
 
 /** Logo da creche; se o arquivo não carregar, as iniciais do nome. */
-function CrecheLogo({ name, src }: { name: string; src: string }) {
+function CrecheLogo({ name, src }: { name: string; src?: string | null }) {
   const [failed, setFailed] = useState(false);
-  if (failed)
+  if (failed || !src)
     return (
       <span className="portal-mark" aria-hidden="true">
         {initials(name)}
@@ -42,7 +42,7 @@ export function PortalFrame({ shop, slug, tutorName, children }: { shop?: Portal
         <div className="wrap portal-bar">
           <div className="portal-brand">
             {creche ? (
-              <CrecheLogo name={shop?.name ?? ""} src={shop?.logoUrl ?? CTD_THEME.logo} />
+              <CrecheLogo name={shop?.name ?? ""} src={shop?.logoUrl} />
             ) : shop?.logoUrl ? (
               <img className="portal-logo" src={shop.logoUrl} alt="" />
             ) : (
