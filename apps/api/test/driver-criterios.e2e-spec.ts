@@ -10,7 +10,7 @@ let shopB: AuthResponse;
 let tokenA: string;
 let tokenB: string;
 let service: { a: string; b: string };
-let appointmentsA: string[] = [];
+const appointmentsA: string[] = [];
 let appointmentB: string;
 const tag = Date.now().toString(36);
 const DAY = '2026-11-10';
