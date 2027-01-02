@@ -13,7 +13,7 @@ export default function Page() {
   // PET-177: só de creche, sem Produtos ligada, o endereço vai para Hoje.
   const semProdutos = !!me && !menuAreasOn(me.shop.businessTypes, me.shop.menuOverrides).produtos;
   useEffect(() => {
-    if (semProdutos) router.replace("/app/hoje/");
+    if (semProdutos) router.replace("/app/");
   }, [semProdutos, router]);
   if (semProdutos) return null;
   return (

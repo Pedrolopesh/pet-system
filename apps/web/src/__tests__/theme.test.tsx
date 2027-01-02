@@ -100,9 +100,9 @@ describe("menu por tipo de negócio", () => {
     const m = menuFor(["creche"], everything);
     expect(m.creche).toBe(true);
     if (!m.creche) return;
-    expect(m.top.map((i) => i.label)).toEqual(["Painel"]);
+    expect(m.top.map((i) => i.label)).toEqual(["Hoje"]);
     const grupos = Object.fromEntries(m.groups.map((g) => [g.title, g.items.map((i) => i.label)]));
-    expect(grupos["Dia a dia"]).toEqual(["Hoje", "Rota do dia", "Agenda", "Diário", "Reservas", "Calendário"]);
+    expect(grupos["Dia a dia"]).toEqual(["Rota do dia", "Agenda", "Diário", "Reservas", "Calendário"]);
     // PET-143: Marketing e Instagram nascem desligados na creche; o dono liga em Configurações.
     expect(grupos["Comunicação"]).toEqual(["Avisos", "Atendimento"]);
     for (const g of m.groups) expect(m.top.length + g.items.length).toBeLessThanOrEqual(CRECHE_MAX_VISIBLE);

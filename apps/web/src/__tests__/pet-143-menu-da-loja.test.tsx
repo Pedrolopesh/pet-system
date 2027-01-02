@@ -94,7 +94,7 @@ describe("PET-143 menu conforme o tipo", () => {
   it("só creche: sem Vender, Vendas, Produtos, Instagram, Marketing nem Clínica", () => {
     const h = hrefs(["creche"]);
     for (const p of ["/app/vender/", "/app/vendas/", "/app/produtos/", "/app/instagram/", "/app/marketing/", "/app/clinica/"]) expect(h).not.toContain(p);
-    for (const p of ["/app/hoje/", "/app/agenda/", "/app/clientes/", "/app/configuracoes/", "/app/vacinas/", "/app/diario/", "/app/financeiro/"]) expect(h).toContain(p);
+    for (const p of ["/app/", "/app/agenda/", "/app/clientes/", "/app/configuracoes/", "/app/vacinas/", "/app/diario/", "/app/financeiro/"]) expect(h).toContain(p);
   });
 
   it("pet shop liga Vendas e Produtos; clínica liga Clínica; soma de tipos", () => {
@@ -107,7 +107,7 @@ describe("PET-143 menu conforme o tipo", () => {
     const off = Object.fromEntries(["reservas", "pacotes", "vacinas", "diario", "avisos", "calendario", "equipe", "relatorios", "financeiro"].map((a) => [a, false]));
     const h = hrefs(["creche"], off);
     expect(h).not.toContain("/app/vacinas/");
-    for (const p of ["/app/hoje/", "/app/agenda/", "/app/clientes/", "/app/configuracoes/"]) expect(h).toContain(p);
+    for (const p of ["/app/", "/app/agenda/", "/app/clientes/", "/app/configuracoes/"]) expect(h).toContain(p);
     expect(hrefs(["creche"], { ...off, vacinas: true })).toContain("/app/vacinas/");
   });
 

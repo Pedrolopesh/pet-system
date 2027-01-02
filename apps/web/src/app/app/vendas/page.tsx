@@ -23,7 +23,7 @@ export default function SalesPage() {
   const router = useRouter();
   // PET-177: só de creche, sem Vendas ligada, o endereço vai para Hoje.
   useEffect(() => {
-    if (me && !menuAreasOn(me.shop.businessTypes, me.shop.menuOverrides).vendas) router.replace("/app/hoje/");
+    if (me && !menuAreasOn(me.shop.businessTypes, me.shop.menuOverrides).vendas) router.replace("/app/");
   }, [me, router]);
   const [days, setDays] = useState(7);
   const [page, setPage] = useState(1);

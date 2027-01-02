@@ -4,7 +4,8 @@ import type { Appointment, Dashboard, DueVaccine, Note, TutorNotice } from "@pet
 import { LABELS, NOTE_PRIORITIES } from "@petsystem/contracts";
 import Link from "next/link";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
-import { PainelCreche } from "@/components/creche/PainelCreche";
+import { FaixaDoDia } from "@/components/creche/FaixaDoDia";
+import { HojeCreche } from "@/components/creche/Hoje";
 import { GettingStarted } from "@/components/app/GettingStarted";
 import { PageHeader, useLayout } from "@/components/app/PageHeader";
 import { BarChart } from "@/components/BarChart";
@@ -498,12 +499,12 @@ function DashboardClassic() {
   );
 }
 
-/** Creche: painel novo do dono (PET-24). Outros tipos de loja ficam com o painel de sempre. */
+/** Creche: a entrada é o quadro do Hoje (PET-283). Outros tipos de loja ficam com o painel de sempre. */
 export default function DashboardPage() {
   const layout = useLayout();
   return layout === "creche" ? (
     <Suspense>
-      <PainelCreche />
+      <HojeCreche faixa={(data) => <FaixaDoDia data={data} />} />
     </Suspense>
   ) : (
     <DashboardClassic />

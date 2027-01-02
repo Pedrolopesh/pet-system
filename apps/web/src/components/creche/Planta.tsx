@@ -4,7 +4,7 @@ import { ROOM_KIND_LABEL, STAY_KINDS, TURMA_LABEL, type Hoje, type HojePet, type
 import Link from "next/link";
 import { useState } from "react";
 import { PlantaConfigDrawer } from "./PlantaConfig";
-import { splitArrivals } from "./Quadro";
+import { chegouEm, splitArrivals } from "./Quadro";
 import { CardServico, servicoDeLinha } from "@/components/CardServico";
 import { DogBySize, GuideRail, PetPortrait, ServiceIcon, TURMA_SCALE, type ServiceKind, type Turma } from "@/components/design";
 import { Icon } from "@/components/Icon";
@@ -24,7 +24,7 @@ const turmasText = (r: PlantaRoom) =>
 
 /** Linha de situação do pet, sempre escrita (cor nunca é o único sinal). */
 const petLine = (p: HojePet) => {
-  const parts = [p.vaccine.state === "vencida" ? "Vacina vencida" : `chegou ${p.arrivedAt ?? p.time}`];
+  const parts = [p.vaccine.state === "vencida" ? "Vacina vencida" : chegouEm(p)];
   if (p.bath) parts.push(`banho ${p.bath.replace(":", "h")}`);
   return parts.join(" · ");
 };
