@@ -29,7 +29,7 @@ export function MarketingTips() {
   if (!tips) return <Skeletons count={1} height={160} />;
 
   return (
-    <section className="card" aria-label="Dica da semana">
+    <section className="card panel" aria-label="Dica da semana">
       <header>
         <h3>Dica da semana</h3>
         <span className="badge">

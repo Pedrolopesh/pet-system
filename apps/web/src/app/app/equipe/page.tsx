@@ -333,7 +333,8 @@ export default function TeamPage() {
               value={form.role}
               onChange={(e) => setForm({ ...form, role: e.target.value as Employee["role"] })}
             >
-              {ROLES.map((r) => (
+              {/* Função de serviço desligado não é oferecida; quem já a tem continua vendo a própria. */}
+              {ROLES.filter((r) => r === form.role || roleInBusinessTypes(r, me?.shop.businessTypes)).map((r) => (
                 <option key={r} value={r}>
                   {LABELS.role[r]}
                 </option>
