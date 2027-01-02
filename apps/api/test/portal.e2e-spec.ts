@@ -88,6 +88,19 @@ describe('entrada da loja (/<loja>/entrar, PET-123)', () => {
     expect(res.body.slug).toBe(off);
   });
 
+  it('PET-272: devolve logoUrl null sem logo e o valor gravado com logo', async () => {
+    const semLogo = await ctx.http().get(`/v1/public/shops/${slug}/entrada`).expect(200);
+    expect(semLogo.body.logoUrl).toBeNull();
+    const url = 'https://arquivos.exemplo.test/logo-ctd.webp';
+    await ctx.prisma.shop.update({ where: { id: owner.shop.id }, data: { logoUrl: url } });
+    try {
+      const comLogo = await ctx.http().get(`/v1/public/shops/${slug}/entrada`).expect(200);
+      expect(comLogo.body.logoUrl).toBe(url);
+    } finally {
+      await ctx.prisma.shop.update({ where: { id: owner.shop.id }, data: { logoUrl: null } });
+    }
+  });
+
   it('loja que não existe responde 404', async () => {
     await ctx.http().get('/v1/public/shops/nao-existe-mesmo/entrada').expect(404);
   });
