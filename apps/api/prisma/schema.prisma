@@ -220,8 +220,8 @@ model Shop {
   /// PET-192: quem pode mudar a ordem da rota (dono, gerente, motorista) e e-mail quando não há push
   transportOrderRoles     String[] @default(["dono", "gerente", "motorista"]) @map("transport_order_roles")
   transportEmailWithoutPush Boolean @default(true) @map("transport_email_without_push")
-  /// PET-196: "Ir antes" (o motorista marca fora da ordem). Desligado, a ordem fica travada
-  transportGoEarly Boolean @default(true) @map("transport_go_early")
+  /// PET-196: "Ir antes" (o motorista marca fora da ordem). Desligado, a ordem fica travada; PET-279: nasce desligado (valor recomendado)
+  transportGoEarly Boolean @default(false) @map("transport_go_early")
   /// PET-234: transcrição dos áudios do diário por serviço externo. Nasce desligada; só o dono liga, depois do aviso, e o aceite fica gravado
   transcriptionEnabled      Boolean   @default(false) @map("transcription_enabled")
   transcriptionAcceptedById String?   @map("transcription_accepted_by_id") @db.Uuid

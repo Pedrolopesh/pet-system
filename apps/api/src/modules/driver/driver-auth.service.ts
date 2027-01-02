@@ -30,7 +30,7 @@ const hash = (driverId: string, code: string): string =>
   createHash('sha256').update(`${driverId}:${code}`).digest('hex');
 
 const invalidCode = (): AppError =>
-  new AppError(400, ERROR_CODES.INVALID_CODE, 'Código inválido ou vencido. Peça um novo.');
+  new AppError(401, ERROR_CODES.INVALID_CODE, 'Código inválido ou vencido. Peça um novo.');
 
 export type DriverClaims = { shopId: string; driverId: string };
 

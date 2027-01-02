@@ -42,7 +42,7 @@ describe('configuração do transporte (PET-192)', () => {
       transportLateMinutes: 15,
       transportOrderRoles: ['dono', 'gerente', 'motorista'],
       transportEmailWithoutPush: true,
-      transportGoEarly: true,
+      transportGoEarly: false,
     });
   });
 

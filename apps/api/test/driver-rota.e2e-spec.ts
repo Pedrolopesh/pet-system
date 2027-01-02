@@ -97,7 +97,7 @@ beforeAll(async () => {
   ].entries()) {
     await book(await makeClient(n!, p!, a!, pa), 12 + i);
   }
-  await setSettings({ minutesPerStop: 15 });
+  await setSettings({ minutesPerStop: 15, goEarly: true });
 });
 afterAll(async () => ctx.app.close());
 
@@ -106,7 +106,7 @@ describe('motorista no celular (PET-196)', () => {
     const r = await today();
     expect(r.ida.stops.map((s) => s.clientName)).toEqual(['Ana', 'Bruno', 'Carla', 'Diego']);
     expect(r.volta.stops).toHaveLength(4);
-    expect(r.goEarly).toBe(true);
+    expect(r.goEarly).toBe(true); // o teste liga "Ir antes"; o padrão da loja nova é desligado
     expect(r.ida.stops.map((s) => s.address)).toEqual(['Rua A, 1', 'Rua B, 2', 'Rua do Pet, 30', 'Rua D, 4']);
     expect(r.ida.stops.map((s) => s.estimatedAt)).toEqual([at('07:00'), at('07:15'), at('07:30'), at('07:45')]);
   });
