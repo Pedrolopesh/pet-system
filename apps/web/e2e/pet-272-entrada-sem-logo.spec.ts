@@ -22,6 +22,14 @@ const entrada = (logoUrl: string | null) => ({
 });
 
 async function abrir(page: Page, largura: number, logoUrl: string | null, entradaExiste = true) {
+  // O endereço do logo não existe de verdade: sem responder, a imagem falha e a marca volta às iniciais.
+  await page.route(LOGO, (rota) =>
+    rota.fulfill({
+      status: 200,
+      contentType: "image/png",
+      body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==", "base64"),
+    }),
+  );
   await page.route("**/v1/**", responderApi);
   await page.route("**/v1/public/shops/**", (rota) => {
     const ehEntrada = rota.request().url().endsWith("/entrada");
