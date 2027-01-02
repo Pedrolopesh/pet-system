@@ -6,12 +6,12 @@ import {
   DIARY_MOMENTS,
   type DiaryConfig,
   type DiaryConfigChange,
+  diaryConfigChanges,
   type DiaryConfigKey,
+  diaryConfigOf,
   type DiaryConfigReview,
   type DiaryConfigSaveInput,
   type DiaryConfigState,
-  diaryConfigChanges,
-  diaryConfigOf,
   type DiaryMoment,
   type DiarySummary,
   type DiarySummaryPet,
@@ -49,6 +49,10 @@ const asOffSince = (v: unknown): Partial<Record<DiaryConfigKey, string>> => {
   }
   return out;
 };
+
+/** Tipo do registro de uma postagem: áudio, vídeo, foto ou, sem mídia, relato. */
+const postKind = (kinds: Set<string>): 'audio' | 'video' | 'foto' | 'relato' =>
+  kinds.has('audio') ? 'audio' : kinds.has('video') ? 'video' : kinds.has('foto') ? 'foto' : 'relato';
 
 /**
  * Configuração de momentos e áudio do diário (PET-236) e o resumo do dia por pet. Sem linha na tabela
@@ -196,13 +200,7 @@ export class DiaryConfigService {
           ...acc.baths.map((at) => ({ at, kind: 'banho' as const, moment: 'banho' as const })),
           ...acc.posts.map((p) => ({
             at: p.at,
-            kind: (p.kinds.has('audio')
-              ? 'audio'
-              : p.kinds.has('video')
-                ? 'video'
-                : p.kinds.has('foto')
-                  ? 'foto'
-                  : 'relato') as DiarySummaryPet['lastRecordKind'],
+            kind: postKind(p.kinds),
             moment: p.moment,
           })),
         ].sort((a, b) => b.at.getTime() - a.at.getTime());
