@@ -74,16 +74,18 @@ export function DiaryConfigScreen() {
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoadError("");
-    try {
-      const s = await diaryApi.config();
-      setState(s);
-      setDraft(s.config);
-    } catch (e) {
-      setLoadError(friendly(e));
-    }
-  }, []);
+  const load = useCallback(
+    () =>
+      diaryApi.config().then(
+        (s) => {
+          setState(s);
+          setLoadError("");
+          setDraft(s.config);
+        },
+        (e) => setLoadError(friendly(e)),
+      ),
+    [],
+  );
   useEffect(() => {
     void load();
   }, [load]);

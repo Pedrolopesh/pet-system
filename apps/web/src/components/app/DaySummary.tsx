@@ -37,14 +37,17 @@ export function DaySummary({ onOpenMural }: { onOpenMural: (registrar: boolean) 
   const [error, setError] = useState("");
   const [filter, setFilter] = useState<DiarySummaryFilter>("todos");
 
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      setData(await diaryApi.summary());
-    } catch (e) {
-      setError(friendly(e));
-    }
-  }, []);
+  const load = useCallback(
+    () =>
+      diaryApi.summary().then(
+        (s) => {
+          setData(s);
+          setError("");
+        },
+        (e) => setError(friendly(e)),
+      ),
+    [],
+  );
   useEffect(() => {
     void load();
   }, [load]);
