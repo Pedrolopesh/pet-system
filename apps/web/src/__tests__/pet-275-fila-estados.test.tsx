@@ -142,3 +142,40 @@ describe("PET-275 fila de pedidos: vaga que mudou, limite e fila vazia (telas 13
     expect(screen.getByRole("link", { name: "Ver reservas confirmadas" })).toBeTruthy();
   });
 });
+
+describe("PET-275 vista de computador (fila) e fuso", () => {
+  it("atendente: Encaixar bloqueado com o rótulo certo; avisos das telas 13 e 25 aparecem", async () => {
+    api.pedidos.mockResolvedValue(
+      queue([
+        item({ id: "a", fits: false, canOverbook: true, changed: ["Havia 1 vaga livre. Agora não há."] }),
+        item({ id: "b", petName: "Bob", fits: false, canOverbook: false }),
+      ]),
+    );
+    render(<PedidosCreche fila />);
+    const bs = (await screen.findAllByRole("button", { name: "Encaixar (só dono e gerente)" })) as HTMLButtonElement[];
+    expect(bs.every((x) => x.disabled)).toBe(true);
+    expect(screen.getByText("A vaga mudou desde o pedido, revise antes de confirmar")).toBeTruthy();
+    expect(screen.getByText("Limite de encaixes do dia atingido")).toBeTruthy();
+    expect(screen.getAllByText(/Vaga revalidada agora, às/).length).toBe(2);
+  });
+
+  it("fila vazia no computador mostra Respondidos hoje, no dia de Brasília", async () => {
+    sess.dono = true;
+    // 02:30Z de 02/01 é 23h30 de 01/01 em Brasília, qualquer que seja o fuso do aparelho.
+    const q = queue([]);
+    q.today = "2027-01-01";
+    q.recent = [{ id: "x", petName: "Thor", status: "confirmada", answeredAt: "2027-01-02T02:30:00Z" } as never];
+    api.pedidos.mockResolvedValue(q);
+    render(<PedidosCreche fila />);
+    expect(await screen.findByText("Respondidos hoje")).toBeTruthy();
+    expect(screen.getByText("23h30")).toBeTruthy();
+  });
+
+  it("erro ao carregar oferece tentar de novo", async () => {
+    api.pedidos.mockRejectedValueOnce(new Error("x")).mockResolvedValue(queue([]));
+    render(<PedidosCreche />);
+    fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+    expect(await screen.findByText("Fila em dia")).toBeTruthy();
+    expect(api.pedidos).toHaveBeenCalledTimes(2);
+  });
+});

@@ -50,7 +50,8 @@ describe("PET-159 · Reservas (ESTILO-A2 05, A3 04, A4 04)", () => {
   it("no computador o gerente ainda encaixa o pedido sem vaga (Encaixar, com a confirmação acima do limite)", () => {
     const p = src("components/creche/Pedidos.tsx");
     const fila = p.slice(p.indexOf("function FilaPedidos"));
-    expect(fila).toMatch(/!it\.fits && it\.canOverbook && \(\s*<button[^>]*onClick=\{\(\) => onEncaixar\(it\)\}/);
+    // Atendente e limite atingido: o botão aparece, mas bloqueado (PET-275).
+    expect(fila).toMatch(/!it\.fits && \(\s*<button[^>]*disabled=\{busy === it\.id \|\| !it\.canOverbook \|\| !podeEncaixar\}\s*onClick=\{\(\) => onEncaixar\(it\)\}/);
     expect(p).toContain("crecheApi.confirmarPedido(it.id, true), \"Pedido encaixado acima do limite.\"");
   });
 

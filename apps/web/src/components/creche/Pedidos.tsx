@@ -18,10 +18,14 @@ import { ActionButton, Drawer } from "./Drawer";
 import { Pagamentos } from "./Pagamentos";
 
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+/** Hora e dia da creche (Brasília), não os do aparelho: `data.today` vem da API nesse fuso. */
+const TZ = "America/Sao_Paulo";
 const hora = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getHours()}h${String(d.getMinutes()).padStart(2, "0")}`;
+  const p = new Intl.DateTimeFormat("pt-BR", { hour: "numeric", minute: "2-digit", hourCycle: "h23", timeZone: TZ }).formatToParts(new Date(iso));
+  const v = (t: string) => p.find((x) => x.type === t)?.value ?? "";
+  return `${Number(v("hour"))}h${v("minute")}`;
 };
+const diaLocal = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date(iso));
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
   return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`;
@@ -111,9 +115,12 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
         </div>
       )}
       {error && (
-        <p className="cr-error" role="alert">
-          {error}
-        </p>
+        <div className="cr-error" role="alert">
+          <p>{error}</p>
+          <button type="button" className="btn ghost" onClick={() => void load()}>
+            Tentar de novo
+          </button>
+        </div>
       )}
       {!data && !error && <Skeletons count={3} height={140} />}
       {data && fila && (
@@ -122,6 +129,10 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
           waitingTutor={data.waitingTutor}
           allowed={allowed}
           verValores={verValores}
+          podeEncaixar={podeEncaixar}
+          now={data.now}
+          recent={data.recent}
+          today={data.today}
           busy={busy}
           onConfirm={(it) => void run(it.id, () => crecheApi.confirmarPedido(it.id), "Pedido confirmado e reserva criada.")}
           onMudar={(it) => setPanel({ kind: "mudanca", item: it })}
@@ -218,19 +229,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
                     </span>
                   ))}
                 </div>
-                {it.changed.length > 0 && (
-                  <div className="cr-alert warn com-icone" role="status">
-                    <Icon name="alert" size={16} />
-                    <div>
-                      <strong>A vaga mudou desde o pedido, revise antes de confirmar</strong>
-                      <ul className="cr-alert-lista">
-                        {it.changed.map((t) => (
-                          <li key={t}>{t}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                )}
+                <AvisoMudou it={it} />
                 {!it.fits && (
                   <p className="cs-pedido-sem-vaga">
                     <Icon name="close" size={14} /> Sem vaga nos dias pedidos
@@ -294,19 +293,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
                     </p>
                   )
                 )}
-                {!it.fits && !it.canOverbook && (
-                  <div className="cr-alert danger com-icone" role="alert">
-                    <Icon name="close" size={16} />
-                    <div>
-                      <strong>Limite de encaixes do dia atingido</strong>
-                      <p>
-                        {podeEncaixar
-                          ? "Só dá para recusar ou propor outra data. O limite se muda em Regras da creche."
-                          : "Só dá para recusar ou propor outra data. Só o dono e o gerente mudam o limite."}
-                      </p>
-                    </div>
-                  </div>
-                )}
+                <AvisoLimite it={it} podeEncaixar={podeEncaixar} />
                 {allowed && panel?.kind === "recusar" && panel.item.id === it.id && (
                   <RecusarForm
                     item={it}
@@ -400,6 +387,10 @@ function FilaPedidos({
   waitingTutor,
   allowed,
   verValores,
+  podeEncaixar,
+  now,
+  recent,
+  today,
   busy,
   onConfirm,
   onMudar,
@@ -408,6 +399,10 @@ function FilaPedidos({
   onConfirmAll,
 }: {
   verValores: boolean;
+  podeEncaixar: boolean;
+  now: string;
+  recent: RequestView[];
+  today: string;
   pending: QueueItem[];
   waitingTutor: RequestView[];
   allowed: boolean;
@@ -430,7 +425,7 @@ function FilaPedidos({
         <b className="rv-conta">{pending.length}</b>
         <span>Um por um ou todos de uma vez.</span>
       </div>
-      {pending.length === 0 && <FilaEmDia recent={[]} today="" />}
+      {pending.length === 0 && <FilaEmDia recent={recent} today={today} />}
       {grupos.map((g) => (
         <div key={g.servico} className="rv-grupo" data-servico={g.servico}>
           <h4 className="rv-grupo-rotulo">
@@ -484,14 +479,23 @@ function FilaPedidos({
                     Vagas livres: {it.freeSlots} de {it.slotLimit} (teto de encaixe)
                   </p>
                 )}
+                <AvisoMudou it={it} />
+                <p className="cs-pedido-revalidada">
+                  <Icon name="check" size={14} /> Vaga revalidada agora, às {hora(now)}.
+                </p>
                 {allowed && (
                   <div className="rv-pedido-mais">
                     <button type="button" className="btn ghost sm" onClick={() => onMudar(it)}>
                       Mudar
                     </button>
-                    {!it.fits && it.canOverbook && (
-                      <button type="button" className="btn ghost sm" disabled={busy === it.id} onClick={() => onEncaixar(it)}>
-                        Encaixar
+                    {!it.fits && (
+                      <button
+                        type="button"
+                        className="btn ghost sm"
+                        disabled={busy === it.id || !it.canOverbook || !podeEncaixar}
+                        onClick={() => onEncaixar(it)}
+                      >
+                        {podeEncaixar ? (it.canOverbook ? "Encaixar" : "Encaixar acima do limite") : "Encaixar (só dono e gerente)"}
                       </button>
                     )}
                     <button type="button" className="btn ghost sm danger-text" onClick={() => onRecusar(it)}>
@@ -499,6 +503,7 @@ function FilaPedidos({
                     </button>
                   </div>
                 )}
+                <AvisoLimite it={it} podeEncaixar={podeEncaixar} />
               </article>
             );
           })}
@@ -728,9 +733,45 @@ function RecusarForm({
   );
 }
 
+/** Tela 13: o que mudou na vaga ou na van desde o envio. */
+function AvisoMudou({ it }: { it: QueueItem }) {
+  if (it.changed.length === 0) return null;
+  return (
+    <div className="cr-alert warn com-icone" role="status">
+      <Icon name="alert" size={16} />
+      <div>
+        <strong>A vaga mudou desde o pedido, revise antes de confirmar</strong>
+        <ul className="cr-alert-lista">
+          {it.changed.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+/** Tela 25: limite de encaixes atingido. */
+function AvisoLimite({ it, podeEncaixar }: { it: QueueItem; podeEncaixar: boolean }) {
+  if (it.fits || it.canOverbook) return null;
+  return (
+    <div className="cr-alert danger com-icone" role="alert">
+      <Icon name="close" size={16} />
+      <div>
+        <strong>Limite de encaixes do dia atingido</strong>
+        <p>
+          {podeEncaixar
+            ? "Só dá para recusar ou propor outra data. O limite se muda em Regras da creche."
+            : "Só dá para recusar ou propor outra data. Só o dono e o gerente mudam o limite."}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 /** Tela 14 do PET-33: fila vazia, com o que já foi respondido hoje. */
 function FilaEmDia({ recent, today }: { recent: RequestView[]; today: string }) {
-  const hoje = recent.filter((r) => r.answeredAt && new Date(r.answeredAt).toLocaleDateString("en-CA") === today);
+  const hoje = recent.filter((r) => r.answeredAt && diaLocal(r.answeredAt) === today);
   return (
     <>
       <section className="cr-card cr-em-dia" aria-labelledby="fila-em-dia-t">
