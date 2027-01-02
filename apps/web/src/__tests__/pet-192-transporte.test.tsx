@@ -108,6 +108,13 @@ describe("PET-192 transporte nas configurações", () => {
     expect(card.textContent).toContain("10 min");
   });
 
+  it("sem mudança o painel diz que nada mudou", async () => {
+    render(<TransportSettingsCard shop={shop} canEdit onSaved={async () => undefined} />);
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    const dialog = await screen.findByRole("dialog", { name: "Confira antes de salvar" });
+    expect(dialog.textContent).toContain("Você não mudou nada");
+  });
+
   it("janela invertida avisa e não abre o painel", () => {
     render(<TransportSettingsCard shop={shop} canEdit onSaved={async () => undefined} />);
     fireEvent.change(screen.getByLabelText("Busca termina às"), { target: { value: "06:00" } });
