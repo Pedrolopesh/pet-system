@@ -924,7 +924,7 @@ nav.cr-crumb > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 /* PET-273 (02c e 02d): linhas do "Ao confirmar" com cor de significado e botão dentro do cartão. */
 .cr-confirm div { gap: 12px; flex-wrap: wrap; }
-.cr-confirm .cr-conf-bad { color: var(--danger, #b3261e); font-weight: 700; }
-.cr-confirm .cr-conf-warn { color: var(--warn-ink, #8a5a00); font-weight: 700; }
+.cr-confirm .cr-conf-bad { color: var(--danger); font-weight: 700; }
+.cr-confirm .cr-conf-warn { color: var(--sun); font-weight: 700; }
 .cr-confirm .cr-conf-note { color: var(--ink); font-weight: 400; font-size: 15px; line-height: 22px; }
 .cr-confirm .btn { justify-self: start; min-height: 44px; }
