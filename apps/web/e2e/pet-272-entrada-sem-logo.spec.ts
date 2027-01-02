@@ -55,6 +55,10 @@ async function confereIniciais(page: Page) {
     await expect(marca.locator("strong")).toHaveText(NOME_CRECHE);
   }
   expect(await page.content()).not.toContain("ctd-logo.png");
+  // Pela árvore de acessibilidade: iniciais e nome visíveis, sem os retratos da coluna lateral.
+  await expect(page.getByText("CC", { exact: true }).locator("visible=true")).toHaveCount(1);
+  await expect(page.getByText(NOME_CRECHE, { exact: true }).locator("visible=true")).toHaveCount(1);
+  expect(await page.locator("main.auth").ariaSnapshot()).not.toContain("Retrato de");
 }
 
 for (const largura of [390, 1440]) {

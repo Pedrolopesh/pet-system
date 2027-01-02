@@ -234,6 +234,10 @@ describe("PET-123: revisão de experiência da entrada", () => {
     expect(container.querySelectorAll(".auth-marca .auth-marca-mark").length).toBe(2);
     expect(container.querySelector(".auth-side .logo")).toBeNull();
     expect(container.querySelector(".mobile-logo .logo")).toBeNull();
+    // PET-282: só os retratos decorativos ficam fora da acessibilidade; a marca da coluna lateral não.
+    expect(container.querySelector(".auth-side")!.hasAttribute("aria-hidden")).toBe(false);
+    expect(container.querySelector(".auth-side .auth-marca-mark")!.hasAttribute("aria-hidden")).toBe(false);
+    expect(container.querySelector(".auth-pets")!.getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByRole("link", { name: "Feito com Pet System" }).getAttribute("href")).toBe("/");
   });
 

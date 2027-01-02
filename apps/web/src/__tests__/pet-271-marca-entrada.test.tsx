@@ -1,5 +1,5 @@
 import type { PublicShopEntry } from "@petsystem/contracts";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -21,6 +21,13 @@ describe("PET-271 · Marca da entrada", () => {
     expect(container.querySelector(".auth-marca-mark")!.textContent).toBe("CC");
     expect(container.querySelector("strong")!.textContent).toBe("CTD - Centro de Treinamento Canino");
     expect(container.innerHTML).not.toContain("ctd-logo.png");
+  });
+
+  it("sem logo, iniciais e nome ficam visíveis para a acessibilidade (PET-282)", () => {
+    const { container } = render(<Marca shop={loja({})} light={false} />);
+    expect(container.querySelector("[aria-hidden]")).toBeNull();
+    expect(screen.getByText("CC")).toBeTruthy();
+    expect(screen.getByText("CTD - Centro de Treinamento Canino")).toBeTruthy();
   });
 
   it("com logo próprio mostra o logo da loja e, se falhar, as iniciais", () => {
