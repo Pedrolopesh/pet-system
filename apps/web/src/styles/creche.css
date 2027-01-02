@@ -928,3 +928,18 @@ nav.cr-crumb > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cr-confirm .cr-conf-warn { color: var(--sun); font-weight: 700; }
 .cr-confirm .cr-conf-note { color: var(--ink); font-weight: 400; font-size: 15px; line-height: 22px; }
 .cr-confirm .btn { justify-self: start; min-height: 44px; }
+
+/* PET-275: estados da fila de pedidos (telas 13, 14 e 25 do PET-33) */
+.cs-pedido-revalidada { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); }
+.cr-alert.com-icone > div { min-width: 0; }
+.cr-alert-lista { margin: 4px 0 0; padding-left: 18px; font-size: 15px; line-height: 22px; color: var(--ink); }
+.cr-recusar { display: block; }
+.cr-recusar .cr-error { background: none; padding: 0; }
+.cr-recusar small { color: var(--muted); font-size: 14px; line-height: 20px; }
+.cr-em-dia { display: grid; justify-items: start; gap: 8px; }
+.cr-em-dia h3, .cr-em-dia p { margin: 0; }
+.cr-em-dia-icone { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+@media (max-width: 720px) {
+  .cr-recusar .tq-actions-sec { flex-wrap: wrap; }
+  .cr-recusar .btn, .cr-em-dia .btn { min-height: 44px; }
+}

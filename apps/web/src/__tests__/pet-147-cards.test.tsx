@@ -8,7 +8,7 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/lib/toast", () => ({ useToast: () => toast }));
 vi.mock("@/lib/api", () => ({ crecheApi: api, accountApi: { confirmation: api.confirmation } }));
-vi.mock("@/lib/session", () => ({ useSession: () => ({ can: () => false }) }));
+vi.mock("@/lib/session", () => ({ useSession: () => ({ can: () => true }) }));
 vi.mock("@/components/app/PageHeader", () => ({
   PageHeader: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
 }));
