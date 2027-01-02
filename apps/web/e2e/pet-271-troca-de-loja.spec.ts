@@ -35,6 +35,9 @@ for (const largura of [390, 1440]) {
     await expect(page.locator(".topbar .brand-text strong")).toHaveText("Patas & Cia");
 
     await page.getByRole("button", { name: "Sair" }).click();
+    // O app leva a "/" depois do logout; só então abrimos a entrada, senão a navegação é abortada.
+    await expect(page).not.toHaveURL(/\/app\//, { timeout: 5_000 });
+    await page.waitForLoadState("networkidle");
     await page.goto("/entrar/", { waitUntil: "domcontentloaded" });
     await page.getByLabel("E-mail").fill("dono-a@qa.test");
     await page.getByLabel("Senha").fill("senha-de-teste-123");
