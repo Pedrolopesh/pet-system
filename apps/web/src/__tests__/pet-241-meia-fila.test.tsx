@@ -8,7 +8,7 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/session", () => ({
-  useSession: () => ({ can: () => false }),
+  useSession: () => ({ can: () => true }),
 }));
 vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
 vi.mock("@/lib/api", () => ({

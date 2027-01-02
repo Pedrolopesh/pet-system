@@ -18,6 +18,10 @@ import { ActionButton, Drawer } from "./Drawer";
 import { Pagamentos } from "./Pagamentos";
 
 const dm = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+const hora = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getHours()}h${String(d.getMinutes()).padStart(2, "0")}`;
+};
 const ago = (iso: string) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
   return m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} d`;
@@ -42,6 +46,9 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
   const [panel, setPanel] = useState<Panel>(null);
   const [busy, setBusy] = useState("");
   const { can } = useSession();
+  // PET-275: o atendente vende, mas não vê preço, total nem desconto (a API também não manda).
+  const verValores = can("manageShop");
+  const podeEncaixar = can("overbook");
   const servicos = useServicos();
   const [access, setAccess] = useState<ConfirmationAccess | null>(null);
   useEffect(() => {
@@ -83,7 +90,9 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
         title="Pedidos de reserva"
         subtitle={
           data
-            ? `${data.pending.length} ${data.pending.length === 1 ? "pedido pendente" : "pedidos pendentes"}`
+            ? data.pending.length === 0
+              ? "Nenhum pedido pendente"
+              : `${data.pending.length} ${data.pending.length === 1 ? "pedido pendente" : "pedidos pendentes"} · a vaga e a van são revalidadas só quando você confirma`
             : "Fila de pedidos dos tutores"
         }
       >
@@ -112,6 +121,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
           pending={data.pending}
           waitingTutor={data.waitingTutor}
           allowed={allowed}
+          verValores={verValores}
           busy={busy}
           onConfirm={(it) => void run(it.id, () => crecheApi.confirmarPedido(it.id), "Pedido confirmado e reserva criada.")}
           onMudar={(it) => setPanel({ kind: "mudanca", item: it })}
@@ -137,12 +147,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
           }}
         />
       )}
-      {data && !fila && data.pending.length === 0 && (
-        <div className="cr-empty-box">
-          <strong>Nenhum pedido pendente</strong>
-          <p>Quando um tutor enviar um pedido de reserva, ele aparece aqui.</p>
-        </div>
-      )}
+      {data && !fila && data.pending.length === 0 && <FilaEmDia recent={data.recent} today={data.today} />}
       {data && !fila && (
         <div className="cr-grid-2">
           <div className="tq-stack">
@@ -189,14 +194,16 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
                     {it.lines.map((l, i) => (
                       <li key={`${l.productId}-${i}`}>
                         <span>{l.label}</span>
-                        <b>{brl(l.total)}</b>
+                        {verValores && <b>{brl(l.total)}</b>}
                       </li>
                     ))}
                   </ul>
-                  <div className="tq-total">
-                    <span>Total</span>
-                    <b>{brl(it.total)}</b>
-                  </div>
+                  {verValores && (
+                    <div className="tq-total">
+                      <span>Total</span>
+                      <b>{brl(it.total)}</b>
+                    </div>
+                  )}
                 </div>
                 <div className="tq-checks">
                   {it.overdue && (
@@ -210,17 +217,28 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
                       {c.text}
                     </span>
                   ))}
-                  {it.changed.map((t) => (
-                    <span key={t} className="cr-pill warn">
-                      <Icon name="alert" size={14} /> O que mudou: {t}
-                    </span>
-                  ))}
                 </div>
+                {it.changed.length > 0 && (
+                  <div className="cr-alert warn com-icone" role="status">
+                    <Icon name="alert" size={16} />
+                    <div>
+                      <strong>A vaga mudou desde o pedido, revise antes de confirmar</strong>
+                      <ul className="cr-alert-lista">
+                        {it.changed.map((t) => (
+                          <li key={t}>{t}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                )}
                 {!it.fits && (
                   <p className="cs-pedido-sem-vaga">
                     <Icon name="close" size={14} /> Sem vaga nos dias pedidos
                   </p>
                 )}
+                <p className="cs-pedido-revalidada">
+                  <Icon name="check" size={14} /> Vaga revalidada agora, às {hora(data.now)}.
+                </p>
                 {allowed ? (
                   <div className="tq-actions">
                     {it.fits ? (
@@ -244,11 +262,11 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
                           Mudar
                         </button>
                       )}
-                      {!it.fits && it.canOverbook && (
+                      {!it.fits && (
                         <button
                           type="button"
                           className="btn ghost"
-                          disabled={busy === it.id}
+                          disabled={busy === it.id || !it.canOverbook || !podeEncaixar}
                           onClick={() =>
                             void run(
                               it.id,
@@ -257,7 +275,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
                             )
                           }
                         >
-                          Encaixar
+                          {podeEncaixar ? (it.canOverbook ? "Encaixar" : "Encaixar acima do limite") : "Encaixar (só dono e gerente)"}
                         </button>
                       )}
                       <button
@@ -275,6 +293,27 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
                       Para confirmar, chame {access.approvers.join(" ou ")}.
                     </p>
                   )
+                )}
+                {!it.fits && !it.canOverbook && (
+                  <div className="cr-alert danger com-icone" role="alert">
+                    <Icon name="close" size={16} />
+                    <div>
+                      <strong>Limite de encaixes do dia atingido</strong>
+                      <p>
+                        {podeEncaixar
+                          ? "Só dá para recusar ou propor outra data. O limite se muda em Regras da creche."
+                          : "Só dá para recusar ou propor outra data. Só o dono e o gerente mudam o limite."}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {allowed && panel?.kind === "recusar" && panel.item.id === it.id && (
+                  <RecusarForm
+                    item={it}
+                    busy={busy}
+                    onClose={() => setPanel(null)}
+                    onSend={(x, reason) => void run(x.id, () => crecheApi.recusarPedido(x.id, reason), "Pedido recusado.")}
+                  />
                 )}
               </article>
               );
@@ -301,8 +340,9 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
                   <b>{data.rules.overbookPercent}%</b>
                 </li>
               </ul>
+              {!can("manageShop") && <p className="cr-sub">Só o dono e o gerente mudam o limite de encaixes.</p>}
             </section>
-            <Pagamentos items={data.payments ?? []} today={data.today} onSaved={load} />
+            {verValores && <Pagamentos items={data.payments ?? []} today={data.today} onSaved={load} />}
             {data.waitingTutor.length > 0 && (
               <section className="cr-card">
                 <h3>Aguardando o tutor</h3>
@@ -312,7 +352,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
                       <span>
                         {r.petName} · {r.title}
                       </span>
-                      <b>{brl(r.proposal?.total ?? r.total)}</b>
+                      {verValores && <b>{brl(r.proposal?.total ?? r.total)}</b>}
                     </li>
                   ))}
                 </ul>
@@ -338,7 +378,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
           </aside>
         </div>
       )}
-      {data && fila && <Pagamentos items={data.payments ?? []} today={data.today} onSaved={load} />}
+      {data && fila && verValores && <Pagamentos items={data.payments ?? []} today={data.today} onSaved={load} />}
       <MudancaDrawer
         panel={panel?.kind === "mudanca" ? panel.item : null}
         busy={busy}
@@ -346,7 +386,7 @@ export function PedidosCreche({ fila = false }: { fila?: boolean }) {
         onSend={(it, body) => void run(it.id, () => crecheApi.mudarPedido(it.id, body), "Mudança enviada ao tutor.")}
       />
       <RecusarDrawer
-        item={panel?.kind === "recusar" ? panel.item : null}
+        item={fila && panel?.kind === "recusar" ? panel.item : null}
         busy={busy}
         onClose={() => setPanel(null)}
         onSend={(it, reason) => void run(it.id, () => crecheApi.recusarPedido(it.id, reason), "Pedido recusado.")}
@@ -359,6 +399,7 @@ function FilaPedidos({
   pending,
   waitingTutor,
   allowed,
+  verValores,
   busy,
   onConfirm,
   onMudar,
@@ -366,6 +407,7 @@ function FilaPedidos({
   onEncaixar,
   onConfirmAll,
 }: {
+  verValores: boolean;
   pending: QueueItem[];
   waitingTutor: RequestView[];
   allowed: boolean;
@@ -388,12 +430,7 @@ function FilaPedidos({
         <b className="rv-conta">{pending.length}</b>
         <span>Um por um ou todos de uma vez.</span>
       </div>
-      {pending.length === 0 && (
-        <div className="cr-empty-box">
-          <strong>Nenhum pedido pendente</strong>
-          <p>Quando um tutor enviar um pedido de reserva, ele aparece aqui.</p>
-        </div>
-      )}
+      {pending.length === 0 && <FilaEmDia recent={[]} today="" />}
       {grupos.map((g) => (
         <div key={g.servico} className="rv-grupo" data-servico={g.servico}>
           <h4 className="rv-grupo-rotulo">
@@ -432,14 +469,16 @@ function FilaPedidos({
                   {it.lines.map((l, i) => (
                     <li key={`${l.productId}-${i}`}>
                       <span>{l.label}</span>
-                      <b>{brl(l.total)}</b>
+                      {verValores && <b>{brl(l.total)}</b>}
                     </li>
                   ))}
                 </ul>
-                <div className="tq-total">
-                  <span>Total</span>
-                  <b>{brl(it.total)}</b>
-                </div>
+                {verValores && (
+                  <div className="tq-total">
+                    <span>Total</span>
+                    <b>{brl(it.total)}</b>
+                  </div>
+                )}
                 {it.freeSlots !== null && it.slotLimit !== null && (
                   <p className="rv-pedido-vagas">
                     Vagas livres: {it.freeSlots} de {it.slotLimit} (teto de encaixe)
@@ -479,7 +518,7 @@ function FilaPedidos({
                 <span>
                   {r.petName} · {r.title}
                 </span>
-                <b>{brl(r.proposal?.total ?? r.total)}</b>
+                {verValores && <b>{brl(r.proposal?.total ?? r.total)}</b>}
               </li>
             ))}
           </ul>
@@ -638,6 +677,91 @@ function MudancaBody({
   );
 }
 
+/** Recusa no próprio cartão (tela 13 do PET-33): o motivo é obrigatório e o tutor o lê. */
+function RecusarForm({
+  item,
+  busy,
+  onClose,
+  onSend,
+}: {
+  item: QueueItem;
+  busy: string;
+  onClose: () => void;
+  onSend: (it: QueueItem, reason: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [erro, setErro] = useState(false);
+  return (
+    <div className="cr-alert danger cr-recusar" role="group" aria-label={`Recusar o pedido de ${item.petName}`}>
+      <div className="tq-stack">
+        <strong>Recusar o pedido de {item.petName}</strong>
+        <label className="field">
+          <span>Motivo para o tutor (ele vê no app)</span>
+          <input
+            className="input"
+            maxLength={300}
+            placeholder="Ex.: sem vaga nessa semana"
+            value={reason}
+            onChange={(e) => (setReason(e.target.value), setErro(false))}
+          />
+        </label>
+        {erro ? (
+          <p className="cr-error" role="alert">
+            Escreva o motivo da recusa: o tutor vai ler. Ex.: “Sem vaga nesses dias”.
+          </p>
+        ) : (
+          <small>{item.tutorName} vê este texto no cartão do pedido, em Minhas reservas.</small>
+        )}
+        <div className="tq-actions-sec">
+          <ActionButton
+            busy={busy === item.id}
+            onClick={() => (reason.trim() ? onSend(item, reason.trim()) : setErro(true))}
+          >
+            Recusar e avisar
+          </ActionButton>
+          <button type="button" className="btn ghost" onClick={onClose}>
+            Voltar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Tela 14 do PET-33: fila vazia, com o que já foi respondido hoje. */
+function FilaEmDia({ recent, today }: { recent: RequestView[]; today: string }) {
+  const hoje = recent.filter((r) => r.answeredAt && new Date(r.answeredAt).toLocaleDateString("en-CA") === today);
+  return (
+    <>
+      <section className="cr-card cr-em-dia" aria-labelledby="fila-em-dia-t">
+        <span className="cr-em-dia-icone" aria-hidden>
+          <Icon name="check" size={24} />
+        </span>
+        <h3 id="fila-em-dia-t">Fila em dia</h3>
+        <p className="cr-sub">Quando um tutor enviar um pedido de reserva, ele aparece aqui e você recebe um aviso no app.</p>
+        <Link className="btn ghost" href="/app/reservas/">
+          Ver reservas confirmadas
+        </Link>
+      </section>
+      {hoje.length > 0 && (
+        <section className="cr-card" aria-labelledby="respondidos-hoje-t">
+          <h3 id="respondidos-hoje-t">Respondidos hoje</h3>
+          <ul className="tq-prices">
+            {hoje.map((r) => (
+              <li key={r.id}>
+                <span>
+                  {r.petName} · {r.status === "confirmada" ? "confirmado" : `recusado${r.refuseReason ? `, “${r.refuseReason}”` : ""}`}
+                </span>
+                <b>{hora(r.answeredAt!)}</b>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
 function RecusarDrawer({
   item,
   busy,
@@ -664,6 +788,7 @@ function RecusarBody({
   onSend: (it: QueueItem, reason: string) => void;
 }) {
   const [reason, setReason] = useState("");
+  const [erro, setErro] = useState(false);
   return (
     <Drawer
       open={!!item}
@@ -675,7 +800,7 @@ function RecusarBody({
             Cancelar
           </button>
           {item && (
-            <ActionButton busy={busy === item.id} onClick={() => onSend(item, reason)}>
+            <ActionButton busy={busy === item.id} onClick={() => (reason.trim() ? onSend(item, reason.trim()) : setErro(true))}>
               Recusar pedido
             </ActionButton>
           )}
@@ -695,9 +820,14 @@ function RecusarBody({
               rows={4}
               placeholder="Ex.: sem vaga nessa semana"
               value={reason}
-              onChange={(e) => setReason(e.target.value)}
+              onChange={(e) => (setReason(e.target.value), setErro(false))}
             />
           </label>
+          {erro && (
+            <p className="cr-error" role="alert">
+              Escreva o motivo da recusa: o tutor vai ler. Ex.: “Sem vaga nesses dias”.
+            </p>
+          )}
           <p className="cr-sub">
             {dm(item.startDay)} a {dm(item.endDay)}
           </p>

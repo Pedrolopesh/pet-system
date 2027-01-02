@@ -10,7 +10,7 @@ import type {
 } from '@petsystem/contracts';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { bearer, createTestApp, type Ctx, NOW, signup, uniqueEmail } from './helpers.js';
+import { bearer, createTestApp, type Ctx, NOW, PASSWORD, signup, uniqueEmail } from './helpers.js';
 
 let ctx: Ctx;
 let owner: AuthResponse;
@@ -389,5 +389,82 @@ describe('Pagamento da reserva (PET-6)', () => {
     const limpo = (await desfazer().expect(200)).body as RequestView;
     expect(limpo.payment).toBeNull();
     await pagar(um.id, { receipt: 'DESF001' }).expect(201);
+  });
+});
+
+describe('Fila de pedidos para o atendente (PET-275)', () => {
+  let attendant: AuthResponse;
+  beforeAll(async () => {
+    const token = (
+      await ctx.http().post('/v1/account/invites').set(...bearer(owner)).send({ role: 'atendente' }).expect(201)
+    ).body.token as string;
+    attendant = (
+      await ctx
+        .http()
+        .post('/v1/auth/invites/accept')
+        .send({ token, name: 'Carla', email: uniqueEmail('atendente'), password: PASSWORD })
+        .expect(201)
+    ).body as AuthResponse;
+  });
+  const asAttendant = (path: string, body: Record<string, unknown> = {}) =>
+    ctx.http().post(`/v1/creche/pedidos/${path}`).set(...bearer(attendant)).send(body);
+  const VALORES = /"(total|unit|amount|payment)"/;
+
+  it('vê os 3 pedidos sem nenhum valor; o dono vê os valores', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const b = await tutor('Carlos Lima', 'Bob');
+    const c = await tutor('Rita Dias', 'Mel');
+    const diaria = (await send(a.token, { petId: a.petId, kind: 'creche', startDay: D(20), days: [D(20)] }).expect(201)).body as RequestView;
+    const pernoite = (await send(b.token, { petId: b.petId, kind: 'hotel', startDay: D(22), endDay: D(24) }).expect(201)).body as RequestView;
+    const van = (await send(c.token, { petId: c.petId, kind: 'hotel', startDay: D(36), endDay: D(38), transportId, ida: true }).expect(201)).body as RequestView;
+    const ids = [diaria.id, pernoite.id, van.id];
+
+    const res = await ctx.http().get('/v1/creche/pedidos').set(...bearer(attendant)).expect(200);
+    const q = res.body as Queue;
+    expect(ids.every((id) => q.pending.some((p) => p.id === id))).toBe(true);
+    for (const p of q.pending) {
+      expect(JSON.stringify(p)).not.toMatch(VALORES);
+      expect(p.lines.length).toBeGreaterThan(0);
+    }
+    expect(JSON.stringify(q)).not.toMatch(VALORES);
+    const dono = (await queue()).pending.find((p) => p.id === diaria.id)!;
+    expect(dono.total).toBe(8000);
+    expect(dono.lines[0]!.total).toBe(8000);
+
+    // Aceita a diária com vaga livre; a resposta também vem sem valores.
+    const ok = await asAttendant(`${diaria.id}/confirmar`).expect(201);
+    expect(ok.body.status).toBe('confirmada');
+    expect(JSON.stringify(ok.body)).not.toMatch(VALORES);
+  });
+
+  it('recusa exige motivo (0 recusados sem ele) e o tutor recebe o motivo', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const p = (await send(a.token, { petId: a.petId, kind: 'creche', startDay: D(28), days: [D(28)] }).expect(201)).body as RequestView;
+    await asAttendant(`${p.id}/recusar`, { reason: '   ' }).expect(400);
+    await asAttendant(`${p.id}/recusar`, {}).expect(400);
+    expect((await queue()).pending.some((x) => x.id === p.id)).toBe(true);
+    expect((await queue()).recent.filter((x) => x.id === p.id)).toHaveLength(0);
+    const no = await asAttendant(`${p.id}/recusar`, { reason: 'sem vaga' }).expect(201);
+    expect(no.body).toMatchObject({ status: 'recusada', refuseReason: 'sem vaga' });
+    expect(JSON.stringify(no.body)).not.toMatch(VALORES);
+    const mine = (await ctx.http().get('/v1/tutor/reservas/pedidos').set(T(a.token)).expect(200)).body as TutorRequests;
+    expect(mine.requests.find((r) => r.id === p.id)).toMatchObject({ status: 'recusada', refuseReason: 'sem vaga' });
+  });
+
+  it('vaga que passou a 0 não é aceita, e atendente não encaixa nem muda o limite', async () => {
+    const a = await tutor('Ana Souza', 'Thor');
+    const b = await tutor('Carlos Lima', 'Bob');
+    const day = D(30);
+    const p1 = (await send(a.token, { petId: a.petId, kind: 'creche', startDay: day, days: [day] }).expect(201)).body as RequestView;
+    const p2 = (await send(b.token, { petId: b.petId, kind: 'creche', startDay: day, days: [day] }).expect(201)).body as RequestView;
+    await act(p1.id, 'confirmar').expect(201);
+    await asAttendant(`${p2.id}/confirmar`).expect(409);
+    await asAttendant(`${p2.id}/confirmar`, { overbook: true }).expect(403);
+    const item = (await ctx.http().get('/v1/creche/pedidos').set(...bearer(attendant)).expect(200)).body as Queue;
+    const it2 = item.pending.find((x) => x.id === p2.id)!;
+    expect(it2).toMatchObject({ status: 'pendente', fits: false });
+    expect(it2.checks[0]!.tone).toBe('danger');
+    await ctx.http().patch('/v1/account/rules').set(...bearer(attendant)).send({ overbookPercent: 120 }).expect(403);
+    await ctx.http().patch('/v1/account/rules').set(...bearer(owner)).send({ overbookPercent: 110 }).expect(200);
   });
 });

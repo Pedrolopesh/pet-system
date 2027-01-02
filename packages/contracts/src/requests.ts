@@ -212,3 +212,35 @@ export const registerPaymentSchema = z.object({
     .transform((v) => v.toUpperCase().replace(/\s+/g, '')),
 });
 export type RegisterPaymentInput = z.input<typeof registerPaymentSchema>;
+
+const semLinha = (l: RequestLine): RequestLine => {
+  const copy: Partial<RequestLine> = { ...l };
+  delete copy.unit;
+  delete copy.total;
+  return copy as RequestLine;
+};
+
+/**
+ * Tira todo valor em dinheiro do pedido (PET-275): preço, total, proposta e pagamento. Usado na
+ * resposta da API para o atendente; as chaves somem, não viram zero. O tipo continua o mesmo
+ * porque só o atendente recebe esta forma, e a tela dele não lê valores.
+ */
+export const requestWithoutValues = <T extends RequestView>(r: T): T => {
+  const copy: Partial<RequestView> = { ...r, lines: r.lines.map(semLinha) };
+  delete copy.total;
+  delete copy.payment;
+  if (r.proposal) {
+    const proposal: Partial<RequestProposal> = { ...r.proposal, lines: r.proposal.lines.map(semLinha) };
+    delete proposal.total;
+    copy.proposal = proposal as RequestProposal;
+  }
+  return copy as T;
+};
+
+export const queueWithoutValues = (q: Queue): Queue => ({
+  ...q,
+  pending: q.pending.map(requestWithoutValues),
+  waitingTutor: q.waitingTutor.map(requestWithoutValues),
+  recent: q.recent.map(requestWithoutValues),
+  payments: (q.payments ?? []).map(requestWithoutValues),
+});

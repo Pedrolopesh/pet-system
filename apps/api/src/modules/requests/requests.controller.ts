@@ -5,12 +5,14 @@ import {
   ERROR_CODES,
   proposalSchema,
   type Queue,
+  queueWithoutValues,
   type Quote,
   type QuoteOptions,
   quoteSchema,
   refuseSchema,
   registerPaymentSchema,
   type RequestView,
+  requestWithoutValues,
   type TutorRequests,
 } from '@petsystem/contracts';
 import { z } from 'zod';
@@ -118,9 +120,14 @@ export class CrechePedidosController {
     @Inject(RulesService) private readonly rules: RulesService,
   ) {}
 
+  private hide(p: Principal, r: RequestView): RequestView {
+    return can(p.role, 'manageShop') ? r : requestWithoutValues(r);
+  }
+
   @Get()
-  queue(@CurrentPrincipal() p: Principal): Promise<Queue> {
-    return this.requests.queue(p.shopId);
+  async queue(@CurrentPrincipal() p: Principal): Promise<Queue> {
+    const q = await this.requests.queue(p.shopId);
+    return can(p.role, 'manageShop') ? q : queueWithoutValues(q);
   }
 
   @Post(':id/confirmar')
@@ -130,11 +137,14 @@ export class CrechePedidosController {
     @Body(new ZodValidationPipe(confirmRequestSchema)) body: z.output<typeof confirmRequestSchema>,
   ): Promise<RequestView> {
     await this.rules.assertCanConfirm(p.shopId, p.role);
-    return this.requests.confirm(
-      p.shopId,
-      id,
-      { id: p.userId, allow: can(p.role, 'overbook') },
-      body.overbook,
+    return this.hide(
+      p,
+      await this.requests.confirm(
+        p.shopId,
+        id,
+        { id: p.userId, allow: can(p.role, 'overbook') },
+        body.overbook,
+      ),
     );
   }
 
@@ -168,7 +178,7 @@ export class CrechePedidosController {
     @Body(new ZodValidationPipe(proposalSchema)) body: z.output<typeof proposalSchema>,
   ): Promise<RequestView> {
     await this.rules.assertCanConfirm(p.shopId, p.role);
-    return this.requests.propose(p.shopId, id, body);
+    return this.hide(p, await this.requests.propose(p.shopId, id, body));
   }
 
   @Post(':id/recusar')
@@ -178,7 +188,7 @@ export class CrechePedidosController {
     @Body(new ZodValidationPipe(refuseSchema)) body: z.output<typeof refuseSchema>,
   ): Promise<RequestView> {
     await this.rules.assertCanConfirm(p.shopId, p.role);
-    return this.requests.refuse(p.shopId, id, body.reason);
+    return this.hide(p, await this.requests.refuse(p.shopId, id, body.reason));
   }
 }
 
