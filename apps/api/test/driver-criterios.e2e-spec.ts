@@ -1,4 +1,4 @@
-import type { AuthResponse, DriverInvite, DriverRouteToday, DriverSession } from '@petsystem/contracts';
+import type { AuthResponse, CarStatus, DriverInvite, DriverRouteToday, DriverSession } from '@petsystem/contracts';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { bearer, createTestApp, type Ctx, signup } from './helpers.js';
@@ -59,6 +59,8 @@ const setStatus = (as: AuthResponse, id: string, status: string) =>
   ctx.http().post(`/v1/appointments/${id}/status`).set(...bearer(as)).send({ status }).expect(201);
 const route = async (t = tokenA): Promise<DriverRouteToday> =>
   (await ctx.http().get('/v1/driver/route/today').set('Authorization', `Bearer ${t}`).expect(200)).body;
+const car = async (appointmentId: string): Promise<CarStatus> =>
+  (await ctx.http().get(`/v1/appointments/${appointmentId}/car`).set(...bearer(shopA)).expect(200)).body;
 const mark = (id: string, body: object, t = tokenA) =>
   ctx.http().patch(`/v1/driver/stops/${id}`).set('Authorization', `Bearer ${t}`).send(body);
 
@@ -118,6 +120,11 @@ describe('motorista: critérios do PET-279', () => {
     await mark(ida[2]!.id, { status: 'pulada', reason: 'Ninguém atendeu' }).expect(200);
     const after = (await route()).ida.stops;
     expect(after.map((s) => s.status)).toEqual(['peguei', 'peguei', 'pulada', 'pendente', 'pendente', 'pendente']);
+    // A marcação do motorista é a fonte do estado do carro que o tutor e a agenda leem.
+    expect((await car(appointmentsA[0]!)).carState).toBe('pegou');
+    expect((await car(appointmentsA[1]!)).carState).toBe('pegou');
+    expect((await car(appointmentsA[2]!)).carState).toBe('aguardando'); // pulada: o carro não pegou
+    expect((await car(appointmentsA[3]!)).carState).toBe('aguardando');
     await mark(ida[4]!.id, { status: 'peguei' }).expect(409);
     await mark(ida[5]!.id, { status: 'peguei' }).expect(409);
     await mark(ida[3]!.id, { status: 'peguei' }).expect(200);
@@ -135,6 +142,41 @@ describe('motorista: critérios do PET-279', () => {
       appointmentsA.slice(0, 6).map(async (id) => (await ctx.http().get(`/v1/appointments/${id}`).set(...bearer(shopA)).expect(200)).body.status),
     );
     expect(afterStatus).toEqual(before);
+    expect((await car(appointmentsA[0]!)).carState).toBe('entregou');
+    expect((await car(appointmentsA[2]!)).carState).toBe('entregou');
+    expect((await car(appointmentsA[0]!)).carDroppedAt).not.toBeNull();
+  });
+
+  it('a sessão do motorista vale só até o fim do dia da rota: no dia seguinte, 401', async () => {
+    await ctx.http().get('/v1/driver/route/today').set('Authorization', `Bearer ${tokenA}`).expect(200);
+    ctx.clock.set('2026-11-11T15:00:00Z');
+    try {
+      await ctx.http().get('/v1/driver/route/today').set('Authorization', `Bearer ${tokenA}`).expect(401);
+      await mark(appointmentsA[0]!, { status: 'peguei' }).expect(401);
+    } finally {
+      ctx.clock.set('2026-11-10T15:00:00Z');
+    }
+  });
+
+  it('código gerado num dia não abre a sessão no dia seguinte', async () => {
+    const inv = (
+      await ctx
+        .http()
+        .post('/v1/account/drivers')
+        .set(...bearer(shopA))
+        .send({ name: 'Outro', phone: '11987660077' })
+        .expect(201)
+    ).body as DriverInvite;
+    ctx.clock.set('2026-11-11T02:59:00Z'); // ainda 10/11 às 23h59 em São Paulo, mas o código já venceu (10 min)
+    try {
+      await ctx
+        .http()
+        .post(`/v1/public/shops/crit-a-${tag}/driver/verify`)
+        .send({ phone: '11987660077', code: inv.code })
+        .expect(401);
+    } finally {
+      ctx.clock.set('2026-11-10T15:00:00Z');
+    }
   });
 
   it('só o hash do código fica salvo', async () => {

@@ -95,8 +95,8 @@ describe('convite de motorista (PET-208)', () => {
     expect(body.name).toBe('Carlos Motorista');
   });
 
-  it('gerente e atendente recebem 403', async () => {
-    await invite(gerente).expect(403);
+  it('dono e gerente geram o código; atendente recebe 403', async () => {
+    await invite(gerente, { name: 'Pelo gerente', phone: '11955550001' }).expect(201);
     await invite(atendente).expect(403);
   });
 
@@ -126,12 +126,12 @@ describe('convite de motorista (PET-208)', () => {
     expect(rows[0]!.codeHash).not.toBe(createHash('sha256').update(body.code).digest('hex'));
   });
 
-  it('o motorista valida o código e recebe sessão de 7 dias de audiência própria', async () => {
+  it('o motorista valida o código e recebe sessão até o fim do dia, de audiência própria', async () => {
     const { code } = (await invite(owner, { name: 'Sessão', phone: '31988880001' }).expect(201))
       .body as DriverInvite;
     const res = await verify(slug, '31988880001', code).expect(200);
     const session = res.body as DriverSession;
-    expect(session.expiresIn).toBe(604800);
+    expect(session.expiresIn).toBe(12 * 3600); // meio-dia em São Paulo: faltam 12 h para o fim do dia
     const payload = JSON.parse(Buffer.from(session.token.split('.')[1]!, 'base64url').toString());
     expect(payload.aud).toBe('petsystem-driver');
     expect(payload.exp - payload.iat).toBe(604800);
@@ -290,8 +290,13 @@ describe('convite de motorista (PET-208)', () => {
     await ctx
       .http()
       .post(`/v1/account/drivers/${first.driverId}/code`)
-      .set(...bearer(gerente))
+      .set(...bearer(atendente))
       .expect(403);
+    await ctx
+      .http()
+      .post(`/v1/account/drivers/${first.driverId}/code`)
+      .set(...bearer(gerente))
+      .expect(201);
     await ctx
       .http()
       .post('/v1/account/drivers/nao-e-uuid/code')
@@ -316,8 +321,9 @@ describe('convite de motorista (PET-208)', () => {
     await ctx
       .http()
       .get('/v1/account/drivers')
-      .set(...bearer(gerente))
+      .set(...bearer(atendente))
       .expect(403);
+    await ctx.http().get('/v1/account/drivers').set(...bearer(gerente)).expect(200);
   });
 
   it('na demonstração o convite funciona e as outras escritas seguem bloqueadas', async () => {

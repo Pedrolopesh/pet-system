@@ -1,5 +1,5 @@
 import type { CarStatus } from "@petsystem/contracts";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const car = (extra: Partial<CarStatus> = {}): CarStatus => ({
@@ -31,14 +31,12 @@ afterEach(() => {
 });
 
 describe("PET-197 carro", () => {
-  it("agenda: a equipe avança o carro de saiu a entregou", async () => {
-    agenda.car.mockResolvedValue(car());
-    agenda.setCar.mockResolvedValue(car({ carState: "saiu" }));
+  it("agenda: mostra o estado do carro só para ler; quem marca é o motorista", async () => {
+    agenda.car.mockResolvedValue(car({ carState: "saiu" }));
     render(<CarroNaAgenda appointmentId="a1" />);
-    fireEvent.click(await screen.findByRole("button", { name: "O carro saiu" }));
-    await waitFor(() => expect(agenda.setCar).toHaveBeenCalledWith("a1", "saiu"));
-    expect(await screen.findByRole("button", { name: "Pegou o pet" })).toBeTruthy();
-    expect(screen.getByText("Carro a caminho")).toBeTruthy();
+    expect(await screen.findByText("Carro a caminho")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(agenda.setCar).not.toHaveBeenCalled();
   });
 
   it("portal: mostra previsão, estado com paradas que faltam e o texto de atraso", async () => {

@@ -1068,6 +1068,8 @@ model DriverLoginCode {
   driverId      String    @map("driver_id") @db.Uuid
   codeHash     String    @map("code_hash") @db.VarChar(64)
   expiresAt     DateTime  @map("expires_at") @db.Timestamptz
+  /// PET-279: dia da rota (fuso da loja) do código; a sessão do motorista vale até o fim dele
+  routeDay      String?   @map("route_day") @db.VarChar(10)
   attempts      Int       @default(0)
   usedAt        DateTime? @map("used_at") @db.Timestamptz
   /// Preenchido quando um código novo substitui este

@@ -93,7 +93,6 @@ describe("PET-192 transporte nas configurações", () => {
       lateMinutes: 15,
       orderRoles: ["dono", "gerente", "motorista"],
       emailWithoutPush: true,
-      goEarly: true,
     });
   });
 

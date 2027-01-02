@@ -15,6 +15,7 @@ import {
 import { AppError } from '../../common/app-error.js';
 import { Clock } from '../../common/clock.js';
 import { localDay } from '../../common/time.js';
+import { localDayStart } from '../transport/transport.rules.js';
 import { ENV, type Env } from '../../config/env.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { TransportService } from '../transport/transport.service.js';
@@ -32,7 +33,7 @@ const hash = (driverId: string, code: string): string =>
 const invalidCode = (): AppError =>
   new AppError(401, ERROR_CODES.INVALID_CODE, 'Código inválido ou vencido. Peça um novo.');
 
-export type DriverClaims = { shopId: string; driverId: string };
+export type DriverClaims = { shopId: string; driverId: string; day: string };
 
 /**
  * Convite e login do motorista (PET-208): o dono gera um código de 6 dígitos para o telefone e o
@@ -54,6 +55,7 @@ export class DriverAuthService {
     const now = this.clock.now();
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const expiresAt = new Date(now.getTime() + CODE_TTL_MS);
+    const routeDay = localDay(now, this.env.SHOP_TIMEZONE);
     const driver = await this.prisma.$transaction(async (tx) => {
       const found = await tx.driver.upsert({
         where: { shopId_phone: { shopId, phone: input.phone } },
@@ -80,6 +82,7 @@ export class DriverAuthService {
           driverId: found.id,
           codeHash: hash(found.id, code),
           expiresAt,
+          routeDay,
           createdAt: now,
         },
       });
@@ -162,6 +165,7 @@ export class DriverAuthService {
       orderBy: { createdAt: 'desc' },
     });
     if (!stored) throw invalidCode();
+    if (stored.routeDay && stored.routeDay !== localDay(now, this.env.SHOP_TIMEZONE)) throw invalidCode();
     // Conta a tentativa antes de comparar, de forma condicional: o limite vale mesmo em paralelo.
     const counted = await this.prisma.driverLoginCode.updateMany({
       where: { id: stored.id, attempts: { lt: MAX_ATTEMPTS }, usedAt: null, invalidatedAt: null },
@@ -177,21 +181,30 @@ export class DriverAuthService {
     });
     if (used.count !== 1) throw invalidCode();
 
+    // A sessão vale só até o fim do dia da rota (fuso da loja): o guard confere o `day` do token.
+    const tz = this.env.SHOP_TIMEZONE;
+    const routeDay = stored.routeDay ?? localDay(now, tz);
+    const next = new Date(`${routeDay}T12:00:00Z`);
+    next.setUTCDate(next.getUTCDate() + 1);
+    const endOfDay = localDayStart(next.toISOString().slice(0, 10), tz);
     const token = await this.jwt.signAsync(
-      { sub: driver.id, shop: driver.shopId },
+      { sub: driver.id, shop: driver.shopId, day: routeDay },
       { expiresIn: DRIVER_TTL_SECONDS, issuer: this.env.JWT_ISSUER, audience: DRIVER_AUDIENCE },
     );
-    return { token, expiresIn: DRIVER_TTL_SECONDS, name: driver.name };
+    const expiresIn = Math.max(1, Math.floor((endOfDay.getTime() - now.getTime()) / 1000));
+    return { token, expiresIn, name: driver.name };
   }
 
   async verifyToken(token: string): Promise<DriverClaims> {
-    const payload = await this.jwt.verifyAsync<{ sub?: string; shop?: string }>(token, {
+    const payload = await this.jwt.verifyAsync<{ sub?: string; shop?: string; day?: string }>(token, {
       secret: this.env.JWT_ACCESS_SECRET,
       algorithms: ['HS256'],
       issuer: this.env.JWT_ISSUER,
       audience: DRIVER_AUDIENCE,
     });
-    if (!payload.sub || !payload.shop) throw new Error('token incompleto');
-    return { shopId: payload.shop, driverId: payload.sub };
+    if (!payload.sub || !payload.shop || !payload.day) throw new Error('token incompleto');
+    // Vale só no dia da rota, no fuso da loja.
+    if (payload.day !== localDay(this.clock.now(), this.env.SHOP_TIMEZONE)) throw new Error('sessão de outro dia');
+    return { shopId: payload.shop, driverId: payload.sub, day: payload.day };
   }
 }

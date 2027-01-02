@@ -28,7 +28,7 @@ const codeLimit = {
 };
 
 /**
- * Convite do motorista: só o dono. Na loja de demonstração vale (exceção ao somente leitura), e
+ * Convite do motorista: dono e gerente. Na loja de demonstração vale (exceção ao somente leitura), e
  * por isso não confere `isDemo`.
  */
 @Controller('account/drivers')
@@ -36,13 +36,13 @@ export class DriverAccountController {
   constructor(@Inject(DriverAuthService) private readonly auth: DriverAuthService) {}
 
   @Get()
-  @RequiresPermission('manageAccount')
+  @RequiresPermission('manageShop')
   list(@CurrentPrincipal() p: Principal): Promise<DriverListItem[]> {
     return this.auth.list(p.shopId);
   }
 
   @Post()
-  @RequiresPermission('manageAccount')
+  @RequiresPermission('manageShop')
   invite(
     @CurrentPrincipal() p: Principal,
     @Body(new ZodValidationPipe(driverInviteSchema)) body: z.infer<typeof driverInviteSchema>,
@@ -51,7 +51,7 @@ export class DriverAccountController {
   }
 
   @Post(':id/code')
-  @RequiresPermission('manageAccount')
+  @RequiresPermission('manageShop')
   reissue(
     @CurrentPrincipal() p: Principal,
     @Param('id', new ZodValidationPipe(z.uuid())) id: string,
