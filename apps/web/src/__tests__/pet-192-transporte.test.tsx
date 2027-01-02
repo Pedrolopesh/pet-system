@@ -93,7 +93,6 @@ describe("PET-192 transporte nas configurações", () => {
       lateMinutes: 15,
       orderRoles: ["dono", "gerente", "motorista"],
       emailWithoutPush: true,
-      goEarly: true,
     });
   });
 
@@ -102,7 +101,7 @@ describe("PET-192 transporte nas configurações", () => {
     fireEvent.change(screen.getByLabelText("Minutos por parada"), { target: { value: "10" } });
     fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
     const dialog = await screen.findByRole("dialog", { name: "Confira antes de salvar" });
-    expect(dialog.textContent).toContain("Você mudou 1 de 8 respostas");
+    expect(dialog.textContent).toContain("Você mudou 1 de 7 respostas");
     const card = screen.getByLabelText("Mudou: Minutos por parada");
     expect(card.textContent).toContain("8 min");
     expect(card.textContent).toContain("10 min");

@@ -106,7 +106,7 @@ describe('motorista no celular (PET-196)', () => {
     const r = await today();
     expect(r.ida.stops.map((s) => s.clientName)).toEqual(['Ana', 'Bruno', 'Carla', 'Diego']);
     expect(r.volta.stops).toHaveLength(4);
-    expect(r.goEarly).toBe(true);
+    expect(r.goEarly).toBe(false); // a ordem é sempre da creche
     expect(r.ida.stops.map((s) => s.address)).toEqual(['Rua A, 1', 'Rua B, 2', 'Rua do Pet, 30', 'Rua D, 4']);
     expect(r.ida.stops.map((s) => s.estimatedAt)).toEqual([at('07:00'), at('07:15'), at('07:30'), at('07:45')]);
   });
@@ -197,14 +197,17 @@ describe('motorista no celular (PET-196)', () => {
     expect(stops[3]!.estimatedAt).toBe(at('07:52'));
   });
 
-  it('"Ir antes" desligado trava a ordem: só a primeira pendente pode ser marcada', async () => {
+  it('a ordem é sempre travada, mesmo em loja antiga com "Ir antes" ligado no banco', async () => {
     await ctx
       .http()
       .patch('/v1/transport/settings')
       .set(...bearer(attendant))
-      .send({ goEarly: false })
+      .send({ minutesPerStop: 15 })
       .expect(403);
-    await ctx.http().patch('/v1/transport/settings').set(...bearer(manager)).send({ goEarly: false }).expect(200);
+    const shopId = (await ctx.prisma.driver.findFirstOrThrow({ where: { phone: '11987650001' } })).shopId;
+    await ctx.prisma.shop.update({ where: { id: shopId }, data: { transportGoEarly: true } });
+    // Nem o PATCH das configurações consegue destravar.
+    await ctx.http().patch('/v1/transport/settings').set(...bearer(manager)).send({ goEarly: true }).expect(200);
     const r = await today();
     expect(r.goEarly).toBe(false);
     const volta = r.volta.stops;
@@ -212,10 +215,9 @@ describe('motorista no celular (PET-196)', () => {
     ctx.clock.set(at('15:10'));
     await mark(volta[0]!.id, { status: 'entreguei' }).expect(200);
     await mark(volta[1]!.id, { status: 'entreguei' }).expect(200);
-    await setSettings({ goEarly: true });
-    // Ligado de novo, a ordem é livre.
-    await mark(volta[3]!.id, { status: 'entreguei' }).expect(200);
+    await mark(volta[3]!.id, { status: 'entreguei' }).expect(409);
+    await mark(volta[2]!.id, { status: 'entreguei' }).expect(200);
     const last = await today();
-    expect(last.volta.stops.map((s) => s.status)).toEqual(['entreguei', 'entreguei', 'pendente', 'entreguei']);
+    expect(last.volta.stops.map((s) => s.status)).toEqual(['entreguei', 'entreguei', 'entreguei', 'pendente']);
   });
 });

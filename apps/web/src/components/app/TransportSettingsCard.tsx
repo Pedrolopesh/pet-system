@@ -25,7 +25,6 @@ type Form = {
   lateMinutes: string;
   orderRoles: TransportOrderRole[];
   emailWithoutPush: boolean;
-  goEarly: boolean;
 };
 
 const toForm = (shop: Shop): Form => ({
@@ -38,7 +37,6 @@ const toForm = (shop: Shop): Form => ({
   lateMinutes: String(shop.transportLateMinutes ?? TRANSPORT_DEFAULTS.lateMinutes),
   orderRoles: [...(shop.transportOrderRoles ?? TRANSPORT_DEFAULTS.orderRoles)],
   emailWithoutPush: shop.transportEmailWithoutPush ?? TRANSPORT_DEFAULTS.emailWithoutPush,
-  goEarly: shop.transportGoEarly ?? TRANSPORT_DEFAULTS.goEarly,
 });
 
 const parseIntIn = (raw: string, min: number, max: number): number | null => {
@@ -90,7 +88,6 @@ export function TransportSettingsCard({
     lateMinutes: lateMinutes ?? 0,
     orderRoles: form.orderRoles,
     emailWithoutPush: form.emailWithoutPush,
-    goEarly: form.goEarly,
   };
 
   const summaryOf = (f: Form): [string, string][] => [
@@ -101,7 +98,6 @@ export function TransportSettingsCard({
     ["Atraso de aviso", `${f.lateMinutes} min`],
     ["Quem pode mudar a ordem", f.orderRoles.map((r) => ROLE_LABEL[r]).join(", ") || "nenhum"],
     ["Sem push, mandar por e-mail", f.emailWithoutPush ? "Sim" : "Não"],
-    ["Ir antes (motorista marca fora da ordem)", f.goEarly ? "Ligado" : "Ordem travada"],
   ];
   const summary = summaryOf(form);
   const before = summaryOf(toForm(shop));
@@ -217,10 +213,6 @@ export function TransportSettingsCard({
             <label className="check-row full">
               <input type="checkbox" disabled={!canEdit} checked={form.emailWithoutPush} onChange={(e) => setForm({ ...form, emailWithoutPush: e.target.checked })} />
               Sem push, mandar por e-mail
-            </label>
-            <label className="check-row full">
-              <input type="checkbox" disabled={!canEdit} checked={form.goEarly} onChange={(e) => setForm({ ...form, goEarly: e.target.checked })} />
-              Ir antes: o motorista pode marcar uma parada fora da ordem
             </label>
             {error && <p className="error full" role="alert">{error}</p>}
             {canEdit && (

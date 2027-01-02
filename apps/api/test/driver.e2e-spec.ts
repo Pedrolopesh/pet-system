@@ -95,8 +95,8 @@ describe('convite de motorista (PET-208)', () => {
     expect(body.name).toBe('Carlos Motorista');
   });
 
-  it('gerente e atendente recebem 403', async () => {
-    await invite(gerente).expect(403);
+  it('dono e gerente geram o código; atendente recebe 403', async () => {
+    await invite(gerente, { name: 'Pelo gerente', phone: '11955550001' }).expect(201);
     await invite(atendente).expect(403);
   });
 
@@ -126,12 +126,12 @@ describe('convite de motorista (PET-208)', () => {
     expect(rows[0]!.codeHash).not.toBe(createHash('sha256').update(body.code).digest('hex'));
   });
 
-  it('o motorista valida o código e recebe sessão de 7 dias de audiência própria', async () => {
+  it('o motorista valida o código e recebe sessão até o fim do dia, de audiência própria', async () => {
     const { code } = (await invite(owner, { name: 'Sessão', phone: '31988880001' }).expect(201))
       .body as DriverInvite;
     const res = await verify(slug, '31988880001', code).expect(200);
     const session = res.body as DriverSession;
-    expect(session.expiresIn).toBe(604800);
+    expect(session.expiresIn).toBe(12 * 3600); // meio-dia em São Paulo: faltam 12 h para o fim do dia
     const payload = JSON.parse(Buffer.from(session.token.split('.')[1]!, 'base64url').toString());
     expect(payload.aud).toBe('petsystem-driver');
     expect(payload.exp - payload.iat).toBe(604800);
@@ -151,25 +151,25 @@ describe('convite de motorista (PET-208)', () => {
     await expect(ctx.app.get(DriverAuthService).verifyToken(owner.accessToken)).rejects.toThrow();
   });
 
-  it('código errado, vencido ou já usado devolve 400 INVALID_CODE', async () => {
+  it('código errado, vencido ou já usado devolve 401 INVALID_CODE', async () => {
     const phone = '31988880003';
     const { code } = (await invite(owner, { name: 'Erros', phone }).expect(201))
       .body as DriverInvite;
-    const bad = await verify(slug, phone, wrong(code)).expect(400);
+    const bad = await verify(slug, phone, wrong(code)).expect(401);
     expect(bad.body.code).toBe('INVALID_CODE');
     expect(bad.body.message).toBe('Código inválido ou vencido. Peça um novo.');
     await verify(slug, phone, code).expect(200);
-    expect((await verify(slug, phone, code).expect(400)).body.code).toBe('INVALID_CODE');
+    expect((await verify(slug, phone, code).expect(401)).body.code).toBe('INVALID_CODE');
 
     const second = (await invite(owner, { name: 'Erros', phone }).expect(201)).body as DriverInvite;
     ctx.clock.set('2026-11-10T15:10:01Z');
     try {
-      expect((await verify(slug, phone, second.code).expect(400)).body.code).toBe('INVALID_CODE');
+      expect((await verify(slug, phone, second.code).expect(401)).body.code).toBe('INVALID_CODE');
     } finally {
       ctx.clock.set('2026-11-10T15:00:00Z');
     }
     // telefone que nunca foi convidado
-    expect((await verify(slug, '11900000000', '123456').expect(400)).body.code).toBe(
+    expect((await verify(slug, '11900000000', '123456').expect(401)).body.code).toBe(
       'INVALID_CODE',
     );
     // loja inexistente
@@ -181,8 +181,8 @@ describe('convite de motorista (PET-208)', () => {
     const phone = '31988880004';
     const { code } = (await invite(owner, { name: 'Bloqueio', phone }).expect(201))
       .body as DriverInvite;
-    for (let i = 0; i < 5; i += 1) await verify(slug, phone, wrong(code)).expect(400);
-    expect((await verify(slug, phone, code).expect(400)).body.code).toBe('INVALID_CODE');
+    for (let i = 0; i < 5; i += 1) await verify(slug, phone, wrong(code)).expect(401);
+    expect((await verify(slug, phone, code).expect(401)).body.code).toBe('INVALID_CODE');
   });
 
   it('um código novo invalida o anterior e reaproveita o cadastro', async () => {
@@ -192,7 +192,7 @@ describe('convite de motorista (PET-208)', () => {
     expect(second.driverId).toBe(first.driverId);
     expect(await ctx.prisma.driver.count({ where: { phone, shop: { slug } } })).toBe(1);
     if (first.code !== second.code) {
-      await verify(slug, phone, first.code).expect(400);
+      await verify(slug, phone, first.code).expect(401);
     }
     await verify(slug, phone, second.code).expect(200);
   });
@@ -218,8 +218,8 @@ describe('convite de motorista (PET-208)', () => {
     expect(a.driverId).not.toBe(b.driverId);
     // o código de uma loja não vale na outra
     if (a.code !== b.code) {
-      await verify(otherSlug, phone, a.code).expect(400);
-      await verify(slug, phone, b.code).expect(400);
+      await verify(otherSlug, phone, a.code).expect(401);
+      await verify(slug, phone, b.code).expect(401);
     }
     await verify(slug, phone, a.code).expect(200);
     await verify(otherSlug, phone, b.code).expect(200);
@@ -280,7 +280,7 @@ describe('convite de motorista (PET-208)', () => {
     ).body as DriverInvite;
     expect(again.driverId).toBe(first.driverId);
     expect(again.code).toMatch(/^\d{6}$/);
-    if (again.code !== first.code) await verify(slug, '31988880030', first.code).expect(400);
+    if (again.code !== first.code) await verify(slug, '31988880030', first.code).expect(401);
     await verify(slug, '31988880030', again.code).expect(200);
     await ctx
       .http()
@@ -290,8 +290,13 @@ describe('convite de motorista (PET-208)', () => {
     await ctx
       .http()
       .post(`/v1/account/drivers/${first.driverId}/code`)
-      .set(...bearer(gerente))
+      .set(...bearer(atendente))
       .expect(403);
+    await ctx
+      .http()
+      .post(`/v1/account/drivers/${first.driverId}/code`)
+      .set(...bearer(gerente))
+      .expect(201);
     await ctx
       .http()
       .post('/v1/account/drivers/nao-e-uuid/code')
@@ -316,8 +321,9 @@ describe('convite de motorista (PET-208)', () => {
     await ctx
       .http()
       .get('/v1/account/drivers')
-      .set(...bearer(gerente))
+      .set(...bearer(atendente))
       .expect(403);
+    await ctx.http().get('/v1/account/drivers').set(...bearer(gerente)).expect(200);
   });
 
   it('na demonstração o convite funciona e as outras escritas seguem bloqueadas', async () => {

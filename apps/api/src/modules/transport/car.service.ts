@@ -211,6 +211,19 @@ export class CarService {
     return this.status(shopId, id);
   }
 
+  /**
+   * Marcação do motorista: leva o carro do atendimento ao estado novo e dispara os avisos.
+   * Estado que já passou (ou atendimento sem transporte ativo) é ignorado, sem erro para o motorista.
+   */
+  async advanceQuietly(shopId: string, id: string, state: Exclude<CarState, 'aguardando'>): Promise<void> {
+    try {
+      await this.advance(shopId, id, state);
+    } catch (e) {
+      if (e instanceof AppError && e.getStatus() === 409) return;
+      throw e;
+    }
+  }
+
   /** "Faltam N paradas": quando restam N (padrão 2) antes da do tutor, uma vez por tutor. */
   private async warnWaiting(shopId: string, changed: Row, warn: number): Promise<void> {
     const tz = this.env.SHOP_TIMEZONE;

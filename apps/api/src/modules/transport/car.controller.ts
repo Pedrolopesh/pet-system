@@ -7,6 +7,7 @@ import {
 import type { z } from 'zod';
 
 import type { Principal } from '../../common/jwt-auth.guard.js';
+import { RequiresPermission } from '../../common/permission.decorator.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { Public } from '../../common/public.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
@@ -24,7 +25,9 @@ export class CarStaffController {
     return this.car.status(p.shopId, id);
   }
 
+  /** Correção pela equipe: só dono e gerente. O estado normal vem das marcações do motorista. */
   @Patch(':id/car')
+  @RequiresPermission('manageShop')
   advance(
     @CurrentPrincipal() p: Principal,
     @Param('id', ParseUUIDPipe) id: string,
