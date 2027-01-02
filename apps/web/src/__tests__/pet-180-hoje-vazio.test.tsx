@@ -184,13 +184,13 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
     await waitFor(() => expect(api.entry).toHaveBeenCalledTimes(1));
   });
 
-  it("PET-181 · 02c: sem reserva, aviso e botão 'Registrar entrada sem reserva' que registra", async () => {
+  it("PET-181 · 02c: sem reserva, aviso e botão 'Confirmar entrada do Kiko' que registra", async () => {
     api.entryPrep.mockResolvedValue(prep({ reserved: false, vaccine: vac }));
     render(<HojeCreche />);
     fireEvent.click((await screen.findAllByRole("button", { name: /Dar entrada/ }))[0]!);
     const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
     await within(gaveta).findByText("Kiko não tem reserva hoje");
-    fireEvent.click(within(gaveta).getByRole("button", { name: "Registrar entrada sem reserva" }));
+    fireEvent.click(within(gaveta).getByRole("button", { name: "Confirmar entrada do Kiko" }));
     await waitFor(() => expect(api.entry).toHaveBeenCalledTimes(1));
   });
 
@@ -201,8 +201,8 @@ describe("PET-180 · Hoje antes da chegada (01b) e busca sem resultado (01d)", (
     const gaveta = await screen.findByRole("dialog", { name: "Registrar entrada" });
     const aviso = await within(gaveta).findByTestId("aviso-02d");
     expect(within(aviso).getByText("Pacote sem saldo")).toBeTruthy();
-    expect(within(aviso).getByRole("link", { name: "Renovar pacote agora" }).getAttribute("href")).toMatch(/^\/app\/pacotes\/?\?pet=p1$/);
-    fireEvent.click(within(gaveta).getByRole("button", { name: /Confirmar entrada/ }));
+    expect(within(gaveta).getByRole("link", { name: "Renovar pacote agora" }).getAttribute("href")).toMatch(/^\/app\/pacotes\/?\?pet=p1$/);
+    fireEvent.click(within(gaveta).getByRole("button", { name: "Confirmar como diária avulsa" }));
     await waitFor(() => expect(api.entry).toHaveBeenCalledTimes(1));
   });
 
