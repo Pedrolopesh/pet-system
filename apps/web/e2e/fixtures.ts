@@ -548,7 +548,15 @@ export async function responderApi(route: Route): Promise<void> {
   if (path === "/capacity/settings") return json({ daycareCapacity: 10, boardingCapacity: 4, transportSeats: 6 });
   if (path === "/capacity/occupancy") return json([]);
   if (path === "/capacity/exceptions") return json([]);
-  if (path === "/diary/settings") return json({ limits: { maxPhotoBytes: 10485760, maxVideoBytes: 104857600, maxPerPost: 5 }, available: true, transcription: { available: true, enabled: false, acceptedAt: null, acceptedBy: null } });
+  if (path === "/diary/settings") return json({ limits: { maxPhotoBytes: 10485760, maxVideoBytes: 104857600, maxPerPost: 5 }, available: true, transcription: { available: true, enabled: false, acceptedAt: null, acceptedBy: null }, config: { momentPasseio: true, momentEsteira: true, momentAlmoco: true, momentDescanso: true, momentBanho: true, audioRecord: true, audioTranscribe: true, audioTutorListens: true } });
+  if (path === "/diary/config") {
+    const config = { momentPasseio: true, momentEsteira: true, momentAlmoco: true, momentDescanso: true, momentBanho: true, audioRecord: true, audioTranscribe: true, audioTutorListens: true };
+    return json({ config, defaults: config, offSince: {}, transcriptionReady: false });
+  }
+  if (path.startsWith("/diary/summary")) {
+    const pet = (petId: string, name: string, breed: string, hasReport: boolean) => ({ petId, name, breed, species: "cao", size: "grande", records: hasReport ? 3 : 1, breakdown: { arrival: 1, posts: hasReport ? 2 : 0, bath: 0 }, momentsDone: hasReport ? 2 : 0, momentsTotal: 5, lastMoment: hasReport ? "passeio" : "entrada", lastRecordAt: "2026-12-29T13:15:00.000Z", lastRecordKind: hasReport ? "foto" : "chegada", hasReport, hasAudio: false, hasBath: false });
+    return json({ day: "2026-12-29", totals: { pets: 2, withReport: 1, withoutReport: 1, audiosTranscribed: 0 }, pets: [pet("p1", "Mel", "Golden Retriever", true), pet("p2", "Bento", "Beagle", false)] });
+  }
   if (path === "/diary") return json([]);
   if (path === "/instagram/status") return json({ state: "desconectada", intervalMinutes: 120, canEdit: true, lastSyncAt: null, lastSyncError: null, queue: [] } satisfies InstagramStatus);
   if (path === "/instagram/settings") return json({ connection: { state: "desconectada", intervalMinutes: 120, canEdit: true } } satisfies InstagramSettings);

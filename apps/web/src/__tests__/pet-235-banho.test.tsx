@@ -6,6 +6,7 @@ const photoApi = vi.fn();
 const removeApi = vi.fn();
 vi.mock("@/lib/api", () => ({
   agendaApi: { photo: (...a: unknown[]) => photoApi(...a), removePhoto: (...a: unknown[]) => removeApi(...a) },
+  diaryApi: { settings: () => Promise.resolve({ config: { momentBanho: true } }) },
 }));
 vi.mock("@/lib/toast", () => ({ useToast: () => vi.fn() }));
 const freshApi = vi.fn();

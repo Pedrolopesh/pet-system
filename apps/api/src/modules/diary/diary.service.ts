@@ -7,6 +7,8 @@ import { Cron } from '@nestjs/schedule';
 import {
   checkAudioLimit,
   checkDiaryLimits,
+  DIARY_MOMENT_CONFIG_KEY,
+  DIARY_MOMENT_LABELS,
   diaryKindOf,
   type DiaryLimits,
   type DiaryMedia,
@@ -31,6 +33,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import type { TutorClaims } from '../portal/tutor-auth.service.js';
 import { Transcriber } from '../transcription/transcriber.js';
 import { EXTENSIONS, limitsOf, sniffAudioType, sniffContentType } from './diary.rules.js';
+import { DiaryConfigService } from './diary-config.service.js';
 import { invalidMedia } from './diary-upload.interceptor.js';
 import { MediaStorage } from './media-storage.js';
 
@@ -58,6 +61,7 @@ const MEDIA_SELECT = {
   sizeBytes: true,
   transcript: true,
   transcriptState: true,
+  tutorListens: true,
 } satisfies Prisma.DiaryMediaSelect;
 
 const POST_SELECT = {
@@ -87,7 +91,14 @@ const toMedia = (m: MediaRow): DiaryMedia => ({
   transcriptState: m.transcriptState,
 });
 
-const toPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT }>): DiaryPost => ({
+/**
+ * Mídia como o tutor vê (PET-236): áudio gravado com "Tutor ouve o áudio" desligado chega sem o
+ * arquivo, só com o texto. O valor foi fixado na hora do post; mudar a configuração depois não altera.
+ */
+const toTutorMedia = (m: MediaRow): DiaryMedia =>
+  m.kind === 'audio' && !m.tutorListens ? { ...toMedia(m), url: '', playable: false } : toMedia(m);
+
+const toPost = (r:Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT }>): DiaryPost => ({
   id: r.id,
   day: r.day,
   caption: r.caption,
@@ -106,7 +117,7 @@ const toTutorPost = (r: Prisma.DiaryPostGetPayload<{ select: typeof POST_SELECT 
   createdAt: r.createdAt.toISOString(),
   origin: r.origin,
   pets: r.pets.map((l) => l.pet),
-  media: r.media.map(toMedia),
+  media: r.media.map(toTutorMedia),
 });
 
 /** O banco só guarda os quatro momentos (enum); post sem momento volta null. */
@@ -137,6 +148,7 @@ export class DiaryService {
     @Inject(Clock) private readonly clock: Clock,
     @Inject(ENV) private readonly env: Env,
     @Inject(Transcriber) private readonly transcriber: Transcriber,
+    @Inject(DiaryConfigService) private readonly diaryConfig: DiaryConfigService,
   ) {}
 
   async limits(shopId: string): Promise<DiaryLimits> {
@@ -148,6 +160,7 @@ export class DiaryService {
       limits: await this.limits(shopId),
       available: this.storage.ready,
       transcription: await this.transcriptionSettings(shopId),
+      config: await this.diaryConfig.config(shopId),
     };
   }
 
@@ -316,6 +329,23 @@ export class DiaryService {
       if (p.isDemo) throw demoReadOnly();
       const limits = await this.limits(p.shopId);
 
+      // PET-236: momento ou áudio desligado na configuração não entra em registro novo.
+      const diaryConfig = await this.diaryConfig.config(p.shopId);
+      if (moment && !diaryConfig[DIARY_MOMENT_CONFIG_KEY[moment]]) {
+        throw new AppError(
+          400,
+          ERROR_CODES.DIARY_OPTION_OFF,
+          `O momento "${DIARY_MOMENT_LABELS[moment]}" está desligado. Escolha outro momento ou poste como relato do dia`,
+        );
+      }
+      if (audio && !diaryConfig.audioRecord) {
+        throw new AppError(
+          400,
+          ERROR_CODES.DIARY_OPTION_OFF,
+          'O áudio na postagem está desligado nesta creche. Poste sem o áudio ou ligue em Configuração',
+        );
+      }
+
       // Os limites valem antes de qualquer coisa ir para o bucket.
       const checked: { path: string; size: number; contentType: string }[] = [];
       for (const file of files) {
@@ -337,7 +367,7 @@ export class DiaryService {
         where: { id: p.shopId },
         select: { transcriptionEnabled: true },
       });
-      const transcribe = audioFile !== null && this.transcriber.ready && shop?.transcriptionEnabled === true;
+      const transcribe = audioFile !== null && this.transcriber.ready && shop?.transcriptionEnabled === true && diaryConfig.audioTranscribe;
 
       // Todos os pets são da mesma loja que quem posta.
       const ids = [...new Set(petIds)];
@@ -384,6 +414,7 @@ export class DiaryService {
                   sizeBytes: u.file.size,
                   position,
                   ...(isAudio && transcribe ? { transcriptState: 'pendente' as const } : {}),
+                  ...(isAudio ? { tutorListens: diaryConfig.audioTutorListens } : {}),
                 };
               }),
             },

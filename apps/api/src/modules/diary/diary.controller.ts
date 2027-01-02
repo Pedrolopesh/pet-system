@@ -17,11 +17,18 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import {
+  type DiaryConfigReview,
+  diaryConfigReviewInputSchema,
+  type DiaryConfigSaveInput,
+  diaryConfigSaveInputSchema,
+  type DiaryConfigState,
   type DiaryMedia,
   diaryPetQuerySchema,
   type DiaryPost,
   diaryPostInputSchema,
   type DiarySettings,
+  type DiarySummary,
+  diarySummaryQuerySchema,
   type DiaryUntagResult,
   type TranscriptEditInput,
   transcriptEditInputSchema,
@@ -36,6 +43,7 @@ import { RequiresPermission } from '../../common/permission.decorator.js';
 import { CurrentPrincipal } from '../../common/principal.decorator.js';
 import { ZodValidationPipe } from '../../common/zod-validation.pipe.js';
 import { DiaryService, type UploadedMedia } from './diary.service.js';
+import { DiaryConfigService } from './diary-config.service.js';
 import { DiaryUploadInterceptor, invalidMedia } from './diary-upload.interceptor.js';
 
 /** petIds chega como lista JSON ou como o campo repetido do formulário. */
@@ -56,11 +64,50 @@ export function parsePetIds(raw: unknown): unknown {
  */
 @Controller('diary')
 export class DiaryController {
-  constructor(@Inject(DiaryService) private readonly diary: DiaryService) {}
+  constructor(
+    @Inject(DiaryService) private readonly diary: DiaryService,
+    @Inject(DiaryConfigService) private readonly config_: DiaryConfigService,
+  ) {}
 
   @Get('settings')
   settings(@CurrentPrincipal() p: Principal): Promise<DiarySettings> {
     return this.diary.settings(p.shopId);
+  }
+
+  /** Configuração de momentos e áudio (PET-236, tela 18). Sem nada salvo, devolve o padrão ligado. */
+  @Get('config')
+  config(@CurrentPrincipal() p: Principal): Promise<DiaryConfigState> {
+    return this.config_.state(p.shopId);
+  }
+
+  /** Passo de conferir: mostra o que muda, sem gravar. */
+  @Post('config/review')
+  @HttpCode(200)
+  @RequiresPermission('manageDiaryConfig')
+  review(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(diaryConfigReviewInputSchema)) body: z.infer<typeof diaryConfigReviewInputSchema>,
+  ): Promise<DiaryConfigReview> {
+    return this.config_.review(p.shopId, body.config);
+  }
+
+  /** Grava só o que passou pela conferência. Dono e gerente. */
+  @Put('config')
+  @RequiresPermission('manageDiaryConfig')
+  saveConfig(
+    @CurrentPrincipal() p: Principal,
+    @Body(new ZodValidationPipe(diaryConfigSaveInputSchema)) body: DiaryConfigSaveInput,
+  ): Promise<DiaryConfigState> {
+    return this.config_.save(p, body);
+  }
+
+  /** Resumo do dia por pet (tela 04). Sem `day`, vale hoje. */
+  @Get('summary')
+  summary(
+    @CurrentPrincipal() p: Principal,
+    @Query(new ZodValidationPipe(diarySummaryQuerySchema)) q: z.infer<typeof diarySummaryQuerySchema>,
+  ): Promise<DiarySummary> {
+    return this.config_.summary(p.shopId, q.day);
   }
 
   @Get()

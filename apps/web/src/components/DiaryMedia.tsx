@@ -68,7 +68,7 @@ export function AudioClip({ clip, onEditTranscript }: { clip: DiaryMedia; onEdit
         <b>Áudio da equipe</b>
         {clip.transcriptState === "pronta" && <span className="audio-clip-tag">Transcrição automática</span>}
       </div>
-      <audio src={clip.url} controls preload="metadata" aria-label="Ouvir áudio da equipe" />
+      {clip.playable === false ? <p className="muted small">A creche deixou este áudio só em texto.</p> : <audio src={clip.url} controls preload="metadata" aria-label="Ouvir áudio da equipe" />}
       {editing ? (
         <div className="audio-clip-edit">
           <textarea className="input" rows={4} maxLength={8000} value={draft} onChange={(e) => setDraft(e.target.value)} aria-label="Texto do áudio" />

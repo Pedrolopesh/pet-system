@@ -85,6 +85,8 @@ export const PERMISSIONS = {
   connectInstagram: ['dono'],
   /** Ligar e desligar a transcrição dos áudios do diário (PET-234): envia áudio a um serviço externo. */
   manageTranscription: ['dono'],
+  /** Ligar e desligar os momentos e o áudio do diário (PET-236). */
+  manageDiaryConfig: ['dono', 'gerente'],
 } as const satisfies Record<string, readonly UserRole[]>;
 
 export const can = (role: UserRole, action: keyof typeof PERMISSIONS): boolean =>

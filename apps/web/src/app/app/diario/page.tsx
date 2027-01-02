@@ -1,7 +1,7 @@
 "use client";
 
-import { DiaryBoard } from "@/components/app/DiaryBoard";
+import { DiaryHub } from "@/components/app/DiaryHub";
 
 export default function Page() {
-  return <DiaryBoard />;
+  return <DiaryHub />;
 }

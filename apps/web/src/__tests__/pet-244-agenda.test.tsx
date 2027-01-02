@@ -20,6 +20,7 @@ const state = vi.hoisted(() => ({ list: [] as unknown[], create: vi.fn() }));
 vi.mock("@/lib/api", () => ({
   agendaApi: { list: vi.fn(async () => state.list), create: (...a: unknown[]) => state.create(...a) },
   employeesApi: { list: vi.fn(async () => []) },
+  diaryApi: { settings: vi.fn(async () => ({ config: { momentBanho: true } })) },
   productsApi: {
     list: vi.fn(async () => [{ id: "sv", name: "Banho", price: 50, durationMinutes: 60, occupiesSlot: false, serviceLine: "banho" }]),
   },

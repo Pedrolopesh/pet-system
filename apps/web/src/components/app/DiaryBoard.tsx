@@ -1,8 +1,8 @@
 "use client";
 
 import { fold } from "@/lib/search";
-import type { Client, DiaryMoment, DiaryPost, DiaryPostPet, DiarySettings } from "@petsystem/contracts";
-import { checkAudioLimit, checkDiaryLimits, DIARY_MOMENT_LABELS, DIARY_MOMENTS, formatBytes } from "@petsystem/contracts";
+import type { Client, DiaryConfig, DiaryMoment, DiaryPost, DiaryPostPet, DiarySettings } from "@petsystem/contracts";
+import { checkAudioLimit, checkDiaryLimits, DIARY_MOMENT_CONFIG_KEY, DIARY_MOMENT_LABELS, DIARY_MOMENTS, formatBytes } from "@petsystem/contracts";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { AudioRecorder } from "@/components/app/AudioRecorder";
 import { Folha } from "@/components/creche/Folha";
@@ -77,12 +77,12 @@ function MenuDoPost({ post, onUntag, onDelete }: { post: DiaryPost; onUntag: (pe
   );
 }
 
-export function DiaryBoard() {
+export function DiaryBoard({ startNew = false }: { startNew?: boolean } = {}) {
   const toast = useToast();
   const [posts, setPosts] = useState<DiaryPost[] | null>(null);
   const [settings, setSettings] = useState<DiarySettings | null>(null);
   const [clients, setClients] = useState<Client[]>([]);
-  const [newOpen, setNewOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(startNew);
   const [newKey, setNewKey] = useState(0);
   const [toDelete, setToDelete] = useState<DiaryPost | null>(null);
   const [toUntag, setToUntag] = useState<{ post: DiaryPost; pet: { id: string; name: string } } | null>(null);
@@ -228,7 +228,8 @@ export function DiaryBoard() {
           open={newOpen}
           limits={limits}
           clients={clients}
-          transcricao={Boolean(settings?.transcription.available && settings.transcription.enabled)}
+          transcricao={Boolean(settings?.transcription.available && settings.transcription.enabled && settings.config?.audioTranscribe !== false)}
+          config={settings?.config}
           onClose={fecharNovo}
           onDone={async () => {
             fecharNovo();
@@ -290,10 +291,13 @@ function NewPost({
   limits,
   clients,
   transcricao,
+  config,
   onClose,
   onDone,
 }: {
   open: boolean;
+  /** PET-236: o que a creche ligou; momento ou áudio desligado não é oferecido. */
+  config?: DiaryConfig;
   /** A creche ligou a transcrição e o servidor tem a chave (PET-234). */
   transcricao: boolean;
   limits: DiarySettings["limits"];
@@ -423,15 +427,17 @@ function NewPost({
           {(problem || errFotos) && <p className="error" role="alert">{problem ?? errFotos}</p>}
         </section>
 
-        <AudioRecorder
-          audio={audio}
-          onChange={(f) => {
-            setAudio(f);
-            setErrFotos("");
-          }}
-          transcricao={transcricao}
-          problema={problemaAudio}
-        />
+        {config?.audioRecord !== false && (
+          <AudioRecorder
+            audio={audio}
+            onChange={(f) => {
+              setAudio(f);
+              setErrFotos("");
+            }}
+            transcricao={transcricao}
+            problema={problemaAudio}
+          />
+        )}
 
         <section className="ficha-secao">
           <div className="diary-sec-topo">
@@ -489,7 +495,7 @@ function NewPost({
             <span className="diary-sec-nota">opcional</span>
           </div>
           <ul className="diary-chips" aria-label="Momento do dia">
-            {DIARY_MOMENTS.map((m) => (
+            {DIARY_MOMENTS.filter((m) => !config || config[DIARY_MOMENT_CONFIG_KEY[m]]).map((m) => (
               <li key={m}>
                 <button type="button" className="chip" aria-pressed={moment === m} onClick={() => setMoment(moment === m ? null : m)}>
                   {DIARY_MOMENT_LABELS[m]}
