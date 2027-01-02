@@ -44,9 +44,9 @@ async function apiComSessaoReal(page: Page) {
   return estado;
 }
 
-const hoje = (p: Page) => p.getByRole("heading", { name: "Próximos 7 dias" });
+const hoje = (p: Page) => p.getByRole("list", { name: "Números do dia" });
 
-test("a demo abre o Painel da creche em /app/ e a sessão sobrevive ao recarregar", async ({ page }) => {
+test("a demo abre o quadro do Hoje em /app/ e a sessão sobrevive ao recarregar", async ({ page }) => {
   const estado = await apiComSessaoReal(page);
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/entrar/", { waitUntil: "domcontentloaded" });
