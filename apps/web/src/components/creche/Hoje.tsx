@@ -12,7 +12,6 @@ import { brl } from "@/lib/format";
 import { friendly } from "@/lib/messages";
 import { useToast } from "@/lib/toast";
 import { ActionButton, Drawer } from "./Drawer";
-import { FaixaDoDia } from "./FaixaDoDia";
 import { Planta } from "./Planta";
 import { Quadro } from "./Quadro";
 
@@ -167,7 +166,8 @@ function ErroQuadro({ message, onRetry }: { message?: string; onRetry: () => voi
   );
 }
 
-export function HojeCreche() {
+/** `faixa`: bloco no topo do quadro (PET-283: a faixa de números do /app/), desenhado com os dados do dia. */
+export function HojeCreche({ faixa }: { faixa?: (data: Hoje) => ReactNode } = {}) {
   const toast = useToast();
   const [data, setData] = useState<Hoje | null>(null);
   const [error, setError] = useState("");
@@ -342,7 +342,7 @@ export function HojeCreche() {
         </div>
       </div>
 
-      {data && data.isToday !== false && <FaixaDoDia data={data} />}
+      {data && data.isToday !== false && faixa?.(data)}
 
       {error && !data && <ErroQuadro message={error} onRetry={() => void load()} />}
       {error && data && (

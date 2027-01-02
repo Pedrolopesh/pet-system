@@ -4,6 +4,7 @@ import type { Appointment, Dashboard, DueVaccine, Note, TutorNotice } from "@pet
 import { LABELS, NOTE_PRIORITIES } from "@petsystem/contracts";
 import Link from "next/link";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { FaixaDoDia } from "@/components/creche/FaixaDoDia";
 import { HojeCreche } from "@/components/creche/Hoje";
 import { GettingStarted } from "@/components/app/GettingStarted";
 import { PageHeader, useLayout } from "@/components/app/PageHeader";
@@ -503,7 +504,7 @@ export default function DashboardPage() {
   const layout = useLayout();
   return layout === "creche" ? (
     <Suspense>
-      <HojeCreche />
+      <HojeCreche faixa={(data) => <FaixaDoDia data={data} />} />
     </Suspense>
   ) : (
     <DashboardClassic />

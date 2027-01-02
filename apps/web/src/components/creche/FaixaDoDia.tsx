@@ -30,7 +30,7 @@ export function FaixaDoDia({ data }: { data: Hoje }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const areas = me ? menuAreasOn(me.shop.businessTypes, me.shop.menuOverrides) : null;
+  const areas = me?.shop ? menuAreasOn(me.shop.businessTypes, me.shop.menuOverrides) : null;
   const servicos = data.nextDays[0]?.services ?? (["creche", "hotel", "banho"] as const);
   const temHotel = servicos.includes("hotel");
   const temVan = !!data.van || (painel ? painel.transport.seats.limit !== null : false);

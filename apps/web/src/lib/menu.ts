@@ -57,7 +57,7 @@ export const NAV: NavItem[] = [
    quatro no topo e grupos de até três itens. */
 const CRECHE_TOP_HREFS = ["/app/"];
 const CRECHE_GROUP_HREFS: { title: string; hrefs: string[] }[] = [
-  { title: "Dia a dia", hrefs: ["/app/", "/app/rota/", "/app/agenda/", "/app/diario/", "/app/reservas/", "/app/calendario/"] },
+  { title: "Dia a dia", hrefs: ["/app/rota/", "/app/agenda/", "/app/diario/", "/app/reservas/", "/app/calendario/"] },
   {
     title: "Cadastro",
     hrefs: [

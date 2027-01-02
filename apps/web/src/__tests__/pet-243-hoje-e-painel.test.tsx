@@ -210,7 +210,7 @@ describe("PET-283: /app/ é o quadro do Hoje", () => {
   it("a raiz do app usa o quadro do Hoje e não o painel de cartões", () => {
     const src = readFileSync(join(process.cwd(), "src/app/app/page.tsx"), "utf8");
     expect(src).toMatch(/import \{ HojeCreche \} from "@\/components\/creche\/Hoje"/);
-    expect(src).toMatch(/<HojeCreche \/>/);
+    expect(src).toMatch(/<HojeCreche /);
     expect(src).not.toMatch(/PainelCreche/);
   });
 });

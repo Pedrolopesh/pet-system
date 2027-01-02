@@ -44,7 +44,7 @@ afterEach(() => {
 describe("PET-177: Vendas e Produtos em loja só de creche", () => {
   it("Vendas manda para Hoje e não busca vendas", async () => {
     render(<SalesPage />);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/hoje/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/"));
     expect(list).not.toHaveBeenCalled();
     expect(screen.queryByText(SUBTITULO)).toBeNull();
     expect(screen.queryByRole("group", { name: "Período" })).toBeNull();
@@ -52,7 +52,7 @@ describe("PET-177: Vendas e Produtos em loja só de creche", () => {
 
   it("Produtos manda para Hoje e não mostra a lista", async () => {
     render(<ProdutosPage />);
-    await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/hoje/"));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/app/"));
     expect(screen.queryByText("Lista de produtos")).toBeNull();
   });
 

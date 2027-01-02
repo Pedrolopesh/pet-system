@@ -62,7 +62,7 @@ describe("menu no topo (Design A)", () => {
     types = ["creche", "petshop", "clinica"];
     const { container } = render(<AppShell>conteúdo</AppShell>);
     const nav = within(container.querySelector(".top-nav")!);
-    expect(nav.getByRole("link", { name: "Hoje" }).getAttribute("href")).toBe("/app/hoje");
+    expect(nav.getByRole("link", { name: "Hoje" }).getAttribute("href")).toBe("/app");
     expect(nav.getByRole("link", { name: "Reservas" }).getAttribute("href")).toBe("/app/reservas");
     expect(nav.getByRole("link", { name: "Pets e tutores" }).getAttribute("href")).toBe("/app/clientes");
     expect(nav.getByRole("link", { name: "Gestão" }).getAttribute("href")).toBe("/app/configuracoes");
@@ -86,12 +86,13 @@ describe("menu no topo (Design A)", () => {
     expect(mais.getByRole("link", { name: "Vendas" }).getAttribute("href")).toBe("/app/vendas");
     fireEvent.click(mais.getByRole("button", { name: /^Pets e tutores/ }));
     expect(mais.getByRole("link", { name: "Pets e tutores" }).getAttribute("href")).toBe("/app/clientes");
-    expect(mais.getByRole("link", { name: "Painel" }).getAttribute("href")).toBe("/app");
+    // PET-283: na creche o "/app/" é o Hoje (barra de baixo); não sobra um "Painel" no Mais.
+    expect(mais.queryByRole("link", { name: "Painel" })).toBeNull();
   });
 
   it("PET-213: Hoje tem só Quadro do dia e Rota do dia, sem Painel; /app/ acende o Quadro do dia", () => {
     types = ["creche"];
-    for (const p of ["/app/", "/app/hoje/", "/app/rota/"]) {
+    for (const p of ["/app/", "/app/rota/"]) {
       path = p;
       const { container, unmount } = render(<AppShell>conteúdo</AppShell>);
       const subs = within(container.querySelector(".sub-nav")!).getAllByRole("link");
@@ -100,7 +101,7 @@ describe("menu no topo (Design A)", () => {
       const ativa = p === "/app/rota/" ? "Rota do dia" : "Quadro do dia";
       expect(container.querySelector(".sub-nav a.active")!.textContent).toBe(ativa);
       expect(container.querySelector(".brand")!.getAttribute("href")).toBe("/app");
-      expect(within(container.querySelector(".top-nav")!).getByRole("link", { name: "Hoje" }).getAttribute("href")).toBe("/app/hoje");
+      expect(within(container.querySelector(".top-nav")!).getByRole("link", { name: "Hoje" }).getAttribute("href")).toBe("/app");
       unmount();
     }
   });

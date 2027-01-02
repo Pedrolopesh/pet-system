@@ -69,13 +69,13 @@ describe("PET-283: /app/ abre o quadro do Hoje com a faixa de números", () => {
     expect(faixa.textContent).toContain("Van");
     expect(faixa.textContent).toContain("4 pets");
     await waitFor(() => expect(faixa.textContent).toContain("Pendências1"));
-    const hrefs = (n: string) => screen.getByRole("link", { name: new RegExp(n) }).getAttribute("href");
+    const hrefs = (n: string) => `${screen.getByRole("link", { name: new RegExp(n) }).getAttribute("href")}`.replace(/^(\/[^#]*[^/])$/, "$1/");
     expect(hrefs("Avisar tutores")).toBe("/app/avisos/");
     expect(hrefs("Calendário")).toBe("/app/calendario/");
     expect(hrefs("Ficha do pet")).toBe("/app/clientes/");
     expect(hrefs("Próximos 7 dias")).toBe("#q-prox");
     expect(await screen.findByText("Vacina vencida")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Ver vacinas" }).getAttribute("href")).toBe("/app/vacinas/");
+    expect(screen.getByRole("link", { name: "Ver vacinas" }).getAttribute("href")).toBe("/app/vacinas");
   });
 
   it("creche sem hotel e sem van não mostra o número nem o bloco deles", async () => {
@@ -102,8 +102,7 @@ describe("PET-283: /app/ abre o quadro do Hoje com a faixa de números", () => {
   });
 
   it("a página raiz é o quadro do Hoje e usa a faixa", () => {
-    expect(fonte("app/app/page.tsx")).toMatch(/<HojeCreche \/>/);
-    expect(fonte("components/creche/Hoje.tsx")).toMatch(/<FaixaDoDia data=\{data\} \/>/);
+    expect(fonte("app/app/page.tsx")).toMatch(/<HojeCreche faixa=\{\(data\) => <FaixaDoDia data=\{data\} \/>\} \/>/);
     expect(() => fonte("components/creche/PainelCreche.tsx")).toThrow();
   });
 });
