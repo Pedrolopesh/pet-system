@@ -93,16 +93,21 @@ export function TransportSettingsCard({
     goEarly: form.goEarly,
   };
 
-  const summary: [string, string][] = [
-    ["Busca", `${form.pickupStart}–${form.pickupEnd}`],
-    ["Entrega", `${form.returnStart}–${form.returnEnd}`],
-    ["Minutos por parada", `${form.minutesPerStop} min`],
-    ["Aviso quando faltarem paradas", `${form.warnStops} ${Number(form.warnStops) === 1 ? "parada" : "paradas"}`],
-    ["Atraso de aviso", `${form.lateMinutes} min`],
-    ["Quem pode mudar a ordem", form.orderRoles.map((r) => ROLE_LABEL[r]).join(", ") || "nenhum"],
-    ["Sem push, mandar por e-mail", form.emailWithoutPush ? "Sim" : "Não"],
-    ["Ir antes (motorista marca fora da ordem)", form.goEarly ? "Ligado" : "Ordem travada"],
+  const summaryOf = (f: Form): [string, string][] => [
+    ["Busca", `${f.pickupStart}–${f.pickupEnd}`],
+    ["Entrega", `${f.returnStart}–${f.returnEnd}`],
+    ["Minutos por parada", `${f.minutesPerStop} min`],
+    ["Aviso quando faltarem paradas", `${f.warnStops} ${Number(f.warnStops) === 1 ? "parada" : "paradas"}`],
+    ["Atraso de aviso", `${f.lateMinutes} min`],
+    ["Quem pode mudar a ordem", f.orderRoles.map((r) => ROLE_LABEL[r]).join(", ") || "nenhum"],
+    ["Sem push, mandar por e-mail", f.emailWithoutPush ? "Sim" : "Não"],
+    ["Ir antes (motorista marca fora da ordem)", f.goEarly ? "Ligado" : "Ordem travada"],
   ];
+  const summary = summaryOf(form);
+  const before = summaryOf(toForm(shop));
+  const changes = summary
+    .map(([label, value], i) => ({ label, value, was: before[i]?.[1] ?? "" }))
+    .filter((row) => row.value !== row.was);
 
   async function confirmSave() {
     setBusy(true);
@@ -244,6 +249,19 @@ export function TransportSettingsCard({
                 {error}
               </p>
             )}
+            <p className="muted small">
+              {changes.length === 0
+                ? "Você não mudou nada. As respostas continuam como estão."
+                : `Você mudou ${changes.length} de ${summary.length} respostas. As outras ficam como estão.`}
+            </p>
+            {changes.map((row) => (
+              <section key={row.label} className="card" aria-label={`Mudou: ${row.label}`}>
+                <strong>{row.label}</strong>
+                <p>
+                  {row.was} <Icon name="chevron" size={14} /> <strong>{row.value}</strong>
+                </p>
+              </section>
+            ))}
             <div className="rules-summary">
               <ul>
                 {summary.map(([label, value]) => (
